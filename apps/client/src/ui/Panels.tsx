@@ -1,4 +1,4 @@
-import { AIRCRAFT, CHAPTERS, MAPS, aircraftById, type AircraftDef } from '@gokpence/shared';
+import { AIRCRAFT, CHAPTERS, MAPS, UPGRADES, aircraftById, upgradeCost, upgradeLevel, type AircraftDef } from '@gokpence/shared';
 import { motion } from 'motion/react';
 import type { ReactNode } from 'react';
 import type { Controller } from '../game/controller';
@@ -92,7 +92,32 @@ export function Hangar({ c }: { c: Controller }) {
             <span className="label">Yetenek</span> {ac.ability.name}: <span className="dim">{ac.ability.desc}</span>
           </div>
           {owned ? (
-            <div className="hg-note">Seçili uçak. Geliştirmeler (M3) burada olacak.</div>
+            <div className="hg-upgrades">
+              {UPGRADES.map((u) => {
+                const lv = upgradeLevel(store.profile, ac.id, u.key);
+                const max = u.costs.length;
+                const cost = upgradeCost(u.key, lv);
+                const canBuy = cost !== null && store.profile.oz >= cost;
+                return (
+                  <div key={u.key} className="hg-up-row">
+                    <div className="hg-up-info">
+                      <div className="hg-up-head">
+                        <span>{u.name}</span>
+                        <span className="hg-pips">
+                          {Array.from({ length: max }, (_, i) => (
+                            <i key={i} className={i < lv ? 'on' : ''} />
+                          ))}
+                        </span>
+                      </div>
+                      <div className="hg-up-desc">{u.desc}</div>
+                    </div>
+                    <button className="btn hg-up-btn" disabled={!canBuy} onClick={() => c.buyUpgrade(ac.id, u.key)}>
+                      <span className="mono">{cost === null ? 'MAKS' : `${fmt.format(cost)} Öz`}</span>
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
           ) : (
             <>
               <div className="hg-note">

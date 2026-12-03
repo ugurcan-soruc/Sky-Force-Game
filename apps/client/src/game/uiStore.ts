@@ -18,6 +18,7 @@ export interface HudState {
   abilityReady: boolean;
   abilityCdFrac: number;
   abilityActive: boolean;
+  overdriveFrac: number;
 }
 
 export interface UiState {
@@ -52,6 +53,7 @@ let state: UiState = {
     abilityReady: false,
     abilityCdFrac: 0,
     abilityActive: false,
+    overdriveFrac: 0,
   },
   hitPulse: 0,
   banner: null,

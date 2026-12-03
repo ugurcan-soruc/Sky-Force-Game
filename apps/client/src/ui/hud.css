@@ -191,6 +191,25 @@
   box-shadow: 0 0 8px var(--red);
   animation: blink 0.5s steps(2) infinite;
 }
+.overdrive-bar {
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.overdrive-track {
+  flex: 1;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.15);
+  overflow: hidden;
+}
+.overdrive-track > span {
+  display: block;
+  height: 100%;
+  background: var(--cyan);
+  box-shadow: 0 0 8px var(--cyan);
+  transform-origin: left;
+}
 @keyframes blink {
   50% { opacity: 0.4; }
 }

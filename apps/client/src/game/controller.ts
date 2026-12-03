@@ -1,4 +1,4 @@
-import { SIM_DT, World, aircraftById, mapById, unlockAircraft, unlockBlocker, type RunResult } from '@gokpence/shared';
+import { SIM_DT, World, aircraftById, buyUpgrade as purchaseUpgrade, mapById, unlockAircraft, unlockBlocker, type RunResult, type UpgradeKey } from '@gokpence/shared';
 import { DEV_AVAILABLE, devBus, devFlags, gameSpeed, isUnlockAll, type DevCommand } from '../dev/dev';
 import { Input, bindWebViewPause } from '../input/input';
 import type { Renderer } from '../render/renderer';
@@ -95,6 +95,13 @@ export class Controller {
     return true;
   }
 
+  buyUpgrade(aircraftId: string, key: UpgradeKey): boolean {
+    if (!purchaseUpgrade(store.profile, aircraftId, key)) return false;
+    store.save();
+    ui.set({ profileRev: ui.get().profileRev + 1 });
+    return true;
+  }
+
   startMission(mapId = '1-1'): void {
     if (this.phase !== 'menu') return;
     const map = mapById(mapId);
@@ -106,6 +113,7 @@ export class Controller {
       oneShot: DEV_AVAILABLE && devFlags.oneShot,
       origin: this.r.anchorZ,
       startX: Math.max(-field.halfW, Math.min(field.halfW, this.r.playerPos.x)),
+      upgrades: store.profile.upgrades[id],
     });
     const ac = aircraftById(id);
     this.acc = 0;
@@ -251,6 +259,7 @@ export class Controller {
       abilityReady: p.abilityCd <= 0 && p.rollTimer <= 0,
       abilityCdFrac: p.abilityMaxCd > 0 ? Math.max(0, Math.min(1, p.abilityCd / p.abilityMaxCd)) : 0,
       abilityActive: p.rollTimer > 0,
+      overdriveFrac: Math.max(0, Math.min(1, p.overdriveTimer / 10)),
     };
   }
 
@@ -258,6 +267,10 @@ export class Controller {
     this.r.handleEvents(w.events);
     for (const ev of w.events) {
       if (ev.type === 'kill' && ev.points > 0) this.floaters.add(ev.x, ev.y + 1, ev.z, ev.points, ev.mult, ev.big);
+      if (ev.type === 'pickup') {
+        const label = ev.kind === 'weapon' ? 'SİLAH +1' : ev.kind === 'overdrive' ? 'GÜDÜMLÜ 10s' : '+30 GÖVDE';
+        this.floaters.addText(ev.x, ev.y + 1.2, ev.z, label);
+      }
       if (ev.type === 'playerHit') ui.set({ hitPulse: ui.get().hitPulse + 1 });
     }
   }

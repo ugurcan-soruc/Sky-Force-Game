@@ -54,6 +54,14 @@ export function Hud({ c }: { c: Controller }) {
               <span key={i} className={i < lit ? (hpFrac < 0.3 ? 'on crit' : 'on') : ''} />
             ))}
           </div>
+          {hud.overdriveFrac > 0 && (
+            <div className="overdrive-bar">
+              <span className="label">GÜDÜMLÜ</span>
+              <span className="overdrive-track">
+                <span style={{ transform: `scaleX(${hud.overdriveFrac})` }} />
+              </span>
+            </div>
+          )}
         </div>
         {hud.abilityName && (
           <button
