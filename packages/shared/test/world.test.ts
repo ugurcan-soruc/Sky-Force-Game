@@ -375,39 +375,27 @@ describe('özel yetenek: TB2 fıçı tonosu', () => {
 
     // mam_l güdüm: öndeki düşmana doğru x yönünde yönelir, arkadakine dönmez
     const wHom = new World(mapById('1-1'), 'tb2', { upgrades: { munition: 1 } });
-    wHom.enemies.push({
-      uid: 801,
-      def: enemyById('swarm_drone'),
-      x: 5,
-      y: wHom.player.y,
-      z: wHom.player.z + 14,
-      hp: 50,
-      t: 0,
-      baseX: 5,
-      phase: 0,
-      vx: 0,
-      vz: 0,
-      hx: 0,
-      hz: -1,
-      fireCd: 10,
-      pattern: 'line',
-      hitFlash: 1,
-    });
+    wHom.enemies.push(
+      { uid: 800, def: enemyById('swarm_drone'), x: -8, y: wHom.player.y, z: wHom.player.z - 2, hp: 50, t: 0, baseX: -8, phase: 0, vx: 0, vz: 0, hx: 0, hz: -1, fireCd: 10, pattern: 'line', hitFlash: 1 },
+      { uid: 801, def: enemyById('swarm_drone'), x: 5, y: wHom.player.y, z: wHom.player.z + 14, hp: 50, t: 0, baseX: 5, phase: 0, vx: 0, vz: 0, hx: 0, hz: -1, fireCd: 10, pattern: 'line', hitFlash: 1 },
+    );
     wHom.bullets.push({ x: 0, y: wHom.player.y, z: wHom.player.z + 2, vx: 0, vz: 42, dmg: 2, life: 1, kind: 'mam_l' });
     wHom.step(idle);
     expect(wHom.bullets[0]!.vx).toBeGreaterThan(0);
 
-    // mam_t alan hasarı: birincil hedefe vurunca yakındaki ikinci düşman %50 alan hasarı alır ve splash olayı çıkar
+    // mam_t alan hasarı: birincil hedefe vurunca yakındaki canlı düşman %50 alan hasarı alır, ölü düşman tekrar vurulmaz
     const wSpl = new World(mapById('1-1'), 'tb2', { upgrades: { munition: 2 } });
     wSpl.enemies.push(
       { uid: 802, def: enemyById('swarm_drone'), x: 0, y: wSpl.player.y, z: 20, hp: 10, t: 0, baseX: 0, phase: 0, vx: 0, vz: 0, hx: 0, hz: -1, fireCd: 10, pattern: 'line', hitFlash: 1 },
       { uid: 803, def: enemyById('swarm_drone'), x: 2, y: wSpl.player.y, z: 20, hp: 10, t: 0, baseX: 2, phase: 0, vx: 0, vz: 0, hx: 0, hz: -1, fireCd: 10, pattern: 'line', hitFlash: 1 },
+      { uid: 804, def: enemyById('swarm_drone'), x: 1, y: wSpl.player.y, z: 20, hp: 0, t: 0, baseX: 1, phase: 0, vx: 0, vz: 0, hx: 0, hz: -1, fireCd: 10, pattern: 'line', hitFlash: 1 },
     );
     wSpl.bullets.push({ x: 0, y: wSpl.player.y, z: 20, vx: 0, vz: 42, dmg: 4, life: 1, kind: 'mam_t' });
     wSpl.step(idle);
     expect(wSpl.events.some((e) => e.type === 'splash')).toBe(true);
     expect(wSpl.enemies.find((e) => e.uid === 802)!.hp).toBe(6);
     expect(wSpl.enemies.find((e) => e.uid === 803)!.hp).toBe(8);
+    expect(wSpl.kills).toBe(0);
   });
 });
 

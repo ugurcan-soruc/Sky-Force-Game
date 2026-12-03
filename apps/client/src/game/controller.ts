@@ -227,10 +227,11 @@ export class Controller {
       if (!w.finished) {
         w.step(input);
       } else {
-        // bittikten sonra da sahne akmaya devam eder; yarım kalan fıçı tonosu doğal şekilde tamamlanır
+        // bittikten sonra da sahne akmaya devam eder; yarım kalan fıçı tonosu ve overdrive tamamlanır
         w.scroll += 6 * SIM_DT;
         if (w.player.alive) w.player.z += 6 * SIM_DT * (1 + this.phaseT * 3);
         w.player.rollTimer = Math.max(0, w.player.rollTimer - SIM_DT);
+        w.player.overdriveTimer = Math.max(0, w.player.overdriveTimer - SIM_DT);
         w.events.length = 0;
       }
       this.handleEvents(w);
@@ -285,6 +286,7 @@ export class Controller {
       this.r.fx.explode(this.r.playerPos.clone(), 3);
       this.r.addShake(1);
       p.alive = false;
+      p.overdriveTimer = 0;
     }
     ui.set({
       screen: 'outro',

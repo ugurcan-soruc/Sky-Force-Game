@@ -52,16 +52,16 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-}
-.hg-list {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
   overflow-y: auto;
   touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
+  padding-bottom: 12px;
+}
+.hg-list {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 .hg-item {
   position: relative;
@@ -187,11 +187,15 @@
   opacity: 0.72;
   margin-top: 2px;
 }
-.hg-up-btn {
+.btn.hg-up-btn {
+  width: auto;
+  height: auto;
   min-width: 88px;
   min-height: 44px;
   padding: 6px 10px;
   font-size: 13px;
+  justify-content: center;
+  text-align: center;
   flex-shrink: 0;
 }
 .hg-note {

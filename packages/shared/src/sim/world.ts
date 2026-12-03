@@ -351,14 +351,16 @@ export class World {
         });
       }
     } else {
-      const n = this.stats.barrels;
+      const bonus = Math.min(3, this.baseCombat.salvo + p.tempSalvo);
+      const n = this.stats.barrels + bonus;
+      const spread = Math.min(0.95, this.stats.barrelSpread);
       for (let i = 0; i < n; i++) {
-        const off = n === 1 ? 0 : (i / (n - 1) - 0.5) * this.stats.barrelSpread * (n - 1);
+        const off = n === 1 ? 0 : (i / (n - 1) - 0.5) * spread * (n - 1);
         this.bullets.push({
           x: p.x + off,
           y: p.y,
           z: p.z + 1.2,
-          vx: off * 0.6,
+          vx: off * 0.45,
           vz: BULLET_SPEED,
           dmg: this.stats.bulletDamage,
           life: BULLET_RANGE / BULLET_SPEED,
