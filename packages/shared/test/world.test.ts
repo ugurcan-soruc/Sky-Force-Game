@@ -4,14 +4,20 @@ import {
   ENEMIES,
   FIELD,
   MAPS,
+  UPGRADES,
   World,
+  aircraftById,
+  buyUpgrade,
   coastX,
   createProfile,
+  effectiveCombatStats,
   enemyById,
   mapById,
   migrateProfile,
   unlockAircraft,
   unlockBlocker,
+  upgradeCost,
+  upgradeLevel,
   type InputFrame,
   type MapDef,
 } from '../src';
@@ -354,5 +360,44 @@ describe('özel yetenek: TB2 fıçı tonosu', () => {
       expect(b.z - w.player.z).toBeLessThan(1.0);
       expect(b.y).toBeLessThan(w.player.y);
     }
+  });
+});
+
+describe('hangar yükseltmeleri', () => {
+  it('Öz yeterliyse yükseltme alır, yetersiz Öz veya maks seviyede reddeder', () => {
+    const p = createProfile('u1', 0);
+    p.oz = 1000;
+    expect(UPGRADES.length).toBe(3);
+    expect(upgradeLevel(p, 'tb2', 'fireRate')).toBe(0);
+    expect(upgradeCost('fireRate', 0)).toBe(500);
+
+    expect(buyUpgrade(p, 'tb2', 'fireRate')).toBe(true);
+    expect(p.oz).toBe(500);
+    expect(upgradeLevel(p, 'tb2', 'fireRate')).toBe(1);
+
+    // sonraki seviye 1200 Öz -> yetersiz
+    expect(buyUpgrade(p, 'tb2', 'fireRate')).toBe(false);
+    expect(p.oz).toBe(500);
+    expect(upgradeLevel(p, 'tb2', 'fireRate')).toBe(1);
+
+    // maks seviyede satın alma reddedilir
+    p.oz = 100_000;
+    p.upgrades.tb2 = { ...p.upgrades.tb2, munition: 2 };
+    expect(upgradeCost('munition', 2)).toBeNull();
+    expect(buyUpgrade(p, 'tb2', 'munition')).toBe(false);
+    expect(p.oz).toBe(100_000);
+  });
+
+  it('effectiveCombatStats atış aralığı, salvo ve mühimmat tipini hesaplar', () => {
+    const base = aircraftById('tb2').stats;
+    const lv0 = effectiveCombatStats(base);
+    expect(lv0.fireInterval).toBeCloseTo(base.fireInterval, 6);
+    expect(lv0.salvo).toBe(0);
+    expect(lv0.munition).toBe('mam_c');
+
+    const lvMax = effectiveCombatStats(base, { fireRate: 2, salvo: 3, munition: 2 });
+    expect(lvMax.fireInterval).toBeCloseTo(base.fireInterval * 0.85 * 0.85, 6);
+    expect(lvMax.salvo).toBe(3);
+    expect(lvMax.munition).toBe('mam_t');
   });
 });
