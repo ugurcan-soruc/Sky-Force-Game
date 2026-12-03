@@ -411,6 +411,41 @@ describe('özel yetenek: TB2 fıçı tonosu', () => {
   });
 });
 
+describe('oyun içi drop sistemi', () => {
+  it('weapon drop salvo seviyesini artırır, maks salvoda tempRateBoost verir', () => {
+    const w = new World(mapById('1-1'), 'tb2');
+    w.pickups.push({ uid: 1, kind: 'weapon', x: w.player.x, y: w.player.y, z: w.player.z });
+    w.step(idle);
+    expect(w.player.tempSalvo).toBe(1);
+    expect(w.pickups.length).toBe(0);
+    expect(w.events.some((e) => e.type === 'pickup' && e.kind === 'weapon')).toBe(true);
+
+    // zaten Sv 3 salvo varken weapon drop alınınca tempRateBoost artar
+    const wMax = new World(mapById('1-1'), 'tb2', { upgrades: { salvo: 3 } });
+    wMax.pickups.push({ uid: 2, kind: 'weapon', x: wMax.player.x, y: wMax.player.y, z: wMax.player.z });
+    wMax.step(idle);
+    expect(wMax.player.tempSalvo).toBe(0);
+    expect(wMax.player.tempRateBoost).toBe(1);
+  });
+
+  it('overdrive drop 10 sn güdümlü roket verir, heal drop +30 Gövde yeniler ve maxHp ile sınırlanır', () => {
+    const w = new World(mapById('1-1'), 'tb2');
+    w.player.hp = 60;
+    w.pickups.push(
+      { uid: 3, kind: 'overdrive', x: w.player.x, y: w.player.y, z: w.player.z },
+      { uid: 4, kind: 'heal', x: w.player.x, y: w.player.y, z: w.player.z },
+    );
+    w.step(idle);
+    expect(w.player.overdriveTimer).toBeCloseTo(10, 1);
+    expect(w.player.hp).toBe(90);
+
+    // full HP sınırını aşmaz
+    w.pickups.push({ uid: 5, kind: 'heal', x: w.player.x, y: w.player.y, z: w.player.z });
+    w.step(idle);
+    expect(w.player.hp).toBe(w.player.maxHp);
+  });
+});
+
 describe('hangar yükseltmeleri', () => {
   it('Öz yeterliyse yükseltme alır, yetersiz Öz veya maks seviyede reddeder', () => {
     const p = createProfile('u1', 0);

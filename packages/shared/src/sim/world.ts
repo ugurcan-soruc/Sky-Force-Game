@@ -90,10 +90,21 @@ export interface Bullet {
   kind?: MunitionKind;
 }
 
+export type PickupKind = 'weapon' | 'overdrive' | 'heal';
+
+export interface Pickup {
+  uid: number;
+  kind: PickupKind;
+  x: number;
+  y: number;
+  z: number;
+}
+
 export type WorldEvent =
   | { type: 'kill'; uid: number; x: number; y: number; z: number; enemy: string; points: number; mult: number; big: boolean }
   | { type: 'hit'; x: number; y: number; z: number }
   | { type: 'splash'; x: number; y: number; z: number; r: number }
+  | { type: 'pickup'; kind: PickupKind; x: number; y: number; z: number }
   | { type: 'playerHit'; dmg: number }
   | { type: 'fire' }
   | { type: 'enemyFire'; x: number; z: number }
@@ -148,6 +159,7 @@ export class World {
   enemies: Enemy[] = [];
   bullets: Bullet[] = [];
   enemyBullets: Bullet[] = [];
+  pickups: Pickup[] = [];
   events: WorldEvent[] = [];
   score = 0;
   killScore = 0;
@@ -216,6 +228,7 @@ export class World {
     this.moveEnemies(dt);
     this.moveBullets(dt);
     this.collide();
+    this.stepPickups(dt);
     this.tickChain(dt);
     this.checkEnd();
   }
@@ -240,6 +253,7 @@ export class World {
   private tickAbility(input: InputFrame, dt: number): void {
     const p = this.player;
     p.rollTimer = Math.max(0, p.rollTimer - dt);
+    p.overdriveTimer = Math.max(0, p.overdriveTimer - dt);
     p.abilityCd = Math.max(0, p.abilityCd - dt);
     if (
       input.ability &&
@@ -635,6 +649,51 @@ export class World {
     this.killScore += pts;
     this.kills++;
     this.events.push({ type: 'kill', uid: e.uid, x: e.x, y: e.y, z: e.z, enemy: e.def.id, points: pts, mult: this.multiplier, big: e.def.score >= 1000 });
+    const chance = e.def.score >= 400 ? 0.65 : 0.1;
+    if (this.rng.next() < chance) {
+      const r = this.rng.next();
+      const kind: PickupKind = r < 0.45 ? 'weapon' : r < 0.78 ? 'overdrive' : 'heal';
+      this.pickups.push({
+        uid: this.uid++,
+        kind,
+        x: clamp(e.x, -this.field.halfW + 1, this.field.halfW - 1),
+        y: ALT_HIGH,
+        z: e.z,
+      });
+    }
+  }
+
+  private stepPickups(dt: number): void {
+    const p = this.player;
+    const minZ = this.scroll + this.field.despawnDz;
+    const kept: Pickup[] = [];
+    for (const pk of this.pickups) {
+      pk.z += (SCROLL_SPEED - 4.5) * dt;
+      if (p.alive) {
+        const dx = p.x - pk.x;
+        const dz = p.z - pk.z;
+        const d2 = dx * dx + dz * dz;
+        if (d2 <= 2.4 * 2.4) {
+          if (pk.kind === 'weapon') {
+            if (this.baseCombat.salvo + p.tempSalvo < 3) p.tempSalvo++;
+            else p.tempRateBoost = Math.min(3, p.tempRateBoost + 1);
+          } else if (pk.kind === 'overdrive') {
+            p.overdriveTimer = 10;
+          } else {
+            p.hp = Math.min(p.maxHp, p.hp + 30);
+          }
+          this.events.push({ type: 'pickup', kind: pk.kind, x: pk.x, y: pk.y, z: pk.z });
+          continue;
+        }
+        if (d2 <= 4.5 * 4.5) {
+          const k = Math.min(1, dt * 8);
+          pk.x += dx * k;
+          pk.z += dz * k;
+        }
+      }
+      if (pk.z > minZ) kept.push(pk);
+    }
+    this.pickups = kept;
   }
 
   private damagePlayer(dmg: number): void {
