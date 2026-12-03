@@ -140,16 +140,17 @@
 .ability-btn.cooling {
   opacity: 0.72;
 }
-.ability-btn:active {
+.ability-btn:not(.cooling):active {
   transform: scale(0.94);
 }
 .ability-tag {
+  font-family: var(--f-head);
   font-size: 9px;
   letter-spacing: 0.14em;
   color: var(--cyan);
 }
 .ability-name {
-  font-family: 'Chakra Petch', sans-serif;
+  font-family: var(--f-head);
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.04em;

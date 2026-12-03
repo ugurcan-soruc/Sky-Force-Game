@@ -81,6 +81,15 @@ describe('Input (mobil dokunmatik)', () => {
     el.dispatchEvent(pointerEvent('pointerdown', 2, 140, 200));
     el.dispatchEvent(pointerEvent('pointerup', 2, 142, 201));
     expect(input.frame().ability).toBe(false);
+
+    // gidip geri dönen hızlı sürükleme (başlangıç noktasına dönse bile) çift dokunma sayılmaz
+    el.dispatchEvent(pointerEvent('pointerdown', 4, 100, 200));
+    el.dispatchEvent(pointerEvent('pointermove', 4, 130, 200));
+    el.dispatchEvent(pointerEvent('pointermove', 4, 101, 200));
+    el.dispatchEvent(pointerEvent('pointerup', 4, 101, 200));
+    el.dispatchEvent(pointerEvent('pointerdown', 4, 101, 200));
+    el.dispatchEvent(pointerEvent('pointerup', 4, 102, 201));
+    expect(input.frame().ability).toBe(false);
   });
 });
 

@@ -302,6 +302,7 @@ export class Renderer {
 
   /** Menü: oyun dünyası yokken uçak kıyı boyunca süzülür. */
   showcase(dt: number): void {
+    this.rollTimer = 0;
     this.showcaseZ += SCROLL_SPEED * 0.9 * dt;
     this.anchorZ = this.showcaseZ;
     const t = this.time;
