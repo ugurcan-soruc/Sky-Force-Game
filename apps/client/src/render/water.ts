@@ -93,7 +93,7 @@ export class Water {
   private mat: ShaderMaterial;
 
   constructor(scene: Scene, sunDir: Vector3) {
-    this.mesh = MeshBuilder.CreateGround('water', { width: 80, height: 180, subdivisions: 1 }, scene);
+    this.mesh = MeshBuilder.CreateGround('water', { width: 110, height: 180, subdivisions: 1 }, scene);
     this.mesh.isPickable = false;
     this.mat = new ShaderMaterial('waterMat', scene, { vertex: 'gkWater', fragment: 'gkWater' }, {
       attributes: ['position'],

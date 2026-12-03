@@ -5,4 +5,5 @@ import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent';
 import '@babylonjs/core/PostProcesses/RenderPipeline/postProcessRenderPipelineManagerSceneComponent';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
 import '@babylonjs/core/Particles/particleSystemComponent';
+import '@babylonjs/core/Rendering/outlineRenderer';
 import '@babylonjs/loaders/glTF/2.0';

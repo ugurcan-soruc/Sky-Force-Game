@@ -28,7 +28,7 @@ import { PLACEHOLDER_KINDS, buildDecorBase, hasCustomDecor, hex, loadDecorVarian
 
 const CHUNK_L = 40;
 const X_MIN = -30;
-const X_MAX = 30;
+const X_MAX = 40;
 /** pişirilen bölge: x ∈ [-BAKE_HW, BAKE_HW]. Dışı oyunda görünmez; düz renkli zemin kalır. */
 const BAKE_HW = 24;
 /** pişirme çözünürlüğü (dünya birimi başına piksel). Dikey mobil VRAM bütçesi için optimize. */
@@ -445,11 +445,12 @@ export class CoastTerrain {
       }
     }
     this.initialized = true;
-    // her karede en fazla bir parça pişir (takılma olmasın); açılışta yalnızca görünen 0 ve 1. parçalar pişer
+    // her karede en fazla bir parça pişir (takılma olmasın); açılış/reset'te yalnızca geçerli parça çevresi pişer
     if (built && !burst) return; // kurma ve pişirme aynı karede olmasın
+    const cur = Math.floor(anchorZ / CHUNK_L);
     const pending = [...this.chunks.values()].filter((c) => !c.baked).sort((a, b) => a.index - b.index);
     for (const c of pending) {
-      if (burst && c.index !== 0 && c.index !== 1) continue;
+      if (burst && (c.index < cur - 1 || c.index > cur + 1)) continue;
       if (this.tryBake(c) && !burst) break;
     }
   }

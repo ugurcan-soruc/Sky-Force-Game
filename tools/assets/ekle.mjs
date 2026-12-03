@@ -31,7 +31,7 @@ const BUDGET = { tb2: 15000, swarm_drone: 8000, jet: 15000, gunboat: 20000, heli
 /** dekor: tepeden pişirilir, oyunda hiç canlı çizilmez; bütçe yalnızca yükleme ve pişirme süresi için */
 const DECOR_KINDS = ['olive', 'cypress', 'palm', 'bush', 'rock', 'cliff', 'house', 'houseDome', 'mosque', 'tower', 'pier', 'fishingBoat', 'wreck'];
 const DECOR_BUDGET = { olive: 4000, cypress: 4000, palm: 3000, bush: 2500, rock: 2000, cliff: 4000, house: 5000, houseDome: 5000, mosque: 6000, tower: 4000, pier: 4000, fishingBoat: 4000, wreck: 4000 };
-const SMALL_DECOR = new Set(['bush', 'rock', 'palm', 'wreck']);
+const SMALL_DECOR = new Set(['bush', 'rock', 'palm', 'wreck', 'mosque']);
 const DEFAULT_BUDGET = 25000;
 const TEXTURE_PX = 1024;
 const DECOR_TEXTURE_PX = 512;
@@ -121,7 +121,7 @@ console.log(`Kaynak: ${basename(file)} — ${tris.toLocaleString('tr')} üçgen,
 
 // Dekor zemine tepeden ~100 px boyunda pişirilir: küçük dekorda 256 px, büyük dekorda 512 px yeterli
 const texPx = decorKind ? (SMALL_DECOR.has(decorKind) ? SMALL_DECOR_TEXTURE_PX : DECOR_TEXTURE_PX) : TEXTURE_PX;
-const simplifyError = String(flags.hata ?? (decorKind ? '0.05' : '0.004'));
+const simplifyError = String(flags.hata ?? (decorKind ? '0.05' : '0.01'));
 const usesSpecGloss = readFileSync(file).subarray(0, 200000).includes('KHR_materials_pbrSpecularGlossiness');
 if (tris > budget * 1.2 || mb > 0.8 || usesSpecGloss) {
   const tmp = mkdtempSync(join(tmpdir(), 'gokpence-model-'));
@@ -140,8 +140,7 @@ if (tris > budget * 1.2 || mb > 0.8 || usesSpecGloss) {
       }
       step('weld');
       const ratio = Math.min(1, budget / Math.max(1, tris));
-      const simplifyArgs = ['--ratio', ratio.toFixed(4), '--error', simplifyError];
-      if (decorKind || flags.hata !== undefined) simplifyArgs.push('--lock-border', 'false');
+      const simplifyArgs = ['--ratio', ratio.toFixed(4), '--error', simplifyError, '--lock-border', 'false'];
       step('simplify', ...simplifyArgs);
       if ((decorKind || flags.hata !== undefined) && triangles(cur) > budget * 1.5) {
         const sloppyOut = join(tmp, `s${n++}.glb`);
@@ -149,7 +148,7 @@ if (tris > budget * 1.2 || mb > 0.8 || usesSpecGloss) {
         cur = sloppyOut;
       }
     }
-    if (decorKind || flags.hata !== undefined) step('quantize');
+    step('quantize');
     // eski specular-glossiness malzemeleri oyunda siyah çıkıyor: metal-roughness'a çevir
     if (usesSpecGloss) step('metalrough');
     step('resize', '--width', String(texPx), '--height', String(texPx));

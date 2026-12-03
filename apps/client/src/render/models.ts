@@ -588,9 +588,37 @@ const srgbToLin = (v: number) => {
   return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
 };
 
-/** GPU->CPU readPixels takılmasını önlemek için sabit hızlı parlaklık kestirimi. */
-async function textureLuminance(_tex: BaseTexture): Promise<number | null> {
-  return 0.55;
+let lumCanvas: HTMLCanvasElement | null = null;
+let lumCtx: CanvasRenderingContext2D | null = null;
+
+/** GPU->CPU readPixels takılması olmadan 16×16 2B tuval üzerinden doğrusal parlaklık ölçer; okunamazsa 0.26 (sRGB 0.55) döner. */
+async function textureLuminance(tex: BaseTexture): Promise<number | null> {
+  try {
+    await new Promise<void>((r) => BaseTexture.WhenAllReady([tex], r));
+    const it = tex.getInternalTexture() as { _workingCanvas?: CanvasImageSource; _source?: CanvasImageSource } | null;
+    const src = it?._workingCanvas ?? it?._source;
+    if (!src || typeof document === 'undefined') return 0.26;
+    if (!lumCanvas) {
+      lumCanvas = document.createElement('canvas');
+      lumCanvas.width = 16;
+      lumCanvas.height = 16;
+      lumCtx = lumCanvas.getContext('2d', { willReadFrequently: true });
+    }
+    if (!lumCtx) return 0.26;
+    lumCtx.clearRect(0, 0, 16, 16);
+    lumCtx.drawImage(src, 0, 0, 16, 16);
+    const px = lumCtx.getImageData(0, 0, 16, 16).data;
+    let sum = 0;
+    let n = 0;
+    for (let i = 0; i < px.length; i += 4) {
+      if (px[i + 3]! < 128) continue;
+      sum += 0.2126 * srgbToLin(px[i]!) + 0.7152 * srgbToLin(px[i + 1]!) + 0.0722 * srgbToLin(px[i + 2]!);
+      n++;
+    }
+    return n ? sum / n : 0.26;
+  } catch {
+    return 0.26;
+  }
 }
 
 /**
