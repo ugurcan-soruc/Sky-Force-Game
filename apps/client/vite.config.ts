@@ -2,7 +2,7 @@ import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 
-/** proje kökü (gokkubbe/). Vite üst klasördeki bir package.json'u "workspace kökü" sanmasın. */
+/** proje kökü (gokpence/). Vite üst klasördeki bir package.json'u "workspace kökü" sanmasın. */
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 
 export default defineConfig({

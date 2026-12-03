@@ -1,4 +1,4 @@
-import { AIRCRAFT, aircraftById } from '@gokkubbe/shared';
+import { AIRCRAFT, aircraftById } from '@gokpence/shared';
 import { AnimatePresence, motion } from 'motion/react';
 import { isUnlockAll } from '../dev/dev';
 import type { Controller } from '../game/controller';
@@ -7,7 +7,7 @@ import { store } from '../state';
 import { fmt } from './hooks';
 import './menu.css';
 
-const TITLE = 'GÖKKUBBE';
+const TITLE = 'GÖKPENÇE';
 
 export function Menu({ c }: { c: Controller }) {
   const aircraftId = useUi((s) => s.aircraft);

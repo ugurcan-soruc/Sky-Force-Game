@@ -100,7 +100,7 @@ const gt = (...args) => {
 // Poly Haven / Sketchfab "glTF" indirmeleri .gltf + .bin + dokular olarak gelir: tek GLB dosyasına paketle
 let file = inputFile;
 if (lower.endsWith('.gltf')) {
-  const packDir = mkdtempSync(join(tmpdir(), 'gokkubbe-gltf-'));
+  const packDir = mkdtempSync(join(tmpdir(), 'gokpence-gltf-'));
   file = join(packDir, `${basename(inputFile, '.gltf')}.glb`);
   gt('copy', inputFile, file);
   process.on('exit', () => rmSync(packDir, { recursive: true, force: true }));
@@ -120,7 +120,7 @@ const texPx = decorKind ? DECOR_TEXTURE_PX : TEXTURE_PX;
 const simplifyError = String(flags.hata ?? (decorKind ? '0.02' : '0.002'));
 const usesSpecGloss = readFileSync(file).subarray(0, 200000).includes('KHR_materials_pbrSpecularGlossiness');
 if (tris > budget * 1.2 || mb > 1.5 || usesSpecGloss) {
-  const tmp = mkdtempSync(join(tmpdir(), 'gokkubbe-model-'));
+  const tmp = mkdtempSync(join(tmpdir(), 'gokpence-model-'));
   try {
     let cur = file;
     let n = 0;

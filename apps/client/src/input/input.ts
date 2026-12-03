@@ -1,4 +1,4 @@
-import type { InputFrame } from '@gokkubbe/shared';
+import type { InputFrame } from '@gokpence/shared';
 
 /** WebView/sekme arka plana geçtiğinde veya odak kaybında oyunu duraklatır. */
 export function bindWebViewPause(

@@ -1,4 +1,4 @@
-# Gokkubbe - kurulum gerektirmeyen minik yerel web sunucusu (Windows PowerShell 5.1+).
+# Gokpence - kurulum gerektirmeyen minik yerel web sunucusu (Windows PowerShell 5.1+).
 # Oyun dosyalarini bu klasorden http://localhost:<port>/ adresinde sunar ve tarayiciyi acar.
 # Pencereyi kapatinca sunucu durur.  (-NoBrowser: tarayiciyi acma, test icin)
 param([switch]$NoBrowser)
@@ -25,7 +25,7 @@ if (-not $listener) { Write-Host 'Bos port bulunamadi (8080-8090).'; Read-Host '
 
 $url = $listener.Prefixes | Select-Object -First 1
 Write-Host ''
-Write-Host "  Gokkubbe calisiyor: $url"
+Write-Host "  Gokpence calisiyor: $url"
 Write-Host '  Tarayici acilmazsa bu adresi Chrome/Edge''e yapistirin.'
 Write-Host '  Oyunu kapatmak icin bu pencereyi kapatin.'
 Write-Host ''

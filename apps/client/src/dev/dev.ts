@@ -34,7 +34,7 @@ export interface DevFlags {
   decorPebbles: number;
 }
 
-const FLAGS_KEY = 'gokkubbe.devFlags.v1';
+const FLAGS_KEY = 'gokpence.devFlags.v1';
 export const DEV_DEFAULT: DevFlags = {
   showFps: true,
   god: false,

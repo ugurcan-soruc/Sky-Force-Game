@@ -20,7 +20,7 @@ import {
   type AbstractMesh,
   type Mesh,
 } from '@babylonjs/core';
-import { ALT_HIGH, VIEW_CENTER_DZ, SCROLL_SPEED, VIEW_ZOOM, coastHeight, coastX, type Enemy, type World, type WorldEvent } from '@gokkubbe/shared';
+import { ALT_HIGH, VIEW_CENTER_DZ, SCROLL_SPEED, VIEW_ZOOM, coastHeight, coastX, type Enemy, type World, type WorldEvent } from '@gokpence/shared';
 import { devFlags } from '../dev/dev';
 import { VISIBLE_WIDTH } from '../game/layout';
 import { Clouds } from './clouds';

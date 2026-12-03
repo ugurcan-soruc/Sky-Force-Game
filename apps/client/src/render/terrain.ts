@@ -18,7 +18,7 @@ import {
   type ShadowGenerator,
   type Scene,
 } from '@babylonjs/core';
-import { Rng, coastHeight, coastX, fbm } from '@gokkubbe/shared';
+import { Rng, coastHeight, coastX, fbm } from '@gokpence/shared';
 import { PLACEHOLDER_KINDS, buildDecorBase, hasCustomDecor, hex, loadDecorVariants, vertexColorMat, type DecorKind, type DecorVariant } from './models';
 
 /**

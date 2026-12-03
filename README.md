@@ -1,4 +1,4 @@
-# Gökkubbe (çalışma adı)
+# Gökpençe
 
 Yatay (16:9) ekranda oynanan 2.5B dikey kaydırmalı web shooter: harita ekranda yukarı akar.
 
@@ -19,7 +19,7 @@ npm test           # oyun mantığı testleri (Vitest)
 npm run typecheck
 npm run build      # oyuncu sürümü (geliştirici modu kapalı)
 npm run build:dev  # ?dev=1 ile geliştirici modu açılabilen sürüm
-npm run paket      # release/Gokkubbe.zip (Windows başlatıcısıyla)
+npm run paket      # release/Gokpence.zip (Windows başlatıcısıyla)
 npm run model -- <ad> <dosya.glb> [boy] [dönüş]   # yapay zekâ ile üretilen modeli oyuna ekler
 npm run doku -- <ad> <resim|glb> [malzeme] [px]   # zemin dokusu ekler (public/textures/ground/<ad>.jpg)
 npm run aydinlat -- <model.glb> [100]              # çok koyu dokulu modeli aydınlatır (yerinde)

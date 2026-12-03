@@ -1,4 +1,4 @@
-import { createProfile, migrateProfile, type Profile } from '@gokkubbe/shared';
+import { createProfile, migrateProfile, type Profile } from '@gokpence/shared';
 import { createPlatform } from './platform';
 
 export const platform = createPlatform();

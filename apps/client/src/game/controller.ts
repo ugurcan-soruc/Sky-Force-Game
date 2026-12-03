@@ -1,4 +1,4 @@
-import { SIM_DT, World, aircraftById, mapById, unlockAircraft, unlockBlocker, type RunResult } from '@gokkubbe/shared';
+import { SIM_DT, World, aircraftById, mapById, unlockAircraft, unlockBlocker, type RunResult } from '@gokpence/shared';
 import { DEV_AVAILABLE, devBus, devFlags, gameSpeed, isUnlockAll, type DevCommand } from '../dev/dev';
 import { Input, bindWebViewPause } from '../input/input';
 import type { Renderer } from '../render/renderer';

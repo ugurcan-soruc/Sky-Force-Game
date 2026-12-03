@@ -1,3 +1,3 @@
 @echo off
-title Gokkubbe
+title Gokpence
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0sunucu.ps1"
