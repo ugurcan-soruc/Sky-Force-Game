@@ -25,6 +25,7 @@ export class Input {
   private last = { x: 0, y: 0 };
   private abilityQueued = false;
   private tapStart = { x: 0, y: 0, t: 0 };
+  private tapMaxDist = 0;
   private lastTapAt = 0;
   enabled = false;
   sensitivity = 1.15;
@@ -37,6 +38,7 @@ export class Input {
       this.pointerId = e.pointerId;
       this.last = { x: e.clientX, y: e.clientY };
       this.tapStart = { x: e.clientX, y: e.clientY, t: performance.now() };
+      this.tapMaxDist = 0;
       el.setPointerCapture?.(e.pointerId);
     });
     el.addEventListener('pointermove', (e) => {
@@ -45,13 +47,14 @@ export class Input {
       this.dragX += (e.clientX - this.last.x) * k;
       this.dragZ += -(e.clientY - this.last.y) * k * 1.25;
       this.last = { x: e.clientX, y: e.clientY };
+      this.tapMaxDist = Math.max(this.tapMaxDist, Math.hypot(e.clientX - this.tapStart.x, e.clientY - this.tapStart.y));
     });
     const up = (e: PointerEvent) => {
       if (e.pointerId !== this.pointerId) return;
       this.pointerId = null;
       if (!this.enabled || e.type !== 'pointerup') return;
       const now = performance.now();
-      const dist = Math.hypot(e.clientX - this.tapStart.x, e.clientY - this.tapStart.y);
+      const dist = Math.max(this.tapMaxDist, Math.hypot(e.clientX - this.tapStart.x, e.clientY - this.tapStart.y));
       if (dist < 14 && now - this.tapStart.t < 240) {
         if (this.lastTapAt > 0 && now - this.lastTapAt <= 260) {
           this.triggerAbility();

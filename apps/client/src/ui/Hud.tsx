@@ -59,7 +59,10 @@ export function Hud({ c }: { c: Controller }) {
           <button
             className={`ability-btn panel interactive ${hud.abilityActive ? 'active' : hud.abilityReady ? 'ready' : 'cooling'}`}
             onPointerDown={(e) => e.stopPropagation()}
-            onClick={() => c.triggerAbility()}
+            onClick={(e) => {
+              e.currentTarget.blur();
+              c.triggerAbility();
+            }}
             aria-label={hud.abilityName}
           >
             <span className="ability-tag">{hud.abilityActive ? 'AKTİF' : hud.abilityReady ? 'HAZIR' : 'DOLUYOR'}</span>

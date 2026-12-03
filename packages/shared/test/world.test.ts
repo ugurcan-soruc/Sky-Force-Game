@@ -290,6 +290,28 @@ describe('özel yetenek: TB2 fıçı tonosu', () => {
     expect(w.events.some((e) => e.type === 'deflect')).toBe(true);
     expect(w.enemyBullets.length).toBe(0);
     expect(w.player.hp).toBe(w.player.maxHp);
+
+    // hava düşmanı gövde çarpışması da fıçı tonosu sırasında hasar vermez
+    w.enemies.push({
+      uid: 9999,
+      def: enemyById('swarm_drone'),
+      x: w.player.x,
+      y: w.player.y,
+      z: w.player.z,
+      hp: 10,
+      t: 0,
+      baseX: w.player.x,
+      phase: 0,
+      vx: 0,
+      vz: 0,
+      hx: 0,
+      hz: -1,
+      fireCd: 10,
+      pattern: 'line',
+      hitFlash: 1,
+    });
+    w.step(idle);
+    expect(w.player.hp).toBe(w.player.maxHp);
   });
 
   it('TB2 dışındaki uçaklar (tb3) fıçı tonosunu tetiklemez', () => {

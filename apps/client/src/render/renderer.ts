@@ -477,7 +477,8 @@ export class Renderer {
         this.wasRolling = true;
       } else {
         if (this.wasRolling) {
-          r.rotation.z %= Math.PI * 2;
+          while (r.rotation.z > Math.PI) r.rotation.z -= Math.PI * 2;
+          while (r.rotation.z < -Math.PI) r.rotation.z += Math.PI * 2;
           this.wasRolling = false;
         }
         r.rotation.z += (bank - r.rotation.z) * Math.min(1, dt * 10);
@@ -542,6 +543,7 @@ export class Renderer {
     this.clearEnemies();
     this.rollTimer = 0;
     this.wasRolling = false;
+    this.player?.root.rotation.set(0, 0, 0);
     // Arazi sıfırlanmaz: parçalar yalnızca indekse bağlı (deterministik) ve çapa kesintisiz ilerliyor.
     // Eskiden burada tüm parçalar silinip bir sonraki karede hepsi birden pişiriliyordu (görev başı takılması).
     for (const t of this.trails) t.reset();

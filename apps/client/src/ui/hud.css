@@ -108,7 +108,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  padding: 0 4cqw max(12px, env(safe-area-inset-bottom));
+  padding: 0 max(4cqw, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(4cqw, env(safe-area-inset-left));
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
