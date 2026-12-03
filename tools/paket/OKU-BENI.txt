@@ -1,0 +1,24 @@
+GOKKUBBE - gelistirme surumu (M0: iskelet ve gorsel dilim)
+==========================================================
+
+NASIL ACILIR (Windows)
+1. Zip'i bir klasore cikartin (zip'in icinden dogrudan calistirmayin).
+2. "Oyunu-Baslat.bat" dosyasina cift tiklayin.
+   - Windows "bilinmeyen uygulama" uyarisi verirse: "Ek bilgi" > "Yine de calistir".
+3. Oyun tarayicida acilir (http://localhost:8080). Acilmazsa siyah penceredeki
+   adresi Chrome veya Edge'e yapistirin.
+4. Bitirince siyah pencereyi kapatin.
+
+MAC / LINUX
+"oyun" klasorunde bir terminal acip:  python3 -m http.server 8080
+Sonra tarayicida:  http://localhost:8080
+
+KONTROLLER
+- Telefon: parmagi ekranda surukleyin, ucak parmaginizi takip eder. Ates otomatik.
+- Bilgisayar: WASD / ok tuslari ya da fareyle surukleme.
+- Duraklatma: sag ustteki buton, Esc ya da P.
+
+OYUN (M0)
+- Harita 1-1 Sahil Hatti: dron surusu, avci jet ve hucumbotlar.
+- Ard arda vurus zincir carpanini x4'e kadar cikarir; hasar alinca sifirlanir.
+- Ilerleme bu tarayicida saklanir.

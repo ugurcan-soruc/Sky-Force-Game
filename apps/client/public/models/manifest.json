@@ -1,0 +1,112 @@
+{
+  "models": {
+    "tb2": {
+      "file": "tb2.glb",
+      "size": 4.4,
+      "rotY": 4.71238898038469,
+      "y": 0,
+      "source": "tb2.glb"
+    },
+    "swarm_drone": {
+      "file": "swarm_drone.glb",
+      "size": 1.8,
+      "rotY": 0,
+      "y": 0,
+      "source": "swarm_drone.glb"
+    }
+  },
+  "decor": {
+    "palm": [
+      {
+        "file": "decor/palm_1.glb",
+        "source": "palm_1.glb"
+      }
+    ],
+    "bush": [
+      {
+        "file": "decor/bush_1.glb",
+        "source": "bush_1.glb"
+      },
+      {
+        "file": "decor/bush_2.glb",
+        "source": "bush_2.glb"
+      }
+    ],
+    "tower": [
+      {
+        "file": "decor/tower_1.glb",
+        "source": "tower_1.glb"
+      },
+      {
+        "file": "decor/tower_2.glb",
+        "source": "tower_2.glb"
+      }
+    ],
+    "fishingBoat": [
+      {
+        "file": "decor/fishingBoat_1.glb",
+        "source": "fishingBoat_1.glb"
+      },
+      {
+        "file": "decor/fishingBoat_2.glb",
+        "source": "fishingBoat_2.glb"
+      }
+    ],
+    "cliff": [
+      {
+        "file": "decor/cliff_1.glb",
+        "source": "cliff_1.glb"
+      },
+      {
+        "file": "decor/cliff_2.glb",
+        "source": "cliff_2.glb"
+      },
+      {
+        "file": "decor/cliff_3.glb",
+        "source": "rock_formation.glb",
+        "aydinlat": 100
+      }
+    ],
+    "olive": [
+      {
+        "file": "decor/olive_2.glb",
+        "source": "olive_2.glb"
+      }
+    ],
+    "house": [
+      {
+        "file": "decor/house_1.glb",
+        "source": "house_1.glb"
+      }
+    ],
+    "mosque": [
+      {
+        "file": "decor/mosque_1.glb",
+        "source": "mosque_1.glb",
+        "light": 0.5
+      },
+      {
+        "file": "decor/mosque_2.glb",
+        "source": "mosque_2.glb"
+      }
+    ],
+    "wreck": [
+      {
+        "file": "decor/wreck_1.glb",
+        "source": "wreck_1.glb"
+      }
+    ],
+    "pier": [
+      {
+        "file": "decor/pier_1.glb",
+        "source": "pier_1.glb"
+      }
+    ],
+    "rock": [
+      {
+        "file": "decor/rock_1.glb",
+        "source": "small_rock.glb"
+      }
+    ]
+  }
+}

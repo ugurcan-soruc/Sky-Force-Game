@@ -1,0 +1,146 @@
+// Yapay zekâ ile üretilen GLB modeli oyuna ekler:
+//   node tools/assets/ekle.mjs <model-adı> <dosya.glb> [boy] [dönüş-derece] [y-kaydırma]
+// Örnek: node tools/assets/ekle.mjs tb2 assets/raw/tb2.glb 4.4 270
+// Model adları: tb2, tb3, akinci, kizilelma, swarm_drone, jet, gunboat
+// Zemin dekoru (pişirilir; aynı türden birden çok varyant olabilir, sonuna _1, _2... ekleyin):
+//   olive (yuvarlak ağaç), cypress (servi/çam), palm, bush, rock, cliff (kayalık), house, houseDome,
+//   mosque (cami), tower (kule/değirmen), pier, fishingBoat, wreck (kıyıda batık tekne)
+//   Örnek: node tools/assets/ekle.mjs olive_1 assets/raw/zeytin1.glb
+//   Bir türe ilk model eklenince o türün hazır doğa paketi modelleri devreden çıkar.
+// Boy: modelin en uzun kenarı (oyun birimi). Varsayılanlar aşağıda. Dönüş: burun ekranda yukarı bakmıyorsa (0 / 90 / 180 / 270).
+//
+// Ağır modeller otomatik küçültülür (gltf-transform): üçgen sayısı BUDGET'a indirilir, dokular 1024 px'e
+// küçültülür. Hunyuan3D/Meshy çıktıları 1–2 milyon üçgen ve 50+ MB olabiliyor; oyunda ~30–40 bin yeterli.
+import { execFileSync } from 'node:child_process';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+/** proje kökü: her şey (araç, geçici dosya) bu klasörün içinde kalır */
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+/** gltf-transform projenin kendi node_modules'undan çalışır (npx / genel önbellek yok) */
+const GT_CLI = join(ROOT, 'node_modules/@gltf-transform/cli/bin/cli.js');
+/** geçici dosyalar sistem TEMP'i yerine proje içinde (.gitignore'da) */
+const TMP_ROOT = join(ROOT, '.cache/tmp');
+mkdirSync(TMP_ROOT, { recursive: true });
+const tmpdir = () => TMP_ROOT;
+
+const DEFAULT_SIZE = { tb2: 4.4, tb3: 3.9, akinci: 5.6, kizilelma: 3.4, swarm_drone: 1.8, jet: 2.8, gunboat: 3.6, helicopter: 3.8, corvette: 6 };
+/** üçgen bütçesi: oyuncu uçağı ekranda büyük, sürü dronu küçük ve kalabalık */
+const BUDGET = { swarm_drone: 8000, jet: 20000, gunboat: 30000, helicopter: 15000, corvette: 40000 };
+/** dekor: tepeden pişirilir, oyunda hiç canlı çizilmez; bütçe yalnızca yükleme ve pişirme süresi için */
+const DECOR_KINDS = ['olive', 'cypress', 'palm', 'bush', 'rock', 'cliff', 'house', 'houseDome', 'mosque', 'tower', 'pier', 'fishingBoat', 'wreck'];
+const DECOR_BUDGET = { olive: 15000, cypress: 15000, palm: 8000, bush: 6000, rock: 6000, cliff: 15000, house: 20000, houseDome: 20000, mosque: 30000, tower: 15000, pier: 10000, fishingBoat: 10000, wreck: 15000 };
+const DEFAULT_BUDGET = 40000;
+const TEXTURE_PX = 1024;
+const DECOR_TEXTURE_PX = 512;
+
+const [name, inputFile, size, rot, y] = process.argv.slice(2);
+if (!name || !inputFile) {
+  console.error('Kullanım: node tools/assets/ekle.mjs <model-adı> <dosya.glb|.gltf> [boy] [dönüş-derece] [y-kaydırma]');
+  process.exit(1);
+}
+if (!existsSync(inputFile)) throw new Error(`Dosya yok: ${inputFile}`);
+const lower = inputFile.toLowerCase();
+if (!lower.endsWith('.glb') && !lower.endsWith('.gltf')) {
+  throw new Error('Yalnızca .glb / .gltf destekleniyor (FBX/OBJ ise Blender ile GLB olarak dışa aktarın)');
+}
+
+/** GLB içindeki üçgen sayısı (JSON bölümünden) */
+function triangles(path) {
+  const b = readFileSync(path);
+  const len = b.readUInt32LE(12);
+  const j = JSON.parse(b.subarray(20, 20 + len).toString());
+  let t = 0;
+  for (const m of j.meshes ?? []) {
+    for (const p of m.primitives) {
+      const a = p.indices !== undefined ? j.accessors[p.indices] : j.accessors[p.attributes.POSITION];
+      t += a.count / 3;
+    }
+  }
+  return Math.round(t);
+}
+
+if (!existsSync(GT_CLI)) throw new Error('gltf-transform yok: proje klasöründe "npm install" çalıştırın');
+const gt = (...args) => {
+  execFileSync(process.execPath, [GT_CLI, ...args], { stdio: 'inherit' });
+};
+
+// Poly Haven / Sketchfab "glTF" indirmeleri .gltf + .bin + dokular olarak gelir: tek GLB dosyasına paketle
+let file = inputFile;
+if (lower.endsWith('.gltf')) {
+  const packDir = mkdtempSync(join(tmpdir(), 'gokkubbe-gltf-'));
+  file = join(packDir, `${basename(inputFile, '.gltf')}.glb`);
+  gt('copy', inputFile, file);
+  process.on('exit', () => rmSync(packDir, { recursive: true, force: true }));
+}
+
+const decorKind = DECOR_KINDS.find((k) => name === k || name.startsWith(`${k}_`));
+const dir = 'apps/client/public/models';
+const target = decorKind ? `decor/${name}.glb` : `${name}.glb`;
+if (decorKind) mkdirSync(`${dir}/decor`, { recursive: true });
+const tris = triangles(file);
+const budget = decorKind ? DECOR_BUDGET[decorKind] : (BUDGET[name] ?? DEFAULT_BUDGET);
+const mb = statSync(file).size / 1e6;
+console.log(`Kaynak: ${basename(file)} — ${tris.toLocaleString('tr')} üçgen, ${mb.toFixed(1)} MB`);
+
+// Dekor zemine tepeden ~100 px boyunda pişirilir: 512 px doku ve kaba sadeleştirme yeterli
+const texPx = decorKind ? DECOR_TEXTURE_PX : TEXTURE_PX;
+const simplifyError = decorKind ? '0.02' : '0.002';
+const usesSpecGloss = readFileSync(file).subarray(0, 200000).includes('KHR_materials_pbrSpecularGlossiness');
+if (tris > budget * 1.2 || mb > 1.5 || usesSpecGloss) {
+  const tmp = mkdtempSync(join(tmpdir(), 'gokkubbe-model-'));
+  try {
+    let cur = file;
+    let n = 0;
+    const step = (cmd, ...args) => {
+      const out = join(tmp, `s${n++}.glb`);
+      gt(cmd, cur, out, ...args);
+      cur = out;
+    };
+    if (tris > budget * 1.2) {
+      step('weld');
+      const ratio = Math.min(1, budget / Math.max(1, tris));
+      step('simplify', '--ratio', ratio.toFixed(4), '--error', simplifyError);
+    }
+    // eski specular-glossiness malzemeleri oyunda siyah çıkıyor: metal-roughness'a çevir
+    if (usesSpecGloss) step('metalrough');
+    step('resize', '--width', String(texPx), '--height', String(texPx));
+    // WebP dokular PNG'nin ~1/5'i (Babylon EXT_texture_webp destekler)
+    step('webp', '--quality', '85');
+    copyFileSync(cur, `${dir}/${target}`);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+  const out = `${dir}/${target}`;
+  console.log(`Küçültüldü: ${triangles(out).toLocaleString('tr')} üçgen, ${(statSync(out).size / 1e6).toFixed(1)} MB`);
+} else {
+  copyFileSync(file, `${dir}/${target}`);
+}
+
+const manifestPath = `${dir}/manifest.json`;
+const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+manifest.models ??= {};
+if (decorKind) {
+  manifest.decor ??= {};
+  const list = (manifest.decor[decorKind] ??= []);
+  const entry = { file: target, source: basename(file) };
+  const i = list.findIndex((d) => d.file === target);
+  // elle eklenen ayarlar (ör. "light") yeniden eklemede korunur
+  if (i >= 0) list[i] = { ...list[i], ...entry };
+  else list.push(entry);
+  writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
+  console.log(`Eklendi (zemin dekoru, ${decorKind}): ${dir}/${target}`);
+  console.log(`Bu türde ${list.length} varyant var. Oyunu yenileyin.`);
+  process.exit(0);
+}
+manifest.models[name] = {
+  file: target,
+  size: Number(size ?? DEFAULT_SIZE[name] ?? 3),
+  rotY: ((Number(rot ?? 0) || 0) * Math.PI) / 180,
+  y: Number(y ?? 0) || 0,
+  source: basename(file),
+};
+writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
+console.log(`Eklendi: ${name} → ${dir}/${target}`);
+console.log('Oyunu yenileyin. Yön/boy yanlışsa komutu farklı dönüş/boy ile tekrar çalıştırın.');

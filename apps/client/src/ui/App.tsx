@@ -1,0 +1,27 @@
+import { AnimatePresence } from 'motion/react';
+import type { Controller } from '../game/controller';
+import { useUi } from '../game/uiStore';
+import { HitFlash, Hud, PauseOverlay } from './Hud';
+import { Menu } from './Menu';
+import { Hangar, MapScreen } from './Panels';
+import { Banner, Boot, Fps, Letterbox, Result } from './Screens';
+
+export function App({ c }: { c: Controller }) {
+  const screen = useUi((s) => s.screen);
+  const inGame = screen === 'game' || screen === 'outro';
+  return (
+    <>
+      <AnimatePresence>{inGame && <Hud key="hud" c={c} />}</AnimatePresence>
+      <HitFlash />
+      <Letterbox />
+      <Banner />
+      <AnimatePresence>{screen === 'menu' && <Menu key="menu" c={c} />}</AnimatePresence>
+      <AnimatePresence>{screen === 'hangar' && <Hangar key="hangar" c={c} />}</AnimatePresence>
+      <AnimatePresence>{screen === 'map' && <MapScreen key="map" c={c} />}</AnimatePresence>
+      <AnimatePresence>{screen === 'result' && <Result key="result" c={c} />}</AnimatePresence>
+      <PauseOverlay c={c} />
+      <AnimatePresence>{screen === 'boot' && <Boot key="boot" />}</AnimatePresence>
+      <Fps />
+    </>
+  );
+}

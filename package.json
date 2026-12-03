@@ -1,0 +1,33 @@
+{
+  "name": "gokkubbe",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "pretest": "node tools/kontrol/yerel.mjs",
+    "test": "vitest run",
+    "pretypecheck": "node tools/kontrol/yerel.mjs",
+    "typecheck": "tsc -p packages/shared --noEmit && tsc -p apps/client --noEmit",
+    "predev": "node tools/kontrol/yerel.mjs",
+    "dev": "npm run dev -w @gokkubbe/client",
+    "prebuild": "node tools/kontrol/yerel.mjs",
+    "build": "npm run build -w @gokkubbe/client",
+    "prebuild:dev": "node tools/kontrol/yerel.mjs",
+    "build:dev": "npm run build:dev -w @gokkubbe/client",
+    "paket": "npm run build && node tools/paket/paketle.mjs",
+    "model": "node tools/assets/ekle.mjs",
+    "kontrol": "node tools/kontrol/yerel.mjs",
+    "doku": "node tools/assets/doku.mjs",
+    "aydinlat": "node tools/assets/aydinlat.mjs",
+    "varliklar": "node tools/assets/yeniden.mjs"
+  },
+  "devDependencies": {
+    "@gltf-transform/cli": "^4.5.1",
+    "sharp": "^0.35.6",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

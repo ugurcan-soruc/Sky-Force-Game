@@ -1,0 +1,773 @@
+import {
+  BaseTexture,
+  Color3,
+  Color4,
+  LoadAssetContainerAsync,
+  Mesh,
+  MeshBuilder,
+  PBRMaterial,
+  StandardMaterial,
+  Texture,
+  TransformNode,
+  Vector3,
+  VertexBuffer,
+  VertexData,
+  type AbstractMesh,
+  type Material,
+  type AssetContainer,
+  type Scene,
+} from '@babylonjs/core';
+import '@babylonjs/loaders/glTF';
+
+/**
+ * Modeller. `public/models/manifest.json` içinde kaydı olan model GLB'den yüklenir,
+ * olmayanlar için aşağıdaki kodla üretilen yer tutucular kullanılır (ölçek ve yön aynı:
+ * burun +Z, yukarı +Y, 1 birim ≈ 3 m).
+ */
+
+export interface ManifestEntry {
+  file: string;
+  /** hedef boy (en uzun kenar, birim) */
+  size: number;
+  rotY?: number;
+  y?: number;
+}
+
+let manifest: Record<string, ManifestEntry> = {};
+/** zemin dekoru (ağaç, ev, kaya...): tür → GLB dosyaları. Varsa hazır doğa paketinin yerine geçer. */
+/** light: modele özel parlaklık çarpanı (otomatik parlatmanın üstüne; ör. mosque_1: tepeden düz çatısı tam güneş alıp parlıyordu) */
+let decorManifest: Partial<Record<DecorKind, { file: string; light?: number }[]>> = {};
+const containers = new Map<string, AssetContainer>();
+
+export async function loadModelManifest(scene: Scene): Promise<void> {
+  try {
+    const res = await fetch('models/manifest.json', { cache: 'no-cache' });
+    if (!res.ok || !(res.headers.get('content-type') ?? '').includes('json')) return;
+    const json = (await res.json()) as { models?: Record<string, ManifestEntry>; decor?: typeof decorManifest };
+    manifest = json.models ?? {};
+    decorManifest = json.decor ?? {};
+  } catch {
+    manifest = {};
+  }
+  await Promise.all(
+    Object.entries(manifest).map(async ([name, m]) => {
+      try {
+        const c = await LoadAssetContainerAsync(`models/${m.file}`, scene);
+        containers.set(name, c);
+      } catch (e) {
+        console.warn(`Model yüklenemedi: ${m.file}`, e);
+      }
+    }),
+  );
+}
+
+/** GLB modeli varsa örnekler, boyutunu ve yönünü manifest kaydına göre ayarlar. */
+function instantiateGlb(name: string, parent: TransformNode): boolean {
+  const c = containers.get(name);
+  const m = manifest[name];
+  if (!c || !m) return false;
+  const inst = c.instantiateModelsToScene((n) => `${name}_${n}`, false, { doNotInstantiate: true });
+  const holder = new TransformNode(`${name}_glb`, parent.getScene());
+  holder.parent = parent;
+  for (const r of inst.rootNodes) (r as TransformNode).parent = holder;
+  const meshes = holder.getChildMeshes();
+  let min = new Vector3(Infinity, Infinity, Infinity);
+  let max = new Vector3(-Infinity, -Infinity, -Infinity);
+  for (const me of meshes) {
+    me.computeWorldMatrix(true);
+    const b = me.getBoundingInfo().boundingBox;
+    min = Vector3.Minimize(min, b.minimumWorld);
+    max = Vector3.Maximize(max, b.maximumWorld);
+  }
+  const ext = max.subtract(min);
+  const longest = Math.max(ext.x, ext.y, ext.z) || 1;
+  const s = m.size / longest;
+  holder.scaling.setAll(s);
+  const center = min.add(max).scale(0.5);
+  holder.position.set(-center.x * s, -center.y * s + (m.y ?? 0), -center.z * s);
+  holder.rotation.y = m.rotY ?? 0;
+  return true;
+}
+
+// ---------------------------------------------------------------- yardımcılar
+
+const matCache = new Map<string, StandardMaterial>();
+
+/** Köşe renkleri kullanan, hafif parlak ortak malzeme */
+export function vertexColorMat(scene: Scene, spec = 0.25, gloss = 24): StandardMaterial {
+  const key = `vc_${spec}_${gloss}`;
+  let m = matCache.get(key);
+  if (!m) {
+    m = new StandardMaterial(key, scene);
+    m.diffuseColor = Color3.White();
+    m.specularColor = new Color3(spec, spec, spec);
+    m.specularPower = gloss;
+    matCache.set(key, m);
+  }
+  return m;
+}
+
+export function emissiveMat(scene: Scene, name: string, color: Color3, intensity = 1): StandardMaterial {
+  const key = `em_${name}`;
+  let m = matCache.get(key);
+  if (!m) {
+    m = new StandardMaterial(key, scene);
+    m.diffuseColor = Color3.Black();
+    m.specularColor = Color3.Black();
+    m.emissiveColor = color.scale(intensity);
+    m.disableLighting = true;
+    matCache.set(key, m);
+  }
+  return m;
+}
+
+/** Kovan enfeksiyonu: tüm düşmanlarda ortak, nabız gibi atan parıltı. */
+export const infection = {
+  veins: null as StandardMaterial | null,
+  core: null as StandardMaterial | null,
+  update(t: number) {
+    const p = 0.65 + 0.35 * Math.sin(t * 4.2);
+    if (this.veins) this.veins.emissiveColor = new Color3(0.85, 0.25, 1).scale(0.6 + p * 0.9);
+    if (this.core) this.core.emissiveColor = new Color3(0.55, 1, 0.25).scale(0.8 + p * 1.2);
+  },
+};
+
+function infectionMats(scene: Scene): { veins: StandardMaterial; core: StandardMaterial } {
+  if (!infection.veins) infection.veins = emissiveMat(scene, 'kovan_veins', new Color3(0.85, 0.25, 1));
+  if (!infection.core) infection.core = emissiveMat(scene, 'kovan_core', new Color3(0.55, 1, 0.25));
+  return { veins: infection.veins, core: infection.core! };
+}
+
+export function hex(h: string): Color4 {
+  const c = Color3.FromHexString(h);
+  return new Color4(c.r, c.g, c.b, 1);
+}
+
+/** Meshin tüm köşelerini tek renge boyar */
+export function paint(mesh: Mesh, color: string | Color4): Mesh {
+  const c = typeof color === 'string' ? hex(color) : color;
+  const n = mesh.getTotalVertices();
+  const arr = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) arr.set([c.r, c.g, c.b, c.a], i * 4);
+  mesh.setVerticesData(VertexBuffer.ColorKind, arr);
+  return mesh;
+}
+
+/** Konum/dönüş/ölçeği köşelere işler (birleştirmeden önce) */
+function bake(mesh: Mesh, pos?: [number, number, number], rot?: [number, number, number], scale?: [number, number, number]): Mesh {
+  if (scale) mesh.scaling.set(...scale);
+  if (rot) mesh.rotation.set(...rot);
+  if (pos) mesh.position.set(...pos);
+  mesh.bakeCurrentTransformIntoVertices();
+  return mesh;
+}
+
+function merge(name: string, parts: Mesh[], scene: Scene, spec = 0.25): Mesh {
+  const m = Mesh.MergeMeshes(parts, true, true)!;
+  m.name = name;
+  m.material = vertexColorMat(scene, spec);
+  return m;
+}
+
+/** Burun +Z yönünde gövde (lathe ile) */
+function fuselage(name: string, scene: Scene, profile: [z: number, r: number][], tess = 12): Mesh {
+  const shape = profile.map(([z, r]) => new Vector3(r, z, 0));
+  const m = MeshBuilder.CreateLathe(name, { shape, tessellation: tess, cap: Mesh.CAP_ALL }, scene);
+  return bake(m, undefined, [Math.PI / 2, 0, 0]);
+}
+
+/** İnce üçgen plaka (delta kanat, dümen): taban ön kenar boyunca */
+/**
+ * Simetrik üçgen plaka (delta kanat): uç ileri (+z, d/2), taban arkada (z = -d/2, x = ±w/2).
+ * Üç kenarlı silindirin köşeleri açıya göre hedef köşelere taşınır; sıra korunduğu için yüz yönleri bozulmaz.
+ */
+function triPlate(name: string, scene: Scene, w: number, d: number, t: number): Mesh {
+  const m = MeshBuilder.CreateCylinder(name, { tessellation: 3, height: t, diameter: 1 }, scene);
+  const pos = m.getVerticesData(VertexBuffer.PositionKind)!;
+  // atan2(z, x) artan sırada: sağ arka → uç → sol arka
+  const corners: [number, number][] = [[w / 2, -d / 2], [0, d / 2], [-w / 2, -d / 2]];
+  for (let i = 0; i < pos.length; i += 3) {
+    const x = pos[i]!, z = pos[i + 2]!;
+    if (Math.hypot(x, z) < 0.1) {
+      pos[i] = 0;
+      pos[i + 2] = -d / 6;
+      continue;
+    }
+    let a = Math.atan2(z, x);
+    if (a < 0) a += Math.PI * 2;
+    const c = corners[Math.round(a / ((Math.PI * 2) / 3)) % 3]!;
+    pos[i] = c[0];
+    pos[i + 2] = c[1];
+  }
+  const normals: number[] = [];
+  VertexData.ComputeNormals(pos, m.getIndices()!, normals);
+  m.setVerticesData(VertexBuffer.PositionKind, pos);
+  m.setVerticesData(VertexBuffer.NormalKind, normals);
+  return m;
+}
+
+function box(name: string, scene: Scene, w: number, h: number, d: number): Mesh {
+  return MeshBuilder.CreateBox(name, { width: w, height: h, depth: d }, scene);
+}
+
+// ---------------------------------------------------------------- oyuncu uçakları
+
+export interface AircraftModel {
+  root: TransformNode;
+  /** dönen pervaneler (yerel z ekseni etrafında) */
+  props: AbstractMesh[];
+  /** iz (trail) çıkış noktaları, yerel koordinat */
+  trailPoints: Vector3[];
+  /** namlu ağızları, yerel koordinat */
+  muzzles: Vector3[];
+}
+
+interface AircraftSpec {
+  body: string;
+  dark: string;
+  span: number;
+  chord: number;
+  wingZ: number;
+  length: number;
+  radius: number;
+  booms: boolean;
+  pusher: boolean;
+  tractorEngines: boolean;
+  jet: boolean;
+  missiles: number;
+}
+
+const SPECS: Record<string, AircraftSpec> = {
+  tb2: { body: '#c9cfd6', dark: '#3b424b', span: 4.4, chord: 0.42, wingZ: 0.15, length: 2.4, radius: 0.25, booms: true, pusher: true, tractorEngines: false, jet: false, missiles: 2 },
+  tb3: { body: '#b8c0c8', dark: '#2f353c', span: 3.9, chord: 0.5, wingZ: 0.1, length: 2.6, radius: 0.27, booms: false, pusher: true, tractorEngines: false, jet: false, missiles: 2 },
+  akinci: { body: '#d3d8dd', dark: '#353b42', span: 5.6, chord: 0.6, wingZ: 0.2, length: 3.2, radius: 0.33, booms: false, pusher: false, tractorEngines: true, jet: false, missiles: 4 },
+  kizilelma: { body: '#6f7a86', dark: '#2c333b', span: 3.2, chord: 1.4, wingZ: -0.3, length: 3.3, radius: 0.3, booms: false, pusher: false, tractorEngines: false, jet: true, missiles: 0 },
+};
+
+export function buildAircraft(scene: Scene, id: string): AircraftModel {
+  const root = new TransformNode(`ac_${id}`, scene);
+  const sp = SPECS[id] ?? SPECS.tb2!;
+  const half = sp.span / 2;
+  const muzzles = [new Vector3(-0.25, -0.1, sp.length / 2), new Vector3(0.25, -0.1, sp.length / 2)];
+  const trailPoints = [new Vector3(-half, 0.1, sp.wingZ - sp.chord / 2), new Vector3(half, 0.1, sp.wingZ - sp.chord / 2)];
+  const props: AbstractMesh[] = [];
+  if (instantiateGlb(id, root)) return { root, props, trailPoints, muzzles };
+
+  const L = sp.length / 2;
+  const parts: Mesh[] = [];
+  parts.push(
+    paint(
+      fuselage('fus', scene, sp.jet
+        ? [[L, 0], [L * 0.7, sp.radius * 0.6], [L * 0.2, sp.radius], [-L * 0.6, sp.radius * 1.1], [-L, sp.radius * 0.8]]
+        : [[L, 0], [L * 0.85, sp.radius * 0.7], [L * 0.45, sp.radius], [-L * 0.3, sp.radius * 0.95], [-L * 0.85, sp.radius * 0.45], [-L, 0.06]]),
+      sp.body,
+    ),
+  );
+
+  if (sp.jet) {
+    // KIZILELMA: delta kanat, kanard, iki eğik dikey dümen
+    parts.push(paint(bake(triPlate('wing', scene, sp.span, sp.chord * 1.6, 0.06), [0, 0, sp.wingZ]), sp.body));
+    parts.push(paint(bake(triPlate('canard', scene, 1.3, 0.5, 0.04), [0, 0.05, L * 0.45]), sp.dark));
+    for (const s of [-1, 1]) {
+      parts.push(paint(bake(box('fin', scene, 0.04, 0.55, 0.6), [s * 0.4, 0.3, -L * 0.7], [0, 0, s * -0.45]), sp.dark));
+    }
+    parts.push(paint(bake(box('canopy', scene, 0.22, 0.14, 0.6), [0, sp.radius * 0.8, L * 0.4]), '#1d2a36'));
+  } else {
+    parts.push(paint(bake(box('wing', scene, sp.span, 0.05, sp.chord), [0, 0.12, sp.wingZ]), sp.body));
+    // kanat ucu eğimi
+    for (const s of [-1, 1]) parts.push(paint(bake(box('wl', scene, 0.05, 0.25, sp.chord * 0.8), [s * half, 0.22, sp.wingZ], [0, 0, s * 0.25]), sp.dark));
+  }
+
+  if (sp.booms) {
+    // TB2: iki kuyruk kirişi + ters V kuyruk
+    for (const s of [-1, 1]) {
+      const bx = s * 0.8;
+      const boom = MeshBuilder.CreateCylinder('boom', { height: 1.55, diameter: 0.08, tessellation: 8 }, scene);
+      parts.push(paint(bake(boom, [bx, 0.12, -0.6], [Math.PI / 2, 0, 0]), sp.body));
+      parts.push(paint(bake(box('tail', scene, 0.6, 0.035, 0.3), [bx - s * 0.22, -0.02, -1.32], [0, 0, s * 0.62]), sp.body));
+    }
+  } else if (!sp.jet) {
+    // V kuyruk gövdede
+    for (const s of [-1, 1]) parts.push(paint(bake(box('vtail', scene, 0.75, 0.04, 0.38), [s * 0.28, 0.22, -L * 0.85], [0, 0, s * -0.55]), sp.body));
+  }
+
+  // EO/IR kamera topu
+  if (!sp.jet) parts.push(paint(bake(MeshBuilder.CreateSphere('eo', { diameter: 0.2, segments: 8 }, scene), [0, -sp.radius * 0.9, L * 0.55]), sp.dark));
+
+  // mühimmat (kanat altı)
+  for (let i = 0; i < sp.missiles; i++) {
+    const s = i % 2 === 0 ? -1 : 1;
+    const x = s * (0.9 + Math.floor(i / 2) * 0.55);
+    const msl = MeshBuilder.CreateCylinder('msl', { height: 0.6, diameter: 0.07, tessellation: 8 }, scene);
+    parts.push(paint(bake(msl, [x, 0.02, sp.wingZ], [Math.PI / 2, 0, 0]), '#e9ecef'));
+  }
+
+  const body = merge(`ac_${id}_body`, parts, scene, 0.45);
+  body.parent = root;
+
+  // pervaneler
+  const propMat = vertexColorMat(scene, 0.1);
+  const mkProp = (pos: Vector3, size: number) => {
+    const hub = new TransformNode('prop', scene);
+    hub.parent = root;
+    hub.position.copyFrom(pos);
+    const blades = paint(bake(box('blade', scene, size, 0.03, 0.06)), sp.dark);
+    const disc = paint(MeshBuilder.CreateDisc('disc', { radius: size / 2, tessellation: 20 }, scene), new Color4(0.1, 0.1, 0.12, 1));
+    const discMat = new StandardMaterial('propdisc', scene);
+    discMat.diffuseColor = new Color3(0.15, 0.15, 0.17);
+    discMat.alpha = 0.18;
+    disc.material = discMat;
+    blades.material = propMat;
+    blades.parent = hub;
+    disc.parent = hub;
+    props.push(blades);
+  };
+  if (sp.pusher) mkProp(new Vector3(0, 0, -L - 0.02), 0.85);
+  if (sp.tractorEngines) {
+    for (const s of [-1, 1]) {
+      const nac = paint(bake(MeshBuilder.CreateCylinder('nac', { height: 0.7, diameter: 0.2, tessellation: 10 }, scene), [s * 1.1, 0.12, sp.wingZ + 0.25], [Math.PI / 2, 0, 0]), sp.body);
+      nac.material = vertexColorMat(scene, 0.45);
+      nac.parent = root;
+      mkProp(new Vector3(s * 1.1, 0.12, sp.wingZ + 0.62), 0.9);
+    }
+  }
+
+  // seyir ışıkları ve motor parıltısı (GlowLayer ile parlar)
+  const red = MeshBuilder.CreateSphere('navR', { diameter: 0.09 }, scene);
+  red.material = emissiveMat(scene, 'navR', new Color3(1, 0.15, 0.1), 2);
+  red.position.set(-half, 0.15, sp.wingZ);
+  red.parent = root;
+  const green = MeshBuilder.CreateSphere('navG', { diameter: 0.09 }, scene);
+  green.material = emissiveMat(scene, 'navG', new Color3(0.2, 1, 0.3), 2);
+  green.position.set(half, 0.15, sp.wingZ);
+  green.parent = root;
+  if (sp.jet) {
+    const glow = MeshBuilder.CreateCylinder('exhaust', { height: 0.1, diameter: 0.34, tessellation: 12 }, scene);
+    glow.rotation.x = Math.PI / 2;
+    glow.position.set(0, 0, -L - 0.02);
+    glow.material = emissiveMat(scene, 'exhaust', new Color3(1, 0.55, 0.2), 2.5);
+    glow.parent = root;
+  }
+  return { root, props, trailPoints, muzzles };
+}
+
+// ---------------------------------------------------------------- düşmanlar
+
+export interface EnemyModel {
+  root: TransformNode;
+  spinners: AbstractMesh[];
+}
+
+export function buildEnemy(scene: Scene, id: string): EnemyModel {
+  const root = new TransformNode(`en_${id}`, scene);
+  const spinners: AbstractMesh[] = [];
+  if (instantiateGlb(id, root)) return { root, spinners };
+  const { veins, core } = infectionMats(scene);
+  const add = (m: Mesh, mat?: StandardMaterial) => {
+    if (mat) m.material = mat;
+    m.parent = root;
+    return m;
+  };
+
+  if (id === 'swarm_drone') {
+    const parts: Mesh[] = [
+      paint(bake(MeshBuilder.CreateSphere('b', { diameter: 0.8, segments: 8 }, scene), undefined, undefined, [1, 0.45, 1.2]), '#2b2433'),
+    ];
+    for (let i = 0; i < 4; i++) {
+      const a = Math.PI / 4 + (i * Math.PI) / 2;
+      parts.push(paint(bake(box('arm', scene, 0.9, 0.06, 0.1), [Math.cos(a) * 0.45, 0, Math.sin(a) * 0.45], [0, -a, 0]), '#3a3145'));
+      parts.push(paint(bake(MeshBuilder.CreateCylinder('mot', { height: 0.14, diameter: 0.16, tessellation: 8 }, scene), [Math.cos(a) * 0.85, 0.05, Math.sin(a) * 0.85]), '#1c1822'));
+    }
+    add(merge('drone_body', parts, scene, 0.3));
+    for (let i = 0; i < 4; i++) {
+      const a = Math.PI / 4 + (i * Math.PI) / 2;
+      const r = MeshBuilder.CreateBox('rotor', { width: 0.6, height: 0.02, depth: 0.05 }, scene);
+      r.position.set(Math.cos(a) * 0.85, 0.14, Math.sin(a) * 0.85);
+      r.material = vertexColorMat(scene, 0.1);
+      paint(r, '#15121a');
+      add(r);
+      spinners.push(r);
+    }
+    add(bake(MeshBuilder.CreateSphere('core', { diameter: 0.34, segments: 8 }, scene), [0, 0.12, 0.1]), core);
+    add(bake(box('vein', scene, 0.05, 0.05, 0.9), [0, 0.2, 0]), veins);
+  } else if (id === 'jet') {
+    const parts: Mesh[] = [
+      paint(fuselage('f', scene, [[1.3, 0], [0.9, 0.17], [0, 0.26], [-1.1, 0.24], [-1.3, 0.15]]), '#2e2a36'),
+      paint(bake(triPlate('w', scene, 2.6, 1.7, 0.06), [0, 0, -0.25]), '#3b3446'),
+    ];
+    for (const s of [-1, 1]) parts.push(paint(bake(box('fin', scene, 0.04, 0.5, 0.55), [s * 0.3, 0.28, -0.95], [0, 0, s * -0.35]), '#2a2531'));
+    add(merge('jet_body', parts, scene, 0.5));
+    for (const s of [-1, 1]) add(bake(box('v', scene, 0.9, 0.03, 0.06), [s * 0.6, 0.05, -0.35], [0, s * 0.55, 0]), veins);
+    add(bake(MeshBuilder.CreateCylinder('eng', { height: 0.1, diameter: 0.3, tessellation: 10 }, scene), [0, 0, -1.32], [Math.PI / 2, 0, 0]), core);
+    add(bake(box('cockpit', scene, 0.18, 0.1, 0.5), [0, 0.2, 0.55]), veins);
+  } else if (id === 'helicopter') {
+    // saldırı helikopteri: ince gövde, kuyruk, yan silah kanatçıkları; üstte ana rotor
+    const parts: Mesh[] = [
+      paint(fuselage('f', scene, [[1.1, 0], [0.8, 0.3], [0.1, 0.42], [-0.5, 0.32], [-0.8, 0.16], [-2.1, 0.08]]), '#33303a'),
+      paint(bake(box('stub', scene, 1.6, 0.06, 0.3), [0, -0.05, 0.05]), '#2a2731'),
+      paint(bake(box('tailFin', scene, 0.05, 0.5, 0.35), [0, 0.25, -2]), '#2a2731'),
+      paint(bake(box('mast', scene, 0.12, 0.3, 0.12), [0, 0.45, 0]), '#1c1a20'),
+    ];
+    for (const sx of [-1, 1]) parts.push(paint(bake(MeshBuilder.CreateCylinder('pod', { height: 0.5, diameter: 0.16, tessellation: 8 }, scene), [sx * 0.75, -0.12, 0.15], [Math.PI / 2, 0, 0]), '#1f1d24'));
+    add(merge('heli_body', parts, scene, 0.4));
+    const rotor = MeshBuilder.CreateBox('rotor', { width: 3.6, height: 0.02, depth: 0.14 }, scene);
+    rotor.position.set(0, 0.62, 0);
+    rotor.material = vertexColorMat(scene, 0.1);
+    paint(rotor, '#16141a');
+    add(rotor);
+    spinners.push(rotor);
+    const rotor2 = MeshBuilder.CreateBox('rotor2', { width: 0.14, height: 0.02, depth: 3.6 }, scene);
+    rotor2.parent = rotor;
+    rotor2.material = rotor.material;
+    paint(rotor2, '#16141a');
+    add(bake(box('v', scene, 0.04, 0.04, 1.6), [0, 0.38, -0.4]), veins);
+    add(bake(MeshBuilder.CreateSphere('eye', { diameter: 0.3, segments: 8 }, scene), [0, 0.12, 0.9]), core);
+  } else if (id === 'corvette') {
+    // korvet: hücumbottan ~1,8 kat uzun, iki taret, köprü üstü, Kovan büyümeleri
+    const parts: Mesh[] = [
+      paint(bake(box('hull', scene, 1.7, 0.6, 5), [0, 0.1, -0.3]), '#3b3f47'),
+      paint(bake(MeshBuilder.CreateCylinder('bow', { tessellation: 3, height: 0.6, diameter: 1.95 }, scene), [0, 0.1, 2.35], [0, Math.PI / 2, 0], [1, 1, 1.1]), '#3b3f47'),
+      paint(bake(box('deck', scene, 1.5, 0.06, 5.8), [0, 0.42, 0]), '#5b5f68'),
+      paint(bake(box('bridge', scene, 1.1, 0.6, 1.3), [0, 0.75, -0.6]), '#4d515a'),
+      paint(bake(box('bridgeTop', scene, 0.8, 0.35, 0.7), [0, 1.2, -0.7]), '#454951'),
+      paint(bake(MeshBuilder.CreateCylinder('mast', { height: 1.1, diameter: 0.1, tessellation: 6 }, scene), [0, 1.85, -0.8]), '#2a2d33'),
+      paint(bake(box('stack', scene, 0.5, 0.5, 0.6), [0, 0.7, -1.9]), '#33363d'),
+    ];
+    for (const z of [1.5, -2.8]) {
+      parts.push(paint(bake(MeshBuilder.CreateCylinder('turret', { height: 0.28, diameter: 0.6, tessellation: 10 }, scene), [0, 0.58, z]), '#2c2f35'));
+      parts.push(paint(bake(box('gun', scene, 0.09, 0.09, 0.8), [0, 0.66, z + (z > 0 ? 0.42 : -0.42)]), '#1f2126'));
+    }
+    for (const [x, z, r] of [[0.55, -1.4, 0.4], [-0.5, 0.4, 0.33], [0.45, 2, 0.26], [-0.45, -2.2, 0.36], [0.5, 0.6, 0.22]] as const) {
+      parts.push(paint(bake(MeshBuilder.CreateIcoSphere('growth', { radius: r, subdivisions: 1 }, scene), [x, 0.5, z]), '#4a2a5c'));
+    }
+    add(merge('corvette_body', parts, scene, 0.35));
+    add(bake(box('v1', scene, 0.04, 0.04, 4.4), [0.72, 0.47, -0.3]), veins);
+    add(bake(box('v2', scene, 0.04, 0.04, 4.4), [-0.72, 0.47, -0.3]), veins);
+    add(bake(MeshBuilder.CreateSphere('eye', { diameter: 0.36, segments: 8 }, scene), [0, 1.45, -0.7]), core);
+  } else {
+    // gunboat
+    const parts: Mesh[] = [
+      paint(bake(box('hull', scene, 1.3, 0.5, 2.8), [0, 0.1, -0.2]), '#3a3d44'),
+      paint(bake(MeshBuilder.CreateCylinder('bow', { tessellation: 3, height: 0.5, diameter: 1.5 }, scene), [0, 0.1, 1.35], [0, Math.PI / 2, 0], [1, 1, 0.9]), '#3a3d44'),
+      paint(bake(box('deck', scene, 1.1, 0.06, 3.4), [0, 0.37, 0]), '#5a5e66'),
+      paint(bake(box('cabin', scene, 0.8, 0.5, 0.9), [0, 0.65, -0.5]), '#4c5058'),
+      paint(bake(MeshBuilder.CreateCylinder('turret', { height: 0.25, diameter: 0.5, tessellation: 10 }, scene), [0, 0.52, 0.6]), '#2c2f35'),
+      paint(bake(box('gun', scene, 0.08, 0.08, 0.7), [0, 0.6, 0.95]), '#1f2126'),
+    ];
+    // Kovan büyümesi: mor şişkinlikler
+    for (const [x, z, r] of [[0.45, -1.2, 0.35], [-0.4, 0.1, 0.28], [0.3, 0.9, 0.22], [-0.3, -0.9, 0.3]] as const) {
+      parts.push(paint(bake(MeshBuilder.CreateIcoSphere('growth', { radius: r, subdivisions: 1 }, scene), [x, 0.45, z]), '#4a2a5c'));
+    }
+    add(merge('boat_body', parts, scene, 0.35));
+    add(bake(box('v1', scene, 0.04, 0.04, 2.2), [0.55, 0.42, -0.2]), veins);
+    add(bake(box('v2', scene, 0.04, 0.04, 2.2), [-0.55, 0.42, -0.2]), veins);
+    add(bake(MeshBuilder.CreateSphere('eye', { diameter: 0.28, segments: 8 }, scene), [0, 0.95, -0.5]), core);
+  }
+  return { root, spinners };
+}
+
+// ---------------------------------------------------------------- dekor (thin instance tabanları)
+
+export type DecorKind =
+  | 'cypress'
+  | 'olive'
+  | 'palm'
+  | 'house'
+  | 'houseDome'
+  | 'mosque'
+  | 'tower'
+  | 'rock'
+  | 'cliff'
+  | 'bush'
+  | 'pier'
+  | 'fishingBoat'
+  | 'wreck';
+/** Kodla çizilen yer tutucusu olan türler. Diğerleri yalnızca modeli eklenince haritada görünür. */
+/** Bu türe manifest'ten (kullanıcının eklediği) model var mı */
+export const hasCustomDecor = (kind: DecorKind): boolean => (decorManifest[kind]?.length ?? 0) > 0;
+/** Model yoksa kodla çizilen yer tutucu (yalnızca modeli eksik türler; eski kutu evler vb. artık kullanılmaz) */
+export const PLACEHOLDER_KINDS: DecorKind[] = [];
+
+/**
+ * Hazır doğa modelleri (Quaternius – Stylized Nature MegaKit, CC0): `public/models/nature/`.
+ * Her tür birkaç varyanttan oluşur; her varyant birden çok mesh içerebilir (gövde + yaprak).
+ * Yüklenemezse arazi kodla çizilen yer tutucuları kullanır.
+ */
+// Eski hazır doğa paketi (Quaternius) devre dışı: yalnızca kullanıcının eklediği modeller (manifest.decor) kullanılır.
+const NATURE: Partial<Record<DecorKind, { files: string[]; height: number }>> = {};
+
+/**
+ * Dekor türlerinin oyundaki ölçüsü: ağaç/kaya/çalı boyuna (height), ev/iskele/tekne yataydaki
+ * en uzun kenarına (length) göre ölçeklenir. Yer tutucu modellerle aynı boyutlar.
+ */
+const DECOR_FIT: Record<DecorKind, { height?: number; length?: number }> = {
+  olive: { height: 2.9 },
+  cypress: { height: 3.6 },
+  bush: { height: 0.85 },
+  rock: { height: 0.9 },
+  house: { length: 1.95 },
+  houseDome: { length: 1.7 },
+  pier: { length: 5 },
+  fishingBoat: { length: 1.15 },
+  palm: { height: 3.2 },
+  mosque: { length: 4.2 },
+  tower: { height: 4.8 },
+  cliff: { length: 3.6 },
+  wreck: { length: 1.5 },
+};
+
+const natureMats = new Map<number, StandardMaterial>();
+
+/**
+ * glTF PBR malzemesini sahnenin ışık düzenine uyan StandardMaterial'a çevirir
+ * (ortam dokusu olmadan PBR çok karanlık kalıyor). Yapraklar: alfa kesme + iki yüzlü ışık.
+ */
+function natureMaterial(scene: Scene, src: Material): StandardMaterial {
+  const cached = natureMats.get(src.uniqueId);
+  if (cached) return cached;
+  const pbr = src as unknown as { albedoTexture?: BaseTexture | null; albedoColor?: Color3; transparencyMode?: number | null };
+  let tex = pbr.albedoTexture ?? null;
+  // glTF yükleyicisi renk dokusunu sRGB (doğrusal) formatta yükler; StandardMaterial bunu çok koyu,
+  // pişirme hedefinde neredeyse siyah çiziyordu. Aynı dosyayı düz doku olarak yeniden yükle.
+  const url = (tex as Texture | null)?.url?.replace(/^data:/, '');
+  if (tex && url && !url.startsWith('data:')) {
+    tex = new Texture(url, scene, { invertY: (tex as Texture).invertY, samplingMode: Texture.TRILINEAR_SAMPLINGMODE });
+  }
+  const leafy = /leaf|leaves|flower|grass|bush/i.test(src.name);
+  const m = new StandardMaterial(`nature_${src.name}`, scene);
+  m.diffuseTexture = tex;
+  if (tex && (leafy || pbr.transparencyMode === 1)) {
+    tex.hasAlpha = true;
+    m.useAlphaFromDiffuseTexture = false;
+    m.backFaceCulling = false;
+    m.twoSidedLighting = true;
+  }
+  m.specularColor.set(0.04, 0.04, 0.04);
+  // yukarıdan bakışta tepe gölgede kalmasın: hafif kendi rengiyle aydınlanma
+  if (leafy) {
+    // yapraklar: biraz daha doygun ve canlı yeşil
+    // Yaprak kartları çoğunlukla dik durur; tepeden bakışta güneşi az alıp kararıyorlardı.
+    // emissive burada dokuyla çarpılan sabit bir ek ışık gibi davranır: yaprakları içten aydınlatır.
+    m.diffuseColor.set(0.95, 1.15, 0.8);
+    m.emissiveColor.set(0.32, 0.36, 0.28);
+  } else {
+    m.emissiveColor.set(0.1, 0.1, 0.09);
+  }
+  if (tex) m.emissiveTexture = null;
+  // dokusuz malzeme: glTF temel rengini kullan
+  if (!tex && pbr.albedoColor) m.diffuseColor = pbr.albedoColor.clone();
+  natureMats.set(src.uniqueId, m);
+  return m;
+}
+
+/**
+ * Dekor parlaklık ayarı. GLB'lerin dokuları çok farklı parlaklıkta geliyor (koyu ahşap çatılı ev,
+ * koyu yaşlı ağaç, buna karşın çok parlak çalı). Sabit bir çarpan bazılarını karartıp bazılarını
+ * neon yapıyordu. Artık her modelin dokusunun ortalama parlaklığı ölçülüp hedefe çekiliyor
+ * (model içindeki pencere/duvar gibi karşıtlık korunur: kazanç model başına tektir).
+ */
+export const DECOR_LIGHT = {
+  /** hedef ortalama doğrusal parlaklık (≈ sRGB 0,55 yaprak / 0,53 yapı) */
+  leafTarget: 0.26,
+  solidTarget: 0.24,
+  /** kazanç sınırları (dokuyu en fazla bu kadar açar / kısar) */
+  leafMax: 4.2,
+  solidMax: 2.2,
+  /** açık renkli modeller (ör. mosque_2, doku ort. ~155) kısılabilsin */
+  min: 0.45,
+  /** yapraklar hafif sıcak-yeşil */
+  leafTint: [1, 1.05, 0.88] as [number, number, number],
+  /**
+   * Öz ışık (emissive) payı: yön ışığını az alan dik yaprak kartları ve duvarlar kararmasın.
+   * Pişirmede ışık 0,4'e kısılıp gösterimde 2,5 kat açıldığı için emissive de 2,5 kat görünür.
+   */
+  leafEmissive: 0.45,
+  solidEmissive: 0.3,
+};
+
+const LEAFY = /leaf|leaves|flower|grass|bush|foliage|palm|cap|treetop|canopy/i;
+
+const srgbToLin = (v: number) => {
+  v /= 255;
+  return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+};
+
+/** Dokunun (alfa kesilen pikseller hariç) ortalama doğrusal parlaklığı. Okunamazsa null. */
+async function textureLuminance(tex: BaseTexture): Promise<number | null> {
+  try {
+    await new Promise<void>((r) => BaseTexture.WhenAllReady([tex], r));
+    const px = (await tex.readPixels()) as Uint8Array | null;
+    if (!px || !(px instanceof Uint8Array)) return null;
+    let sum = 0;
+    let n = 0;
+    // 512² dokuda ~37 bin örnek yeterli
+    for (let i = 0; i < px.length; i += 4 * 7) {
+      if (px[i + 3]! < 128) continue;
+      sum += 0.2126 * srgbToLin(px[i]!) + 0.7152 * srgbToLin(px[i + 1]!) + 0.0722 * srgbToLin(px[i + 2]!);
+      n++;
+    }
+    return n ? sum / n : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * GLB dekorun kendi PBR malzemesi ortam dokusu olmadan (yalnızca güneş + gök ışığı) tepeden çok koyu
+ * pişiyordu. Metalikliği kapat, dokuyu ölçüp model başına tek kazançla hedef parlaklığa çek ve
+ * temel rengi hafif öz ışık olarak ekle.
+ */
+async function brightenDecorVariant(meshes: Mesh[], light = 1): Promise<void> {
+  const mats = new Map<PBRMaterial, number>();
+  for (const m of meshes) {
+    if (m.material instanceof PBRMaterial && !m.material.metadata?.decorLit) mats.set(m.material, (mats.get(m.material) ?? 0) + m.getTotalVertices());
+  }
+  // model başına ağırlıklı ortalama (köşe sayısı ≈ yüzey payı)
+  const acc = { leaf: [0, 0], solid: [0, 0] };
+  const lum = new Map<PBRMaterial, number>();
+  for (const [mat, w] of mats) {
+    const base = mat.albedoColor;
+    const t = mat.albedoTexture ? await textureLuminance(mat.albedoTexture) : 1;
+    if (t === null) continue;
+    const l = t * (0.2126 * base.r + 0.7152 * base.g + 0.0722 * base.b);
+    lum.set(mat, l);
+    const a = LEAFY.test(mat.name) ? acc.leaf : acc.solid;
+    a[0] += l * w;
+    a[1] += w;
+  }
+  const L = DECOR_LIGHT;
+  const gain = (a: number[], target: number, max: number) => (a[1]! > 0 ? Math.min(max, Math.max(L.min, target / Math.max(0.01, a[0]! / a[1]!))) : 1);
+  const gLeaf = gain(acc.leaf, L.leafTarget, L.leafMax);
+  const gSolid = gain(acc.solid, L.solidTarget, L.solidMax);
+  for (const mat of mats.keys()) {
+    mat.metadata = { ...(mat.metadata ?? {}), decorLit: true };
+    mat.metallic = 0;
+    // specular-glossiness dönüşümü IOR'u 1000 yapıyor: yüzey ayna gibi olup ortam ışığı olmadan siyah çıkıyordu
+    mat.indexOfRefraction = 1.5;
+    mat.roughness = Math.max(mat.roughness ?? 1, 0.75);
+    const leafy = LEAFY.test(mat.name);
+    const g = (leafy ? gLeaf : gSolid) * light;
+    const tint = leafy ? L.leafTint : [1, 1, 1];
+    const c = new Color3(mat.albedoColor.r * tint[0]! * g, mat.albedoColor.g * tint[1]! * g, mat.albedoColor.b * tint[2]! * g);
+    mat.albedoColor = c;
+    if (mat.albedoTexture) mat.emissiveTexture = mat.albedoTexture;
+    mat.emissiveColor = c.scale(leafy ? L.leafEmissive : L.solidEmissive);
+  }
+}
+
+/** Bir varyant: dünya dönüşümü pişirilmiş, gizli, tabanı y=0'da ve merkezi x=z=0'da olan mesh'ler. */
+export type DecorVariant = Mesh[];
+
+export async function loadDecorVariants(scene: Scene): Promise<Partial<Record<DecorKind, DecorVariant[]>>> {
+  const out: Partial<Record<DecorKind, DecorVariant[]>> = {};
+  const kinds = new Set<DecorKind>([...(Object.keys(NATURE) as DecorKind[]), ...(Object.keys(decorManifest) as DecorKind[])]);
+  await Promise.all(
+    [...kinds].map(async (kind) => {
+      // manifest'teki (yapay zekâ / Meshy) modeller hazır doğa paketinin yerine geçer
+      const custom = decorManifest[kind] ?? [];
+      const sources = custom.length
+        ? custom.map((d) => ({ url: `models/${d.file}`, name: d.file, keepPbr: true, light: d.light ?? 1 }))
+        : (NATURE[kind]?.files ?? []).map((f) => ({ url: `models/nature/${f}.gltf`, name: f, keepPbr: false, light: 1 }));
+      const fit = DECOR_FIT[kind];
+      const variants: DecorVariant[] = [];
+      for (const src of sources) {
+        try {
+          const c = await LoadAssetContainerAsync(src.url, scene);
+          c.addAllToScene();
+          const meshes = c.meshes.filter((m): m is Mesh => m instanceof Mesh && m.getTotalVertices() > 0);
+          // glTF kök düğümünün (sağ el → sol el) dönüşümü dahil dünya dönüşümünü köşelere pişir
+          for (const m of meshes) {
+            m.computeWorldMatrix(true);
+            m.setParent(null);
+            m.bakeCurrentTransformIntoVertices();
+          }
+          for (const n of c.transformNodes) n.dispose();
+          for (const m of c.meshes) if (!meshes.includes(m as Mesh)) m.dispose();
+          // boyutla ve tabana oturt
+          let min = new Vector3(Infinity, Infinity, Infinity);
+          let max = new Vector3(-Infinity, -Infinity, -Infinity);
+          for (const m of meshes) {
+            m.refreshBoundingInfo();
+            const bb = m.getBoundingInfo().boundingBox;
+            min = Vector3.Minimize(min, bb.minimumWorld);
+            max = Vector3.Maximize(max, bb.maximumWorld);
+          }
+          const k = fit.height
+            ? fit.height / Math.max(0.001, max.y - min.y)
+            : (fit.length ?? 1) / Math.max(0.001, max.x - min.x, max.z - min.z);
+          const cx = (min.x + max.x) / 2;
+          const cz = (min.z + max.z) / 2;
+          for (const m of meshes) {
+            m.position.set(-cx * k, -min.y * k, -cz * k);
+            m.scaling.setAll(k);
+            m.bakeCurrentTransformIntoVertices();
+            m.isVisible = false;
+            m.isPickable = false;
+            m.name = `${src.name}_${m.name}`;
+            // Meshy/Hunyuan GLB'leri kendi PBR malzemesiyle (oyuncu uçağı gibi); doğa paketi StandardMaterial'a çevrilir
+            if (m.material && !src.keepPbr) m.material = natureMaterial(scene, m.material);
+          }
+          if (src.keepPbr) await brightenDecorVariant(meshes, src.light);
+          if (meshes.length) variants.push(meshes);
+        } catch (e) {
+          console.warn(`Dekor modeli yüklenemedi: ${src.url}`, e);
+        }
+      }
+      if (variants.length) out[kind] = variants;
+    }),
+  );
+  return out;
+}
+
+export function buildDecorBase(scene: Scene, kind: DecorKind): Mesh {
+  let parts: Mesh[] = [];
+  switch (kind) {
+    case 'cypress':
+      parts = [
+        paint(bake(MeshBuilder.CreateCylinder('t', { height: 0.5, diameter: 0.14, tessellation: 5 }, scene), [0, 0.25, 0]), '#5a4330'),
+        paint(bake(MeshBuilder.CreateCylinder('c', { height: 2.4, diameterTop: 0.05, diameterBottom: 0.75, tessellation: 7 }, scene), [0, 1.6, 0]), '#2f5a2c'),
+      ];
+      break;
+    case 'olive':
+      parts = [
+        paint(bake(MeshBuilder.CreateCylinder('t', { height: 0.6, diameter: 0.16, tessellation: 5 }, scene), [0, 0.3, 0]), '#6b5440'),
+        paint(bake(MeshBuilder.CreateIcoSphere('c', { radius: 0.75, subdivisions: 1 }, scene), [0, 0.95, 0], undefined, [1, 0.75, 1]), '#7d9346'),
+      ];
+      break;
+    case 'house':
+      parts = [
+        paint(bake(box('w', scene, 1.5, 1, 1.2), [0, 0.5, 0]), '#f1ede4'),
+        paint(bake(MeshBuilder.CreateCylinder('r', { tessellation: 3, height: 1.6, diameter: 0.95 }, scene), [0, 1.22, 0], [0, 0, Math.PI / 2], [1, 1, 1.45]), '#c25a3a'),
+        paint(bake(box('d', scene, 0.3, 0.5, 0.04), [0.3, 0.25, 0.61]), '#2a6fb0'),
+      ];
+      break;
+    case 'houseDome':
+      parts = [
+        paint(bake(box('w', scene, 1.3, 1.2, 1.3), [0, 0.6, 0]), '#f5f2ea'),
+        paint(bake(MeshBuilder.CreateSphere('dome', { diameter: 0.9, segments: 8, slice: 0.5 }, scene), [0, 1.2, 0]), '#2b6cc4'),
+      ];
+      break;
+    case 'bush':
+      parts = [paint(bake(MeshBuilder.CreateIcoSphere('b', { radius: 0.45, subdivisions: 1 }, scene), [0, 0.3, 0], undefined, [1, 0.7, 1]), '#5f7a36')];
+      break;
+    case 'rock':
+      parts = [paint(bake(MeshBuilder.CreateIcoSphere('r', { radius: 0.6, subdivisions: 1 }, scene), [0, 0.15, 0], undefined, [1.2, 0.6, 1]), '#9c9384')];
+      break;
+    case 'pier':
+      parts = [
+        paint(bake(box('p', scene, 0.6, 0.12, 5), [0, 0.35, 0]), '#8a6a48'),
+        ...[-2, -0.5, 1, 2.4].map((z) => paint(bake(MeshBuilder.CreateCylinder('post', { height: 1.2, diameter: 0.1, tessellation: 5 }, scene), [0.28, -0.2, z]), '#5b4532')),
+      ];
+      break;
+    case 'fishingBoat':
+      parts = [
+        paint(bake(box('h', scene, 0.45, 0.22, 1.1), [0, 0.08, 0]), '#f2f2f0'),
+        paint(bake(box('s', scene, 0.47, 0.06, 1.12), [0, 0.2, 0]), '#2a6fb0'),
+        paint(bake(box('c', scene, 0.3, 0.25, 0.3), [0, 0.32, -0.15]), '#e0ddd5'),
+      ];
+      break;
+  }
+  const m = merge(`decor_${kind}`, parts, scene, kind.startsWith('house') ? 0.15 : 0.05);
+  m.isVisible = false;
+  return m;
+}

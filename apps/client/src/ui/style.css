@@ -1,0 +1,204 @@
+/* Yazı tipleri: repoya gömülü (OFL). Başlık ve metin fontlarında Türkçe için latin-ext var.
+   Share Tech Mono yalnızca latin: sadece rakam ve sayaçlarda kullanılır. */
+@import '@fontsource/chakra-petch/latin-500.css';
+@import '@fontsource/chakra-petch/latin-ext-500.css';
+@import '@fontsource/chakra-petch/latin-700.css';
+@import '@fontsource/chakra-petch/latin-ext-700.css';
+@import '@fontsource/rajdhani/latin-500.css';
+@import '@fontsource/rajdhani/latin-ext-500.css';
+@import '@fontsource/rajdhani/latin-600.css';
+@import '@fontsource/rajdhani/latin-ext-600.css';
+@import '@fontsource/share-tech-mono/latin-400.css';
+
+:root {
+  --cyan: #5ff2ff;
+  --cyan-dim: #1f8ea3;
+  --amber: #ffb547;
+  --red: #ff4d5e;
+  --green: #7dff9a;
+  --violet: #c25bff;
+  --ink: #e9f7ff;
+  --panel: rgba(6, 16, 28, 0.62);
+  --panel-edge: rgba(95, 242, 255, 0.35);
+  --f-head: 'Chakra Petch', system-ui, sans-serif;
+  --f-body: 'Rajdhani', system-ui, sans-serif;
+  --f-mono: 'Share Tech Mono', ui-monospace, monospace;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: #04070c;
+  overflow: hidden;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  font-family: var(--f-body);
+  color: var(--ink);
+}
+#game {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(ellipse at center, #0c1a28 0%, #03060a 75%);
+}
+#stage {
+  position: relative;
+  overflow: hidden;
+  /* yalnızca yatay 16:9; harita ekranda yukarı akar */
+  aspect-ratio: 16 / 9;
+  width: min(100vw, calc(100vh * 16 / 9));
+  max-width: 100vw;
+  max-height: 100vh;
+  box-shadow: 0 0 80px rgba(0, 0, 0, 0.6);
+}
+#view {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  outline: none;
+}
+#floaters,
+#ui {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#ui * {
+  box-sizing: border-box;
+}
+.interactive {
+  pointer-events: auto;
+}
+
+/* ---------- yüzen puanlar */
+.floater {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-family: var(--f-mono);
+  font-size: clamp(18px, 4.8cqw, 28px);
+  color: #fff;
+  text-shadow: 0 0 6px rgba(95, 242, 255, 0.9), 0 2px 2px #000;
+  animation: floatUp 0.9s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+  white-space: nowrap;
+}
+.floater.warm {
+  color: #fff3c4;
+  text-shadow: 0 0 8px rgba(255, 181, 71, 0.95), 0 2px 2px #000;
+}
+.floater.hot {
+  color: #ffd2f4;
+  text-shadow: 0 0 10px rgba(194, 91, 255, 1), 0 2px 2px #000;
+  font-size: clamp(21px, 5.5cqw, 32px);
+}
+.floater.big {
+  font-family: var(--f-head);
+  font-weight: 700;
+  font-size: clamp(28px, 7.5cqw, 46px);
+  color: #fff;
+  text-shadow: 0 0 14px rgba(255, 181, 71, 1), 0 0 30px rgba(255, 120, 40, 0.8), 0 3px 3px #000;
+  animation: floatBig 1.4s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+@keyframes floatUp {
+  0% { opacity: 0; transform: translate(-50%, -30%) scale(0.6); }
+  15% { opacity: 1; transform: translate(-50%, -60%) scale(1.15); }
+  100% { opacity: 0; transform: translate(-50%, -220%) scale(1); }
+}
+@keyframes floatBig {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.3) rotate(-6deg); }
+  18% { opacity: 1; transform: translate(-50%, -80%) scale(1.25) rotate(2deg); }
+  70% { opacity: 1; transform: translate(-50%, -140%) scale(1) rotate(0deg); }
+  100% { opacity: 0; transform: translate(-50%, -200%) scale(0.95); }
+}
+
+#stage {
+  container-type: size;
+}
+
+/* ---------- ortak paneller: köşesi kesik, cam */
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--panel-edge);
+  backdrop-filter: blur(8px) saturate(1.3);
+  -webkit-backdrop-filter: blur(8px) saturate(1.3);
+  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+}
+.btn {
+  pointer-events: auto;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  border: 0;
+  cursor: pointer;
+  padding: 0 22px;
+  height: clamp(44px, 9cqw, 60px);
+  font-family: var(--f-head);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  font-size: clamp(14px, 3.8cqw, 20px);
+  color: var(--ink);
+  background: linear-gradient(90deg, rgba(95, 242, 255, 0.16), rgba(95, 242, 255, 0.04));
+  border-left: 3px solid var(--cyan);
+  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%);
+  text-align: left;
+}
+.btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.18), transparent);
+  transform: translateX(-100%);
+  transition: transform 0.5s;
+}
+.btn:hover::after {
+  transform: translateX(100%);
+}
+.btn.primary {
+  background: linear-gradient(90deg, rgba(255, 181, 71, 0.9), rgba(255, 140, 40, 0.75));
+  border-left-color: #fff1d6;
+  color: #1b0f00;
+  height: clamp(52px, 11cqw, 70px);
+  font-size: clamp(16px, 4.6cqw, 24px);
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.btn small {
+  font-family: var(--f-mono);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  font-size: 0.62em;
+  opacity: 0.8;
+}
+.mono {
+  font-family: var(--f-mono);
+}
+.label {
+  font-family: var(--f-head);
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  font-size: clamp(9px, 2.4cqw, 12px);
+  color: var(--cyan);
+  text-transform: uppercase;
+}
+.fps {
+  position: absolute;
+  top: 6px;
+  left: 56px;
+  font: 12px var(--f-mono);
+  color: var(--green);
+  background: #0008;
+  padding: 3px 6px;
+  border-radius: 4px;
+}
