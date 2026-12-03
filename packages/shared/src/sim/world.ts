@@ -476,11 +476,20 @@ export class World {
           e.vz = e.hz * e.def.speed + SCROLL_SPEED;
           break;
         }
-        case 'pass':
-          // ekrana göre sabit hızla düz çapraz uçuş
+        case 'pass': {
+          // ekrana göre kavisli dalışla çapraz uçuş
+          let cur = Math.atan2(e.hx, e.hz);
+          cur += Math.sin(e.t * 2.2 + e.phase) * 0.45 * dt;
+          const nhx = Math.sin(cur);
+          const nhz = Math.cos(cur);
+          if (nhz <= -0.3) {
+            e.hx = nhx;
+            e.hz = nhz;
+          }
           e.x += e.hx * e.def.speed * dt;
           e.vz = e.hz * e.def.speed + SCROLL_SPEED;
           break;
+        }
         case 'hover': {
           const rel = e.z - this.scroll;
           if (e.t < HELI_STAY) {

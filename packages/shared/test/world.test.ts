@@ -255,6 +255,37 @@ describe('düşman davranışı', () => {
       }
     }
   });
+
+  it('jet ve sürü dronu zemine göre ileri uçar (vz < 0) ve jet kavisli dalış yapar', () => {
+    const wDrone = new World(only('swarm_drone'), 'tb2', { god: true });
+    let droneForward = false;
+    for (let i = 0; i < 60 * 5; i++) {
+      wDrone.step(idle);
+      const d = wDrone.enemies[0];
+      if (d) {
+        d.hp = 1e9;
+        if (d.vz < 0) droneForward = true;
+      }
+    }
+    expect(droneForward).toBe(true);
+
+    const wJet = new World(only('jet'), 'tb2', { god: true });
+    let jetForward = false;
+    const hxs: number[] = [];
+    for (let i = 0; i < 60 * 5; i++) {
+      wJet.step(idle);
+      const j = wJet.enemies[0];
+      if (j) {
+        j.hp = 1e9;
+        if (j.vz < 0) jetForward = true;
+        expect(Math.hypot(j.hx, j.hz)).toBeCloseTo(1, 5);
+        expect(j.hz).toBeLessThanOrEqual(-0.25);
+        hxs.push(j.hx);
+      }
+    }
+    expect(jetForward).toBe(true);
+    expect(Math.max(...hxs) - Math.min(...hxs)).toBeGreaterThan(0.05);
+  });
 });
 
 describe('özel yetenek: TB2 fıçı tonosu', () => {
