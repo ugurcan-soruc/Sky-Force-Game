@@ -27,13 +27,15 @@ const tmpdir = () => TMP_ROOT;
 
 const DEFAULT_SIZE = { tb2: 4.4, tb3: 3.9, akinci: 5.6, kizilelma: 3.4, swarm_drone: 1.8, jet: 2.8, gunboat: 3.6, helicopter: 3.8, corvette: 6 };
 /** üçgen bütçesi: oyuncu uçağı ekranda büyük, sürü dronu küçük ve kalabalık */
-const BUDGET = { swarm_drone: 8000, jet: 20000, gunboat: 30000, helicopter: 15000, corvette: 40000 };
+const BUDGET = { tb2: 15000, swarm_drone: 8000, jet: 15000, gunboat: 20000, helicopter: 12000, corvette: 25000 };
 /** dekor: tepeden pişirilir, oyunda hiç canlı çizilmez; bütçe yalnızca yükleme ve pişirme süresi için */
 const DECOR_KINDS = ['olive', 'cypress', 'palm', 'bush', 'rock', 'cliff', 'house', 'houseDome', 'mosque', 'tower', 'pier', 'fishingBoat', 'wreck'];
-const DECOR_BUDGET = { olive: 15000, cypress: 15000, palm: 8000, bush: 6000, rock: 6000, cliff: 15000, house: 20000, houseDome: 20000, mosque: 30000, tower: 15000, pier: 10000, fishingBoat: 10000, wreck: 15000 };
-const DEFAULT_BUDGET = 40000;
+const DECOR_BUDGET = { olive: 4000, cypress: 4000, palm: 3000, bush: 2500, rock: 2000, cliff: 4000, house: 5000, houseDome: 5000, mosque: 6000, tower: 4000, pier: 4000, fishingBoat: 4000, wreck: 4000 };
+const SMALL_DECOR = new Set(['bush', 'rock', 'palm', 'wreck']);
+const DEFAULT_BUDGET = 25000;
 const TEXTURE_PX = 1024;
 const DECOR_TEXTURE_PX = 512;
+const SMALL_DECOR_TEXTURE_PX = 256;
 
 const rawArgs = process.argv.slice(2);
 const flags = Object.fromEntries(rawArgs.filter((a) => a.startsWith('--')).map((a) => a.slice(2).split('=')));
@@ -77,12 +79,14 @@ async function sloppySimplify(inPath, outPath, targetTris, error) {
   const prims = doc.getRoot().listMeshes().flatMap((m) => m.listPrimitives());
   const totalTris = prims.reduce((s, p) => s + ((p.getIndices()?.getCount() ?? 0) / 3), 0) || 1;
   for (const prim of prims) {
+    if (prim.getMode() !== 4) continue;
     const posAcc = prim.getAttribute('POSITION');
     const idxAcc = prim.getIndices();
     if (!posAcc || !idxAcc) continue;
     const rawPos = posAcc.getArray();
     const pos = rawPos instanceof Float32Array ? rawPos : new Float32Array(rawPos);
     const idx = new Uint32Array(idxAcc.getArray());
+    if (idx.length < 12 || idx.length % 3 !== 0) continue;
     const primTris = idx.length / 3;
     const wantIdx = Math.min(idx.length, Math.max(12, Math.floor((primTris / totalTris) * targetTris) * 3));
     const [outIdx] = MeshoptSimplifier.simplifySloppy(idx, pos, 3, null, wantIdx, error);
@@ -115,11 +119,11 @@ const budget = decorKind ? DECOR_BUDGET[decorKind] : (BUDGET[name] ?? DEFAULT_BU
 const mb = statSync(file).size / 1e6;
 console.log(`Kaynak: ${basename(file)} — ${tris.toLocaleString('tr')} üçgen, ${mb.toFixed(1)} MB`);
 
-// Dekor zemine tepeden ~100 px boyunda pişirilir: 512 px doku ve kaba sadeleştirme yeterli
-const texPx = decorKind ? DECOR_TEXTURE_PX : TEXTURE_PX;
-const simplifyError = String(flags.hata ?? (decorKind ? '0.02' : '0.002'));
+// Dekor zemine tepeden ~100 px boyunda pişirilir: küçük dekorda 256 px, büyük dekorda 512 px yeterli
+const texPx = decorKind ? (SMALL_DECOR.has(decorKind) ? SMALL_DECOR_TEXTURE_PX : DECOR_TEXTURE_PX) : TEXTURE_PX;
+const simplifyError = String(flags.hata ?? (decorKind ? '0.05' : '0.004'));
 const usesSpecGloss = readFileSync(file).subarray(0, 200000).includes('KHR_materials_pbrSpecularGlossiness');
-if (tris > budget * 1.2 || mb > 1.5 || usesSpecGloss) {
+if (tris > budget * 1.2 || mb > 0.8 || usesSpecGloss) {
   const tmp = mkdtempSync(join(tmpdir(), 'gokpence-model-'));
   try {
     let cur = file;
@@ -130,22 +134,22 @@ if (tris > budget * 1.2 || mb > 1.5 || usesSpecGloss) {
       cur = out;
     };
     if (tris > budget * 1.2) {
-      if (flags.hata !== undefined) {
+      if (decorKind || flags.hata !== undefined) {
         step('flatten');
         step('join');
       }
       step('weld');
       const ratio = Math.min(1, budget / Math.max(1, tris));
       const simplifyArgs = ['--ratio', ratio.toFixed(4), '--error', simplifyError];
-      if (flags.hata !== undefined) simplifyArgs.push('--lock-border', 'false');
+      if (decorKind || flags.hata !== undefined) simplifyArgs.push('--lock-border', 'false');
       step('simplify', ...simplifyArgs);
-      if (flags.hata !== undefined && triangles(cur) > budget * 2) {
+      if ((decorKind || flags.hata !== undefined) && triangles(cur) > budget * 1.5) {
         const sloppyOut = join(tmp, `s${n++}.glb`);
-        await sloppySimplify(cur, sloppyOut, budget, Number(simplifyError));
+        await sloppySimplify(cur, sloppyOut, budget, Math.max(Number(simplifyError), 0.5));
         cur = sloppyOut;
       }
-      if (flags.hata !== undefined) step('quantize');
     }
+    if (decorKind || flags.hata !== undefined) step('quantize');
     // eski specular-glossiness malzemeleri oyunda siyah çıkıyor: metal-roughness'a çevir
     if (usesSpecGloss) step('metalrough');
     step('resize', '--width', String(texPx), '--height', String(texPx));

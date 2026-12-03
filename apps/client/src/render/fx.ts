@@ -1,15 +1,11 @@
-import {
-  Color3,
-  Color4,
-  Matrix,
-  MeshBuilder,
-  ParticleSystem,
-  PointLight,
-  StandardMaterial,
-  Vector3,
-  type Mesh,
-  type Scene,
-} from '@babylonjs/core';
+import { PointLight } from '@babylonjs/core/Lights/pointLight';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
+import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import type { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
+import { ParticleSystem } from '@babylonjs/core/Particles/particleSystem';
+import type { Scene } from '@babylonjs/core/scene';
 import type { Bullet } from '@gokpence/shared';
 import { emissiveMat } from './models';
 import type { FxTextures } from './textures';

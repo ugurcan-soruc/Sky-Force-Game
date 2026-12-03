@@ -1,4 +1,6 @@
-import { DynamicTexture, Texture, type Scene } from '@babylonjs/core';
+import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture';
+import { Texture } from '@babylonjs/core/Materials/Textures/texture';
+import type { Scene } from '@babylonjs/core/scene';
 
 /** Kodla üretilen yardımcı dokular (partikül, gölge, bulut). Görsel assetler GLB/PNG olarak ayrıca gelir. */
 

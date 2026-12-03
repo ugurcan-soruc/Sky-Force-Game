@@ -18,8 +18,7 @@ async function start(): Promise<void> {
   await document.fonts?.ready;
   mountDevPanel();
   if (DEV_AVAILABLE) Object.assign(window, { __game: controller, __renderer: renderer });
-  // açılış logosu kısa bir süre görünsün, sahne arkada ısınsın
-  setTimeout(() => controller.start(), 700);
+  controller.start();
 }
 
 void start();

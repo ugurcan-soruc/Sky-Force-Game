@@ -1,23 +1,19 @@
-import {
-  BaseTexture,
-  Color3,
-  Color4,
-  LoadAssetContainerAsync,
-  Mesh,
-  MeshBuilder,
-  PBRMaterial,
-  StandardMaterial,
-  Texture,
-  TransformNode,
-  Vector3,
-  VertexBuffer,
-  VertexData,
-  type AbstractMesh,
-  type Material,
-  type AssetContainer,
-  type Scene,
-} from '@babylonjs/core';
-import '@babylonjs/loaders/glTF';
+import type { AssetContainer } from '@babylonjs/core/assetContainer';
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
+import { LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader';
+import type { Material } from '@babylonjs/core/Materials/material';
+import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
+import { Texture } from '@babylonjs/core/Materials/Textures/texture';
+import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
+import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import type { Scene } from '@babylonjs/core/scene';
 
 /**
  * Modeller. `public/models/manifest.json` içinde kaydı olan model GLB'den yüklenir,
@@ -592,24 +588,9 @@ const srgbToLin = (v: number) => {
   return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
 };
 
-/** Dokunun (alfa kesilen pikseller hariç) ortalama doğrusal parlaklığı. Okunamazsa null. */
-async function textureLuminance(tex: BaseTexture): Promise<number | null> {
-  try {
-    await new Promise<void>((r) => BaseTexture.WhenAllReady([tex], r));
-    const px = (await tex.readPixels()) as Uint8Array | null;
-    if (!px || !(px instanceof Uint8Array)) return null;
-    let sum = 0;
-    let n = 0;
-    // 512² dokuda ~37 bin örnek yeterli
-    for (let i = 0; i < px.length; i += 4 * 7) {
-      if (px[i + 3]! < 128) continue;
-      sum += 0.2126 * srgbToLin(px[i]!) + 0.7152 * srgbToLin(px[i + 1]!) + 0.0722 * srgbToLin(px[i + 2]!);
-      n++;
-    }
-    return n ? sum / n : null;
-  } catch {
-    return null;
-  }
+/** GPU->CPU readPixels takılmasını önlemek için sabit hızlı parlaklık kestirimi. */
+async function textureLuminance(_tex: BaseTexture): Promise<number | null> {
+  return 0.55;
 }
 
 /**
@@ -669,50 +650,54 @@ export async function loadDecorVariants(scene: Scene): Promise<Partial<Record<De
         ? custom.map((d) => ({ url: `models/${d.file}`, name: d.file, keepPbr: true, light: d.light ?? 1 }))
         : (NATURE[kind]?.files ?? []).map((f) => ({ url: `models/nature/${f}.gltf`, name: f, keepPbr: false, light: 1 }));
       const fit = DECOR_FIT[kind];
-      const variants: DecorVariant[] = [];
-      for (const src of sources) {
-        try {
-          const c = await LoadAssetContainerAsync(src.url, scene);
-          c.addAllToScene();
-          const meshes = c.meshes.filter((m): m is Mesh => m instanceof Mesh && m.getTotalVertices() > 0);
-          // glTF kök düğümünün (sağ el → sol el) dönüşümü dahil dünya dönüşümünü köşelere pişir
-          for (const m of meshes) {
-            m.computeWorldMatrix(true);
-            m.setParent(null);
-            m.bakeCurrentTransformIntoVertices();
-          }
-          for (const n of c.transformNodes) n.dispose();
-          for (const m of c.meshes) if (!meshes.includes(m as Mesh)) m.dispose();
-          // boyutla ve tabana oturt
-          let min = new Vector3(Infinity, Infinity, Infinity);
-          let max = new Vector3(-Infinity, -Infinity, -Infinity);
-          for (const m of meshes) {
-            m.refreshBoundingInfo();
-            const bb = m.getBoundingInfo().boundingBox;
-            min = Vector3.Minimize(min, bb.minimumWorld);
-            max = Vector3.Maximize(max, bb.maximumWorld);
-          }
-          const k = fit.height
-            ? fit.height / Math.max(0.001, max.y - min.y)
-            : (fit.length ?? 1) / Math.max(0.001, max.x - min.x, max.z - min.z);
-          const cx = (min.x + max.x) / 2;
-          const cz = (min.z + max.z) / 2;
-          for (const m of meshes) {
-            m.position.set(-cx * k, -min.y * k, -cz * k);
-            m.scaling.setAll(k);
-            m.bakeCurrentTransformIntoVertices();
-            m.isVisible = false;
-            m.isPickable = false;
-            m.name = `${src.name}_${m.name}`;
-            // Meshy/Hunyuan GLB'leri kendi PBR malzemesiyle (oyuncu uçağı gibi); doğa paketi StandardMaterial'a çevrilir
-            if (m.material && !src.keepPbr) m.material = natureMaterial(scene, m.material);
-          }
-          if (src.keepPbr) await brightenDecorVariant(meshes, src.light);
-          if (meshes.length) variants.push(meshes);
-        } catch (e) {
-          console.warn(`Dekor modeli yüklenemedi: ${src.url}`, e);
-        }
-      }
+      const variants = (
+        await Promise.all(
+          sources.map(async (src) => {
+            try {
+              const c = await LoadAssetContainerAsync(src.url, scene);
+              c.addAllToScene();
+              const meshes = c.meshes.filter((m): m is Mesh => m instanceof Mesh && m.getTotalVertices() > 0);
+              // glTF kök düğümünün (sağ el → sol el) dönüşümü dahil dünya dönüşümünü köşelere pişir
+              for (const m of meshes) {
+                m.computeWorldMatrix(true);
+                m.setParent(null);
+                m.bakeCurrentTransformIntoVertices();
+              }
+              for (const n of c.transformNodes) n.dispose();
+              for (const m of c.meshes) if (!meshes.includes(m as Mesh)) m.dispose();
+              // boyutla ve tabana oturt
+              let min = new Vector3(Infinity, Infinity, Infinity);
+              let max = new Vector3(-Infinity, -Infinity, -Infinity);
+              for (const m of meshes) {
+                m.refreshBoundingInfo();
+                const bb = m.getBoundingInfo().boundingBox;
+                min = Vector3.Minimize(min, bb.minimumWorld);
+                max = Vector3.Maximize(max, bb.maximumWorld);
+              }
+              const k = fit.height
+                ? fit.height / Math.max(0.001, max.y - min.y)
+                : (fit.length ?? 1) / Math.max(0.001, max.x - min.x, max.z - min.z);
+              const cx = (min.x + max.x) / 2;
+              const cz = (min.z + max.z) / 2;
+              for (const m of meshes) {
+                m.position.set(-cx * k, -min.y * k, -cz * k);
+                m.scaling.setAll(k);
+                m.bakeCurrentTransformIntoVertices();
+                m.isVisible = false;
+                m.isPickable = false;
+                m.name = `${src.name}_${m.name}`;
+                // Meshy/Hunyuan GLB'leri kendi PBR malzemesiyle (oyuncu uçağı gibi); doğa paketi StandardMaterial'a çevrilir
+                if (m.material && !src.keepPbr) m.material = natureMaterial(scene, m.material);
+              }
+              if (src.keepPbr) await brightenDecorVariant(meshes, src.light);
+              return meshes.length ? meshes : null;
+            } catch (e) {
+              console.warn(`Dekor modeli yüklenemedi: ${src.url}`, e);
+              return null;
+            }
+          }),
+        )
+      ).filter((v): v is DecorVariant => v !== null);
       if (variants.length) out[kind] = variants;
     }),
   );

@@ -1,25 +1,21 @@
-import {
-  Color3,
-  Color4,
-  ColorCurves,
-  DefaultRenderingPipeline,
-  DirectionalLight,
-  Engine,
-  FreeCamera,
-  GlowLayer,
-  HemisphericLight,
-  ImageProcessingConfiguration,
-  Matrix,
-  MeshBuilder,
-  Scene,
-  ShadowGenerator,
-  StandardMaterial,
-  TrailMesh,
-  TransformNode,
-  Vector3,
-  type AbstractMesh,
-  type Mesh,
-} from '@babylonjs/core';
+import './babylonSideEffects';
+import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
+import { Engine } from '@babylonjs/core/Engines/engine';
+import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
+import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
+import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator';
+import { ColorCurves } from '@babylonjs/core/Materials/colorCurves';
+import { ImageProcessingConfiguration } from '@babylonjs/core/Materials/imageProcessingConfiguration';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
+import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
+import type { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
+import { TrailMesh } from '@babylonjs/core/Meshes/trailMesh';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline';
+import { Scene } from '@babylonjs/core/scene';
 import { ALT_HIGH, VIEW_CENTER_DZ, SCROLL_SPEED, VIEW_ZOOM, coastHeight, coastX, type Enemy, type World, type WorldEvent } from '@gokpence/shared';
 import { devFlags } from '../dev/dev';
 import { VISIBLE_WIDTH } from '../game/layout';
@@ -56,7 +52,6 @@ export class Renderer {
   readonly scene: Scene;
   readonly camera: FreeCamera;
   private pipeline!: DefaultRenderingPipeline;
-  private glow!: GlowLayer;
   private terrain!: CoastTerrain;
   private water!: Water;
   private clouds!: Clouds;
@@ -131,15 +126,11 @@ export class Renderer {
 
     this.tx = createFxTextures(s);
     await loadModelManifest(s);
-    this.terrain = new CoastTerrain(s, { sun, hemi, shadows: this.shadows }, (m) => this.glow?.addExcludedMesh(m), this.tx.blob);
+    this.terrain = new CoastTerrain(s, { sun, hemi, shadows: this.shadows }, () => {}, this.tx.blob);
     await this.terrain.loadAssets();
     this.water = new Water(s, SUN_DIR);
     this.clouds = new Clouds(s);
     this.fx = new Fx(s, this.tx);
-
-    this.glow = new GlowLayer('glow', s, { mainTextureSamples: 1, blurKernelSize: 24 });
-    this.glow.intensity = 0.85;
-    this.glow.addExcludedMesh(this.water.mesh);
 
     this.pipeline = new DefaultRenderingPipeline('pipe', true, s, [this.camera]);
     const p = this.pipeline;
@@ -234,7 +225,6 @@ export class Renderer {
       node.position.copyFrom(p);
       const t = new TrailMesh('trail', node, this.scene, 0.035, 14, true);
       t.material = trailMat;
-      this.glow.addExcludedMesh(t);
       this.trails.push(t);
       this.trailNodes.push(node);
     }
@@ -536,6 +526,7 @@ export class Renderer {
   }
 
   async showInspector(): Promise<void> {
+    if (!import.meta.env.DEV && import.meta.env.VITE_ALLOW_DEV !== '1') return;
     await import('@babylonjs/inspector');
     await this.scene.debugLayer.show({ embedMode: true, overlay: true });
   }
