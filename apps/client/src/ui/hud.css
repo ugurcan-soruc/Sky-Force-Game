@@ -1,0 +1,164 @@
+.hud {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+}
+.hud-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  padding-top: max(10px, env(safe-area-inset-top));
+  background: linear-gradient(180deg, rgba(2, 8, 16, 0.6), rgba(2, 8, 16, 0));
+  height: 22cqh;
+}
+.score-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.score {
+  font-size: clamp(28px, 9cqw, 48px);
+  line-height: 1;
+  color: #fff;
+  text-shadow: 0 0 12px rgba(95, 242, 255, 0.7), 0 2px 0 #062633;
+  letter-spacing: 0.04em;
+}
+.mult {
+  margin-top: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: clamp(18px, 5.5cqw, 28px);
+  color: var(--amber);
+  text-shadow: 0 0 10px rgba(255, 181, 71, 0.9);
+}
+.mult-3 {
+  color: #ff9be2;
+  text-shadow: 0 0 12px rgba(194, 91, 255, 1);
+}
+.mult-4 {
+  color: #fff;
+  text-shadow: 0 0 14px rgba(255, 80, 200, 1), 0 0 30px rgba(194, 91, 255, 1);
+}
+.chain-bar {
+  width: 54px;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.15);
+  overflow: hidden;
+}
+.chain-bar > span {
+  display: block;
+  height: 100%;
+  background: currentColor;
+  transform-origin: left;
+}
+.pause-btn {
+  position: absolute;
+  right: max(12px, env(safe-area-inset-right));
+  top: max(12px, env(safe-area-inset-top));
+  min-width: 44px;
+  min-height: 44px;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--panel);
+  border: 1px solid var(--panel-edge);
+  cursor: pointer;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+.pause-btn span {
+  width: 4px;
+  height: 16px;
+  background: var(--cyan);
+}
+
+.progress {
+  position: absolute;
+  right: 3cqw;
+  top: 26cqh;
+  bottom: 22cqh;
+  width: 4px;
+  background: rgba(255, 255, 255, 0.12);
+}
+.progress-fill {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, var(--cyan-dim), var(--cyan));
+  transform-origin: bottom;
+  box-shadow: 0 0 8px var(--cyan);
+}
+.progress-dot {
+  position: absolute;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  transform: translate(-50%, 50%) rotate(45deg);
+  background: #fff;
+  box-shadow: 0 0 10px var(--cyan);
+}
+
+.hud-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 0 4cqw max(12px, env(safe-area-inset-bottom));
+  display: flex;
+}
+.hull {
+  padding: 6px 10px 8px;
+}
+.segs {
+  display: flex;
+  gap: 3px;
+  margin-top: 4px;
+}
+.segs span {
+  width: clamp(8px, 2.4cqw, 13px);
+  height: clamp(10px, 2.8cqw, 15px);
+  background: rgba(255, 255, 255, 0.1);
+  transform: skewX(-18deg);
+}
+.segs span.on {
+  background: linear-gradient(180deg, #b9fffb, var(--cyan));
+  box-shadow: 0 0 6px rgba(95, 242, 255, 0.8);
+}
+.segs span.on.crit {
+  background: linear-gradient(180deg, #ffd0d4, var(--red));
+  box-shadow: 0 0 8px var(--red);
+  animation: blink 0.5s steps(2) infinite;
+}
+@keyframes blink {
+  50% { opacity: 0.4; }
+}
+
+.hit-flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, rgba(255, 40, 60, 0) 45%, rgba(255, 40, 60, 0.55) 100%);
+}
+
+.pause {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  background: rgba(2, 6, 12, 0.55);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pause-card {
+  width: min(420px, 78%);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  text-align: center;
+}

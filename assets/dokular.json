@@ -1,0 +1,8 @@
+{
+  "_aciklama": "Zemin dokularının tarifi: npm run varliklar bunları assets/raw içindeki ham dosyalardan üretir (apps/client/public/textures/ground/<ad>.jpg). Alanlar npm run doku seçenekleriyle aynı.",
+  "dokular": [
+    { "ad": "grass", "kaynak": "realtime_grass.glb", "malzeme": "Material" },
+    { "ad": "sand", "kaynak": "beach_sand_vletdha_2k_ue_mid.zip", "icindeki": "Textures/T_vletdha_2K_B.png", "karsitlik": 2.4 },
+    { "ad": "pebbles", "kaynak": "beach_sand_with_pebbles.glb", "malzeme": "Beach_Sand_With_Pebbles_weosabwga_Mid", "kirp": 0.15, "ayna": true }
+  ]
+}

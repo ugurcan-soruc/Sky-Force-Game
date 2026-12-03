@@ -1,0 +1,307 @@
+import { SIM_DT, World, aircraftById, mapById, unlockAircraft, unlockBlocker, type RunResult } from '@gokpence/shared';
+import { DEV_AVAILABLE, devBus, devFlags, gameSpeed, isUnlockAll, type DevCommand } from '../dev/dev';
+import { Input, bindWebViewPause } from '../input/input';
+import type { Renderer } from '../render/renderer';
+import { store } from '../state';
+import { Floaters } from '../ui/floaters';
+import { VISIBLE_WIDTH, field } from './layout';
+import { ui } from './uiStore';
+
+/**
+ * Oyun akışı: menü → giriş (kamera uçuşu + bant) → oyun → çıkış (ağır çekim) → sonuç → menü.
+ * Hiçbir geçiş anlık değildir; süreler burada.
+ */
+const INTRO_TIME = 2.4;
+const OUTRO_TIME = 2.6;
+
+type Phase = 'menu' | 'intro' | 'playing' | 'outro' | 'result';
+
+export class Controller {
+  private world: World | null = null;
+  private phase: Phase = 'menu';
+  private phaseT = 0;
+  private acc = 0;
+  private timeScale = 1;
+  private hudT = 0;
+  private fpsT = 0;
+  private frames = 0;
+  readonly input: Input;
+  private floaters: Floaters;
+
+  constructor(private r: Renderer, stage: HTMLElement) {
+    this.input = new Input(stage, () => VISIBLE_WIDTH / Math.max(1, stage.clientWidth));
+    this.floaters = new Floaters(document.getElementById('floaters')!);
+    devBus.addEventListener('cmd', (e) => this.devCommand((e as CustomEvent<DevCommand>).detail));
+    devBus.addEventListener('refresh', () => this.r.applyFlags());
+    window.addEventListener('keydown', (e) => {
+      const scr = ui.get().screen;
+      if (e.code === 'Escape' && (scr === 'hangar' || scr === 'map')) this.closeScreen();
+      else if (e.code === 'Escape' || e.code === 'KeyP') this.togglePause();
+    });
+    bindWebViewPause(window, document, () => {
+      if (this.phase === 'playing' && !ui.get().paused) this.setPaused(true);
+    });
+  }
+
+  start(): void {
+    const id = store.profile.selectedAircraft;
+    this.r.setAircraft(id);
+    this.r.setCameraMode('menu', true);
+    ui.set({ screen: 'menu', aircraft: id });
+    this.r.engine.runRenderLoop(() => this.tick());
+  }
+
+  resume(): void {
+    this.r.engine.runRenderLoop(() => this.tick());
+  }
+
+  // ------------------------------------------------------------ menü eylemleri
+
+  isUnlocked(id: string): boolean {
+    return store.profile.unlocked.includes(id) || isUnlockAll();
+  }
+
+  /** Menüde uçağı gösterir. Kayda yalnızca gerçekten açık olan uçak yazılır (geliştirici kilidi kayda yazılmaz). */
+  selectAircraft(id: string): void {
+    if (store.profile.unlocked.includes(id)) {
+      store.profile.selectedAircraft = id;
+      store.save();
+    }
+    this.r.setAircraft(id);
+    ui.set({ aircraft: id });
+  }
+
+  /** Menünün üstünde hangar / harita ekranı (yalnızca menüdeyken). */
+  openScreen(s: 'hangar' | 'map'): void {
+    if (this.phase !== 'menu') return;
+    ui.set({ screen: s });
+  }
+
+  closeScreen(): void {
+    if (this.phase !== 'menu') return;
+    ui.set({ screen: 'menu' });
+  }
+
+  /** Uçak açma koşulu: pilot seviyesi ve Öz. Neden açılamadığını döner (null = açılabilir). */
+  unlockBlocker(id: string): string | null {
+    return unlockBlocker(store.profile, aircraftById(id));
+  }
+
+  unlockAircraft(id: string): boolean {
+    if (!unlockAircraft(store.profile, aircraftById(id))) return false;
+    store.save();
+    ui.set({ profileRev: ui.get().profileRev + 1 });
+    this.selectAircraft(id);
+    return true;
+  }
+
+  startMission(mapId = '1-1'): void {
+    if (this.phase !== 'menu') return;
+    const map = mapById(mapId);
+    const id = ui.get().aircraft;
+    if (!this.isUnlocked(id)) return;
+    this.r.resetWorld();
+    this.world = new World(map, id, {
+      god: DEV_AVAILABLE && devFlags.god,
+      oneShot: DEV_AVAILABLE && devFlags.oneShot,
+      origin: this.r.anchorZ,
+      startX: Math.max(-field.halfW, Math.min(field.halfW, this.r.playerPos.x)),
+    });
+    this.acc = 0;
+    this.timeScale = 1;
+    this.setPhase('intro');
+    this.r.setCameraMode('game');
+    ui.set({
+      screen: 'intro',
+      result: null,
+      banner: { title: `${map.id} · ${map.name.toLocaleUpperCase('tr')}`, sub: `${aircraftById(id).name} · Bölüm ${map.chapter}: Kıyı`, tone: 'info' },
+      hud: { score: 0, multiplier: 1, chain: 0, hp: this.world.player.hp, maxHp: this.world.player.maxHp, progress: 0 },
+    });
+  }
+
+  backToMenu(): void {
+    if (this.phase !== 'result') return;
+    this.world = null;
+    this.floaters.clear();
+    this.setPhase('menu');
+    this.r.setCameraMode('menu');
+    ui.set({ screen: 'menu', banner: null });
+  }
+
+  quitMission(): void {
+    if (!this.world || (this.phase !== 'playing' && this.phase !== 'intro')) return;
+    this.setPaused(false);
+    this.world = null;
+    this.input.enabled = false;
+    this.floaters.clear();
+    this.r.resetWorld();
+    this.setPhase('menu');
+    this.r.setCameraMode('menu');
+    ui.set({ screen: 'menu', banner: null });
+  }
+
+  togglePause(): void {
+    if (this.phase === 'playing') this.setPaused(!ui.get().paused);
+  }
+
+  setPaused(p: boolean): void {
+    ui.set({ paused: p });
+    this.input.reset();
+  }
+
+  // ------------------------------------------------------------ döngü
+
+  private setPhase(p: Phase): void {
+    this.phase = p;
+    this.phaseT = 0;
+  }
+
+  /** Geliştirici: zamanı sabit adımlarla ilerletir (kare hızı kısıtlı ortamlarda test için). */
+  advance(seconds: number, fps = 30): void {
+    const n = Math.round(seconds * fps);
+    // partiküller ve izler motorun kare süresini kullanır: sabit adıma eşitle
+    const eng = this.r.engine as unknown as { _deltaTime: number };
+    for (let i = 0; i < n; i++) {
+      eng._deltaTime = 1000 / fps;
+      this.tick(1 / fps, false);
+    }
+  }
+
+  private tick(override?: number, skipRender = false): void {
+    const raw = override ?? Math.min(0.1, this.r.engine.getDeltaTime() / 1000);
+    this.countFps(raw);
+    const paused = ui.get().paused;
+    const dt = paused ? 0 : raw * gameSpeed();
+    this.phaseT += raw;
+
+    switch (this.phase) {
+      case 'menu':
+      case 'result':
+        this.r.showcase(raw);
+        break;
+      case 'intro':
+        this.stepWorld(dt, false);
+        if (this.phaseT > INTRO_TIME) {
+          this.setPhase('playing');
+          this.input.enabled = true;
+          this.input.reset();
+          ui.set({ screen: 'game', banner: null });
+        }
+        break;
+      case 'playing':
+        this.stepWorld(dt, true);
+        if (this.world?.finished) this.beginOutro();
+        break;
+      case 'outro': {
+        // ağır çekimden normale dön
+        this.timeScale = Math.min(1, 0.2 + this.phaseT * 0.45);
+        this.stepWorld(dt * this.timeScale, false);
+        if (this.phaseT > OUTRO_TIME) this.showResult();
+        break;
+      }
+    }
+    this.floaters.update(raw, (x, y, z) => this.r.project(x, y, z));
+    if (!skipRender) this.r.render();
+  }
+
+  private stepWorld(dt: number, withInput: boolean): void {
+    const w = this.world;
+    if (!w) return;
+    this.acc += dt;
+    let steps = 0;
+    while (this.acc >= SIM_DT && steps < 8) {
+      const input = withInput ? this.input.frame() : { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
+      if (!w.finished) {
+        w.step(input);
+      } else {
+        // bittikten sonra da sahne akmaya devam eder
+        w.scroll += 6 * SIM_DT;
+        if (w.player.alive) w.player.z += 6 * SIM_DT * (1 + this.phaseT * 3);
+        w.events.length = 0;
+      }
+      this.handleEvents(w);
+      this.acc -= SIM_DT;
+      steps++;
+    }
+    this.r.sync(w, dt);
+    this.hudT -= dt;
+    if (this.hudT <= 0 || w.finished) {
+      this.hudT = 1 / 30;
+      ui.set({
+        hud: {
+          score: w.score,
+          multiplier: w.multiplier,
+          chain: Math.max(0, w.chainTimer / 2),
+          hp: w.player.hp,
+          maxHp: w.player.maxHp,
+          progress: w.progress,
+        },
+      });
+    }
+  }
+
+  private handleEvents(w: World): void {
+    this.r.handleEvents(w.events);
+    for (const ev of w.events) {
+      if (ev.type === 'kill' && ev.points > 0) this.floaters.add(ev.x, ev.y + 1, ev.z, ev.points, ev.mult, ev.big);
+      if (ev.type === 'playerHit') ui.set({ hitPulse: ui.get().hitPulse + 1 });
+    }
+  }
+
+  private beginOutro(): void {
+    const res = this.world!.result!;
+    this.input.enabled = false;
+    this.setPhase('outro');
+    this.timeScale = 0.2;
+    if (!res.cleared) {
+      const p = this.world!.player;
+      this.r.fx.explode(this.r.playerPos.clone(), 3);
+      this.r.addShake(1);
+      p.alive = false;
+    }
+    ui.set({
+      screen: 'outro',
+      banner: res.cleared
+        ? { title: 'BÖLGE TEMİZLENDİ', sub: `${res.kills} / ${res.spawned} hedef imha edildi`, tone: 'win' }
+        : { title: 'DÜŞÜRÜLDÜN', sub: 'Filo seni geri çekiyor', tone: 'lose' },
+    });
+  }
+
+  private showResult(): void {
+    const res = this.world!.result as RunResult;
+    const p = store.profile;
+    const prev = p.bestScore[res.mapId] ?? 0;
+    const newBest = res.score > prev;
+    if (newBest) p.bestScore[res.mapId] = res.score;
+    p.stats.runs++;
+    p.stats.kills += res.kills;
+    store.save();
+    this.setPhase('result');
+    // görevden kalan düşmanlar sonuç ekranında havada asılı kalmasın
+    this.r.clearEnemies();
+    this.r.setCameraMode('menu');
+    this.floaters.clear();
+    ui.set({ screen: 'result', banner: null, result: res, bestScore: Math.max(prev, res.score), newBest });
+  }
+
+  private devCommand(c: DevCommand): void {
+    if (c === 'inspector') void this.r.showInspector();
+    if (!this.world || this.phase !== 'playing') return;
+    if (c === 'killAll') {
+      this.world.devKillAll();
+      this.handleEvents(this.world);
+    }
+    if (c === 'finish') this.world.devFinish();
+  }
+
+  private countFps(dt: number): void {
+    if (!DEV_AVAILABLE || !devFlags.showFps) return;
+    this.frames++;
+    this.fpsT += dt;
+    if (this.fpsT >= 0.5) {
+      ui.set({ fps: Math.round(this.frames / this.fpsT) });
+      this.frames = 0;
+      this.fpsT = 0;
+    }
+  }
+}

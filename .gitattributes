@@ -1,0 +1,11 @@
+# satır sonları: depoda ve çalışma klasöründe LF (Windows betikleri hariç)
+* text=auto eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+# ikili dosyalar
+*.glb binary
+*.jpg binary
+*.png binary
+*.webp binary
+*.woff2 binary
+*.zip binary

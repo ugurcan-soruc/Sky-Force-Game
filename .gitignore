@@ -1,0 +1,18 @@
+node_modules
+dist
+release
+*.log
+.cache
+
+# ---- assetler git'e girmez (lisans: Fab/Sketchfab modelleri ayrı dağıtılamaz; ayrı bir yerde saklanır)
+# ham (büyük) modeller ve dokular
+assets/raw/*
+!assets/raw/.gitkeep
+# oyunun kullandığı küçültülmüş modeller (npm run model çıktısı)
+apps/client/public/models/**/*.glb
+apps/client/public/models/**/*.gltf
+apps/client/public/models/**/*.bin
+# zemin dokuları (npm run doku çıktısı)
+apps/client/public/textures/ground/*
+# manifest.json kalır: hangi modelin hangi ayarla (boy, dönüş, ışık) ekleneceğinin kaydı.
+# Dosyalar yoksa oyun yine açılır; eksik modellerin yerine kodla çizilen yer tutucular ya da boş zemin gelir.

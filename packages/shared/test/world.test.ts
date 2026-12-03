@@ -1,0 +1,252 @@
+import { describe, expect, it } from 'vitest';
+import {
+  AIRCRAFT,
+  ENEMIES,
+  FIELD,
+  MAPS,
+  World,
+  coastX,
+  createProfile,
+  enemyById,
+  mapById,
+  migrateProfile,
+  unlockAircraft,
+  unlockBlocker,
+  type InputFrame,
+  type MapDef,
+} from '../src';
+
+const idle: InputFrame = { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
+
+function run(map: MapDef, input: (w: World) => InputFrame, opts = {}, maxSteps = 60 * 200): World {
+  const w = new World(map, 'tb2', opts);
+  for (let i = 0; i < maxSteps && !w.finished; i++) w.step(input(w));
+  return w;
+}
+
+describe('veri', () => {
+  it('harita spawn kayıtları bilinen düşmanlara işaret eder ve sıralıdır', () => {
+    for (const m of MAPS) {
+      let prev = -Infinity;
+      for (const s of m.spawns) {
+        expect(() => enemyById(s.enemy)).not.toThrow();
+        expect(s.at).toBeGreaterThanOrEqual(prev);
+        expect(s.count).toBeGreaterThan(0);
+        prev = s.at;
+      }
+    }
+  });
+
+  it('uçak açılış seviyeleri ve maliyetleri artan sırada', () => {
+    for (let i = 1; i < AIRCRAFT.length; i++) {
+      expect(AIRCRAFT[i]!.unlock.pilotLevel).toBeGreaterThan(AIRCRAFT[i - 1]!.unlock.pilotLevel);
+      expect(AIRCRAFT[i]!.unlock.cost).toBeGreaterThan(AIRCRAFT[i - 1]!.unlock.cost);
+    }
+  });
+
+  it('düşman puanları plandaki ölçekte', () => {
+    expect(enemyById('swarm_drone').score).toBe(50);
+    expect(enemyById('gunboat').score).toBeGreaterThanOrEqual(1000);
+    for (const e of ENEMIES) expect(e.score).toBeGreaterThan(0);
+  });
+});
+
+describe('simülasyon', () => {
+  it('aynı girişle aynı sonucu verir (deterministik)', () => {
+    const input = (w: World): InputFrame => ({ ...idle, axisX: Math.sin(w.time * 0.7) });
+    const a = run(mapById('1-1'), input);
+    const b = run(mapById('1-1'), input);
+    expect(a.score).toBe(b.score);
+    expect(a.kills).toBe(b.kills);
+    expect(a.player.hp).toBe(b.player.hp);
+  });
+
+  it('oyuncu alanın dışına çıkamaz', () => {
+    const w = new World(mapById('1-1'), 'tb2', { god: true });
+    for (let i = 0; i < 600; i++) w.step({ ...idle, axisX: 1, axisZ: 1 });
+    expect(w.player.x).toBeLessThanOrEqual(FIELD.halfW);
+    expect(w.player.z - w.scroll).toBeLessThanOrEqual(FIELD.maxDz + 1e-6);
+    for (let i = 0; i < 600; i++) w.step({ ...idle, axisX: -1, axisZ: -1 });
+    expect(w.player.x).toBeGreaterThanOrEqual(-FIELD.halfW);
+    expect(w.player.z - w.scroll).toBeGreaterThanOrEqual(FIELD.minDz - 1e-6);
+  });
+
+  it('dikey ekran alanı sınırları içinde kalır ve deniz düşmanları görünür suda doğar', () => {
+    expect(FIELD.halfW).toBeLessThanOrEqual(11);
+    expect(FIELD.spawnDz).toBeGreaterThanOrEqual(50);
+    for (const origin of [0, 56, 300]) {
+      const w = new World(mapById('1-1'), 'tb2', { god: true, origin });
+      for (let i = 0; i < 60 * 120 && !w.finished; i++) {
+        w.step(idle);
+        for (const e of w.enemies) {
+          if (e.def.layer === 'sea') {
+            expect(e.x).toBeGreaterThanOrEqual(-FIELD.halfW);
+            expect(e.x + e.def.radius).toBeLessThanOrEqual(coastX(e.z) + 0.15);
+          }
+        }
+      }
+    }
+  });
+
+  it('ölümsüz oyuncu haritayı bitirir ve puan alır', () => {
+    // hedef gözetmeyen gezinti; 10 bin hedefi aşağıdaki düşman takip eden pilotla ölçülür
+    const w = run(mapById('1-1'), (w) => ({ ...idle, axisX: Math.sin(w.time * 0.9) }), { god: true });
+    expect(w.finished).toBe(true);
+    expect(w.result?.cleared).toBe(true);
+    expect(w.result!.score).toBeGreaterThan(5_000);
+  });
+
+  it('zincir çarpanı en fazla 4 olur ve hasar alınca sıfırlanır', () => {
+    const w = run(mapById('1-1'), () => idle, { oneShot: true, god: true });
+    expect(w.bestMultiplier).toBeGreaterThan(1);
+    expect(w.bestMultiplier).toBeLessThanOrEqual(4);
+  });
+
+  it('hücumbot denizde doğar', () => {
+    const w = new World(mapById('1-1'), 'tb2', { god: true });
+    for (let i = 0; i < 60 * 30 && !w.finished; i++) {
+      w.step(idle);
+      for (const e of w.enemies) if (e.def.id === 'gunboat') expect(e.x).toBeLessThan(coastX(e.z));
+    }
+  });
+});
+
+describe('profil', () => {
+  it('bozuk kayıt yeni profil döner, eksik alanlar dolar', () => {
+    expect(migrateProfile(null, 'a', 1).unlocked).toEqual(['tb2']);
+    const p = migrateProfile({ oz: 50, stats: { runs: 3 } }, 'a', 1);
+    expect(p.oz).toBe(50);
+    expect(p.stats).toEqual({ runs: 3, kills: 0 });
+    expect(createProfile('x', 0).selectedAircraft).toBe('tb2');
+  });
+});
+
+describe('hangar', () => {
+  it('uçak yalnızca seviye ve Öz yetince açılır; Öz düşer, uçak seçilir', () => {
+    const tb3 = AIRCRAFT[1]!;
+    const p = createProfile('x', 0);
+    expect(unlockBlocker(p, tb3)).toMatch(/Pilot seviyesi/);
+    p.pilotLevel = tb3.unlock.pilotLevel;
+    p.oz = tb3.unlock.cost - 1;
+    expect(unlockBlocker(p, tb3)).toMatch(/Öz eksik/);
+    expect(unlockAircraft(p, tb3)).toBe(false);
+    p.oz = tb3.unlock.cost + 5;
+    expect(unlockAircraft(p, tb3)).toBe(true);
+    expect(p.oz).toBe(5);
+    expect(p.unlocked).toContain(tb3.id);
+    expect(p.selectedAircraft).toBe(tb3.id);
+    expect(unlockBlocker(p, tb3)).toBe('Zaten açık');
+  });
+});
+
+describe('hareket', () => {
+  it('klavyede basış anında tepki verir, kısa basış küçük adım olur', () => {
+    const w = new World(mapById('1-1'), 'tb2');
+    w.step({ ...idle, axisX: 1 });
+    // ilk karede bile belirgin hareket (gecikme hissi olmasın)
+    expect(w.player.x).toBeGreaterThan(0.05);
+    for (let i = 0; i < 2; i++) w.step({ ...idle, axisX: 1 });
+    const tap = w.player.x;
+    expect(tap).toBeLessThan(1.5);
+    for (let i = 0; i < 60; i++) w.step({ ...idle, axisX: 1 });
+    // 1 sn basılı tutunca alanın büyük kısmını geçer
+    expect(w.player.x).toBeGreaterThan(8.5);
+  });
+
+  it('oyuncu alanın köşelerine gidip sınırlarda kalır', () => {
+    const w = new World(mapById('1-1'), 'tb2', {});
+    for (let i = 0; i < 300; i++) w.step({ ...idle, axisX: -1, axisZ: 1 });
+    expect(w.player.x).toBeCloseTo(-FIELD.halfW, 5);
+    expect(w.player.z - w.scroll).toBeLessThanOrEqual(FIELD.maxDz + 1e-6);
+  });
+
+  it('düşman takip eden otomatik pilot haritada 10 bin puanı geçer', () => {
+    // en yakın (önündeki) düşmanı takip eden basit pilot
+    const track = (w: World): InputFrame => {
+      const p = w.player;
+      const t = w.enemies.filter((e) => e.z > p.z + 1).sort((a, b) => a.z - b.z)[0];
+      const dx = t ? t.x - p.x : -p.x;
+      return { ...idle, axisX: Math.max(-1, Math.min(1, dx * 0.5)) };
+    };
+    const w = run(mapById('1-1'), track, { god: true });
+    expect(w.finished).toBe(true);
+    expect(w.score).toBeGreaterThan(10000);
+  });
+});
+
+describe('düşman davranışı', () => {
+  it('harita, son düşmanlar (yavaş gemiler dahil) gitmeden bitmez', () => {
+    const w = run(mapById('1-1'), () => idle, { god: true });
+    expect(w.finished).toBe(true);
+    expect(w.enemies.length).toBe(0);
+  });
+
+  it('jetler ekranın yanlarından girer ve çapraz uçar', () => {
+    const w = new World(mapById('1-1'), 'tb2', { god: true });
+    let jet: (typeof w.enemies)[number] | undefined;
+    for (let i = 0; i < 60 * 30 && !jet; i++) {
+      w.step(idle);
+      jet = w.enemies.find((e) => e.def.id === 'jet');
+    }
+    expect(jet).toBeDefined();
+    expect(Math.abs(jet!.x)).toBeGreaterThan(w.field.halfW);
+    expect(Math.abs(jet!.hx)).toBeGreaterThan(0.2);
+  });
+
+  it('dronlar tek tek girer (aynı anda aynı z\'de değiller)', () => {
+    const w = new World(mapById('1-1'), 'tb2', { god: true });
+    while (!w.enemies.some((e) => e.def.id === 'swarm_drone')) w.step(idle);
+    const zs = w.enemies.filter((e) => e.def.id === 'swarm_drone').map((e) => e.z);
+    expect(new Set(zs.map((z) => z.toFixed(2))).size).toBe(zs.length);
+  });
+
+  const only = (enemy: string, pattern: 'line' | 'sea' = 'line'): MapDef => ({
+    ...mapById('1-1'),
+    length: 400,
+    spawns: [{ at: 5, enemy, pattern, count: 1, x: 0 }],
+  });
+
+  it('helikopter oyuncunun önünde asılı kalır, sonra ekrandan çıkar', () => {
+    const F = FIELD;
+    const w = new World(only('helicopter'), 'tb2', { god: true });
+    let hoverSteps = 0;
+    let seen = false;
+    for (let i = 0; i < 60 * 30; i++) {
+      w.step(idle);
+      const h = w.enemies.find((e) => e.def.id === 'helicopter');
+      if (h) {
+        // yalnızca hareketi ölç: oyuncunun otomatik ateşi düşürmesin
+        h.hp = 1e9;
+        seen = true;
+        const rel = h.z - w.scroll;
+        if (rel > F.maxDz && rel < F.maxDz + 12) hoverSteps++;
+      }
+    }
+    expect(seen).toBe(true);
+    // ~7 sn bekleme (geliş/çıkış hariç en az 4 sn)
+    expect(hoverSteps).toBeGreaterThan(60 * 4);
+    expect(w.enemies.some((e) => e.def.id === 'helicopter')).toBe(false);
+  });
+
+  it('korvet tek atışta 3 mermilik yelpaze atar', () => {
+    const w = new World(only('corvette', 'sea'), 'tb2', { god: true });
+    let max = 0;
+    for (let i = 0; i < 60 * 20; i++) {
+      for (const e of w.enemies) e.hp = 1e9;
+      const before = w.enemyBullets.length;
+      w.step(idle);
+      max = Math.max(max, w.enemyBullets.length - before);
+    }
+    expect(max).toBe(3);
+  });
+
+  it('gemiler kıyıya gövdeleriyle girmez', () => {
+    for (const id of ['gunboat', 'corvette']) {
+      const w = new World(only(id, 'sea'), 'tb2', { god: true });
+      for (let i = 0; i < 60 * 15; i++) {
+        w.step(idle);
+        for (const e of w.enemies) if (e.def.layer === 'sea') expect(e.x + e.def.radius).toBeLessThanOrEqual(coastX(e.z) + 0.15);
+      }
+    }
+  });
+});

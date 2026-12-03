@@ -1,0 +1,7 @@
+{
+  "chainWindow": 2,
+  "chainPerStep": 8,
+  "maxMultiplier": 4,
+  "mapClearBonus": 3000,
+  "noDamageBonus": 2000
+}
