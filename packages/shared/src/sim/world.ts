@@ -1,6 +1,7 @@
 import { aircraftById, enemyById, SCORING } from '../data';
 import { Rng } from '../rng';
 import type { AircraftStats, EnemyDef, MapDef, SpawnEvent } from '../types';
+import { effectiveCombatStats, type MunitionKind, type UpgradeKey } from '../upgrades';
 import {
   ALT_HIGH,
   BARREL_ROLL_COOLDOWN,
@@ -15,6 +16,8 @@ import {
   KEY_ACCEL,
   KEY_SPEED_MUL,
   PLAYER_RADIUS,
+  ROCKET_HOMING_TURN,
+  ROCKET_SPLASH_R,
   SCROLL_SPEED,
   type FieldDef,
 } from './constants';
@@ -49,6 +52,9 @@ export interface PlayerState {
   rollDir: -1 | 1;
   abilityCd: number;
   abilityMaxCd: number;
+  tempSalvo: number;
+  tempRateBoost: number;
+  overdriveTimer: number;
   alive: boolean;
 }
 
@@ -81,11 +87,13 @@ export interface Bullet {
   vz: number;
   dmg: number;
   life: number;
+  kind?: MunitionKind;
 }
 
 export type WorldEvent =
   | { type: 'kill'; uid: number; x: number; y: number; z: number; enemy: string; points: number; mult: number; big: boolean }
   | { type: 'hit'; x: number; y: number; z: number }
+  | { type: 'splash'; x: number; y: number; z: number; r: number }
   | { type: 'playerHit'; dmg: number }
   | { type: 'fire' }
   | { type: 'enemyFire'; x: number; z: number }
@@ -121,12 +129,15 @@ export interface WorldOptions {
   origin?: number;
   /** oyuncunun başlangıç x konumu */
   startX?: number;
+  /** hangardan gelen kalıcı uçak yükseltmeleri */
+  upgrades?: Partial<Record<UpgradeKey, number>>;
 }
 
 export class World {
   readonly map: MapDef;
   readonly stats: AircraftStats;
   readonly abilityId: string;
+  readonly baseCombat: ReturnType<typeof effectiveCombatStats>;
   readonly rng: Rng;
   readonly field: FieldDef = FIELD;
   /** çapanın mutlak z konumu */
@@ -151,12 +162,14 @@ export class World {
   result: RunResult | null = null;
   private nextSpawn = 0;
   private uid = 1;
+  private shotIndex = 0;
 
   constructor(map: MapDef, aircraftId: string, readonly opts: WorldOptions = {}) {
     this.map = map;
     const ac = aircraftById(aircraftId);
     this.stats = ac.stats;
     this.abilityId = ac.ability.id;
+    this.baseCombat = effectiveCombatStats(ac.stats, opts.upgrades);
     this.rng = new Rng(map.seed);
     this.origin = opts.origin ?? 0;
     this.scroll = this.origin;
@@ -175,6 +188,9 @@ export class World {
       rollDir: 1,
       abilityCd: 0,
       abilityMaxCd: this.abilityId === 'fici_tonosu' ? BARREL_ROLL_COOLDOWN : 0,
+      tempSalvo: 0,
+      tempRateBoost: 0,
+      overdriveTimer: 0,
       alive: true,
     };
   }
@@ -293,20 +309,48 @@ export class World {
     if (!p.alive) return;
     p.fireCd -= dt;
     if (p.fireCd > 0) return;
-    p.fireCd += this.stats.fireInterval;
-    const n = this.stats.barrels;
-    const wingRockets = this.abilityId === 'fici_tonosu';
-    for (let i = 0; i < n; i++) {
-      const off = n === 1 ? 0 : (i / (n - 1) - 0.5) * this.stats.barrelSpread * (n - 1);
-      this.bullets.push({
-        x: p.x + off,
-        y: wingRockets ? p.y - 0.3 : p.y,
-        z: wingRockets ? p.z + 0.15 : p.z + 1.2,
-        vx: wingRockets ? -off * 0.45 : off * 0.6,
-        vz: BULLET_SPEED,
-        dmg: this.stats.bulletDamage,
-        life: BULLET_RANGE / BULLET_SPEED,
-      });
+    const rateMul = (p.tempRateBoost > 0 ? 0.85 ** p.tempRateBoost : 1) * (p.overdriveTimer > 0 ? 0.75 : 1);
+    p.fireCd += this.baseCombat.fireInterval * rateMul;
+    const munition: MunitionKind = p.overdriveTimer > 0 && this.baseCombat.munition === 'mam_c' ? 'mam_l' : this.baseCombat.munition;
+
+    if (this.abilityId === 'fici_tonosu') {
+      const salvo = Math.min(3, this.baseCombat.salvo + p.tempSalvo);
+      const offsets =
+        salvo === 0
+          ? [this.shotIndex++ % 2 === 0 ? -1.05 : 1.05]
+          : salvo === 1
+            ? [-1.05, 1.05]
+            : salvo === 2
+              ? [-1.15, 0, 1.15]
+              : [-1.45, -0.75, 0.75, 1.45];
+      const guide = salvo <= 1 ? -0.45 : salvo === 2 ? -0.35 : -0.25;
+      for (const off of offsets) {
+        this.bullets.push({
+          x: p.x + off,
+          y: p.y - 0.3,
+          z: p.z + 0.15,
+          vx: off * guide,
+          vz: BULLET_SPEED,
+          dmg: this.stats.bulletDamage,
+          life: BULLET_RANGE / BULLET_SPEED,
+          kind: munition,
+        });
+      }
+    } else {
+      const n = this.stats.barrels;
+      for (let i = 0; i < n; i++) {
+        const off = n === 1 ? 0 : (i / (n - 1) - 0.5) * this.stats.barrelSpread * (n - 1);
+        this.bullets.push({
+          x: p.x + off,
+          y: p.y,
+          z: p.z + 1.2,
+          vx: off * 0.6,
+          vz: BULLET_SPEED,
+          dmg: this.stats.bulletDamage,
+          life: BULLET_RANGE / BULLET_SPEED,
+          kind: munition,
+        });
+      }
     }
     this.events.push({ type: 'fire' });
   }
@@ -483,7 +527,26 @@ export class World {
   }
 
   private moveBullets(dt: number): void {
+    const maxTurn = BULLET_SPEED * ROCKET_HOMING_TURN * dt;
     for (const b of this.bullets) {
+      if (b.kind === 'mam_l') {
+        let best: Enemy | null = null;
+        let bestD2 = 36 * 36;
+        for (const e of this.enemies) {
+          if (e.hp <= 0 || e.z <= b.z) continue;
+          const d2 = (e.x - b.x) ** 2 + (e.z - b.z) ** 2;
+          if (d2 < bestD2) {
+            bestD2 = d2;
+            best = e;
+          }
+        }
+        if (best) {
+          const dx = best.x - b.x;
+          const dz = Math.max(1, best.z - b.z);
+          const desiredVx = clamp((dx / dz) * b.vz, -BULLET_SPEED * 0.65, BULLET_SPEED * 0.65);
+          b.vx += clamp(desiredVx - b.vx, -maxTurn, maxTurn);
+        }
+      }
       b.x += b.vx * dt;
       b.z += b.vz * dt;
       b.life -= dt;
@@ -508,10 +571,23 @@ export class World {
         if (Math.abs(b.x - e.x) > r || Math.abs(b.z - e.z) > r) continue;
         if ((b.x - e.x) ** 2 + (b.z - e.z) ** 2 > r * r) continue;
         b.life = 0;
-        e.hp -= this.opts.oneShot ? 1e9 : b.dmg;
+        const dmg = this.opts.oneShot ? 1e9 : b.dmg;
+        e.hp -= dmg;
         e.hitFlash = 0;
         this.events.push({ type: 'hit', x: b.x, y: e.y, z: b.z });
         if (e.hp <= 0) this.kill(e);
+        if (b.kind === 'mam_t') {
+          this.events.push({ type: 'splash', x: b.x, y: e.y, z: b.z, r: ROCKET_SPLASH_R });
+          const sr2 = ROCKET_SPLASH_R * ROCKET_SPLASH_R;
+          for (const other of this.enemies) {
+            if (other === e || other.hp <= 0) continue;
+            if ((other.x - b.x) ** 2 + (other.z - b.z) ** 2 <= sr2) {
+              other.hp -= dmg * 0.5;
+              other.hitFlash = 0;
+              if (other.hp <= 0) this.kill(other);
+            }
+          }
+        }
         break;
       }
     }

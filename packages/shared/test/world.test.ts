@@ -351,15 +351,63 @@ describe('özel yetenek: TB2 fıçı tonosu', () => {
     expect(wRight.player.x).toBeLessThan(0);
   });
 
-  it('TB2 roketleri burundan değil sağ ve sol kanat altından ateşler', () => {
+  it('TB2 roketleri Sv 0 da burundan değil bir sol bir sağ kanat altından sırayla ateşler', () => {
     const w = new World(mapById('1-1'), 'tb2');
-    for (let i = 0; i < 10 && w.bullets.length < 2; i++) w.step(idle);
+    // 1. atış: sol kanat altı
+    for (let i = 0; i < 10 && w.bullets.length < 1; i++) w.step(idle);
+    expect(w.bullets.length).toBe(1);
+    const first = w.bullets[0]!;
+    expect(first.x - w.player.x).toBeLessThanOrEqual(-0.9);
+    expect(first.z - w.player.z).toBeLessThan(1.0);
+    expect(first.y).toBeLessThan(w.player.y);
+
+    // 2. atış (~0.36s sonra): sağ kanat altı
+    for (let i = 0; i < 30 && w.bullets.length < 2; i++) w.step(idle);
     expect(w.bullets.length).toBe(2);
-    for (const b of w.bullets) {
-      expect(Math.abs(b.x - w.player.x)).toBeGreaterThanOrEqual(0.9);
-      expect(b.z - w.player.z).toBeLessThan(1.0);
-      expect(b.y).toBeLessThan(w.player.y);
-    }
+    const second = w.bullets[1]!;
+    expect(second.x - w.player.x).toBeGreaterThanOrEqual(0.9);
+  });
+
+  it('salvo: 3 yükseltmesi 4lü kanat salvosu, mam_l güdüm ve mam_t alan hasarı uygular', () => {
+    const wQuad = new World(mapById('1-1'), 'tb2', { upgrades: { salvo: 3 } });
+    for (let i = 0; i < 10 && wQuad.bullets.length === 0; i++) wQuad.step(idle);
+    expect(wQuad.bullets.length).toBe(4);
+
+    // mam_l güdüm: öndeki düşmana doğru x yönünde yönelir, arkadakine dönmez
+    const wHom = new World(mapById('1-1'), 'tb2', { upgrades: { munition: 1 } });
+    wHom.enemies.push({
+      uid: 801,
+      def: enemyById('swarm_drone'),
+      x: 5,
+      y: wHom.player.y,
+      z: wHom.player.z + 14,
+      hp: 50,
+      t: 0,
+      baseX: 5,
+      phase: 0,
+      vx: 0,
+      vz: 0,
+      hx: 0,
+      hz: -1,
+      fireCd: 10,
+      pattern: 'line',
+      hitFlash: 1,
+    });
+    wHom.bullets.push({ x: 0, y: wHom.player.y, z: wHom.player.z + 2, vx: 0, vz: 42, dmg: 2, life: 1, kind: 'mam_l' });
+    wHom.step(idle);
+    expect(wHom.bullets[0]!.vx).toBeGreaterThan(0);
+
+    // mam_t alan hasarı: birincil hedefe vurunca yakındaki ikinci düşman %50 alan hasarı alır ve splash olayı çıkar
+    const wSpl = new World(mapById('1-1'), 'tb2', { upgrades: { munition: 2 } });
+    wSpl.enemies.push(
+      { uid: 802, def: enemyById('swarm_drone'), x: 0, y: wSpl.player.y, z: 20, hp: 10, t: 0, baseX: 0, phase: 0, vx: 0, vz: 0, hx: 0, hz: -1, fireCd: 10, pattern: 'line', hitFlash: 1 },
+      { uid: 803, def: enemyById('swarm_drone'), x: 2, y: wSpl.player.y, z: 20, hp: 10, t: 0, baseX: 2, phase: 0, vx: 0, vz: 0, hx: 0, hz: -1, fireCd: 10, pattern: 'line', hitFlash: 1 },
+    );
+    wSpl.bullets.push({ x: 0, y: wSpl.player.y, z: 20, vx: 0, vz: 42, dmg: 4, life: 1, kind: 'mam_t' });
+    wSpl.step(idle);
+    expect(wSpl.events.some((e) => e.type === 'splash')).toBe(true);
+    expect(wSpl.enemies.find((e) => e.uid === 802)!.hp).toBe(6);
+    expect(wSpl.enemies.find((e) => e.uid === 803)!.hp).toBe(8);
   });
 });
 
