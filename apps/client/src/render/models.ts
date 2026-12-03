@@ -426,11 +426,13 @@ export function buildAircraft(scene: Scene, id: string): AircraftModel {
 export interface EnemyModel {
   root: TransformNode;
   spinners: AbstractMesh[];
+  afterburner?: AbstractMesh;
 }
 
 export function buildEnemy(scene: Scene, id: string): EnemyModel {
   const root = new TransformNode(`en_${id}`, scene);
   const spinners: AbstractMesh[] = [];
+  let afterburner: AbstractMesh | undefined;
   if (instantiateGlb(id, root)) return { root, spinners };
   const { veins, core } = infectionMats(scene);
   const add = (m: Mesh, mat?: StandardMaterial) => {
@@ -470,6 +472,10 @@ export function buildEnemy(scene: Scene, id: string): EnemyModel {
     for (const s of [-1, 1]) add(bake(box('v', scene, 0.9, 0.03, 0.06), [s * 0.6, 0.05, -0.35], [0, s * 0.55, 0]), veins);
     add(bake(MeshBuilder.CreateCylinder('eng', { height: 0.1, diameter: 0.3, tessellation: 10 }, scene), [0, 0, -1.32], [Math.PI / 2, 0, 0]), core);
     add(bake(box('cockpit', scene, 0.18, 0.1, 0.5), [0, 0.2, 0.55]), veins);
+    afterburner = add(
+      bake(MeshBuilder.CreateCylinder('afterburner', { diameterTop: 0.28, diameterBottom: 0, height: 1.1, tessellation: 8 }, scene), [0, 0, -1.85], [Math.PI / 2, 0, 0]),
+      emissiveMat(scene, 'jet_ab', new Color3(1, 0.55, 0.18), 2.2),
+    );
   } else if (id === 'helicopter') {
     // saldırı helikopteri: ince gövde, kuyruk, yan silah kanatçıkları; üstte ana rotor
     const parts: Mesh[] = [
@@ -533,7 +539,7 @@ export function buildEnemy(scene: Scene, id: string): EnemyModel {
     add(bake(box('v2', scene, 0.04, 0.04, 2.2), [-0.55, 0.42, -0.2]), veins);
     add(bake(MeshBuilder.CreateSphere('eye', { diameter: 0.28, segments: 8 }, scene), [0, 0.95, -0.5]), core);
   }
-  return { root, spinners };
+  return { root, spinners, afterburner };
 }
 
 // ---------------------------------------------------------------- dekor (thin instance tabanları)
