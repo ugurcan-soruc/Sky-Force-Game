@@ -398,19 +398,27 @@ export class Renderer {
         this.views.set(e.uid, v);
       }
       const r = v.model.root;
-      r.position.set(e.x, e.y, e.z);
+      const air = e.def.layer === 'air';
+      const bob = air ? Math.sin(this.time * 3.5 + e.phase) * 0.18 : 0;
+      r.position.set(e.x, e.y + bob, e.z);
       if (e.def.behavior === 'boat') {
         r.rotation.set(Math.sin(this.time * 1.3 + e.phase) * 0.04, 0, Math.sin(this.time * 0.9 + e.phase) * 0.05);
       } else {
-        // uçtuğu yöne bakar; dönüşte yatar
+        // uçtuğu yöne bakar; dönüş + yanal hıza göre yatar, ileri hıza göre burun eğer
         const yaw = Math.atan2(e.hx, e.hz);
         const prev = r.rotation.y;
         let d = yaw - prev;
         while (d > Math.PI) d -= Math.PI * 2;
         while (d < -Math.PI) d += Math.PI * 2;
-        const bank = Math.max(-0.6, Math.min(0.6, -d * 6));
-        r.rotation.set(0.12, e.t < 0.05 ? yaw : prev + d * 0.25, r.rotation.z + (bank - r.rotation.z) * 0.15);
+        const bank = Math.max(-0.75, Math.min(0.75, -d * 5 - e.vx * 0.06));
+        const pitch = e.def.behavior === 'hover' ? Math.max(-0.18, Math.min(0.24, (SCROLL_SPEED - e.vz) * 0.04)) : 0.22;
+        r.rotation.set(
+          e.t < 0.05 ? pitch : r.rotation.x + (pitch - r.rotation.x) * 0.15,
+          e.t < 0.05 ? yaw : prev + d * 0.25,
+          r.rotation.z + (bank - r.rotation.z) * 0.15,
+        );
       }
+      if (v.model.afterburner) v.model.afterburner.scaling.z = 0.85 + Math.sin(this.time * 28 + e.phase) * 0.25;
       // pervane ve rotorlar (dron, helikopter)
       for (let i = 0; i < v.model.spinners.length; i++) v.model.spinners[i]!.rotation.y = this.time * 28 + i;
       const flash = e.hitFlash < 0.035;
