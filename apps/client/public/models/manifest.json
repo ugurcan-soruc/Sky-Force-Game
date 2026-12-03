@@ -93,7 +93,8 @@
     "wreck": [
       {
         "file": "decor/wreck_1.glb",
-        "source": "wreck_1.glb"
+        "source": "wreck_1.glb",
+        "simplifyError": 1
       }
     ],
     "pier": [

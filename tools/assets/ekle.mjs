@@ -35,9 +35,11 @@ const DEFAULT_BUDGET = 40000;
 const TEXTURE_PX = 1024;
 const DECOR_TEXTURE_PX = 512;
 
-const [name, inputFile, size, rot, y] = process.argv.slice(2);
+const rawArgs = process.argv.slice(2);
+const flags = Object.fromEntries(rawArgs.filter((a) => a.startsWith('--')).map((a) => a.slice(2).split('=')));
+const [name, inputFile, size, rot, y] = rawArgs.filter((a) => !a.startsWith('--'));
 if (!name || !inputFile) {
-  console.error('Kullanım: node tools/assets/ekle.mjs <model-adı> <dosya.glb|.gltf> [boy] [dönüş-derece] [y-kaydırma]');
+  console.error('Kullanım: node tools/assets/ekle.mjs <model-adı> <dosya.glb|.gltf> [boy] [dönüş-derece] [y-kaydırma] [--hata=0.02]');
   process.exit(1);
 }
 if (!existsSync(inputFile)) throw new Error(`Dosya yok: ${inputFile}`);
@@ -86,7 +88,7 @@ console.log(`Kaynak: ${basename(file)} — ${tris.toLocaleString('tr')} üçgen,
 
 // Dekor zemine tepeden ~100 px boyunda pişirilir: 512 px doku ve kaba sadeleştirme yeterli
 const texPx = decorKind ? DECOR_TEXTURE_PX : TEXTURE_PX;
-const simplifyError = decorKind ? '0.02' : '0.002';
+const simplifyError = String(flags.hata ?? (decorKind ? '0.02' : '0.002'));
 const usesSpecGloss = readFileSync(file).subarray(0, 200000).includes('KHR_materials_pbrSpecularGlossiness');
 if (tris > budget * 1.2 || mb > 1.5 || usesSpecGloss) {
   const tmp = mkdtempSync(join(tmpdir(), 'gokkubbe-model-'));
@@ -99,9 +101,24 @@ if (tris > budget * 1.2 || mb > 1.5 || usesSpecGloss) {
       cur = out;
     };
     if (tris > budget * 1.2) {
+      if (flags.hata !== undefined) {
+        step('flatten');
+        step('join');
+      }
       step('weld');
       const ratio = Math.min(1, budget / Math.max(1, tris));
-      step('simplify', '--ratio', ratio.toFixed(4), '--error', simplifyError);
+      const simplifyArgs = ['--ratio', ratio.toFixed(4), '--error', simplifyError];
+      if (flags.hata !== undefined) simplifyArgs.push('--lock-border', 'false');
+      step('simplify', ...simplifyArgs);
+      if (flags.hata !== undefined) {
+        step('quantize');
+        // UV/normal dikişli fotogrametri modelleri quantize + weld sonrası çok daha fazla sadeleşir
+        for (let pass = 0; pass < 2 && triangles(cur) > budget * 2; pass++) {
+          step('weld');
+          const r2 = Math.min(1, budget / Math.max(1, triangles(cur)));
+          step('simplify', '--ratio', r2.toFixed(4), '--error', simplifyError, '--lock-border', 'false');
+        }
+      }
     }
     // eski specular-glossiness malzemeleri oyunda siyah çıkıyor: metal-roughness'a çevir
     if (usesSpecGloss) step('metalrough');
