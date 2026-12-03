@@ -53,3 +53,7 @@ export const BULLET_RANGE = 42;
 export const PLAYER_RADIUS = 0.75;
 /** hasar sonrası dokunulmazlık (sn) */
 export const HIT_INVULN = 0.6;
+/** TB2 fıçı tonosu süresi, bekleme süresi (sn) ve mermi savuşturma yarıçapı */
+export const BARREL_ROLL_DURATION = 0.65;
+export const BARREL_ROLL_COOLDOWN = 6;
+export const BARREL_ROLL_DEFLECT_R = 3.5;

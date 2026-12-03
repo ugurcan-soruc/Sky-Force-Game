@@ -250,3 +250,53 @@ describe('düşman davranışı', () => {
     }
   });
 });
+
+describe('özel yetenek: TB2 fıçı tonosu', () => {
+  it('TB2 ability: true ile fıçı tonosu başlatır ve bekleme süresindeyken tekrar tetiklemez', () => {
+    const w = new World(mapById('1-1'), 'tb2');
+    expect(w.player.rollTimer).toBe(0);
+    expect(w.player.abilityCd).toBe(0);
+
+    w.step({ ...idle, ability: true });
+    expect(w.player.rollTimer).toBeGreaterThan(0);
+    expect(w.player.abilityCd).toBeGreaterThan(0);
+    expect(w.events.some((e) => e.type === 'barrelRoll')).toBe(true);
+
+    const cdAfterStart = w.player.abilityCd;
+    // bekleme süresindeyken tekrar tetiklenemez
+    for (let i = 0; i < 50; i++) w.step(idle);
+    expect(w.player.rollTimer).toBe(0);
+    w.step({ ...idle, ability: true });
+    expect(w.player.rollTimer).toBe(0);
+    expect(w.player.abilityCd).toBeLessThan(cdAfterStart);
+  });
+
+  it('fıçı tonosu sırasında yakındaki düşman mermilerini savuşturur ve hasar almaz', () => {
+    const w = new World(mapById('1-1'), 'tb2');
+    w.step({ ...idle, ability: true });
+    expect(w.player.rollTimer).toBeGreaterThan(0);
+
+    w.enemyBullets.push({
+      x: w.player.x + 1.0,
+      y: w.player.y,
+      z: w.player.z + 1.0,
+      vx: 0,
+      vz: 0,
+      dmg: 25,
+      life: 2,
+    });
+    w.step(idle);
+
+    expect(w.events.some((e) => e.type === 'deflect')).toBe(true);
+    expect(w.enemyBullets.length).toBe(0);
+    expect(w.player.hp).toBe(w.player.maxHp);
+  });
+
+  it('TB2 dışındaki uçaklar (tb3) fıçı tonosunu tetiklemez', () => {
+    const w = new World(mapById('1-1'), 'tb3');
+    w.step({ ...idle, ability: true });
+    expect(w.player.rollTimer).toBe(0);
+    expect(w.player.abilityCd).toBe(0);
+    expect(w.events.some((e) => e.type === 'barrelRoll')).toBe(false);
+  });
+});

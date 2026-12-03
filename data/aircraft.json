@@ -5,7 +5,7 @@
     "role": "Dengeli",
     "unlock": { "pilotLevel": 1, "cost": 0 },
     "stats": { "hp": 100, "speed": 13, "fireInterval": 0.11, "bulletDamage": 1, "barrels": 2, "barrelSpread": 0.5 },
-    "ability": { "id": "hassas_vurus", "name": "Hassas Vuruş", "desc": "En güçlü 3 hedefe MAM-L" },
+    "ability": { "id": "fici_tonosu", "name": "Fıçı Tonosu", "desc": "360° kaçınma: kısa süre dokunulmazlık ve yakın mermileri savuşturma" },
     "model": "tb2"
   },
   {

@@ -3,6 +3,9 @@ import { Rng } from '../rng';
 import type { AircraftStats, EnemyDef, MapDef, SpawnEvent } from '../types';
 import {
   ALT_HIGH,
+  BARREL_ROLL_COOLDOWN,
+  BARREL_ROLL_DEFLECT_R,
+  BARREL_ROLL_DURATION,
   BULLET_RANGE,
   BULLET_SPEED,
   DRAG_MAX_MUL,
@@ -41,6 +44,10 @@ export interface PlayerState {
   kvz: number;
   fireCd: number;
   invuln: number;
+  rollTimer: number;
+  rollDir: -1 | 1;
+  abilityCd: number;
+  abilityMaxCd: number;
   alive: boolean;
 }
 
@@ -80,7 +87,9 @@ export type WorldEvent =
   | { type: 'hit'; x: number; y: number; z: number }
   | { type: 'playerHit'; dmg: number }
   | { type: 'fire' }
-  | { type: 'enemyFire'; x: number; z: number };
+  | { type: 'enemyFire'; x: number; z: number }
+  | { type: 'barrelRoll'; x: number; y: number; z: number; dir: -1 | 1 }
+  | { type: 'deflect'; x: number; y: number; z: number };
 
 /** Oyuncu girişi: sürükleme (dünya birimi cinsinden yer değiştirme) ve/veya yön tuşları (-1..1). */
 export interface InputFrame {
@@ -88,6 +97,7 @@ export interface InputFrame {
   dragZ: number;
   axisX: number;
   axisZ: number;
+  ability?: boolean;
 }
 
 export interface RunResult {
@@ -115,6 +125,7 @@ export interface WorldOptions {
 export class World {
   readonly map: MapDef;
   readonly stats: AircraftStats;
+  readonly abilityId: string;
   readonly rng: Rng;
   readonly field: FieldDef = FIELD;
   /** çapanın mutlak z konumu */
@@ -142,7 +153,9 @@ export class World {
 
   constructor(map: MapDef, aircraftId: string, readonly opts: WorldOptions = {}) {
     this.map = map;
-    this.stats = aircraftById(aircraftId).stats;
+    const ac = aircraftById(aircraftId);
+    this.stats = ac.stats;
+    this.abilityId = ac.ability.id;
     this.rng = new Rng(map.seed);
     this.origin = opts.origin ?? 0;
     this.scroll = this.origin;
@@ -157,6 +170,10 @@ export class World {
       kvz: 0,
       fireCd: 0,
       invuln: 0,
+      rollTimer: 0,
+      rollDir: 1,
+      abilityCd: 0,
+      abilityMaxCd: this.abilityId === 'fici_tonosu' ? BARREL_ROLL_COOLDOWN : 0,
       alive: true,
     };
   }
@@ -176,6 +193,7 @@ export class World {
     this.time += dt;
     this.scroll += SCROLL_SPEED * dt;
     this.spawnDue();
+    this.tickAbility(input, dt);
     this.movePlayer(input, dt);
     this.firePlayer(dt);
     this.moveEnemies(dt);
@@ -201,6 +219,24 @@ export class World {
   }
 
   // ---- oyuncu ----
+
+  private tickAbility(input: InputFrame, dt: number): void {
+    const p = this.player;
+    p.rollTimer = Math.max(0, p.rollTimer - dt);
+    p.abilityCd = Math.max(0, p.abilityCd - dt);
+    if (
+      input.ability &&
+      this.abilityId === 'fici_tonosu' &&
+      p.alive &&
+      p.abilityCd <= 0 &&
+      p.rollTimer <= 0
+    ) {
+      p.rollTimer = BARREL_ROLL_DURATION;
+      p.abilityCd = BARREL_ROLL_COOLDOWN;
+      p.rollDir = p.vx < -0.5 ? 1 : -1;
+      this.events.push({ type: 'barrelRoll', x: p.x, y: p.y, z: p.z, dir: p.rollDir });
+    }
+  }
 
   private movePlayer(input: InputFrame, dt: number): void {
     const p = this.player;
@@ -462,12 +498,24 @@ export class World {
 
     const p = this.player;
     if (!p.alive) return;
+    if (p.rollTimer > 0) {
+      const deflectR2 = BARREL_ROLL_DEFLECT_R * BARREL_ROLL_DEFLECT_R;
+      for (const b of this.enemyBullets) {
+        if ((b.x - p.x) ** 2 + (b.z - p.z) ** 2 <= deflectR2) {
+          b.life = 0;
+          this.events.push({ type: 'deflect', x: b.x, y: b.y, z: b.z });
+        }
+      }
+      this.enemyBullets = this.enemyBullets.filter((b) => b.life > 0);
+      return;
+    }
     for (const b of this.enemyBullets) {
       if ((b.x - p.x) ** 2 + (b.z - p.z) ** 2 < (PLAYER_RADIUS + 0.2) ** 2) {
         b.life = 0;
         this.damagePlayer(b.dmg);
       }
     }
+    this.enemyBullets = this.enemyBullets.filter((b) => b.life > 0);
     for (const e of this.enemies) {
       if (e.hp <= 0 || e.def.layer !== 'air') continue;
       const r = e.def.radius + PLAYER_RADIUS;
@@ -494,7 +542,7 @@ export class World {
 
   private damagePlayer(dmg: number): void {
     const p = this.player;
-    if (p.invuln > 0 || this.opts.god) return;
+    if (p.invuln > 0 || p.rollTimer > 0 || this.opts.god) return;
     p.hp = Math.max(0, p.hp - dmg);
     p.invuln = HIT_INVULN;
     this.damageTaken += dmg;
