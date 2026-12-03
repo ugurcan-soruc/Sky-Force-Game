@@ -34,8 +34,8 @@ export const FIELD: FieldDef = {
   halfW: 10,
   minDz: -4,
   maxDz: 20,
-  spawnDz: 54,
-  despawnDz: -20,
+  spawnDz: 60,
+  despawnDz: -22,
   xScale: 1.0,
   speedMul: 1.35,
 };

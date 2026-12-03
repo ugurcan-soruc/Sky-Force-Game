@@ -80,6 +80,7 @@ describe('simülasyon', () => {
         w.step(idle);
         for (const e of w.enemies) {
           if (e.def.layer === 'sea') {
+            expect(e.x).toBeGreaterThanOrEqual(-FIELD.halfW);
             expect(e.x + e.def.radius).toBeLessThanOrEqual(coastX(e.z) + 0.15);
           }
         }

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { Input } from '../src/input/input';
+import { Input, bindWebViewPause } from '../src/input/input';
 
 function createHarness() {
   const el = new EventTarget() as unknown as HTMLElement & { setPointerCapture?: (id: number) => void };
@@ -47,5 +47,29 @@ describe('Input (mobil dokunmatik)', () => {
     el.dispatchEvent(pointerEvent('pointermove', 3, 60, 100));
     const f = input.frame();
     expect(f.dragX).toBeCloseTo(10 * 0.1 * input.sensitivity, 5);
+  });
+});
+
+describe('bindWebViewPause (WebView arka plan koruması)', () => {
+  it('pagehide, blur ve hidden visibilitychange olaylarında oyunu duraklatır', () => {
+    const win = new EventTarget() as unknown as Window;
+    const doc = new EventTarget() as unknown as Document & { hidden: boolean };
+    doc.hidden = false;
+    const onPause = vi.fn();
+
+    bindWebViewPause(win, doc, onPause);
+
+    doc.dispatchEvent(new Event('visibilitychange'));
+    expect(onPause).toHaveBeenCalledTimes(0);
+
+    doc.hidden = true;
+    doc.dispatchEvent(new Event('visibilitychange'));
+    expect(onPause).toHaveBeenCalledTimes(1);
+
+    win.dispatchEvent(new Event('pagehide'));
+    expect(onPause).toHaveBeenCalledTimes(2);
+
+    win.dispatchEvent(new Event('blur'));
+    expect(onPause).toHaveBeenCalledTimes(3);
   });
 });

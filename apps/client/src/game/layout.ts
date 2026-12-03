@@ -1,4 +1,4 @@
-import { FIELD, VIEW_ZOOM } from '@gokkubbe/shared';
+import { FIELD } from '@gokkubbe/shared';
 
 /** Oyun yalnızca dikey (mobil 9:16) ekranda; harita ekranda yukarı akar. */
 export const field = FIELD;

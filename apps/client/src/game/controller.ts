@@ -1,6 +1,6 @@
 import { SIM_DT, World, aircraftById, mapById, unlockAircraft, unlockBlocker, type RunResult } from '@gokkubbe/shared';
 import { DEV_AVAILABLE, devBus, devFlags, gameSpeed, isUnlockAll, type DevCommand } from '../dev/dev';
-import { Input } from '../input/input';
+import { Input, bindWebViewPause } from '../input/input';
 import type { Renderer } from '../render/renderer';
 import { store } from '../state';
 import { Floaters } from '../ui/floaters';
@@ -38,14 +38,9 @@ export class Controller {
       if (e.code === 'Escape' && (scr === 'hangar' || scr === 'map')) this.closeScreen();
       else if (e.code === 'Escape' || e.code === 'KeyP') this.togglePause();
     });
-    const pauseIfPlaying = () => {
+    bindWebViewPause(window, document, () => {
       if (this.phase === 'playing' && !ui.get().paused) this.setPaused(true);
-    };
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) pauseIfPlaying();
     });
-    window.addEventListener('pagehide', pauseIfPlaying);
-    window.addEventListener('blur', pauseIfPlaying);
   }
 
   start(): void {

@@ -27,7 +27,7 @@ uniform vec3 fogColor;
 uniform float fogDensity;
 
 float coastX(float z) {
-  return -1.5 + 5.5 * sin(z * 0.018) + 2.6 * sin(z * 0.047 + 1.3) + 1.2 * sin(z * 0.11 + 0.4);
+  return 1.5 + 2.8 * sin(z * 0.018) + 1.3 * sin(z * 0.047 + 1.3) + 0.6 * sin(z * 0.11 + 0.4);
 }
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {

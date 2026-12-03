@@ -36,7 +36,7 @@ export function Banner() {
             className="banner-title"
             variants={{
               hidden: { opacity: 0, letterSpacing: '0.8em', filter: 'blur(10px)' },
-              show: { opacity: 1, letterSpacing: '0.16em', filter: 'blur(0px)', transition: { delay: 0.55, duration: 0.7, ease: [0.16, 1, 0.3, 1] } },
+              show: { opacity: 1, letterSpacing: '0.1em', filter: 'blur(0px)', transition: { delay: 0.55, duration: 0.7, ease: [0.16, 1, 0.3, 1] } },
               exit: { opacity: 0, y: -16, transition: { duration: 0.25 } },
             }}
           >

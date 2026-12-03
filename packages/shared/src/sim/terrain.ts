@@ -5,7 +5,7 @@
 
 /** Kıyı çizgisi: bu x değerinin solu deniz, sağı kara. */
 export function coastX(z: number): number {
-  return -1.5 + 5.5 * Math.sin(z * 0.018) + 2.6 * Math.sin(z * 0.047 + 1.3) + 1.2 * Math.sin(z * 0.11 + 0.4);
+  return 1.5 + 2.8 * Math.sin(z * 0.018) + 1.3 * Math.sin(z * 0.047 + 1.3) + 0.6 * Math.sin(z * 0.11 + 0.4);
 }
 
 /** Basit, deterministik değer gürültüsü (0..1). */

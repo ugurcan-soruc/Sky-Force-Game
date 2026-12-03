@@ -1,5 +1,18 @@
 import type { InputFrame } from '@gokkubbe/shared';
 
+/** WebView/sekme arka plana geçtiğinde veya odak kaybında oyunu duraklatır. */
+export function bindWebViewPause(
+  win: { addEventListener: Window['addEventListener'] },
+  doc: { hidden: boolean; addEventListener: Document['addEventListener'] },
+  onPause: () => void,
+): void {
+  doc.addEventListener('visibilitychange', () => {
+    if (doc.hidden) onPause();
+  });
+  win.addEventListener('pagehide', onPause);
+  win.addEventListener('blur', onPause);
+}
+
 /**
  * Sürükleme (dokunmatik/fare) + klavye. Sürükleme göreli: parmağın kaydığı kadar uçak kayar.
  * `unitsPerPx`: ekrandaki 1 pikselin oyun alanında kaç birim olduğu (sahne genişliğine göre).
@@ -59,5 +72,6 @@ export class Input {
   reset(): void {
     this.dragX = this.dragZ = 0;
     this.pointerId = null;
+    this.keys.clear();
   }
 }

@@ -63,6 +63,35 @@ function triangles(path) {
   return Math.round(t);
 }
 
+/** UV/normal dikişleri yüzünden standart simplify'ın durduğu fotogrametri ağlarını hedef üçgene indirir */
+async function sloppySimplify(inPath, outPath, targetTris, error) {
+  const [{ NodeIO }, { ALL_EXTENSIONS }, { prune }, { MeshoptSimplifier }] = await Promise.all([
+    import('@gltf-transform/core'),
+    import('@gltf-transform/extensions'),
+    import('@gltf-transform/functions'),
+    import('meshoptimizer'),
+  ]);
+  await MeshoptSimplifier.ready;
+  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
+  const doc = await io.read(inPath);
+  const prims = doc.getRoot().listMeshes().flatMap((m) => m.listPrimitives());
+  const totalTris = prims.reduce((s, p) => s + ((p.getIndices()?.getCount() ?? 0) / 3), 0) || 1;
+  for (const prim of prims) {
+    const posAcc = prim.getAttribute('POSITION');
+    const idxAcc = prim.getIndices();
+    if (!posAcc || !idxAcc) continue;
+    const rawPos = posAcc.getArray();
+    const pos = rawPos instanceof Float32Array ? rawPos : new Float32Array(rawPos);
+    const idx = new Uint32Array(idxAcc.getArray());
+    const primTris = idx.length / 3;
+    const wantIdx = Math.min(idx.length, Math.max(12, Math.floor((primTris / totalTris) * targetTris) * 3));
+    const [outIdx] = MeshoptSimplifier.simplifySloppy(idx, pos, 3, null, wantIdx, error);
+    idxAcc.setArray(posAcc.getCount() <= 65535 ? new Uint16Array(outIdx) : new Uint32Array(outIdx));
+  }
+  await doc.transform(prune());
+  await io.write(outPath, doc);
+}
+
 if (!existsSync(GT_CLI)) throw new Error('gltf-transform yok: proje klasöründe "npm install" çalıştırın');
 const gt = (...args) => {
   execFileSync(process.execPath, [GT_CLI, ...args], { stdio: 'inherit' });
@@ -110,15 +139,12 @@ if (tris > budget * 1.2 || mb > 1.5 || usesSpecGloss) {
       const simplifyArgs = ['--ratio', ratio.toFixed(4), '--error', simplifyError];
       if (flags.hata !== undefined) simplifyArgs.push('--lock-border', 'false');
       step('simplify', ...simplifyArgs);
-      if (flags.hata !== undefined) {
-        step('quantize');
-        // UV/normal dikişli fotogrametri modelleri quantize + weld sonrası çok daha fazla sadeleşir
-        for (let pass = 0; pass < 2 && triangles(cur) > budget * 2; pass++) {
-          step('weld');
-          const r2 = Math.min(1, budget / Math.max(1, triangles(cur)));
-          step('simplify', '--ratio', r2.toFixed(4), '--error', simplifyError, '--lock-border', 'false');
-        }
+      if (flags.hata !== undefined && triangles(cur) > budget * 2) {
+        const sloppyOut = join(tmp, `s${n++}.glb`);
+        await sloppySimplify(cur, sloppyOut, budget, Number(simplifyError));
+        cur = sloppyOut;
       }
+      if (flags.hata !== undefined) step('quantize');
     }
     // eski specular-glossiness malzemeleri oyunda siyah çıkıyor: metal-roughness'a çevir
     if (usesSpecGloss) step('metalrough');
@@ -142,6 +168,7 @@ if (decorKind) {
   manifest.decor ??= {};
   const list = (manifest.decor[decorKind] ??= []);
   const entry = { file: target, source: basename(file) };
+  if (flags.hata !== undefined) entry.simplifyError = Number(flags.hata);
   const i = list.findIndex((d) => d.file === target);
   // elle eklenen ayarlar (ör. "light") yeniden eklemede korunur
   if (i >= 0) list[i] = { ...list[i], ...entry };

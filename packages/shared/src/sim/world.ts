@@ -293,7 +293,7 @@ export class World {
       } else if (def.behavior === 'pass') {
         // jetler ekranın yanlarından çapraz girer, oyuncunun o anki konumuna doğru düz uçar
         const side = ev.count === 1 ? ((ev.x ?? 0) >= 0 ? 1 : -1) : i % 2 === 0 ? -1 : 1;
-        x = side * (F.halfW + 5);
+        x = side * (F.halfW + 8);
         z = this.scroll + F.spawnDz * 0.7 + Math.floor(i / 2) * JET_GAP + (i % 2) * JET_GAP * 0.5;
         // hedef: oyuncunun biraz önü, yanlara serpiştirilmiş
         const tx = clamp(p.x + (this.rng.next() - 0.5) * 6, -F.halfW * 0.7, F.halfW * 0.7);
@@ -421,7 +421,7 @@ export class World {
       }
     }
     const minZ = this.scroll + F.despawnDz;
-    const maxX = F.halfW + 9;
+    const maxX = F.halfW + 11;
     this.enemies = this.enemies.filter((e) => e.z > minZ && Math.abs(e.x) < maxX && e.hp > 0);
   }
 
