@@ -1,11 +1,53 @@
 # Değişiklikler
 
+## M2.3: Jet yönü, bölüm yazıları, melez zemin düzeltmeleri (2026-12-03)
+
+- **Düşman jetlerinin burnu uçtuğu yöne bakıyor:** modeller havuzdan yeniden kullanılırken önceki jetin açısını (çiftler zıt çaprazdan gelir) taşıyordu; kare atlanınca yeni jet bir süre ters açıyla yatarak dönüyordu. Artık ilk karede doğru yöne çevriliyor, jetler her karede tam uçuş yönünde. Dronların dönüş yumuşatması kare süresinden bağımsız.
+- **Bölüm yazıları erken çıkmıyor:** yazı, o mesafede ekranın tepesinde doğan içerik oyuncunun bölgesine vardığında çıkıyor (hız yavaşlayınca ~6 sn erken kalıyordu). Ada/Kasaba/Liman başlıkları arazinin gerçekten geldiği yere taşındı. "◆ GÖREV HEDEFİ" uyarısı da hedef ekranın görünen kısmına girince çıkıyor. Test eklendi.
+- **Melez zemin varsayılan kapalı:** canlı 3B ev/kule/ağaçlar pişmiş zeminden kötü görünüyordu. Düzeltmeler (yansıma kısıldı, canlı nesneler kendi ve komşu gölgelerini alıyor, opak LOD'larda doku rengi köşe rengine işlendi) yapıldı ama pişmiş görünüm hâlâ daha iyi; geliştirici panelinden açılabilir.
+
+## M2.2: Yavaş akış ve mobil joystick (2026-12-03)
+
+- **Harita daha yavaş akıyor:** kaydırma hızı 6 → 4 birim/sn. 1-1 artık ~160 sn. Düşmanların ekrandaki hızları değişmedi.
+- **Mobil joystick:** dokunmatikte parmağın değdiği yerde yüzen joystick belirir; itiş miktarı hızı belirler (tam itiş = klavye hızı), parmak uzaklaşırsa taban peşinden gelir. Farede sürükleme aynen duruyor. İkinci parmakla dokunmak irtifa değiştirir; artık bomba/irtifa düğmesine ikinci parmakla basmak yanlışlıkla irtifa değiştirmiyor.
+- **Farede de joystick:** fareye basılan yerde joystick belirir, sürükleme yönü ve miktarı uçağın yönünü ve hızını belirler; bırakınca uçak durur. Klavye (WASD/oklar, Boşluk/Shift, B/E/Enter, Esc) aynen çalışır.
+- **Melez zemin (deneme, varsayılan açık):** ağaç, palmiye, ev, cami ve kule artık zemine pişirilmiyor; sadeleştirilmiş LOD modelleriyle gerçek 3B çiziliyor (`npm run lod` → `models/decor/lod/`). Gölgeleri ve taban lekeleri yine zemine pişiyor. Geliştirici panelinde "Melez zemin" ile kapatılıp karşılaştırılabilir. Kasabada ölçüm (bu makine): kare 2,0–2,9 ms → 3,5–4,8 ms. Denizdeki iskele/tekneler de LOD kullanıyor (tekne 84 parçadan 3'e).
+- **Alçakta kamera yaklaşması kaldırıldı** (kullanıcı beğenmedi); kamera her irtifada sabit.
+
+## M2.1: 1-1 yeniden tasarlandı (2026-12-03)
+
+- **Harita iki kat uzun (~100 sn) ve bölümlere ayrıldı:** Açık deniz → Sahil → Ada → Kasaba → Liman (korvet). Kıyı çizgisi harita verisinden kayar (`terrain.coast`), adalar ayrı tanımlanır (`terrain.islands`); kasabada köyler sıklaşır.
+- **Hava ve kara hedefleri ayrı evrelerde:** her bölümde önce hava dalgası, sonra kara/deniz hedefleri. Takip eden bir pilotla ölçümde iki tür aynı anda ekranda olma süresi ~%4.
+- **Daha seyrek:** 37 grup, 91 düşman, 600 birimde (eskiden 41 grup, 300 birimde). Tamir noktası kasaba savaşından önce.
+- **Bölüm başlıkları:** bölüme girerken adı, kara/deniz evresinde ipucu ("alçal (Boşluk) ve vur") ekranda çıkar.
+- **Görev hedefleri işaretli:** "Tüm radar hedeflerini yok et" gibi görevlerin hedefleri zeminde nabız atan sarı halka ve üstünde dönen okla gösterilir; tür ilk kez göründüğünde "◆ GÖREV HEDEFİ: RADAR" uyarısı çıkar. Bildirimler artık birbirini ezmez, sıraya girer.
+- **Görev sayaçları haritadan:** "Tüm sivil gruplarını kurtar 0/2", "radar 0/2" baştan doğru görünür (eskiden yalnızca ekrana gelenleri sayıyordu: 0/1).
+- **Sivil alanları kara hedeflerinden ayrı:** sahil ve kasabada sıra hava → tamir/sivil → kara. Test: sivil alanında beklerken aynı hizada ateş eden hedef yok.
+- **Hücumbot kıyıya takılıp ekranla sürüklenmiyordu artık:** kıyı kayınca denize doğru çekilir.
+- **Bölgelerde harita durur:** tamir noktasında ya da sivil alanında alçakta beklerken kaydırma ~0,4 sn'de durur; can dolunca / siviller işaretlenince yeniden akar. Sivil işaretleme 2,5 → 1,2 sn, tamir boştan doluya ~3 sn (saniyede %35). Ekranla giden düşmanlar da bu sırada yerinde kalır.
+- ~~Alçakta kamera yaklaşır~~ (M2.2'de kaldırıldı).
+
+## M2: İrtifa ve bölgeler (2026-12-03)
+
+- **İki irtifa.** Boşluk/Shift (dokunmatikte ikinci parmak ya da ▲▼ düğmesi) ile yüksek ↔ alçak geçilir (0,6 sn, geçişte dokunulmazlık).
+  - Kara ve deniz hedeflerini yalnızca alçaktan atılan mermiler vurur; hava hedefleri her irtifadan vurulur.
+  - Uçaksavar alçakta ×1,6, yüksekte ×0,6 hasar verir. Alçakta uçak tepelerin üstünde kalır.
+- **Bomba** (B/E/Enter ya da düğme): 2,5 sn bekleme, uçağın 5 birim önüne düşer, yalnızca kara/deniz hedeflerine alan hasarı.
+- **Yeni kara hedefleri:** tank, uçaksavar, sığınak, radar, depo (son üçü "yapı"). Şimdilik kodla çizilen yer tutucu modeller.
+- **Tamir noktası:** alçakta üzerinde durunca saniyede azami canın %12'si yenilenir.
+- **Sivil kurtarma:** toplanma alanında alçakta 2,5 sn kalınca işaretlenir; kurtarma helikopteri yandan gelir, sivilleri alır, 5 sn oyuncunun önünde eşlik edilir. Düşmanlar helikoptere de ateş eder. Başarı +500.
+- **Görevler ve madalyalar:** her haritada 4 görev (ilk ikisi sabit: düşman yüzdesi, hasarsız; ikisi havuzdan). Madalya harita bitince kazanılır, her biri +2.000. Duraklatma ekranında ilerleme, sonuç ekranında madalyalar görünür.
+- **Filo canları yükseldi:** TB2 100, TB3 150, Akıncı 260, Kızılelma 220. Hasar 1 / 1,15 / 1,4 / 1,6.
+
 ## M1: Çekirdek döngü (2026-12-03)
 
 - **Yeni düşmanlar:** saldırı helikopteri (önünüzde asılı kalır, 3'lü yelpaze ateş) ve korvet (büyük gemi, 3.000 puan). Toplam 5 düşman türü.
 - **Denge:** düşmanlar ~%45 yavaş, mermileri ~%27 yavaş; haritanın ikinci yarısında dalgalar ~%25 küçük; oyuncu atışı ~%22 seyrek; klavye hızı ~%20 düşük.
 - **Görsel:** daha geniş kumsal ve seçilebilir kum dokusu, çakıllı su kenarı, yeni kayalar, büyük ev ve kuleler, parlamayan cami, büyük puan yazıları.
 - Dron pervaneleri artık dönüyor.
+- **Yeni modeller:** TB3, Akıncı, Kızılelma, avcı jet ve hücumbot. TB3 pervanesi, hücumbot tareti ve dron pervaneleri modelin kendi animasyonuyla dönüyor.
+- **Mermiler ekranda dimdik gidiyor:** ekran kenarında ortaya doğru eğilmiyor, kenardaki düşmanlara ulaşıyor.
+- **Dronlar tek mermide ölüyor.** Hücumbot artık suyun üstünde yüzüyor.
 
 ## M0.3: Yatay ekran öncelikli (2026-12-02)
 

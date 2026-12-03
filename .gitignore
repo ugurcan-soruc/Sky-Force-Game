@@ -16,3 +16,5 @@ apps/client/public/models/**/*.bin
 apps/client/public/textures/ground/*
 # manifest.json kalır: hangi modelin hangi ayarla (boy, dönüş, ışık) ekleneceğinin kaydı.
 # Dosyalar yoksa oyun yine açılır; eksik modellerin yerine kodla çizilen yer tutucular ya da boş zemin gelir.
+graphify-out/
+CLAUDE.md

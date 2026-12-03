@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react';
 import type { Controller } from '../game/controller';
+import type { MissionResult } from '@gokkubbe/shared';
 import { useUi } from '../game/uiStore';
 import { fmt, useRolling } from './hooks';
 import './hud.css';
@@ -55,8 +56,64 @@ export function Hud({ c }: { c: Controller }) {
             ))}
           </div>
         </div>
+        <div className="hud-actions">
+          <button className={`act bomb interactive ${hud.bombCd > 0 ? 'cooling' : ''}`} onClick={() => c.dropBomb()} aria-label="Bomba">
+            <span className="act-fill" style={{ transform: `scaleY(${1 - hud.bombCd})` }} />
+            <span className="act-icon">●</span>
+            <small>BOMBA · B</small>
+          </button>
+          <button className={`act alt interactive ${hud.low ? 'low' : ''}`} onClick={() => c.toggleAltitude()} aria-label="İrtifa değiştir">
+            <span className="act-icon">{hud.low ? '▲' : '▼'}</span>
+            <small>{hud.low ? 'YÜKSEL' : 'ALÇAL'} · SPACE</small>
+            <span className="alt-gauge">
+              <span style={{ transform: `translateY(${hud.altT * 100}%)` }} />
+            </span>
+          </button>
+        </div>
       </motion.div>
+      <Toasts />
     </motion.div>
+  );
+}
+
+function Toasts() {
+  const toast = useUi((s) => s.toast);
+  return (
+    <AnimatePresence>
+      {toast && (
+        <motion.div
+          key={toast.id}
+          className={`toast toast-${toast.tone}`}
+          initial={{ opacity: 0, y: -14, scale: 0.96 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: -8, transition: { duration: 0.25 } }}
+          transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+        >
+          {toast.text}
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+/** Duraklatma ve sonuç ekranındaki görev (madalya) listesi */
+export function MissionList({ missions, final }: { missions: MissionResult[]; final: boolean }) {
+  return (
+    <ul className="missions">
+      {missions.map((m, i) => (
+        <motion.li
+          key={m.id}
+          className={m.done ? 'done' : final ? 'fail' : ''}
+          initial={{ opacity: 0, x: -12 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ delay: (final ? 0.6 : 0.1) + i * 0.12 }}
+        >
+          <span className="medal">{m.done ? '★' : '☆'}</span>
+          <span className="m-label">{m.label}</span>
+          <span className="m-prog mono">{m.progress}</span>
+        </motion.li>
+      ))}
+    </ul>
   );
 }
 
@@ -73,12 +130,14 @@ export function HitFlash() {
 
 export function PauseOverlay({ c }: { c: Controller }) {
   const paused = useUi((s) => s.paused);
+  const missions = useUi((s) => s.missions);
   return (
     <AnimatePresence>
       {paused && (
         <motion.div className="pause" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
           <motion.div className="pause-card panel" initial={{ scale: 0.9, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, y: 10 }}>
             <div className="label">Duraklatıldı</div>
+            {missions.length > 0 && <MissionList missions={missions} final={false} />}
             <button className="btn primary" onClick={() => c.setPaused(false)}>
               <span>DEVAM ET</span>
             </button>

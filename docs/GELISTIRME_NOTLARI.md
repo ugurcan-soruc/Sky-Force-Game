@@ -49,13 +49,60 @@ Sonraya bırakılan fikirler ve hatırlatmalar. Bir madde yapılınca `[x]` işa
 - [ ] **Parça kurulum/pişirme süresi yeniden ölçülmeli:** Taban gölgesi ve kenar şeritleri eklendi. Gizli önizleme panelinde ölçüm güvenilir değil; gerçek sekmede FPS sayacıyla bakılmalı.
   _Not: 2026-12-03._
 
+- [ ] **M2 gerçek hızda oynanmadı:** Simülasyon testlerle doğrulandı (32 test). Tarayıcıda kara hedefleri, düğmeler, tamir alanı ve kurtarma akışı görüldü; ama önizleme paneli gizli olduğundan bomba patlaması, eşlik süresi, duraklatma görev listesi ve sonuç madalya kartı normal sekmede gözle kontrol edilmeli.
+  _Not: 2026-12-03._
+- [ ] **Hücumbot yüksekten vurulamıyor:** Deniz hedefi olduğu için artık yalnızca alçaktan vuruluyor. Oyuncu bunu öğrenene kadar zorlayabilir; ilk haritada ipucu ya da öğretici gerekebilir.
+  _Not: 2026-12-03._
+- [ ] **M2 kara hedefleri ve kurtarma helikopteri yer tutucu:** `tank`, `aa_gun`, `bunker`, `radar`, `depot`, kurtarma helikopteri için GLB gerekli (prompt'lar `ASSET_PROMPTS.md` içinde).
+  _Not: 2026-12-03._
+- [ ] **Görev havuzu dengesi:** 1-1'de havuzdan `rescueAll` ve `destroyAll radar` seçildi. Diğer haritalarda havuz türleri (ör. `highOnly`, `noBomb`, `chain`) zorluğa göre dağıtılmalı.
+  _Not: 2026-12-03._
+
+- [ ] **1-1 elle oynanıp denge onayı:** Simülasyonda takip pilotu (kaçmadan, tamir kullanmadan) haritayı korvete kadar götürüyor. Gerçek oyuncu hissi (zorluk, evre geçişlerinin süresi) kullanıcıdan onay bekliyor.
+  _Not: 2026-12-03._
+- [ ] **Kasabada hedefler evlerin arasında az seçiliyor:** Yoğunluk azaltıldı; kara hedefi GLB modelleri gelince ya da hedeflere ince bir kontur/halka eklenince yeniden bakılmalı.
+  _Not: 2026-12-03._
+- [ ] **Adalarda büyük yapı yok:** Cami/kule/kayalık yerleşimi ana kıyıya göre (`coastX`); adada yalnızca ağaç, çalı ve palmiye çıkıyor. Ada iskelesi/feneri eklenebilir.
+  _Not: 2026-12-03._
+- [ ] **Bölüm geçişinde arazi yeniden pişiyor:** Görev başında ve menüye dönüşte tüm parçalar aynı karede kurulur (giriş ekranı örtüyor). Takılma hissedilirse kademeli kurulmalı.
+  _Not: 2026-12-03._
+
+- [ ] **Bölgede durma istismarı:** Harita dururken doğum da durur; tamirde sınırsız beklenemez (can dolunca akar), ama sivil alanının kenarında girip çıkarak harita yavaşlatılabilir. Gerekirse bölge başına toplam durma süresi sınırlanmalı.
+  _Not: 2026-12-03._
+
+- [ ] **Görev hedefi işareti ekranda gözle görülmedi:** Önizleme paneli gizlenince oyun duraklıyor. Sarı halka/okun boyu ve rengi (kasabadaki kalabalıkta okunurluk) normal sekmede kontrol edilmeli.
+  _Not: 2026-12-03._
+
+- [ ] **Joystick (dokunmatik + fare) gerçek telefonda denenmedi:** Tarayıcıda sahte dokunma olayıyla çalıştığı doğrulandı (uçak itiş yönünde gidiyor), görünümü gözle görülmedi. Boyut (112 px), ölü bölge (%12) ve hız telefonda ayarlanmalı.
+  _Not: 2026-12-03._
+- [ ] **Melez zemin (varsayılan KAPALI, geliştirici panelinde "Melez zemin"):** Kullanıcı canlı evleri parlak/beyazımsı ve gölgesiz buldu.
+  Düzeltilenler: PBR güneş yansıması kısıldı (asıl beyazlatan buydu), canlı nesneler artık birbirine ve kendine gölge düşürüyor
+  (gölge haritası canlı küme değişince bir kez çizilir), opak LOD'larda doku rengi köşe rengine işleniyor (UV bozulması griye çeviriyordu).
+  Yine de pişmiş zemin daha iyi görünüyor: canlı evler grimsi, ağaç yaprakları karıncalı (yaprak dokulu LOD'ların UV'leri hâlâ bozuk).
+  Açmak için daha iyi LOD gerekli: elle/araçla yapılmış az üçgenli ev modelleri ya da doku atlasını yeniden pişiren bir LOD aracı.
+  _Not: 2026-12-03._
+
 ## Plandaki sıradaki kilometre taşları
 
-- [ ] M2: irtifa, kara/deniz hedefleri, tamir noktası, sivil kurtarma, görev havuzu, madalyalar
 - [ ] M3: Öz ekonomisi, Hangar, TB2 geliştirmeleri, denge raporu
 - [ ] M4: dünya haritası, harita 1-2, brifing (MVP sonu)
 
 ## Tamamlananlar
+
+- [x] **1-1 yeniden tasarlandı:** 2 kat uzun, bölümler (açık deniz, sahil, ada, kasaba, liman), hava/kara evreleri ayrı, alçakta kamera yaklaşıyor. _2026-12-03._
+- [x] **M2: İrtifa ve bölgeler.** İki irtifa, bomba, kara hedefleri ve yapılar, tamir noktası, sivil kurtarma + helikopter, görev havuzu, 4 madalya. _2026-12-03._
+- [x] **Filo canları artırıldı:** TB2 100, TB3 150, Akıncı 260, Kızılelma 220. _2026-12-03._
+- [x] **Filo dengesi: yeni uçak daha güçlü.** _2026-12-03._
+  - Saniyedeki hasar açılış sırasıyla artıyor: TB2 18, TB3 27, Akıncı 31, Kızılelma 43 (mermi hasarı 1 / 1,15 / 1,4 / 1,6).
+  - Can: TB2 100, TB3 110, Akıncı 160, Kızılelma 140. Testli (`filo`).
+  - Özgün yetenekler (Hassas Vuruş, Kanat Eri, Halı Bombardımanı, Ses Duvarı) planda M6'da; `aircraft.json`'da yalnızca adları ve açıklamaları var.
+
+- [x] **Yeni modeller; mermiler ekranda düz; dron tek vuruş; hücumbot su üstünde.** _2026-12-03._
+  - Modeller: TB3, Akıncı, Kızılelma (oyuncu), avcı jet (`fighter_jet.glb`), hücumbot (`patrol-boat.glb`). Hepsinin burnu +X'e bakıyordu: `rotY` 270°.
+  - GLB animasyonları artık oynuyor (`models.ts` → `instantiateGlb`): TB3 pervanesi, hücumbot tareti, sürü dronu pervaneleri. Süresi 0 olan animasyonlar atlanır; her örnek farklı karede başlar.
+  - Hücumbot: modelin dikey merkezi su seviyesindeydi, 3,3 birim yüksek gövdenin yarısından fazlası suyun altında kalıyordu. Manifest'te `y: 0.8` (dünyada ~1,3 birim yukarı).
+  - Mermiler: kamera eğik baktığı için dünyada düz giden mermi ekran kenarında ortaya doğru eğik görünüyordu; ekranın üstü alttan geniş olduğu için kenardaki düşmanlara ulaşmıyordu. Mermiye perspektif düzeltmesi eklendi (`screenSpread`, `constants.ts`): artık ekranda dimdik gidiyor. Kamera varsayılanları `GAME_CAM` (shared) içinde. Geliştirici panelinden kamera değiştirilirse düzeltme varsayılana göre kalır.
+  - Sürü dronu canı 2 → 0,5: her uçağın tek mermisi öldürür (testli).
 
 - [x] **Assetler git dışında; tek komutla yeniden üretim.** _2026-12-03._
   - `.gitignore`: ham dosyalar, küçültülmüş modeller ve zemin dokuları git'e girmez (Fab/Sketchfab lisansı). Tarifler git'te: `models/manifest.json` ve `assets/dokular.json`.

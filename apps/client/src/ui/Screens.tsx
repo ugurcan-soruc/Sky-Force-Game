@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { Controller } from '../game/controller';
 import { useUi } from '../game/uiStore';
 import { fmt, useCountUp } from './hooks';
+import { MissionList } from './Hud';
 import './screens.css';
 
 /** Sinema şeritleri: giriş ve çıkışta üstten/alttan kayar */
@@ -106,6 +107,13 @@ export function Result({ c }: { c: Controller }) {
             <span className={res.noDamage ? 'ok' : 'no'}>{res.noDamage ? '✓' : '✗'}</span>
           </div>
         </motion.div>
+
+        {res.medals.length > 0 && (
+          <motion.div className="result-medals" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: rowsEnd }}>
+            <div className="label">Madalyalar · {res.medals.filter((m) => m.done).length}/{res.medals.length}</div>
+            <MissionList missions={res.medals} final />
+          </motion.div>
+        )}
 
         <Total value={res.score} delay={totalDelay} onDone={() => setDone(true)} />
 

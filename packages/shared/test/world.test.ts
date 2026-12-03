@@ -233,3 +233,31 @@ describe('düşman davranışı', () => {
     }
   });
 });
+
+describe('ateş', () => {
+  it('her uçağın tek mermisi bir dronu öldürür', () => {
+    const drone = enemyById('swarm_drone');
+    for (const a of AIRCRAFT) expect(a.stats.bulletDamage).toBeGreaterThanOrEqual(drone.hp);
+  });
+
+  it('kenardaki mermiler ekranda düz gitmek için dışa açılır, ortadakiler simetrik', () => {
+    const w = new World(MAPS[0]!, 'tb2', { god: true });
+    for (let i = 0; i < 30; i++) w.step(idle);
+    const mid = w.bullets.slice(-2);
+    expect(mid[0]!.vx + mid[1]!.vx).toBeCloseTo(0, 5);
+    for (let i = 0; i < 120; i++) w.step({ ...idle, axisX: 1 });
+    expect(w.player.x).toBeCloseTo(FIELD.halfW, 1);
+    const edge = w.bullets.slice(-2);
+    // en sağdaki mermi menzilinin sonunda alan sınırının birkaç birim dışına ulaşır
+    for (const b of edge) expect(b.vx).toBeGreaterThan(2);
+  });
+});
+
+describe('filo', () => {
+  it('açılış sırasıyla ateş gücü (saniyede hasar) artar; Akıncı ve Kızılelma TB2/TB3 ten dayanıklı', () => {
+    const dps = AIRCRAFT.map((a) => (a.stats.bulletDamage * a.stats.barrels) / a.stats.fireInterval);
+    for (let i = 1; i < dps.length; i++) expect(dps[i]!).toBeGreaterThan(dps[i - 1]!);
+    const hp = Object.fromEntries(AIRCRAFT.map((a) => [a.id, a.stats.hp]));
+    for (const strong of ['akinci', 'kizilelma']) for (const weak of ['tb2', 'tb3']) expect(hp[strong]).toBeGreaterThan(hp[weak]!);
+  });
+});
