@@ -247,7 +247,30 @@ export function buildAircraft(scene: Scene, id: string): AircraftModel {
   const muzzles = [new Vector3(-0.25, -0.1, sp.length / 2), new Vector3(0.25, -0.1, sp.length / 2)];
   const trailPoints = [new Vector3(-half, 0.1, sp.wingZ - sp.chord / 2), new Vector3(half, 0.1, sp.wingZ - sp.chord / 2)];
   const props: AbstractMesh[] = [];
-  if (instantiateGlb(id, root)) return { root, props, trailPoints, muzzles };
+  const propMat = vertexColorMat(scene, 0.1);
+  const mkProp = (pos: Vector3, size: number) => {
+    const hub = new TransformNode('prop', scene);
+    hub.parent = root;
+    hub.position.copyFrom(pos);
+    const blades = paint(bake(box('blade', scene, size, 0.03, 0.06)), sp.dark);
+    const spinner = paint(MeshBuilder.CreateSphere('spinner', { diameter: 0.12, segments: 8 }, scene), sp.dark);
+    const disc = paint(MeshBuilder.CreateDisc('disc', { radius: size / 2, tessellation: 20 }, scene), new Color4(0.1, 0.1, 0.12, 1));
+    const discMat = new StandardMaterial('propdisc', scene);
+    discMat.diffuseColor = new Color3(0.2, 0.22, 0.25);
+    discMat.alpha = 0.22;
+    discMat.backFaceCulling = false;
+    disc.material = discMat;
+    blades.material = propMat;
+    spinner.material = propMat;
+    blades.parent = hub;
+    spinner.parent = hub;
+    disc.parent = hub;
+    props.push(blades);
+  };
+  if (instantiateGlb(id, root)) {
+    if (sp.pusher) mkProp(new Vector3(0, 0.14, -0.45), 0.6);
+    return { root, props, trailPoints, muzzles };
+  }
 
   const L = sp.length / 2;
   const parts: Mesh[] = [];
@@ -302,22 +325,6 @@ export function buildAircraft(scene: Scene, id: string): AircraftModel {
   body.parent = root;
 
   // pervaneler
-  const propMat = vertexColorMat(scene, 0.1);
-  const mkProp = (pos: Vector3, size: number) => {
-    const hub = new TransformNode('prop', scene);
-    hub.parent = root;
-    hub.position.copyFrom(pos);
-    const blades = paint(bake(box('blade', scene, size, 0.03, 0.06)), sp.dark);
-    const disc = paint(MeshBuilder.CreateDisc('disc', { radius: size / 2, tessellation: 20 }, scene), new Color4(0.1, 0.1, 0.12, 1));
-    const discMat = new StandardMaterial('propdisc', scene);
-    discMat.diffuseColor = new Color3(0.15, 0.15, 0.17);
-    discMat.alpha = 0.18;
-    disc.material = discMat;
-    blades.material = propMat;
-    blades.parent = hub;
-    disc.parent = hub;
-    props.push(blades);
-  };
   if (sp.pusher) mkProp(new Vector3(0, 0, -L - 0.02), 0.85);
   if (sp.tractorEngines) {
     for (const s of [-1, 1]) {
