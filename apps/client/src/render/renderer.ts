@@ -473,7 +473,7 @@ export class Renderer {
       if (this.rollTimer > 0) {
         const progress = 1 - Math.max(0, Math.min(1, this.rollTimer / BARREL_ROLL_DURATION));
         const rollAngle = ease(progress) * Math.PI * 2 * this.rollDir;
-        r.position.y += 0.8 * Math.sin(Math.PI * progress);
+        r.position.y += 1.2 * Math.sin(Math.PI * progress);
         r.rotation.z = rollAngle + bank * (1 - Math.sin(Math.PI * progress));
         this.wasRolling = true;
       } else {

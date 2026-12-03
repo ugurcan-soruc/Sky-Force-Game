@@ -321,4 +321,27 @@ describe('özel yetenek: TB2 fıçı tonosu', () => {
     expect(w.player.abilityCd).toBe(0);
     expect(w.events.some((e) => e.type === 'barrelRoll')).toBe(false);
   });
+
+  it('fıçı tonosu yerinde dönmek yerine sola veya sağa doğru yer değiştirir', () => {
+    // 1) Sola doğru giderken tetiklenince sola (rollDir = 1) süpürür
+    const wLeft = new World(mapById('1-1'), 'tb2');
+    const startXLeft = wLeft.player.x;
+    wLeft.step({ ...idle, axisX: -1, ability: true });
+    expect(wLeft.player.rollDir).toBe(1);
+    for (let i = 0; i < 45; i++) wLeft.step(idle);
+    expect(wLeft.player.x - startXLeft).toBeLessThan(-4);
+
+    // 2) Merkezde sabitken sağa (rollDir = -1), sağ tarafta sabitken içe/sola (rollDir = 1) süpürür
+    const wCenter = new World(mapById('1-1'), 'tb2', { startX: 0 });
+    wCenter.step({ ...idle, ability: true });
+    expect(wCenter.player.rollDir).toBe(-1);
+    for (let i = 0; i < 45; i++) wCenter.step(idle);
+    expect(wCenter.player.x).toBeGreaterThan(4);
+
+    const wRight = new World(mapById('1-1'), 'tb2', { startX: 4 });
+    wRight.step({ ...idle, ability: true });
+    expect(wRight.player.rollDir).toBe(1);
+    for (let i = 0; i < 45; i++) wRight.step(idle);
+    expect(wRight.player.x).toBeLessThan(0);
+  });
 });

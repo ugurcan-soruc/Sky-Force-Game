@@ -5,6 +5,7 @@ import {
   ALT_HIGH,
   BARREL_ROLL_COOLDOWN,
   BARREL_ROLL_DEFLECT_R,
+  BARREL_ROLL_DIST,
   BARREL_ROLL_DURATION,
   BULLET_RANGE,
   BULLET_SPEED,
@@ -233,7 +234,13 @@ export class World {
     ) {
       p.rollTimer = BARREL_ROLL_DURATION;
       p.abilityCd = BARREL_ROLL_COOLDOWN;
-      p.rollDir = p.vx < -0.5 ? 1 : -1;
+      if (p.vx < -0.5 || input.axisX < -0.1 || input.dragX < -0.02) {
+        p.rollDir = 1; // sola yatış ve sola (-x) süpürme
+      } else if (p.vx > 0.5 || input.axisX > 0.1 || input.dragX > 0.02) {
+        p.rollDir = -1; // sağa yatış ve sağa (+x) süpürme
+      } else {
+        p.rollDir = p.x > 0 ? 1 : -1; // durgunken merkeze doğru
+      }
       this.events.push({ type: 'barrelRoll', x: p.x, y: p.y, z: p.z, dir: p.rollDir });
     }
   }
@@ -265,6 +272,11 @@ export class World {
     }
     dx += p.kvx * dt;
     dz += p.kvz * dt;
+    if (p.rollTimer > 0) {
+      const progress = 1 - Math.max(0, Math.min(1, p.rollTimer / BARREL_ROLL_DURATION));
+      const lateralDir = -p.rollDir;
+      dx += lateralDir * BARREL_ROLL_DIST * (Math.PI / (2 * BARREL_ROLL_DURATION)) * Math.sin(Math.PI * progress) * dt;
+    }
     const oldX = p.x;
     // çapa ile birlikte ileri kayar
     p.z += SCROLL_SPEED * dt + dz;

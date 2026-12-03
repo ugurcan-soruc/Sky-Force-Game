@@ -57,3 +57,4 @@ export const HIT_INVULN = 0.6;
 export const BARREL_ROLL_DURATION = 0.65;
 export const BARREL_ROLL_COOLDOWN = 6;
 export const BARREL_ROLL_DEFLECT_R = 3.5;
+export const BARREL_ROLL_DIST = 6.0;
