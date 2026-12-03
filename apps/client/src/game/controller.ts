@@ -1,6 +1,6 @@
-import { BOMB_COOLDOWN, SIM_DT, World, setTerrain, aircraftById, mapById, unlockAircraft, unlockBlocker, type RunResult, type WorldEvent } from '@gokkubbe/shared';
+import { BOMB_COOLDOWN, SIM_DT, World, setTerrain, aircraftById, mapById, unlockAircraft, unlockBlocker, type RunResult, type WorldEvent } from '@gokpence/shared';
 import { DEV_AVAILABLE, devBus, devFlags, gameSpeed, isUnlockAll, type DevCommand } from '../dev/dev';
-import { Input } from '../input/input';
+import { Input, bindWebViewPause } from '../input/input';
 import type { Renderer } from '../render/renderer';
 import { store } from '../state';
 import { Floaters } from '../ui/floaters';
@@ -44,8 +44,8 @@ export class Controller {
       if (e.code === 'Escape' && (scr === 'hangar' || scr === 'map')) this.closeScreen();
       else if (e.code === 'Escape' || e.code === 'KeyP') this.togglePause();
     });
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden && this.phase === 'playing') this.setPaused(true);
+    bindWebViewPause(window, document, () => {
+      if (this.phase === 'playing' && !ui.get().paused) this.setPaused(true);
     });
   }
 

@@ -1,4 +1,4 @@
-import { terrainIslands, terrainKeys, terrainVersion } from '@gokkubbe/shared';
+import { terrainIslands, terrainKeys, terrainVersion } from '@gokpence/shared';
 import { Color3, Effect, MeshBuilder, ShaderMaterial, Vector3, type Mesh, type Scene } from '@babylonjs/core';
 
 /**
@@ -47,7 +47,7 @@ float coastShift(float z) {
   return s;
 }
 float coastX(float z) {
-  return -1.5 + 5.5 * sin(z * 0.018) + 2.6 * sin(z * 0.047 + 1.3) + 1.2 * sin(z * 0.11 + 0.4) + coastShift(z);
+  return 1.5 + 2.8 * sin(z * 0.018) + 1.3 * sin(z * 0.047 + 1.3) + 0.6 * sin(z * 0.11 + 0.4) + coastShift(z);
 }
 float landDist(vec2 p) {
   float d = p.x - coastX(p.y);

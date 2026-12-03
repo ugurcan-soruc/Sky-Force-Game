@@ -1,4 +1,4 @@
-import { GAME_CAM } from '@gokkubbe/shared';
+import { GAME_CAM } from '@gokpence/shared';
 import { DECOR_DEFAULTS } from '../render/terrain';
 import { store } from '../state';
 
@@ -37,7 +37,7 @@ export interface DevFlags {
   decorHybrid: boolean;
 }
 
-const FLAGS_KEY = 'gokkubbe.devFlags.v1';
+const FLAGS_KEY = 'gokpence.devFlags.v1';
 export const DEV_DEFAULT: DevFlags = {
   showFps: true,
   god: false,

@@ -20,8 +20,9 @@ import {
   type AbstractMesh,
   type Mesh,
 } from '@babylonjs/core';
-import { ALT_HIGH, BOMB_FALL, VIEW_CENTER_DZ, SCROLL_SPEED, VIEW_ZOOM, ZONE_RADIUS, coastHeight, coastX, type Bomb, type Enemy, type RescueHeli, type World, type WorldEvent, type Zone } from '@gokkubbe/shared';
+import { ALT_HIGH, BOMB_FALL, VIEW_CENTER_DZ, SCROLL_SPEED, VIEW_ZOOM, ZONE_RADIUS, coastHeight, coastX, type Bomb, type Enemy, type RescueHeli, type World, type WorldEvent, type Zone } from '@gokpence/shared';
 import { devFlags } from '../dev/dev';
+import { VISIBLE_WIDTH } from '../game/layout';
 import { Clouds } from './clouds';
 import { Fx } from './fx';
 import { buildAircraft, buildEnemy, infection, loadModelManifest, type AircraftModel, type EnemyModel } from './models';
@@ -107,10 +108,15 @@ export class Renderer {
 
   constructor(readonly canvas: HTMLCanvasElement) {
     this.engine = new Engine(canvas, true, { stencil: true, preserveDrawingBuffer: false, antialias: true }, true);
+    this.applyDprCap();
     this.scene = new Scene(this.engine);
     this.camera = new FreeCamera('cam', new Vector3(0, 30, -17), this.scene);
     this.camera.minZ = 0.5;
     this.camera.maxZ = 600;
+  }
+
+  private applyDprCap(): void {
+    this.engine.setHardwareScalingLevel(1 / Math.min(window.devicePixelRatio || 1, 2));
   }
 
   async init(): Promise<void> {
@@ -130,9 +136,9 @@ export class Renderer {
     sun.intensity = 1.75;
     sun.diffuse = new Color3(1, 0.94, 0.84);
     sun.position = new Vector3(40, 80, -20);
-    // Gölge haritası yalnızca arazi pişirilirken kullanılır (bkz. terrain.ts): bir kez çizildiği için yüksek kalite.
+    // Gölge haritası yalnızca arazi pişirilirken kullanılır (bkz. terrain.ts): mobil WebView için 2048.
     // Uçak ve düşmanların gölgesi yere düşen yumuşak lekeler (blob).
-    this.shadows = new ShadowGenerator(4096, sun);
+    this.shadows = new ShadowGenerator(2048, sun);
     this.shadows.usePercentageCloserFiltering = true;
     this.shadows.filteringQuality = ShadowGenerator.QUALITY_HIGH;
     this.shadows.bias = 0.0015;
@@ -149,18 +155,18 @@ export class Renderer {
     this.clouds = new Clouds(s);
     this.fx = new Fx(s, this.tx);
 
-    this.glow = new GlowLayer('glow', s, { mainTextureSamples: 2, blurKernelSize: 48 });
+    this.glow = new GlowLayer('glow', s, { mainTextureSamples: 1, blurKernelSize: 24 });
     this.glow.intensity = 0.85;
     this.glow.addExcludedMesh(this.water.mesh);
 
     this.pipeline = new DefaultRenderingPipeline('pipe', true, s, [this.camera]);
     const p = this.pipeline;
-    p.samples = 4;
-    // MSAA (samples = 4) zaten kenar yumuşatıyor; FXAA gereksiz bir tam ekran geçişiydi
+    p.samples = 2;
+    // MSAA (samples = 2) kenar yumuşatır; FXAA, sharpen, chromaticAberration ve grain mobilde kapalı
     p.fxaaEnabled = false;
     p.bloomEnabled = true;
     p.bloomThreshold = 0.78;
-    p.bloomKernel = 64;
+    p.bloomKernel = 48;
     p.bloomScale = 0.5;
     p.imageProcessingEnabled = true;
     const ip = p.imageProcessing;
@@ -180,14 +186,9 @@ export class Renderer {
     curves.shadowsHue = 210;
     curves.shadowsDensity = 18;
     ip.colorCurves = curves;
-    p.sharpenEnabled = true;
-    p.sharpen.edgeAmount = 0.22;
-    p.chromaticAberrationEnabled = true;
-    p.chromaticAberration.aberrationAmount = 10;
-    p.chromaticAberration.radialIntensity = 0.6;
-    p.grainEnabled = true;
-    p.grain.intensity = 5;
-    p.grain.animated = true;
+    p.sharpenEnabled = false;
+    p.chromaticAberrationEnabled = false;
+    p.grainEnabled = false;
     this.applyFlags();
 
     // oyuncu gölgesi ve namlu ışığı
@@ -204,7 +205,10 @@ export class Renderer {
 
     this.setAircraft('tb2');
     this.terrain.update(0);
-    window.addEventListener('resize', () => this.engine.resize());
+    window.addEventListener('resize', () => {
+      this.applyDprCap();
+      this.engine.resize();
+    });
   }
 
   applyFlags(): void {
@@ -270,14 +274,17 @@ export class Renderer {
   private desiredCamera(): { pos: Vector3; target: Vector3; fov: number } {
     const aspect = this.engine.getRenderWidth() / Math.max(1, this.engine.getRenderHeight());
     if (this.camMode === 'game') {
-      // kamera yatayda sabit: oyuncu ekranın kenarlarına kadar gidebilir.
-      // Kamera ekran merkezinden VIEW_ZOOM kat uzakta: aynı açı, daha geniş alan, daha küçük uçaklar.
+      // Kamera yatayda sabit; uçuş irtifasında (ALT_HIGH) VISIBLE_WIDTH tüm dikey oranlarda (9:16..9:20) görünür kalır.
       const cz = this.anchorZ + VIEW_CENTER_DZ;
+      const h = devFlags.camHeight * VIEW_ZOOM;
+      const back = (devFlags.camBack - 4 + VIEW_CENTER_DZ) * VIEW_ZOOM;
+      const dist = Math.hypot(h - ALT_HIGH, back);
+      const fov = Math.min(1.25, Math.max(0.45, 2 * Math.atan(VISIBLE_WIDTH / 2 / (dist * Math.max(0.35, aspect)))));
       return {
         // oyuncu ekranın alt kısmında kalsın diye kamera biraz ileride
-        pos: new Vector3(0, devFlags.camHeight * VIEW_ZOOM, cz - (devFlags.camBack - 4 + VIEW_CENTER_DZ) * VIEW_ZOOM),
+        pos: new Vector3(0, h, cz - back),
         target: new Vector3(0, 0, cz),
-        fov: ((devFlags.fov + 7) * Math.PI) / 180,
+        fov,
       };
     }
     const a = Math.sin(this.time * 0.09) * 0.75 + 0.35;

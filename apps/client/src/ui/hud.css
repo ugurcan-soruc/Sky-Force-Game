@@ -1,6 +1,7 @@
 .hud {
   position: absolute;
   inset: 0;
+  touch-action: none;
 }
 .hud-top {
   position: absolute;
@@ -56,10 +57,12 @@
 }
 .pause-btn {
   position: absolute;
-  right: 4cqw;
+  right: max(12px, env(safe-area-inset-right));
   top: max(12px, env(safe-area-inset-top));
-  width: 40px;
-  height: 40px;
+  min-width: 44px;
+  min-height: 44px;
+  width: 44px;
+  height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;

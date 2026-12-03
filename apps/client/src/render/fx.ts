@@ -10,7 +10,7 @@ import {
   type Mesh,
   type Scene,
 } from '@babylonjs/core';
-import type { Bullet } from '@gokkubbe/shared';
+import type { Bullet } from '@gokpence/shared';
 import { emissiveMat } from './models';
 import type { FxTextures } from './textures';
 

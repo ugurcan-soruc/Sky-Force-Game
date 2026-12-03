@@ -71,6 +71,23 @@ describe('simülasyon', () => {
     expect(w.player.z - w.scroll).toBeGreaterThanOrEqual(FIELD.minDz - 1e-6);
   });
 
+  it('dikey ekran alanı sınırları içinde kalır ve deniz düşmanları görünür suda doğar', () => {
+    expect(FIELD.halfW).toBeLessThanOrEqual(11);
+    expect(FIELD.spawnDz).toBeGreaterThanOrEqual(50);
+    for (const origin of [0, 56, 300]) {
+      const w = new World(mapById('1-1'), 'tb2', { god: true, origin });
+      for (let i = 0; i < 60 * 120 && !w.finished; i++) {
+        w.step(idle);
+        for (const e of w.enemies) {
+          if (e.def.layer === 'sea') {
+            expect(e.x).toBeGreaterThanOrEqual(-FIELD.halfW);
+            expect(e.x + e.def.radius).toBeLessThanOrEqual(coastX(e.z) + 0.15);
+          }
+        }
+      }
+    }
+  });
+
   it('ölümsüz oyuncu haritayı bitirir ve puan alır', () => {
     // hedef gözetmeyen gezinti; 10 bin hedefi aşağıdaki düşman takip eden pilotla ölçülür
     const w = run(mapById('1-1'), (w) => ({ ...idle, axisX: Math.sin(w.time * 0.9) }), { god: true });

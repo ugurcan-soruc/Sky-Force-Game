@@ -7,8 +7,8 @@
 /** harita akış hızı (birim/sn). 6 → 4: oyuncu hedeflere odaklanabilsin diye yavaşlatıldı. */
 export const SCROLL_SPEED = 4;
 /**
- * Oyun alanı (yatay 16:9 ekran; kaydırma ekranda yukarı).
- * Değerler kameranın gördüğü alana göre ayarlıdır; oyuncu ekranın kenarlarına kadar gidebilir.
+ * Oyun alanı (dikey 9:16 mobil ekran; kaydırma ekranda yukarı).
+ * Değerler dikey kameranın gördüğü alana göre ayarlıdır; oyuncu ekranın kenarlarına kadar gidebilir.
  */
 export interface FieldDef {
   /** oyuncunun x sınırı (±) */
@@ -26,22 +26,19 @@ export interface FieldDef {
 }
 
 /**
- * Kamera uzaklığı çarpanı (1 = ilk görünüm). Kamera ekran merkezinden bu kadar uzaklaşır:
- * uçak ve hedefler ekranda 1/VIEW_ZOOM boyutunda görünür, aynı anda VIEW_ZOOM kat daha geniş alan görülür.
- * Dünya hızları değişmediği için ekrandaki hareket de 1/VIEW_ZOOM kat yavaşlar (≈0,77).
+ * Kamera uzaklığı çarpanı (1 = dikey mobil görünüm).
  */
-export const VIEW_ZOOM = 1.3;
+export const VIEW_ZOOM = 1;
 /** ekran merkezinin çapaya göre ileri uzaklığı (kamera buraya bakar) */
-export const VIEW_CENTER_DZ = 11.5;
-const zoomDz = (dz: number) => VIEW_CENTER_DZ + (dz - VIEW_CENTER_DZ) * VIEW_ZOOM;
+export const VIEW_CENTER_DZ = 12;
 export const FIELD: FieldDef = {
-  halfW: 21 * VIEW_ZOOM,
-  minDz: zoomDz(-1),
-  maxDz: zoomDz(15),
-  spawnDz: zoomDz(34),
-  despawnDz: zoomDz(-14),
-  xScale: 1.9 * VIEW_ZOOM,
-  speedMul: 2.1,
+  halfW: 10,
+  minDz: -4,
+  maxDz: 20,
+  spawnDz: 60,
+  despawnDz: -22,
+  xScale: 1.0,
+  speedMul: 1.35,
 };
 
 /**
@@ -74,7 +71,7 @@ export const DRAG_MAX_MUL = 2.3;
 export const ALT_HIGH = 7;
 export const ALT_LOW = 2.6;
 export const BULLET_SPEED = 42;
-export const BULLET_RANGE = 34 * VIEW_ZOOM;
+export const BULLET_RANGE = 42;
 export const PLAYER_RADIUS = 0.75;
 /** hasar sonrası dokunulmazlık (sn) */
 export const HIT_INVULN = 0.6;

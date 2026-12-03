@@ -45,7 +45,10 @@ for (const [name, m] of Object.entries(manifest.models ?? {})) {
   jobs.push({ name, file: m.file, source: m.source, args: [m.size, Math.round(((m.rotY ?? 0) * 180) / Math.PI), m.y ?? 0] });
 }
 for (const list of Object.values(manifest.decor ?? {})) {
-  for (const d of list) jobs.push({ name: d.file.replace(/^decor\//, '').replace(/\.glb$/, ''), file: d.file, source: d.source, args: [], aydinlat: d.aydinlat });
+  for (const d of list) {
+    const args = d.simplifyError !== undefined ? [`--hata=${d.simplifyError}`] : [];
+    jobs.push({ name: d.file.replace(/^decor\//, '').replace(/\.glb$/, ''), file: d.file, source: d.source, args, aydinlat: d.aydinlat });
+  }
 }
 for (const j of jobs) {
   const out = join(MODELS, j.file);

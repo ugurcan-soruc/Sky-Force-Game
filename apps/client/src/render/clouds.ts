@@ -1,5 +1,5 @@
 import { Color3, MeshBuilder, StandardMaterial, type Mesh, type Scene } from '@babylonjs/core';
-import { Rng } from '@gokkubbe/shared';
+import { Rng } from '@gokpence/shared';
 import { puffTexture } from './textures';
 
 /**

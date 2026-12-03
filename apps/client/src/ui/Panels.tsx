@@ -1,4 +1,4 @@
-import { AIRCRAFT, CHAPTERS, MAPS, aircraftById, type AircraftDef } from '@gokkubbe/shared';
+import { AIRCRAFT, CHAPTERS, MAPS, aircraftById, type AircraftDef } from '@gokpence/shared';
 import { motion } from 'motion/react';
 import type { ReactNode } from 'react';
 import type { Controller } from '../game/controller';

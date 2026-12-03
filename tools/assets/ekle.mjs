@@ -35,9 +35,11 @@ const DEFAULT_BUDGET = 40000;
 const TEXTURE_PX = 1024;
 const DECOR_TEXTURE_PX = 512;
 
-const [name, inputFile, size, rot, y] = process.argv.slice(2);
+const rawArgs = process.argv.slice(2);
+const flags = Object.fromEntries(rawArgs.filter((a) => a.startsWith('--')).map((a) => a.slice(2).split('=')));
+const [name, inputFile, size, rot, y] = rawArgs.filter((a) => !a.startsWith('--'));
 if (!name || !inputFile) {
-  console.error('Kullanım: node tools/assets/ekle.mjs <model-adı> <dosya.glb|.gltf> [boy] [dönüş-derece] [y-kaydırma]');
+  console.error('Kullanım: node tools/assets/ekle.mjs <model-adı> <dosya.glb|.gltf> [boy] [dönüş-derece] [y-kaydırma] [--hata=0.02]');
   process.exit(1);
 }
 if (!existsSync(inputFile)) throw new Error(`Dosya yok: ${inputFile}`);
@@ -61,6 +63,35 @@ function triangles(path) {
   return Math.round(t);
 }
 
+/** UV/normal dikişleri yüzünden standart simplify'ın durduğu fotogrametri ağlarını hedef üçgene indirir */
+async function sloppySimplify(inPath, outPath, targetTris, error) {
+  const [{ NodeIO }, { ALL_EXTENSIONS }, { prune }, { MeshoptSimplifier }] = await Promise.all([
+    import('@gltf-transform/core'),
+    import('@gltf-transform/extensions'),
+    import('@gltf-transform/functions'),
+    import('meshoptimizer'),
+  ]);
+  await MeshoptSimplifier.ready;
+  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
+  const doc = await io.read(inPath);
+  const prims = doc.getRoot().listMeshes().flatMap((m) => m.listPrimitives());
+  const totalTris = prims.reduce((s, p) => s + ((p.getIndices()?.getCount() ?? 0) / 3), 0) || 1;
+  for (const prim of prims) {
+    const posAcc = prim.getAttribute('POSITION');
+    const idxAcc = prim.getIndices();
+    if (!posAcc || !idxAcc) continue;
+    const rawPos = posAcc.getArray();
+    const pos = rawPos instanceof Float32Array ? rawPos : new Float32Array(rawPos);
+    const idx = new Uint32Array(idxAcc.getArray());
+    const primTris = idx.length / 3;
+    const wantIdx = Math.min(idx.length, Math.max(12, Math.floor((primTris / totalTris) * targetTris) * 3));
+    const [outIdx] = MeshoptSimplifier.simplifySloppy(idx, pos, 3, null, wantIdx, error);
+    idxAcc.setArray(posAcc.getCount() <= 65535 ? new Uint16Array(outIdx) : new Uint32Array(outIdx));
+  }
+  await doc.transform(prune());
+  await io.write(outPath, doc);
+}
+
 if (!existsSync(GT_CLI)) throw new Error('gltf-transform yok: proje klasöründe "npm install" çalıştırın');
 const gt = (...args) => {
   execFileSync(process.execPath, [GT_CLI, ...args], { stdio: 'inherit' });
@@ -69,7 +100,7 @@ const gt = (...args) => {
 // Poly Haven / Sketchfab "glTF" indirmeleri .gltf + .bin + dokular olarak gelir: tek GLB dosyasına paketle
 let file = inputFile;
 if (lower.endsWith('.gltf')) {
-  const packDir = mkdtempSync(join(tmpdir(), 'gokkubbe-gltf-'));
+  const packDir = mkdtempSync(join(tmpdir(), 'gokpence-gltf-'));
   file = join(packDir, `${basename(inputFile, '.gltf')}.glb`);
   gt('copy', inputFile, file);
   process.on('exit', () => rmSync(packDir, { recursive: true, force: true }));
@@ -86,10 +117,10 @@ console.log(`Kaynak: ${basename(file)} — ${tris.toLocaleString('tr')} üçgen,
 
 // Dekor zemine tepeden ~100 px boyunda pişirilir: 512 px doku ve kaba sadeleştirme yeterli
 const texPx = decorKind ? DECOR_TEXTURE_PX : TEXTURE_PX;
-const simplifyError = decorKind ? '0.02' : '0.002';
+const simplifyError = String(flags.hata ?? (decorKind ? '0.02' : '0.002'));
 const usesSpecGloss = readFileSync(file).subarray(0, 200000).includes('KHR_materials_pbrSpecularGlossiness');
 if (tris > budget * 1.2 || mb > 1.5 || usesSpecGloss) {
-  const tmp = mkdtempSync(join(tmpdir(), 'gokkubbe-model-'));
+  const tmp = mkdtempSync(join(tmpdir(), 'gokpence-model-'));
   try {
     let cur = file;
     let n = 0;
@@ -99,9 +130,21 @@ if (tris > budget * 1.2 || mb > 1.5 || usesSpecGloss) {
       cur = out;
     };
     if (tris > budget * 1.2) {
+      if (flags.hata !== undefined) {
+        step('flatten');
+        step('join');
+      }
       step('weld');
       const ratio = Math.min(1, budget / Math.max(1, tris));
-      step('simplify', '--ratio', ratio.toFixed(4), '--error', simplifyError);
+      const simplifyArgs = ['--ratio', ratio.toFixed(4), '--error', simplifyError];
+      if (flags.hata !== undefined) simplifyArgs.push('--lock-border', 'false');
+      step('simplify', ...simplifyArgs);
+      if (flags.hata !== undefined && triangles(cur) > budget * 2) {
+        const sloppyOut = join(tmp, `s${n++}.glb`);
+        await sloppySimplify(cur, sloppyOut, budget, Number(simplifyError));
+        cur = sloppyOut;
+      }
+      if (flags.hata !== undefined) step('quantize');
     }
     // eski specular-glossiness malzemeleri oyunda siyah çıkıyor: metal-roughness'a çevir
     if (usesSpecGloss) step('metalrough');
@@ -125,6 +168,7 @@ if (decorKind) {
   manifest.decor ??= {};
   const list = (manifest.decor[decorKind] ??= []);
   const entry = { file: target, source: basename(file) };
+  if (flags.hata !== undefined) entry.simplifyError = Number(flags.hata);
   const i = list.findIndex((d) => d.file === target);
   // elle eklenen ayarlar (ör. "light") yeniden eklemede korunur
   if (i >= 0) list[i] = { ...list[i], ...entry };

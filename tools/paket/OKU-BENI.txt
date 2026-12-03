@@ -1,4 +1,4 @@
-GOKKUBBE - gelistirme surumu (M0: iskelet ve gorsel dilim)
+GOKPENCE - gelistirme surumu (M0: iskelet ve gorsel dilim)
 ==========================================================
 
 NASIL ACILIR (Windows)

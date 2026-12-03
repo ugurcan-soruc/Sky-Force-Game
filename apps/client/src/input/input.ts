@@ -1,4 +1,17 @@
-import type { InputFrame } from '@gokkubbe/shared';
+import type { InputFrame } from '@gokpence/shared';
+
+/** WebView/sekme arka plana geçtiğinde veya odak kaybında oyunu duraklatır. */
+export function bindWebViewPause(
+  win: { addEventListener: Window['addEventListener'] },
+  doc: { hidden: boolean; addEventListener: Document['addEventListener'] },
+  onPause: () => void,
+): void {
+  doc.addEventListener('visibilitychange', () => {
+    if (doc.hidden) onPause();
+  });
+  win.addEventListener('pagehide', onPause);
+  win.addEventListener('blur', onPause);
+}
 
 /**
  * Girdi: yüzen joystick (dokunmatik ve fare) + klavye (WASD/oklar, Boşluk/Shift, B/E/Enter, Esc).
@@ -148,6 +161,7 @@ export class Input {
     this.pointerId = null;
     this.endJoy();
     this.altPending = this.bombPending = false;
+    this.keys.clear();
   }
 }
 

@@ -1,5 +1,5 @@
 {
-  "name": "gokkubbe",
+  "name": "gokpence",
   "private": true,
   "type": "module",
   "workspaces": [
@@ -12,11 +12,11 @@
     "pretypecheck": "node tools/kontrol/yerel.mjs",
     "typecheck": "tsc -p packages/shared --noEmit && tsc -p apps/client --noEmit",
     "predev": "node tools/kontrol/yerel.mjs",
-    "dev": "npm run dev -w @gokkubbe/client",
+    "dev": "npm run dev -w @gokpence/client",
     "prebuild": "node tools/kontrol/yerel.mjs",
-    "build": "npm run build -w @gokkubbe/client",
+    "build": "npm run build -w @gokpence/client",
     "prebuild:dev": "node tools/kontrol/yerel.mjs",
-    "build:dev": "npm run build:dev -w @gokkubbe/client",
+    "build:dev": "npm run build:dev -w @gokpence/client",
     "paket": "npm run build && node tools/paket/paketle.mjs",
     "model": "node tools/assets/ekle.mjs",
     "lod": "node tools/assets/lod.mjs",

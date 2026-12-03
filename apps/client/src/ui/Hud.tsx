@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react';
 import type { Controller } from '../game/controller';
-import type { MissionResult } from '@gokkubbe/shared';
+import type { MissionResult } from '@gokpence/shared';
 import { useUi } from '../game/uiStore';
 import { fmt, useRolling } from './hooks';
 import './hud.css';

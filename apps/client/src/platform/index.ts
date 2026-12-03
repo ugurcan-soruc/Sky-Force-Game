@@ -21,8 +21,9 @@ export interface PlatformAdapter {
   now(): number;
 }
 
-const SAVE_KEY = 'gokkubbe.profile.v1';
-const OFFSET_KEY = 'gokkubbe.devTimeOffset';
+const SAVE_KEY = 'gokpence.profile.v1';
+const LEGACY_SAVE_KEY = 'gokkubbe.profile.v1';
+const OFFSET_KEY = 'gokpence.devTimeOffset';
 
 /** Varsayılan: tarayıcı depolaması. Her erişim try/catch'li (iframe / gizli mod). */
 export class LocalAdapter implements PlatformAdapter {
@@ -43,7 +44,7 @@ export class LocalAdapter implements PlatformAdapter {
 
   async loadSave(): Promise<unknown | null> {
     try {
-      const raw = localStorage.getItem(SAVE_KEY);
+      const raw = localStorage.getItem(SAVE_KEY) ?? localStorage.getItem(LEGACY_SAVE_KEY);
       return raw ? JSON.parse(raw) : null;
     } catch {
       return null;
@@ -60,7 +61,7 @@ export class LocalAdapter implements PlatformAdapter {
 
   async submitScore(board: string, score: number): Promise<void> {
     try {
-      const k = `gokkubbe.best.${board}`;
+      const k = `gokpence.best.${board}`;
       const prev = Number(localStorage.getItem(k) ?? 0);
       if (score > prev) localStorage.setItem(k, String(score));
     } catch {

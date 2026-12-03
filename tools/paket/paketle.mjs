@@ -1,11 +1,11 @@
 // Oynanabilir paket üretir:  npm run paket
-// Çıktı: release/Gokkubbe/ (oyun + başlatıcı) ve release/Gokkubbe.zip
+// Çıktı: release/Gokpence/ (oyun + başlatıcı) ve release/Gokpence.zip
 import { cpSync, existsSync, rmSync, mkdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 
 const dist = 'apps/client/dist';
-const out = 'release/Gokkubbe';
-const zip = 'release/Gokkubbe.zip';
+const out = 'release/Gokpence';
+const zip = 'release/Gokpence.zip';
 
 if (!existsSync(`${dist}/index.html`)) throw new Error(`${dist} yok — önce "npm run build" çalıştırın`);
 

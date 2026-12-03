@@ -1,4 +1,4 @@
-import type { MissionResult, RunResult } from '@gokkubbe/shared';
+import type { MissionResult, RunResult } from '@gokpence/shared';
 import { useSyncExternalStore } from 'react';
 
 /** Oyun denetleyicisi ile React arayüzü arasındaki küçük durum deposu. */

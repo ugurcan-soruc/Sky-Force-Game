@@ -25,6 +25,11 @@ function testMap(patch: Partial<MapDef>): MapDef {
   return { ...mapById('1-1'), length: 200, spawns: [], zones: [], terrain: undefined, sections: [], ...patch };
 }
 
+/** ekranın tepesinde doğan bölge/hedefin oyuncu bölgesine varması için gereken kare sayısı (alan boyutundan) */
+function lead(w: World): number {
+  return Math.ceil(((w.field.spawnDz - w.field.maxDz) / SCROLL_SPEED + 0.5) * 60);
+}
+
 function steps(w: World, n: number, input: InputFrame = idle) {
   for (let i = 0; i < n; i++) w.step(input);
 }
@@ -56,8 +61,8 @@ describe('irtifa', () => {
       const b = w.enemies.find((e) => e.def.id === 'bunker')!;
       expect(b).toBeTruthy();
       const hp0 = b.hp;
-      // sığınağın altına git ve ateş et
-      for (let i = 0; i < 60 * 3; i++) {
+      // sığınağın altına git ve ateş et (menzile girmesi alan boyuna bağlı)
+      for (let i = 0; i < lead(w) + 60 * 3 && w.structuresDestroyed === 0; i++) {
         w.player.x = b.x;
         w.step(idle);
       }
@@ -118,7 +123,7 @@ describe('bekleme bölgeleri', () => {
   it('tamir noktası yalnızca alçakta can yeniler', () => {
     const map = testMap({ zones: [{ at: 1, type: 'repair' }] });
     const w = new World(map, 'tb2');
-    steps(w, 6 * 60); // bölge oyuncuya yaklaşsın
+    steps(w, lead(w)); // bölge oyuncuya yaklaşsın
     w.player.hp = 40;
     hover(w, 'repair', 60);
     expect(w.player.hp).toBe(40);
@@ -132,7 +137,7 @@ describe('bekleme bölgeleri', () => {
   it('bölgede alçakta beklerken harita durur, iş bitince yeniden akar', () => {
     const map = testMap({ zones: [{ at: 1, type: 'repair' }] });
     const w = new World(map, 'tb2');
-    steps(w, 6 * 60);
+    steps(w, lead(w));
     w.player.hp = 10;
     w.step(toggle);
     hover(w, 'repair', 60);
@@ -151,10 +156,10 @@ describe('bekleme bölgeleri', () => {
     const map = testMap({ zones: [{ at: 1, type: 'civilians' }] });
     const w = new World(map, 'tb2', { god: true });
     w.step(toggle);
-    steps(w, 5 * 60);
-    hover(w, 'civilians', Math.ceil(CIVILIAN_HOLD * 60) + 60);
+    steps(w, lead(w) - 60);
+    for (let i = 0; i < Math.ceil(CIVILIAN_HOLD * 60) + 60 && w.rescues.length === 0; i++) hover(w, 'civilians', 1);
     expect(w.rescues.length).toBe(1);
-    const states: string[] = [];
+    const states: string[] = [w.rescues[0]!.state];
     let escort = 0;
     let onScreen = 0;
     for (let i = 0; i < 60 * 20 && w.civiliansRescued === 0; i++) {
@@ -178,7 +183,7 @@ describe('bekleme bölgeleri', () => {
     const map = testMap({ zones: [{ at: 1, type: 'civilians' }] });
     const w = new World(map, 'tb2', { god: true });
     w.step(toggle);
-    steps(w, 5 * 60);
+    steps(w, lead(w) - 60);
     hover(w, 'civilians', Math.ceil(CIVILIAN_HOLD * 60) + 60);
     const h = w.rescues[0]!;
     for (let i = 0; i < 10; i++) w.enemyBullets.push({ x: h.x, y: 5, z: h.z, vx: 0, vz: 0, dmg: 10, life: 1 });

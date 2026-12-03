@@ -64,7 +64,7 @@ export function townAt(z: number): number {
 
 /** Kıyı çizgisi: bu x değerinin solu deniz, sağı kara (adalar hariç; bkz. `landDist`). */
 export function coastX(z: number): number {
-  return -1.5 + 5.5 * Math.sin(z * 0.018) + 2.6 * Math.sin(z * 0.047 + 1.3) + 1.2 * Math.sin(z * 0.11 + 0.4) + profileAt(z, (k) => k.shift);
+  return 1.5 + 2.8 * Math.sin(z * 0.018) + 1.3 * Math.sin(z * 0.047 + 1.3) + 0.6 * Math.sin(z * 0.11 + 0.4) + profileAt(z, (k) => k.shift);
 }
 
 /** Adalar yatayda biraz uzun (z'de) görünür. */
