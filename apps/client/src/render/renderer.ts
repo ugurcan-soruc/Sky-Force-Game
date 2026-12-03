@@ -22,6 +22,7 @@ import {
 } from '@babylonjs/core';
 import { ALT_HIGH, VIEW_CENTER_DZ, SCROLL_SPEED, VIEW_ZOOM, coastHeight, coastX, type Enemy, type World, type WorldEvent } from '@gokkubbe/shared';
 import { devFlags } from '../dev/dev';
+import { VISIBLE_WIDTH } from '../game/layout';
 import { Clouds } from './clouds';
 import { Fx } from './fx';
 import { buildAircraft, buildEnemy, infection, loadModelManifest, type AircraftModel, type EnemyModel } from './models';
@@ -252,14 +253,17 @@ export class Renderer {
   private desiredCamera(): { pos: Vector3; target: Vector3; fov: number } {
     const aspect = this.engine.getRenderWidth() / Math.max(1, this.engine.getRenderHeight());
     if (this.camMode === 'game') {
-      // kamera yatayda sabit: oyuncu ekranın kenarlarına kadar gidebilir.
-      // Kamera ekran merkezinden VIEW_ZOOM kat uzakta: aynı açı, daha geniş alan, daha küçük uçaklar.
+      // Kamera yatayda sabit; dikey oran ne olursa olsun (9:16..9:20) VISIBLE_WIDTH görünür kalır.
       const cz = this.anchorZ + VIEW_CENTER_DZ;
+      const h = devFlags.camHeight * VIEW_ZOOM;
+      const back = (devFlags.camBack - 4 + VIEW_CENTER_DZ) * VIEW_ZOOM;
+      const dist = Math.hypot(h, back);
+      const fov = Math.min(1.25, Math.max(0.45, 2 * Math.atan(VISIBLE_WIDTH / 2 / (dist * Math.max(0.35, aspect)))));
       return {
         // oyuncu ekranın alt kısmında kalsın diye kamera biraz ileride
-        pos: new Vector3(0, devFlags.camHeight * VIEW_ZOOM, cz - (devFlags.camBack - 4 + VIEW_CENTER_DZ) * VIEW_ZOOM),
+        pos: new Vector3(0, h, cz - back),
         target: new Vector3(0, 0, cz),
-        fov: ((devFlags.fov + 7) * Math.PI) / 180,
+        fov,
       };
     }
     const a = Math.sin(this.time * 0.09) * 0.75 + 0.35;
