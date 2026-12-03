@@ -42,12 +42,6 @@ export function Menu({ c }: { c: Controller }) {
       </motion.div>
 
       <motion.div className="title-block" variants={{ exit: { y: -120, opacity: 0, scale: 1.08, transition: { duration: 0.55, ease: [0.7, 0, 0.84, 0] } } }}>
-        <motion.div
-          className="label title-kicker"
-          variants={{ hidden: { opacity: 0, letterSpacing: '0.9em' }, show: { opacity: 1, letterSpacing: '0.42em', transition: { delay: 0.1, duration: 1.1 } } }}
-        >
-          SON FİLO · KOVAN İSTİLASI
-        </motion.div>
         <h1 className="title">
           {[...TITLE].map((ch, i) => (
             <motion.span

@@ -118,7 +118,7 @@ export function MapScreen({ c }: { c: Controller }) {
   const canFly = c.isUnlocked(aircraft);
   const best = store.profile.bestScore;
   return (
-    <Shell c={c} title="HARİTA" kicker="Kovan istilası · 10 bölüm">
+    <Shell c={c} title="HARİTA" kicker="10 bölüm">
       <div className="map-grid">
         {CHAPTERS.map((ch) => {
           const built = ch.maps.filter((id) => MAPS.some((m) => m.id === id));
