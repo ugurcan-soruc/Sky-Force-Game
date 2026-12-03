@@ -90,10 +90,15 @@ export class Renderer {
 
   constructor(readonly canvas: HTMLCanvasElement) {
     this.engine = new Engine(canvas, true, { stencil: true, preserveDrawingBuffer: false, antialias: true }, true);
+    this.applyDprCap();
     this.scene = new Scene(this.engine);
     this.camera = new FreeCamera('cam', new Vector3(0, 30, -17), this.scene);
     this.camera.minZ = 0.5;
     this.camera.maxZ = 600;
+  }
+
+  private applyDprCap(): void {
+    this.engine.setHardwareScalingLevel(1 / Math.min(window.devicePixelRatio || 1, 2));
   }
 
   async init(): Promise<void> {
@@ -113,9 +118,9 @@ export class Renderer {
     sun.intensity = 1.75;
     sun.diffuse = new Color3(1, 0.94, 0.84);
     sun.position = new Vector3(40, 80, -20);
-    // Gölge haritası yalnızca arazi pişirilirken kullanılır (bkz. terrain.ts): bir kez çizildiği için yüksek kalite.
+    // Gölge haritası yalnızca arazi pişirilirken kullanılır (bkz. terrain.ts): mobil WebView için 2048.
     // Uçak ve düşmanların gölgesi yere düşen yumuşak lekeler (blob).
-    this.shadows = new ShadowGenerator(4096, sun);
+    this.shadows = new ShadowGenerator(2048, sun);
     this.shadows.usePercentageCloserFiltering = true;
     this.shadows.filteringQuality = ShadowGenerator.QUALITY_HIGH;
     this.shadows.bias = 0.0015;
@@ -132,18 +137,18 @@ export class Renderer {
     this.clouds = new Clouds(s);
     this.fx = new Fx(s, this.tx);
 
-    this.glow = new GlowLayer('glow', s, { mainTextureSamples: 2, blurKernelSize: 48 });
+    this.glow = new GlowLayer('glow', s, { mainTextureSamples: 1, blurKernelSize: 24 });
     this.glow.intensity = 0.85;
     this.glow.addExcludedMesh(this.water.mesh);
 
     this.pipeline = new DefaultRenderingPipeline('pipe', true, s, [this.camera]);
     const p = this.pipeline;
-    p.samples = 4;
-    // MSAA (samples = 4) zaten kenar yumuşatıyor; FXAA gereksiz bir tam ekran geçişiydi
+    p.samples = 2;
+    // MSAA (samples = 2) kenar yumuşatır; FXAA, sharpen, chromaticAberration ve grain mobilde kapalı
     p.fxaaEnabled = false;
     p.bloomEnabled = true;
     p.bloomThreshold = 0.78;
-    p.bloomKernel = 64;
+    p.bloomKernel = 48;
     p.bloomScale = 0.5;
     p.imageProcessingEnabled = true;
     const ip = p.imageProcessing;
@@ -163,14 +168,9 @@ export class Renderer {
     curves.shadowsHue = 210;
     curves.shadowsDensity = 18;
     ip.colorCurves = curves;
-    p.sharpenEnabled = true;
-    p.sharpen.edgeAmount = 0.22;
-    p.chromaticAberrationEnabled = true;
-    p.chromaticAberration.aberrationAmount = 10;
-    p.chromaticAberration.radialIntensity = 0.6;
-    p.grainEnabled = true;
-    p.grain.intensity = 5;
-    p.grain.animated = true;
+    p.sharpenEnabled = false;
+    p.chromaticAberrationEnabled = false;
+    p.grainEnabled = false;
     this.applyFlags();
 
     // oyuncu gölgesi ve namlu ışığı
@@ -187,7 +187,10 @@ export class Renderer {
 
     this.setAircraft('tb2');
     this.terrain.update(0);
-    window.addEventListener('resize', () => this.engine.resize());
+    window.addEventListener('resize', () => {
+      this.applyDprCap();
+      this.engine.resize();
+    });
   }
 
   applyFlags(): void {

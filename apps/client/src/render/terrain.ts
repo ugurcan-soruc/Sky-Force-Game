@@ -35,9 +35,9 @@ const CHUNK_L = 40;
 const X_MIN = -70;
 const X_MAX = 70;
 /** pişirilen bölge: x ∈ [-BAKE_HW, BAKE_HW]. Dışı oyunda görünmez; düz renkli zemin kalır. */
-const BAKE_HW = 40;
-/** pişirme çözünürlüğü (dünya birimi başına piksel). Ekranda ~35 px/birim görünüyor. */
-const BAKE_PX = 40;
+const BAKE_HW = 24;
+/** pişirme çözünürlüğü (dünya birimi başına piksel). Dikey mobil VRAM bütçesi için optimize. */
+const BAKE_PX = 28;
 /** 8 bitlik dokuda parlak kum/çatı patlamasın diye ışık pişirmede bu oranda kısılır, gösterimde geri açılır */
 const BAKE_LIGHT_SCALE = 0.4;
 /** parça sınırında kesilmesin diye komşu parçanın kenara bu kadar yakın dekoru da çizilir */
