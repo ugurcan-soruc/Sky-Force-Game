@@ -14,6 +14,10 @@ export interface HudState {
   hp: number;
   maxHp: number;
   progress: number;
+  abilityName: string | null;
+  abilityReady: boolean;
+  abilityCdFrac: number;
+  abilityActive: boolean;
 }
 
 export interface UiState {
@@ -37,7 +41,18 @@ export interface UiState {
 let state: UiState = {
   screen: 'boot',
   paused: false,
-  hud: { score: 0, multiplier: 1, chain: 0, hp: 100, maxHp: 100, progress: 0 },
+  hud: {
+    score: 0,
+    multiplier: 1,
+    chain: 0,
+    hp: 100,
+    maxHp: 100,
+    progress: 0,
+    abilityName: null,
+    abilityReady: false,
+    abilityCdFrac: 0,
+    abilityActive: false,
+  },
   hitPulse: 0,
   banner: null,
   result: null,

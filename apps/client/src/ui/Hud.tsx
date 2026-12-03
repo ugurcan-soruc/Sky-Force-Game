@@ -55,6 +55,20 @@ export function Hud({ c }: { c: Controller }) {
             ))}
           </div>
         </div>
+        {hud.abilityName && (
+          <button
+            className={`ability-btn panel interactive ${hud.abilityActive ? 'active' : hud.abilityReady ? 'ready' : 'cooling'}`}
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={() => c.triggerAbility()}
+            aria-label={hud.abilityName}
+          >
+            <span className="ability-tag">{hud.abilityActive ? 'AKTİF' : hud.abilityReady ? 'HAZIR' : 'DOLUYOR'}</span>
+            <span className="ability-name">{hud.abilityName}</span>
+            <span className="ability-bar">
+              <span style={{ transform: `scaleX(${1 - hud.abilityCdFrac})` }} />
+            </span>
+          </button>
+        )}
       </motion.div>
     </motion.div>
   );

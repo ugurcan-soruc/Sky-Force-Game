@@ -5,7 +5,7 @@ import type { Renderer } from '../render/renderer';
 import { store } from '../state';
 import { Floaters } from '../ui/floaters';
 import { VISIBLE_WIDTH, field } from './layout';
-import { ui } from './uiStore';
+import { ui, type UiState } from './uiStore';
 
 /**
  * Oyun akışı: menü → giriş (kamera uçuşu + bant) → oyun → çıkış (ağır çekim) → sonuç → menü.
@@ -107,6 +107,7 @@ export class Controller {
       origin: this.r.anchorZ,
       startX: Math.max(-field.halfW, Math.min(field.halfW, this.r.playerPos.x)),
     });
+    const ac = aircraftById(id);
     this.acc = 0;
     this.timeScale = 1;
     this.setPhase('intro');
@@ -114,8 +115,8 @@ export class Controller {
     ui.set({
       screen: 'intro',
       result: null,
-      banner: { title: `${map.id} · ${map.name.toLocaleUpperCase('tr')}`, sub: `${aircraftById(id).name} · Bölüm ${map.chapter}: Kıyı`, tone: 'info' },
-      hud: { score: 0, multiplier: 1, chain: 0, hp: this.world.player.hp, maxHp: this.world.player.maxHp, progress: 0 },
+      banner: { title: `${map.id} · ${map.name.toLocaleUpperCase('tr')}`, sub: `${ac.name} · Bölüm ${map.chapter}: Kıyı`, tone: 'info' },
+      hud: this.hudSnapshot(this.world),
     });
   }
 
@@ -142,6 +143,10 @@ export class Controller {
 
   togglePause(): void {
     if (this.phase === 'playing') this.setPaused(!ui.get().paused);
+  }
+
+  triggerAbility(): void {
+    if (this.phase === 'playing' && !ui.get().paused) this.input.triggerAbility();
   }
 
   setPaused(p: boolean): void {
@@ -227,17 +232,25 @@ export class Controller {
     this.hudT -= dt;
     if (this.hudT <= 0 || w.finished) {
       this.hudT = 1 / 30;
-      ui.set({
-        hud: {
-          score: w.score,
-          multiplier: w.multiplier,
-          chain: Math.max(0, w.chainTimer / 2),
-          hp: w.player.hp,
-          maxHp: w.player.maxHp,
-          progress: w.progress,
-        },
-      });
+      ui.set({ hud: this.hudSnapshot(w) });
     }
+  }
+
+  private hudSnapshot(w: World): UiState['hud'] {
+    const p = w.player;
+    const ac = aircraftById(ui.get().aircraft);
+    return {
+      score: w.score,
+      multiplier: w.multiplier,
+      chain: Math.max(0, w.chainTimer / 2),
+      hp: p.hp,
+      maxHp: p.maxHp,
+      progress: w.progress,
+      abilityName: w.abilityId === 'fici_tonosu' ? ac.ability.name : null,
+      abilityReady: p.abilityCd <= 0 && p.rollTimer <= 0,
+      abilityCdFrac: p.abilityMaxCd > 0 ? Math.max(0, Math.min(1, p.abilityCd / p.abilityMaxCd)) : 0,
+      abilityActive: p.rollTimer > 0,
+    };
   }
 
   private handleEvents(w: World): void {
