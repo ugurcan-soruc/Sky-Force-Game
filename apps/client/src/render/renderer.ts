@@ -486,7 +486,10 @@ export class Renderer {
       }
       const pitch = Math.max(-0.25, Math.min(0.25, -this.playerDz * 0.03));
       r.rotation.x += (pitch - r.rotation.x) * Math.min(1, dt * 8);
-      for (const pr of this.player.props) pr.rotation.z += dt * 60;
+      for (const pr of this.player.props) {
+        if (pr.metadata?.axis === 'x') pr.rotation.x += dt * 55;
+        else pr.rotation.z += dt * 60;
+      }
       this.placeShadow(this.playerShadow, this.playerPos.x, this.playerPos.y, this.playerPos.z, true);
 
       // namlu ışığı

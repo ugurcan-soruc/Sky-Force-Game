@@ -240,6 +240,66 @@ const SPECS: Record<string, AircraftSpec> = {
   kizilelma: { body: '#6f7a86', dark: '#2c333b', span: 3.2, chord: 1.4, wingZ: -0.3, length: 3.3, radius: 0.3, booms: false, pusher: false, tractorEngines: false, jet: true, missiles: 0 },
 };
 
+/** TB2 GLB tek parça geldiği için gövdedeki arka pervane üçgenlerini ayırıp kendi ekseni etrafında döndürülebilir alt ağa çevirir. */
+function extractTb2Propeller(root: TransformNode, scene: Scene): AbstractMesh | null {
+  const mesh = root.getChildMeshes().find((m) => m.getIndices()?.length && m.getVerticesData(VertexBuffer.PositionKind));
+  if (!mesh) return null;
+  const pos = mesh.getVerticesData(VertexBuffer.PositionKind);
+  const norm = mesh.getVerticesData(VertexBuffer.NormalKind);
+  const uv = mesh.getVerticesData(VertexBuffer.UVKind);
+  const idx = mesh.getIndices();
+  if (!pos || !idx) return null;
+
+  const bodyIdx: number[] = [];
+  const propIdx: number[] = [];
+  for (let i = 0; i < idx.length; i += 3) {
+    const a = idx[i]!;
+    const b = idx[i + 1]!;
+    const c = idx[i + 2]!;
+    const cx = (pos[a * 3]! + pos[b * 3]! + pos[c * 3]!) / 3;
+    const cz = (pos[a * 3 + 2]! + pos[b * 3 + 2]! + pos[c * 3 + 2]!) / 3;
+    if (cx >= 0.185 && cx <= 0.3 && Math.abs(cz) <= 0.16) propIdx.push(a, b, c);
+    else bodyIdx.push(a, b, c);
+  }
+  if (propIdx.length === 0) return null;
+
+  mesh.setIndices(bodyIdx, null);
+
+  const pivotX = 0.21;
+  const pivotY = -0.034;
+  const pivotZ = 0;
+  const remap = new Map<number, number>();
+  const pPos: number[] = [];
+  const pNorm: number[] = [];
+  const pUv: number[] = [];
+  const pIdx: number[] = [];
+
+  for (const oldI of propIdx) {
+    let newI = remap.get(oldI);
+    if (newI === undefined) {
+      newI = pPos.length / 3;
+      remap.set(oldI, newI);
+      pPos.push(pos[oldI * 3]! - pivotX, pos[oldI * 3 + 1]! - pivotY, pos[oldI * 3 + 2]! - pivotZ);
+      if (norm) pNorm.push(norm[oldI * 3]!, norm[oldI * 3 + 1]!, norm[oldI * 3 + 2]!);
+      if (uv) pUv.push(uv[oldI * 2]!, uv[oldI * 2 + 1]!);
+    }
+    pIdx.push(newI);
+  }
+
+  const prop = new Mesh('tb2_prop', scene);
+  const vd = new VertexData();
+  vd.positions = pPos;
+  if (norm) vd.normals = pNorm;
+  if (uv) vd.uvs = pUv;
+  vd.indices = pIdx;
+  vd.applyToMesh(prop);
+  prop.material = mesh.material;
+  prop.parent = mesh;
+  prop.position.set(pivotX, pivotY, pivotZ);
+  prop.metadata = { axis: 'x' };
+  return prop;
+}
+
 export function buildAircraft(scene: Scene, id: string): AircraftModel {
   const root = new TransformNode(`ac_${id}`, scene);
   const sp = SPECS[id] ?? SPECS.tb2!;
@@ -247,6 +307,14 @@ export function buildAircraft(scene: Scene, id: string): AircraftModel {
   const muzzles = [new Vector3(-0.25, -0.1, sp.length / 2), new Vector3(0.25, -0.1, sp.length / 2)];
   const trailPoints = [new Vector3(-half, 0.1, sp.wingZ - sp.chord / 2), new Vector3(half, 0.1, sp.wingZ - sp.chord / 2)];
   const props: AbstractMesh[] = [];
+  if (instantiateGlb(id, root)) {
+    if (id === 'tb2') {
+      const prop = extractTb2Propeller(root, scene);
+      if (prop) props.push(prop);
+    }
+    return { root, props, trailPoints, muzzles };
+  }
+
   const propMat = vertexColorMat(scene, 0.1);
   const mkProp = (pos: Vector3, size: number) => {
     const hub = new TransformNode('prop', scene);
@@ -267,10 +335,6 @@ export function buildAircraft(scene: Scene, id: string): AircraftModel {
     disc.parent = hub;
     props.push(blades);
   };
-  if (instantiateGlb(id, root)) {
-    if (sp.pusher) mkProp(new Vector3(0, 0.14, -0.45), 0.6);
-    return { root, props, trailPoints, muzzles };
-  }
 
   const L = sp.length / 2;
   const parts: Mesh[] = [];
