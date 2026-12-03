@@ -31,11 +31,11 @@ export const VIEW_ZOOM = 1;
 /** ekran merkezinin çapaya göre ileri uzaklığı (kamera buraya bakar) */
 export const VIEW_CENTER_DZ = 12;
 export const FIELD: FieldDef = {
-  halfW: 11.5,
+  halfW: 10,
   minDz: -4,
   maxDz: 20,
-  spawnDz: 44,
-  despawnDz: -16,
+  spawnDz: 54,
+  despawnDz: -20,
   xScale: 1.0,
   speedMul: 1.35,
 };

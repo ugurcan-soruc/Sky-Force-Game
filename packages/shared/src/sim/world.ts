@@ -307,8 +307,8 @@ export class World {
         z = z0 + i * 4;
       } else if (ev.pattern === 'sea') {
         z = z0 + i * 7;
-        // büyük gemi kıyıdan gövdesi kadar uzakta durur
-        x = Math.max(-F.halfW + 1, coastX(z) - 0.7 - def.radius - this.rng.next() * 4);
+        // büyük gemi kıyıdan gövdesi kadar uzakta durur; kıyı batıya çekilse bile karada doğmaz
+        x = Math.min(coastX(z) - def.radius - 0.2, Math.max(-F.halfW + 1, coastX(z) - 0.7 - def.radius - this.rng.next() * 4));
       }
       this.enemies.push({
         uid: this.uid++,

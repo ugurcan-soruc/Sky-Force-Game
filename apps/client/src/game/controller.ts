@@ -39,7 +39,7 @@ export class Controller {
       else if (e.code === 'Escape' || e.code === 'KeyP') this.togglePause();
     });
     const pauseIfPlaying = () => {
-      if (this.phase === 'playing') this.setPaused(true);
+      if (this.phase === 'playing' && !ui.get().paused) this.setPaused(true);
     };
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) pauseIfPlaying();

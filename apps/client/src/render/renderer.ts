@@ -256,11 +256,11 @@ export class Renderer {
   private desiredCamera(): { pos: Vector3; target: Vector3; fov: number } {
     const aspect = this.engine.getRenderWidth() / Math.max(1, this.engine.getRenderHeight());
     if (this.camMode === 'game') {
-      // Kamera yatayda sabit; dikey oran ne olursa olsun (9:16..9:20) VISIBLE_WIDTH görünür kalır.
+      // Kamera yatayda sabit; uçuş irtifasında (ALT_HIGH) VISIBLE_WIDTH tüm dikey oranlarda (9:16..9:20) görünür kalır.
       const cz = this.anchorZ + VIEW_CENTER_DZ;
       const h = devFlags.camHeight * VIEW_ZOOM;
       const back = (devFlags.camBack - 4 + VIEW_CENTER_DZ) * VIEW_ZOOM;
-      const dist = Math.hypot(h, back);
+      const dist = Math.hypot(h - ALT_HIGH, back);
       const fov = Math.min(1.25, Math.max(0.45, 2 * Math.atan(VISIBLE_WIDTH / 2 / (dist * Math.max(0.35, aspect)))));
       return {
         // oyuncu ekranın alt kısmında kalsın diye kamera biraz ileride

@@ -1,6 +1,7 @@
 .hud {
   position: absolute;
   inset: 0;
+  touch-action: none;
 }
 .hud-top {
   position: absolute;

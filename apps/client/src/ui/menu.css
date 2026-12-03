@@ -1,6 +1,7 @@
 .menu {
   position: absolute;
   inset: 0;
+  touch-action: none;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -84,7 +85,13 @@
 }
 .btn-row {
   display: flex;
-  gap: 10px;
+  gap: 8px;
+}
+.btn-row .btn {
+  gap: 6px;
+  padding: 0 12px;
+  font-size: clamp(12px, 3.4cqw, 16px);
+  letter-spacing: 0.05em;
 }
 .best {
   text-align: center;
