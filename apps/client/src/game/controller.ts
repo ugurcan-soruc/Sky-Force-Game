@@ -38,9 +38,14 @@ export class Controller {
       if (e.code === 'Escape' && (scr === 'hangar' || scr === 'map')) this.closeScreen();
       else if (e.code === 'Escape' || e.code === 'KeyP') this.togglePause();
     });
+    const pauseIfPlaying = () => {
+      if (this.phase === 'playing') this.setPaused(true);
+    };
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden && this.phase === 'playing') this.setPaused(true);
+      if (document.hidden) pauseIfPlaying();
     });
+    window.addEventListener('pagehide', pauseIfPlaying);
+    window.addEventListener('blur', pauseIfPlaying);
   }
 
   start(): void {
