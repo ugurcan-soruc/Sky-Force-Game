@@ -473,9 +473,10 @@ export function buildEnemy(scene: Scene, id: string): EnemyModel {
     add(bake(MeshBuilder.CreateCylinder('eng', { height: 0.1, diameter: 0.3, tessellation: 10 }, scene), [0, 0, -1.32], [Math.PI / 2, 0, 0]), core);
     add(bake(box('cockpit', scene, 0.18, 0.1, 0.5), [0, 0.2, 0.55]), veins);
     afterburner = add(
-      bake(MeshBuilder.CreateCylinder('afterburner', { diameterTop: 0.28, diameterBottom: 0, height: 1.1, tessellation: 8 }, scene), [0, 0, -1.85], [Math.PI / 2, 0, 0]),
+      bake(MeshBuilder.CreateCylinder('afterburner', { diameterTop: 0.28, diameterBottom: 0, height: 1.1, tessellation: 8 }, scene), [0, 0, -0.55], [Math.PI / 2, 0, 0]),
       emissiveMat(scene, 'jet_ab', new Color3(1, 0.55, 0.18), 2.2),
     );
+    afterburner.position.set(0, 0, -1.32);
   } else if (id === 'helicopter') {
     // saldırı helikopteri: ince gövde, kuyruk, yan silah kanatçıkları; üstte ana rotor
     const parts: Mesh[] = [

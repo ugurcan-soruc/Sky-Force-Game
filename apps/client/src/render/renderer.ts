@@ -410,12 +410,12 @@ export class Renderer {
         let d = yaw - prev;
         while (d > Math.PI) d -= Math.PI * 2;
         while (d < -Math.PI) d += Math.PI * 2;
-        const bank = Math.max(-0.75, Math.min(0.75, -d * 5 - e.vx * 0.06));
+        const bank = Math.max(-0.75, Math.min(0.75, -d * 5 - e.vx * Math.cos(yaw) * 0.06));
         const pitch = e.def.behavior === 'hover' ? Math.max(-0.18, Math.min(0.24, (SCROLL_SPEED - e.vz) * 0.04)) : 0.22;
         r.rotation.set(
           e.t < 0.05 ? pitch : r.rotation.x + (pitch - r.rotation.x) * 0.15,
           e.t < 0.05 ? yaw : prev + d * 0.25,
-          r.rotation.z + (bank - r.rotation.z) * 0.15,
+          e.t < 0.05 ? bank : r.rotation.z + (bank - r.rotation.z) * 0.15,
         );
       }
       if (v.model.afterburner) v.model.afterburner.scaling.z = 0.85 + Math.sin(this.time * 28 + e.phase) * 0.25;
@@ -455,6 +455,8 @@ export class Renderer {
 
   private release(v: EnemyView): void {
     v.model.root.setEnabled(false);
+    v.model.root.rotation.set(0, 0, 0);
+    if (v.model.afterburner) v.model.afterburner.scaling.z = 1;
     v.shadow.isVisible = false;
     for (const m of v.meshes) m.renderOverlay = false;
     let pool = this.pools.get(v.kind);
