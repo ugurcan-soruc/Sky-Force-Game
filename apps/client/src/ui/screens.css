@@ -77,7 +77,11 @@
 }
 .result-card {
   position: relative;
-  width: 86%;
+  width: min(92%, 400px);
+  max-height: 90dvh;
+  overflow-y: auto;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
   padding: 18px 18px 16px;
   display: flex;
   flex-direction: column;
