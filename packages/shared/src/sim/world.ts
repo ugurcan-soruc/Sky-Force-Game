@@ -295,9 +295,18 @@ export class World {
     if (p.fireCd > 0) return;
     p.fireCd += this.stats.fireInterval;
     const n = this.stats.barrels;
+    const wingRockets = this.abilityId === 'fici_tonosu';
     for (let i = 0; i < n; i++) {
       const off = n === 1 ? 0 : (i / (n - 1) - 0.5) * this.stats.barrelSpread * (n - 1);
-      this.bullets.push({ x: p.x + off, y: p.y, z: p.z + 1.2, vx: off * 0.6, vz: BULLET_SPEED, dmg: this.stats.bulletDamage, life: BULLET_RANGE / BULLET_SPEED });
+      this.bullets.push({
+        x: p.x + off,
+        y: wingRockets ? p.y - 0.3 : p.y,
+        z: wingRockets ? p.z + 0.15 : p.z + 1.2,
+        vx: wingRockets ? -off * 0.45 : off * 0.6,
+        vz: BULLET_SPEED,
+        dmg: this.stats.bulletDamage,
+        life: BULLET_RANGE / BULLET_SPEED,
+      });
     }
     this.events.push({ type: 'fire' });
   }

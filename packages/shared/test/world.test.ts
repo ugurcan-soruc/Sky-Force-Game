@@ -344,4 +344,15 @@ describe('özel yetenek: TB2 fıçı tonosu', () => {
     for (let i = 0; i < 45; i++) wRight.step(idle);
     expect(wRight.player.x).toBeLessThan(0);
   });
+
+  it('TB2 roketleri burundan değil sağ ve sol kanat altından ateşler', () => {
+    const w = new World(mapById('1-1'), 'tb2');
+    for (let i = 0; i < 10 && w.bullets.length < 2; i++) w.step(idle);
+    expect(w.bullets.length).toBe(2);
+    for (const b of w.bullets) {
+      expect(Math.abs(b.x - w.player.x)).toBeGreaterThanOrEqual(0.9);
+      expect(b.z - w.player.z).toBeLessThan(1.0);
+      expect(b.y).toBeLessThan(w.player.y);
+    }
+  });
 });

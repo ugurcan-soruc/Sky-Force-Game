@@ -304,7 +304,10 @@ export function buildAircraft(scene: Scene, id: string): AircraftModel {
   const root = new TransformNode(`ac_${id}`, scene);
   const sp = SPECS[id] ?? SPECS.tb2!;
   const half = sp.span / 2;
-  const muzzles = [new Vector3(-0.25, -0.1, sp.length / 2), new Vector3(0.25, -0.1, sp.length / 2)];
+  const muzzles =
+    id === 'tb2'
+      ? [new Vector3(-1.05, -0.22, sp.wingZ + 0.1), new Vector3(1.05, -0.22, sp.wingZ + 0.1)]
+      : [new Vector3(-0.25, -0.1, sp.length / 2), new Vector3(0.25, -0.1, sp.length / 2)];
   const trailPoints = [new Vector3(-half, 0.1, sp.wingZ - sp.chord / 2), new Vector3(half, 0.1, sp.wingZ - sp.chord / 2)];
   const props: AbstractMesh[] = [];
   if (instantiateGlb(id, root)) {

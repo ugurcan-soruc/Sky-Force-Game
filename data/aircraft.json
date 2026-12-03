@@ -4,7 +4,7 @@
     "name": "Bayraktar TB2",
     "role": "Dengeli",
     "unlock": { "pilotLevel": 1, "cost": 0 },
-    "stats": { "hp": 100, "speed": 13, "fireInterval": 0.11, "bulletDamage": 1, "barrels": 2, "barrelSpread": 0.5 },
+    "stats": { "hp": 100, "speed": 13, "fireInterval": 0.11, "bulletDamage": 1, "barrels": 2, "barrelSpread": 2.1 },
     "ability": { "id": "fici_tonosu", "name": "Fıçı Tonosu", "desc": "360° kaçınma: kısa süre dokunulmazlık ve yakın mermileri savuşturma" },
     "model": "tb2"
   },
