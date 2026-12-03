@@ -16,7 +16,7 @@ import { TrailMesh } from '@babylonjs/core/Meshes/trailMesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline';
 import { Scene } from '@babylonjs/core/scene';
-import { ALT_HIGH, VIEW_CENTER_DZ, SCROLL_SPEED, VIEW_ZOOM, coastHeight, coastX, type Enemy, type World, type WorldEvent } from '@gokpence/shared';
+import { ALT_HIGH, BARREL_ROLL_DURATION, VIEW_CENTER_DZ, SCROLL_SPEED, VIEW_ZOOM, coastHeight, coastX, type Enemy, type World, type WorldEvent } from '@gokpence/shared';
 import { devFlags } from '../dev/dev';
 import { VISIBLE_WIDTH } from '../game/layout';
 import { Clouds } from './clouds';
@@ -82,6 +82,9 @@ export class Renderer {
   playerPos = new Vector3(0, ALT_HIGH, 2);
   private playerVx = 0;
   private playerDz = 0;
+  private rollTimer = 0;
+  private rollDir: -1 | 1 = 1;
+  private wasRolling = false;
 
   constructor(readonly canvas: HTMLCanvasElement) {
     this.engine = new Engine(canvas, true, { stencil: true, preserveDrawingBuffer: false, antialias: true }, true);
@@ -324,6 +327,8 @@ export class Renderer {
     this.playerDz = (p.z - this.playerPos.z) / Math.max(dt, 1e-4) - SCROLL_SPEED;
     this.playerPos.set(p.x, p.y, p.z);
     this.playerVx = p.vx;
+    this.rollTimer = p.rollTimer;
+    this.rollDir = p.rollDir;
     if (this.player) this.player.root.setEnabled(p.alive);
     this.playerShadow.isVisible = p.alive;
     this.syncEnemies(world.enemies);
@@ -357,6 +362,13 @@ export class Renderer {
           break;
         case 'fire':
           this.muzzleT = 0;
+          break;
+        case 'barrelRoll':
+          this.fx.ring(new Vector3(ev.x, ev.y, ev.z), 3.2, new Color3(0.37, 0.95, 1));
+          this.addShake(0.12);
+          break;
+        case 'deflect':
+          this.fx.hit(new Vector3(ev.x, ev.y + 0.2, ev.z));
           break;
       }
     }
@@ -457,7 +469,19 @@ export class Renderer {
       const sc = this.camMode === 'game' ? 1.35 : 1;
       r.scaling.setAll(r.scaling.x + (sc - r.scaling.x) * Math.min(1, dt * 3));
       const bank = Math.max(-0.75, Math.min(0.75, -this.playerVx * 0.07));
-      r.rotation.z += (bank - r.rotation.z) * Math.min(1, dt * 10);
+      if (this.rollTimer > 0) {
+        const progress = 1 - Math.max(0, Math.min(1, this.rollTimer / BARREL_ROLL_DURATION));
+        const rollAngle = ease(progress) * Math.PI * 2 * this.rollDir;
+        r.position.y += 0.8 * Math.sin(Math.PI * progress);
+        r.rotation.z = rollAngle + bank * (1 - Math.sin(Math.PI * progress));
+        this.wasRolling = true;
+      } else {
+        if (this.wasRolling) {
+          r.rotation.z %= Math.PI * 2;
+          this.wasRolling = false;
+        }
+        r.rotation.z += (bank - r.rotation.z) * Math.min(1, dt * 10);
+      }
       const pitch = Math.max(-0.25, Math.min(0.25, -this.playerDz * 0.03));
       r.rotation.x += (pitch - r.rotation.x) * Math.min(1, dt * 8);
       for (const pr of this.player.props) pr.rotation.z += dt * 60;
@@ -516,6 +540,8 @@ export class Renderer {
   /** Harita değişince araziyi baştan kur, düşman görüntülerini temizle. */
   resetWorld(): void {
     this.clearEnemies();
+    this.rollTimer = 0;
+    this.wasRolling = false;
     // Arazi sıfırlanmaz: parçalar yalnızca indekse bağlı (deterministik) ve çapa kesintisiz ilerliyor.
     // Eskiden burada tüm parçalar silinip bir sonraki karede hepsi birden pişiriliyordu (görev başı takılması).
     for (const t of this.trails) t.reset();

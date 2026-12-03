@@ -228,7 +228,7 @@ export class Fx {
     l.t = 0;
   }
 
-  ring(pos: Vector3, size: number): void {
+  ring(pos: Vector3, size: number, color = new Color3(1, 0.85, 0.6)): void {
     const mesh = MeshBuilder.CreatePlane('ring', { size: 1 }, this.scene);
     mesh.rotation.x = Math.PI / 2;
     mesh.position.copyFrom(pos);
@@ -236,7 +236,7 @@ export class Fx {
     const m = new StandardMaterial('ringMat', this.scene);
     m.diffuseTexture = this.tx.ring;
     m.opacityTexture = this.tx.ring;
-    m.emissiveColor = new Color3(1, 0.85, 0.6);
+    m.emissiveColor = color;
     m.disableLighting = true;
     m.backFaceCulling = false;
     mesh.material = m;
