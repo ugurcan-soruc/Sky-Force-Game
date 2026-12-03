@@ -16,7 +16,7 @@ import { TrailMesh } from '@babylonjs/core/Meshes/trailMesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline';
 import { Scene } from '@babylonjs/core/scene';
-import { ALT_HIGH, BARREL_ROLL_DURATION, VIEW_CENTER_DZ, SCROLL_SPEED, VIEW_ZOOM, coastHeight, coastX, type Enemy, type World, type WorldEvent } from '@gokpence/shared';
+import { ALT_HIGH, BARREL_ROLL_DURATION, VIEW_CENTER_DZ, SCROLL_SPEED, VIEW_ZOOM, coastHeight, coastX, type Enemy, type Pickup, type PickupKind, type World, type WorldEvent } from '@gokpence/shared';
 import { devFlags } from '../dev/dev';
 import { VISIBLE_WIDTH } from '../game/layout';
 import { Clouds } from './clouds';
@@ -70,6 +70,8 @@ export class Renderer {
   private views = new Map<number, EnemyView>();
   private pools = new Map<string, EnemyView[]>();
   private sinking: Sinking[] = [];
+  private pickupViews = new Map<number, Mesh>();
+  private pickupMats: Partial<Record<PickupKind, StandardMaterial>> = {};
 
   private camMode: CamMode = 'menu';
   private blend = 0;
@@ -333,6 +335,7 @@ export class Renderer {
     if (this.player) this.player.root.setEnabled(p.alive);
     this.playerShadow.isVisible = p.alive;
     this.syncEnemies(world.enemies);
+    this.syncPickups(world.pickups);
     this.fx.playerBullets.sync(world.bullets);
     this.fx.enemyBullets.sync(world.enemyBullets);
     this.frame(dt);
@@ -370,6 +373,16 @@ export class Renderer {
           break;
         case 'deflect':
           this.fx.hit(new Vector3(ev.x, ev.y + 0.2, ev.z));
+          break;
+        case 'splash':
+          this.fx.ring(new Vector3(ev.x, ev.y, ev.z), ev.r * 1.4, new Color3(1, 0.55, 0.2));
+          break;
+        case 'pickup':
+          this.fx.ring(
+            new Vector3(ev.x, ev.y, ev.z),
+            2.2,
+            ev.kind === 'heal' ? new Color3(0.3, 1, 0.5) : ev.kind === 'overdrive' ? new Color3(0.37, 0.95, 1) : new Color3(1, 0.65, 0.2),
+          );
           break;
       }
     }
@@ -529,7 +542,7 @@ export class Renderer {
     return { x: v.x, y: v.y };
   }
 
-  /** Düşman görüntülerini (ve batan gemileri) havuza geri koyar; mermileri gizler. */
+  /** Düşman görüntülerini (ve batan gemileri) havuza geri koyar; mermileri ve dropları gizler. */
   clearEnemies(): void {
     for (const v of this.views.values()) this.release(v);
     this.views.clear();
@@ -538,8 +551,45 @@ export class Renderer {
       this.release(s.view);
     }
     this.sinking = [];
+    for (const m of this.pickupViews.values()) m.dispose();
+    this.pickupViews.clear();
     this.fx.playerBullets.sync([]);
     this.fx.enemyBullets.sync([]);
+  }
+
+  private pickupMat(kind: PickupKind): StandardMaterial {
+    let m = this.pickupMats[kind];
+    if (!m) {
+      m = new StandardMaterial(`pk_${kind}`, this.scene);
+      m.diffuseColor = Color3.Black();
+      m.specularColor = Color3.Black();
+      m.emissiveColor = kind === 'heal' ? new Color3(0.25, 0.95, 0.45) : kind === 'overdrive' ? new Color3(0.25, 0.95, 1) : new Color3(1, 0.58, 0.15);
+      m.disableLighting = true;
+      this.pickupMats[kind] = m;
+    }
+    return m;
+  }
+
+  private syncPickups(pickups: readonly Pickup[]): void {
+    const seen = new Set<number>();
+    for (const pk of pickups) {
+      seen.add(pk.uid);
+      let m = this.pickupViews.get(pk.uid);
+      if (!m) {
+        m = MeshBuilder.CreatePolyhedron(`pk_${pk.uid}`, { type: 1, size: 0.6 }, this.scene);
+        m.material = this.pickupMat(pk.kind);
+        m.isPickable = false;
+        this.pickupViews.set(pk.uid, m);
+      }
+      m.position.set(pk.x, pk.y + Math.sin(this.time * 5 + pk.uid) * 0.25, pk.z);
+      m.rotation.set(0.35, this.time * 2.6 + pk.uid, 0);
+    }
+    for (const [uid, m] of this.pickupViews) {
+      if (!seen.has(uid)) {
+        m.dispose();
+        this.pickupViews.delete(uid);
+      }
+    }
   }
 
   /** Harita değişince araziyi baştan kur, düşman görüntülerini temizle. */
