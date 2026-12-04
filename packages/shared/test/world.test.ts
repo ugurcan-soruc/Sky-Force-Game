@@ -55,6 +55,12 @@ describe('veri', () => {
     expect(enemyById('gunboat').score).toBeGreaterThanOrEqual(1000);
     for (const e of ENEMIES) expect(e.score).toBeGreaterThan(0);
   });
+
+  it('1-1 haritası ilk bölüm için dengeli düşman sayısına sahip', () => {
+    const total = mapById('1-1').spawns.reduce((s, ev) => s + ev.count, 0);
+    expect(total).toBeGreaterThanOrEqual(50);
+    expect(total).toBeLessThanOrEqual(70);
+  });
 });
 
 describe('simülasyon', () => {
@@ -187,16 +193,50 @@ describe('düşman davranışı', () => {
     expect(w.enemies.length).toBe(0);
   });
 
-  it('jetler ekranın yanlarından girer ve çapraz uçar', () => {
+  it('tüm düşmanlar (jetler dahil) yanlardan değil karşıdan girer', () => {
     const w = new World(mapById('1-1'), 'tb2', { god: true });
-    let jet: (typeof w.enemies)[number] | undefined;
-    for (let i = 0; i < 60 * 30 && !jet; i++) {
+    const seen = new Set<number>();
+    let seenJet = false;
+    for (let i = 0; i < 60 * 200 && !w.finished; i++) {
       w.step(idle);
-      jet = w.enemies.find((e) => e.def.id === 'jet');
+      for (const e of w.enemies) {
+        if (seen.has(e.uid)) continue;
+        seen.add(e.uid);
+        expect(Math.abs(e.x)).toBeLessThanOrEqual(w.field.halfW);
+        expect(e.z).toBeGreaterThanOrEqual(w.scroll + w.field.spawnDz - 2);
+        if (e.def.id === 'jet') {
+          seenJet = true;
+          expect(e.hz).toBeLessThan(-0.5);
+        }
+      }
     }
-    expect(jet).toBeDefined();
-    expect(Math.abs(jet!.x)).toBeGreaterThan(w.field.halfW);
-    expect(Math.abs(jet!.hx)).toBeGreaterThan(0.2);
+    expect(seenJet).toBe(true);
+    expect(w.finished).toBe(true);
+    expect(seen.size).toBe(w.spawned);
+  });
+
+  it('jet (pass) doğuşu tekli, üçlü, genişliksiz ve sınır dışı x durumlarında karşıdan ve alan içinde başlar', () => {
+    const edgeMap: MapDef = {
+      ...mapById('1-1'),
+      length: 400,
+      spawns: [
+        { at: 5, enemy: 'jet', pattern: 'pair', count: 1, x: 20 },
+        { at: 15, enemy: 'jet', pattern: 'pair', count: 3, x: -20 },
+      ],
+    };
+    const w = new World(edgeMap, 'tb2', { god: true, startX: FIELD.halfW });
+    const seen = new Set<number>();
+    for (let i = 0; i < 60 * 30 && seen.size < 4; i++) {
+      w.step(idle);
+      for (const e of w.enemies) {
+        if (seen.has(e.uid)) continue;
+        seen.add(e.uid);
+        expect(Math.abs(e.x)).toBeLessThanOrEqual(w.field.halfW * 0.85 + 0.25);
+        expect(e.z).toBeGreaterThanOrEqual(w.scroll + w.field.spawnDz - 2);
+        expect(e.hz).toBeLessThan(-0.5);
+      }
+    }
+    expect(seen.size).toBe(4);
   });
 
   it('dronlar tek tek girer (aynı anda aynı z\'de değiller)', () => {
