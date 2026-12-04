@@ -27,8 +27,8 @@ import { createFxTextures, type FxTextures } from './textures';
 import { Water } from './water';
 
 const SUN_DIR = new Vector3(-0.5, -1, 0.28).normalize();
-const FOG = Color3.FromHexString('#a9c8da');
-const FOG_DENSITY = 0.0055;
+/** gökyüzü/arka plan rengi (sis yok: GLB modellerin PBR malzemesinde renkleri soldurup beyazlatıyordu) */
+const SKY = Color3.FromHexString('#a9c8da');
 
 type CamMode = 'menu' | 'game';
 
@@ -87,7 +87,6 @@ export class Renderer {
   private rescueViews = new Map<number, EnemyView>();
   private bombViews = new Map<number, Mesh>();
   private bombPool: Mesh[] = [];
-  private playerAltT = 0;
   private pickupViews = new Map<number, Mesh>();
   private pickupMats: Partial<Record<PickupKind, StandardMaterial>> = {};
 
@@ -121,10 +120,8 @@ export class Renderer {
 
   async init(): Promise<void> {
     const s = this.scene;
-    s.clearColor = new Color4(FOG.r, FOG.g, FOG.b, 1);
-    s.fogMode = Scene.FOGMODE_EXP2;
-    s.fogColor = FOG;
-    s.fogDensity = FOG_DENSITY;
+    s.clearColor = new Color4(SKY.r, SKY.g, SKY.b, 1);
+    s.fogMode = Scene.FOGMODE_NONE;
     s.ambientColor = new Color3(0.25, 0.27, 0.3);
 
     const hemi = new HemisphericLight('hemi', new Vector3(0.2, 1, -0.1), s);
@@ -331,7 +328,6 @@ export class Renderer {
     const nx = this.playerPos.x + (tx - this.playerPos.x) * Math.min(1, dt * 0.8);
     this.playerVx = (nx - this.playerPos.x) / Math.max(dt, 1e-4);
     this.playerDz = 0;
-    this.playerAltT = 0;
     this.playerPos.set(nx, ALT_HIGH + Math.sin(t * 0.8) * 0.25, this.anchorZ + 2);
     // görevde düşürülünce uçak gizlenir; sonuç ekranı ve menüde yeniden görünmeli
     if (this.player && !this.player.root.isEnabled()) this.player.root.setEnabled(true);
@@ -349,7 +345,6 @@ export class Renderer {
     this.playerDz = (p.z - this.playerPos.z) / Math.max(dt, 1e-4) - world.scrollSpeed;
     this.playerPos.set(p.x, p.y, p.z);
     this.playerVx = p.vx;
-    this.playerAltT = p.altT;
     this.rollTimer = p.rollTimer;
     this.rollDir = p.rollDir;
     if (this.player) this.player.root.setEnabled(p.alive);
@@ -474,6 +469,13 @@ export class Renderer {
         const yaw = e.def.behavior === 'ground' ? Math.atan2(e.hx, e.hz) : Math.round(e.phase * 2) * (Math.PI / 2);
         r.rotation.set(0, yaw, 0);
         if (v.model.turret) v.model.turret.rotation.y = e.def.id === 'radar' ? this.time * 1.6 + e.phase : e.aim - yaw;
+        // tank yolundaki evi ezer: ev yıkılır, toz ve küçük patlama (sim evleri bilmez, yalnızca görsel)
+        if (e.def.behavior === 'ground') {
+          for (const p of this.terrain.crushAt(e.x, e.z, e.def.radius)) {
+            this.fx.explode(p.add(new Vector3(0, 0.6, 0)), 1.6);
+            this.fx.ring(p, 3.2, new Color3(0.8, 0.7, 0.55));
+          }
+        }
       } else {
         // uçtuğu yöne bakar; dönüş + yanal hıza göre yatar, ileri hıza göre burun eğer
         const yaw = Math.atan2(e.hx, e.hz);
@@ -722,15 +724,14 @@ export class Renderer {
     this.time += dt;
     infection.update(this.time);
     this.terrain.update(this.anchorZ);
-    this.water.update(this.anchorZ, this.time, this.camera.position, FOG, FOG_DENSITY);
+    this.water.update(this.anchorZ, this.time, this.camera.position, SKY, 0);
     this.clouds.update(this.anchorZ, devFlags.clouds);
     this.fx.update(dt);
 
     if (this.player) {
       const r = this.player.root;
       r.position.copyFrom(this.playerPos);
-      // alçakta uçak biraz küçülür (gölgesi de yaklaşır): irtifa farkı tek bakışta okunsun
-      const sc = (this.camMode === 'game' ? 1.35 : 1) * (1 - 0.2 * this.playerAltT);
+      const sc = this.camMode === 'game' ? 1.35 : 1;
       r.scaling.setAll(r.scaling.x + (sc - r.scaling.x) * Math.min(1, dt * 3));
       const bank = Math.max(-0.75, Math.min(0.75, -this.playerVx * 0.07));
       if (this.rollTimer > 0) {

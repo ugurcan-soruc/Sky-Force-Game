@@ -115,7 +115,7 @@
   gap: 12px;
 }
 
-/* sağ alt: yetenek düğmesi üstte, bomba ve irtifa altta (dar dikey ekranda yan yana sığmıyor) */
+/* sağ alt: yetenek düğmesi üstte, bomba altta */
 .hud-right {
   display: flex;
   flex-direction: column;
@@ -125,7 +125,7 @@
 .hud-right .ability-btn {
   margin-right: 3cqw;
 }
-/* irtifa ve bomba düğmeleri (sağ alt) */
+/* bomba düğmesi (sağ alt) */
 .hud-actions {
   display: flex;
   gap: 10px;
@@ -175,33 +175,6 @@
 .act.bomb.cooling .act-icon {
   opacity: 0.4;
 }
-.act.alt.low {
-  border-color: var(--amber);
-}
-.act.alt.low .act-icon {
-  color: var(--amber);
-}
-.alt-gauge {
-  position: absolute;
-  right: 6px;
-  top: 8px;
-  bottom: 8px;
-  width: 3px;
-  background: rgba(255, 255, 255, 0.12);
-}
-.alt-gauge > span {
-  position: absolute;
-  left: -2px;
-  top: 0;
-  width: 7px;
-  height: 7px;
-  margin-top: -3px;
-  background: #fff;
-  box-shadow: 0 0 6px var(--cyan);
-  /* yükseklik: 0 = üst (yüksek), 100% = alt (alçak) */
-  transition: none;
-}
-
 /* oyun içi bildirim */
 .toast {
   position: absolute;

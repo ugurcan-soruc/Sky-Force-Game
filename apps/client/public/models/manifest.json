@@ -26,14 +26,14 @@
       "size": 2.8,
       "rotY": 4.71238898038469,
       "y": 0,
-      "source": "fighter_jet.glb"
+      "source": "jet.glb"
     },
     "gunboat": {
       "file": "gunboat.glb",
       "size": 3.6,
       "rotY": 4.71238898038469,
       "y": 0.8,
-      "source": "patrol-boat.glb"
+      "source": "gunboat.glb"
     },
     "akinci": {
       "file": "akinci.glb",
@@ -48,6 +48,20 @@
       "rotY": 4.71238898038469,
       "y": 0,
       "source": "kizilelma.glb"
+    },
+    "rescue_heli": {
+      "file": "rescue_heli.glb",
+      "size": 3.8,
+      "rotY": 4.71238898038469,
+      "y": 0,
+      "source": "rescue_heli.glb"
+    },
+    "tank": {
+      "file": "tank.glb",
+      "size": 2.7,
+      "rotY": 4.71238898038469,
+      "y": 0,
+      "source": "tank.glb"
     }
   },
   "decor": {
@@ -75,6 +89,11 @@
       {
         "file": "decor/tower_2.glb",
         "source": "tower_2.glb"
+      },
+      {
+        "file": "decor/tower_3.glb",
+        "source": "tower_3.glb",
+        "scale": 0.6
       }
     ],
     "fishingBoat": [
@@ -98,7 +117,7 @@
       },
       {
         "file": "decor/cliff_3.glb",
-        "source": "rock_formation.glb",
+        "source": "cliff_3.glb",
         "aydinlat": 100
       }
     ],
@@ -106,12 +125,28 @@
       {
         "file": "decor/olive_2.glb",
         "source": "olive_2.glb"
+      },
+      {
+        "file": "decor/olive_3.glb",
+        "source": "olive_3.glb"
       }
     ],
     "house": [
       {
-        "file": "decor/house_1.glb",
-        "source": "house_1.glb"
+        "file": "decor/house_5.glb",
+        "source": "house_5.glb"
+      },
+      {
+        "file": "decor/house_6.glb",
+        "source": "house_6.glb"
+      },
+      {
+        "file": "decor/house_7.glb",
+        "source": "house_7.glb"
+      },
+      {
+        "file": "decor/house_8.glb",
+        "source": "house_8.glb"
       }
     ],
     "mosque": [
@@ -135,13 +170,21 @@
     "pier": [
       {
         "file": "decor/pier_1.glb",
-        "source": "pier_1.glb"
+        "source": "pier_1.glb",
+        "rotY": 90
       }
     ],
     "rock": [
       {
         "file": "decor/rock_1.glb",
-        "source": "small_rock.glb"
+        "source": "rock_1.glb"
+      }
+    ],
+    "cypress": [
+      {
+        "file": "decor/cypress_1.glb",
+        "source": "cypress_1.glb",
+        "light": 2.2
       }
     ]
   }

@@ -147,17 +147,6 @@ export function Hud({ c }: { c: Controller }) {
               <span className="act-icon">●</span>
               <small>BOMBA · B</small>
             </button>
-            <button
-              className={`act alt interactive ${hud.low ? "low" : ""}`}
-              onClick={() => c.toggleAltitude()}
-              aria-label="İrtifa değiştir"
-            >
-              <span className="act-icon">{hud.low ? "▲" : "▼"}</span>
-              <small>{hud.low ? "YÜKSEL" : "ALÇAL"} · SHIFT</small>
-              <span className="alt-gauge">
-                <span style={{ transform: `translateY(${hud.altT * 100}%)` }} />
-              </span>
-            </button>
           </div>
         </div>
       </motion.div>

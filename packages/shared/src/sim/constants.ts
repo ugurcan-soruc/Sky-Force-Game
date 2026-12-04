@@ -100,9 +100,8 @@ export const KEY_SPEED_MUL = 1.2;
 export const KEY_ACCEL = 25;
 /** sürükleme: kare başına en fazla bu hızla (uçak hızına göre) */
 export const DRAG_MAX_MUL = 2.3;
-/** uçuş yükseklikleri */
+/** uçuş yüksekliği (tek irtifa) */
 export const ALT_HIGH = 7;
-export const ALT_LOW = 2.6;
 /** 42 → 25: mermiler ekranda daha okunur, dronlar ekrana girer girmez ölmesin */
 export const BULLET_SPEED = 25;
 export const BULLET_RANGE = 42;
@@ -110,28 +109,26 @@ export const PLAYER_RADIUS = 0.75;
 /** hasar sonrası dokunulmazlık (sn) */
 export const HIT_INVULN = 0.6;
 
-// ---- M2: irtifa, bomba, bekleme bölgeleri ----
-/** yüksek ↔ alçak geçiş süresi (sn); geçiş boyunca dokunulmazlık */
-export const ALT_SWITCH_TIME = 0.6;
-/** alçakta zeminden en az bu kadar yukarıda uçulur (tepelere çarpmamak için) */
-export const LOW_CLEARANCE = 2.2;
-/** uçaksavar hasar çarpanı: alçakta artar, yüksekte azalır */
-export const AA_MUL_LOW = 1.6;
-export const AA_MUL_HIGH = 0.6;
+// ---- M2: bomba, bekleme bölgeleri ----
 /** bomba: bekleme (sn), düşüş süresi (sn), ileri kayma (birim), etki yarıçapı ve hasarı */
 export const BOMB_COOLDOWN = 2.5;
 export const BOMB_FALL = 0.8;
-export const BOMB_LEAD = 5;
+/**
+ * bomba uçağın bu kadar önüne düşer (dünya birimi; düşüş sırasında harita SCROLL_SPEED × BOMB_FALL kadar akar).
+ * 5 iken eğik kamerada patlama ekranda uçağın tam altına geliyordu (gemiye neredeyse üstünden geçmek gerekiyordu);
+ * 10'da bırakırken ~9, patlarken ~6 birim önde görünür.
+ */
+export const BOMB_LEAD = 10;
 export const BOMB_RADIUS = 3.4;
 export const BOMB_DAMAGE = 14;
 /** bölge yarıçapı (birim) */
 export const ZONE_RADIUS = 3.2;
 /**
- * Bölgelerde alçakta beklerken harita durur (World.holding), bu yüzden süreler kısa tutulur.
+ * Bölgelerde beklerken harita durur (World.holding), bu yüzden süreler kısa tutulur.
  * tamir noktası: saniyede yenilenen can (azami canın oranı; boştan doluya ~3 sn)
  */
 export const REPAIR_RATE = 0.35;
-/** sivil toplanma alanını işaretlemek için alçakta bekleme süresi (sn) */
+/** sivil toplanma alanını işaretlemek için bekleme süresi (sn) */
 export const CIVILIAN_HOLD = 1.2;
 /**
  * Kurtarma helikopteri: ekranın yanından gelir, sivilleri alır (RESCUE_HOVER sn), sonra oyuncunun önünde

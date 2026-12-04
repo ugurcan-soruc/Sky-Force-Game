@@ -19,6 +19,8 @@ const GT_CLI = join(ROOT, 'node_modules/@gltf-transform/cli/bin/cli.js');
 const DIR = join(ROOT, 'apps/client/public/models');
 /** tür → hedef üçgen sayısı */
 export const LOD_BUDGET = { olive: 1400, cypress: 1000, palm: 1000, house: 1600, houseDome: 1600, mosque: 4000, tower: 1400, pier: 1200, fishingBoat: 800 };
+/** üçgeni bütçenin bu katına kadar olan model sadeleştirilmez, dokusu korunur */
+const KEEP_FACTOR = 2.5;
 
 function triangles(path) {
   const b = readFileSync(path);
@@ -72,9 +74,25 @@ async function textureSampler(tex) {
  */
 async function simplifyDoc(inFile, outFile, budget) {
   const doc = await io.read(inFile);
+  // üçgen olmayan parçalar (SketchUp dışa aktarımlarındaki kenar çizgileri, noktalar) atılır: sadeleştirici yalnızca üçgen alır
+  for (const m of doc.getRoot().listMeshes()) {
+    for (const p of m.listPrimitives()) {
+      if (p.getMode() !== 4) {
+        m.removePrimitive(p);
+        p.dispose();
+      }
+    }
+  }
   await doc.transform(flatten(), joinMeshes(), weld());
   const prims = doc.getRoot().listMeshes().flatMap((m) => m.listPrimitives());
   const total = prims.reduce((n, p) => n + (p.getIndices()?.getCount() ?? 0) / 3, 0);
+  // Zaten low-poly olan model (ör. 2,5 bin üçgenlik evler) olduğu gibi kalır: sadeleştirme köşelerini eziyor,
+  // doku → köşe rengi dönüşümü de renkleri soldurup alacalı yapıyordu.
+  if (total <= budget * KEEP_FACTOR) {
+    await doc.transform(prune());
+    await io.write(outFile, doc);
+    return;
+  }
   const ratio = Math.min(1, budget / Math.max(1, total));
   for (const p of prims) {
     const idx = p.getIndices();

@@ -36,7 +36,7 @@ export interface EnemyDef {
   behavior: EnemyBehavior;
   /** shots: bir atıştaki mermi sayısı (varsayılan 1), spread: mermiler arası açı (radyan) */
   fire: { interval: number; speed: number; damage: number; shots?: number; spread?: number } | null;
-  /** uçaksavar: oyuncu alçaktayken hasarı artar, yüksekteyken azalır */
+  /** uçaksavar: helikopteri de hedefler, önüne geçen uçağa da ateş eder */
   antiAir?: boolean;
   /** yapı: imha oranı ayrı sayılır (görev "yapıların %X'ini yık"), düşman imha oranına girmez */
   structure?: boolean;
@@ -54,7 +54,7 @@ export interface SpawnEvent {
   width?: number;
 }
 
-/** Bekleme bölgesi: alçak irtifada üstünde durulunca çalışır. */
+/** Bekleme bölgesi: üstünde durulunca çalışır. */
 export type ZoneType = 'repair' | 'civilians';
 
 export interface ZoneEvent {
@@ -77,7 +77,6 @@ export type MissionDef =
   | { type: 'rescueAll' }
   | { type: 'heliSafe' }
   | { type: 'noRepair' }
-  | { type: 'highOnly' }
   | { type: 'noBomb' }
   | { type: 'chain'; value: number };
 

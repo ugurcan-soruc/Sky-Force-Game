@@ -19,9 +19,6 @@ export interface HudState {
   abilityCdFrac: number;
   abilityActive: boolean;
   overdriveFrac: number;
-  /** irtifa: hedef ve geçiş (0 = yüksek, 1 = alçak) */
-  low: boolean;
-  altT: number;
   /** bomba bekleme oranı (0 = hazır, 1 = yeni atıldı) */
   bombCd: number;
 }
@@ -64,8 +61,6 @@ let state: UiState = {
     hp: 100,
     maxHp: 100,
     progress: 0,
-    low: false,
-    altT: 0,
     bombCd: 0,
     abilityName: null,
     abilityReady: false,

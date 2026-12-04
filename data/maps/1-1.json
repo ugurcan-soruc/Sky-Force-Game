@@ -26,16 +26,16 @@
   },
   "sections": [
     {"at": 0, "name": "Açık deniz"},
-    {"at": 66, "name": "Düşman gemileri", "hint": "alçal (Shift) ve vur"},
+    {"at": 66, "name": "Düşman gemileri", "hint": "gemileri batır"},
     {"at": 132, "name": "Sahil"},
-    {"at": 176, "name": "Siviller", "hint": "alçal ve sivil alanında bekle"},
-    {"at": 192, "name": "Kara hedefleri", "hint": "alçal, bomba için B"},
+    {"at": 176, "name": "Siviller", "hint": "sivil alanında bekle"},
+    {"at": 192, "name": "Kara hedefleri", "hint": "bomba için B"},
     {"at": 274, "name": "Ada"},
-    {"at": 298, "name": "Ada üssü", "hint": "alçal ve adayı temizle"},
+    {"at": 298, "name": "Ada üssü", "hint": "adayı temizle"},
     {"at": 400, "name": "Kasaba"},
-    {"at": 452, "name": "Kasaba merkezi", "hint": "tanklar ve radar: alçal"},
+    {"at": 452, "name": "Kasaba merkezi", "hint": "tanklar ve radar"},
     {"at": 560, "name": "Liman"},
-    {"at": 590, "name": "Korvet", "hint": "alçal ve batır"}
+    {"at": 590, "name": "Korvet", "hint": "korveti batır"}
   ],
   "spawns": [
     {"at": 16, "enemy": "swarm_drone", "pattern": "line", "count": 6, "x": 0, "width": 8},

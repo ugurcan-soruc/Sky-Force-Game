@@ -135,11 +135,6 @@ export class Controller {
     });
   }
 
-  /** Ekrandaki ▲/▼ düğmesi */
-  toggleAltitude(): void {
-    if (this.phase === 'playing' && !ui.get().paused) this.input.toggleAltitude();
-  }
-
   /** Ekrandaki bomba düğmesi */
   dropBomb(): void {
     if (this.phase === 'playing' && !ui.get().paused) this.input.dropBomb();
@@ -232,7 +227,7 @@ export class Controller {
           this.input.enabled = true;
           this.input.reset();
           ui.set({ screen: 'game', banner: null });
-          this.toast('SHIFT: alçal · kara ve deniz hedefleri yalnızca alçaktan vurulur · B: bomba');
+          this.toast('BOŞLUK: fıçı tonosu · B: bomba');
         }
         break;
       case 'playing':
@@ -301,8 +296,6 @@ export class Controller {
       abilityCdFrac: p.abilityMaxCd > 0 ? Math.max(0, Math.min(1, p.abilityCd / p.abilityMaxCd)) : 0,
       abilityActive: p.rollTimer > 0,
       overdriveFrac: Math.max(0, Math.min(1, p.overdriveTimer / 10)),
-      low: p.alt === 'low',
-      altT: p.altT,
       bombCd: p.bombCd / BOMB_COOLDOWN,
     };
   }

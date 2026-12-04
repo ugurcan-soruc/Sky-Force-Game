@@ -4,11 +4,7 @@ import { Rng } from '../rng';
 import type { AircraftStats, EnemyDef, MapDef, SpawnEvent, ZoneEvent, ZoneType } from '../types';
 import { effectiveCombatStats, type MunitionKind, type UpgradeKey } from '../upgrades';
 import {
-  AA_MUL_HIGH,
-  AA_MUL_LOW,
   ALT_HIGH,
-  ALT_LOW,
-  ALT_SWITCH_TIME,
   BOMB_COOLDOWN,
   BOMB_DAMAGE,
   BOMB_FALL,
@@ -26,7 +22,6 @@ import {
   HIT_INVULN,
   KEY_ACCEL,
   KEY_SPEED_MUL,
-  LOW_CLEARANCE,
   PLAYER_RADIUS,
   REPAIR_RATE,
   RESCUE_ESCORT,
@@ -67,8 +62,6 @@ const RESCUE_RADIUS = 1.4;
 /** görev hedefi, oyuncu bölgesinin bu kadar önüne (ekranın üst kısmına) girince duyurulur */
 const TARGET_ANNOUNCE_DZ = 12;
 
-export type Altitude = 'high' | 'low';
-
 export interface PlayerState {
   x: number;
   z: number;
@@ -90,10 +83,6 @@ export interface PlayerState {
   tempRateBoost: number;
   overdriveTimer: number;
   alive: boolean;
-  /** hedef irtifa */
-  alt: Altitude;
-  /** 0 = yüksek, 1 = alçak; geçişte arada */
-  altT: number;
   bombCd: number;
 }
 
@@ -128,10 +117,6 @@ export interface Bullet {
   vz: number;
   dmg: number;
   life: number;
-  /** oyuncu mermisi alçaktan atıldı: kara ve deniz hedeflerini vurur */
-  low?: boolean;
-  /** düşman mermisi uçaksavardan: hasarı irtifaya göre değişir */
-  aa?: boolean;
   kind?: MunitionKind;
 }
 
@@ -157,7 +142,7 @@ export interface Zone {
   /** sivil alanı: işaretleme ilerlemesi (0..1) */
   progress: number;
   state: ZoneState;
-  /** bu karede oyuncu bölgede alçakta (render: parlama) */
+  /** bu karede oyuncu bölgede (render: parlama) */
   active: boolean;
 }
 
@@ -193,7 +178,6 @@ export type WorldEvent =
   | { type: 'playerHit'; dmg: number }
   | { type: 'fire' }
   | { type: 'enemyFire'; x: number; z: number }
-  | { type: 'altitude'; alt: Altitude }
   | { type: 'bombDrop'; id: number }
   | { type: 'bombHit'; x: number; y: number; z: number }
   | { type: 'zone'; kind: 'marked' | 'rescued' | 'heliLost' | 'missed'; x: number; y: number; z: number; points: number }
@@ -209,8 +193,6 @@ export interface InputFrame {
   dragZ: number;
   axisX: number;
   axisZ: number;
-  /** bu adımda irtifa değiştir (tek seferlik) */
-  altToggle?: boolean;
   /** bu adımda bomba bırak (tek seferlik) */
   bomb?: boolean;
   ability?: boolean;
@@ -282,13 +264,12 @@ export class World {
   helisLost = 0;
   repairUsed = false;
   /**
-   * Anlık kaydırma hızı. Oyuncu alçakta bir bölgede (tamir / sivil) beklerken harita durur,
+   * Anlık kaydırma hızı. Oyuncu bir bölgede (tamir / sivil) beklerken harita durur,
    * iş bitince yeniden hızlanır. Ekranla birlikte giden her şey (oyuncu, dronlar, gemiler) bunu kullanır.
    */
   scrollSpeed = SCROLL_SPEED;
   /** oyuncu bu karede bir bölgede bekliyor (harita durur) */
   holding = false;
-  wentLow = false;
   bombsUsed = 0;
   chain = 0;
   chainTimer = 0;
@@ -342,8 +323,6 @@ export class World {
       tempRateBoost: 0,
       overdriveTimer: 0,
       alive: true,
-      alt: 'high',
-      altT: 0,
       bombCd: 0,
     };
   }
@@ -355,17 +334,6 @@ export class World {
 
   get progress(): number {
     return Math.min(1, this.distance / this.map.length);
-  }
-
-  /** irtifa geçişi sürüyor (dokunulmaz) */
-  get switching(): boolean {
-    const p = this.player;
-    return p.alt === 'low' ? p.altT < 1 : p.altT > 0;
-  }
-
-  /** tam alçakta (bölgeler ve kara hedeflerine ateş için) */
-  get isLow(): boolean {
-    return this.player.alt === 'low' && this.player.altT >= 1;
   }
 
   step(input: InputFrame, dt = SIM_DT): void {
@@ -452,7 +420,6 @@ export class World {
       civilianZones: this.civilianZones,
       helisLost: this.helisLost,
       repairUsed: this.repairUsed,
-      wentLow: this.wentLow,
       bombsUsed: this.bombsUsed,
       bestMultiplier: this.bestMultiplier,
     };
@@ -533,19 +500,6 @@ export class World {
     if (Math.abs(p.x) >= limX) p.kvx = 0;
     p.vx = (p.x - oldX) / dt;
     p.invuln = Math.max(0, p.invuln - dt);
-
-    // irtifa: geçiş sürerken de yön değiştirilebilir
-    if (input.altToggle) {
-      p.alt = p.alt === 'high' ? 'low' : 'high';
-      if (p.alt === 'low') this.wentLow = true;
-      this.events.push({ type: 'altitude', alt: p.alt });
-    }
-    const target = p.alt === 'low' ? 1 : 0;
-    p.altT += clamp(target - p.altT, -dt / ALT_SWITCH_TIME, dt / ALT_SWITCH_TIME);
-    // alçak irtifa zemini izler (tepelere çarpmaz); deniz üstünde sabit
-    const low = Math.max(ALT_LOW, coastHeight(p.x, p.z) + LOW_CLEARANCE);
-    const e = p.altT * p.altT * (3 - 2 * p.altT);
-    p.y = ALT_HIGH + (low - ALT_HIGH) * e;
   }
 
   private firePlayer(dt: number): void {
@@ -557,7 +511,6 @@ export class World {
     p.fireCd += this.baseCombat.fireInterval * rateMul;
     const munition: MunitionKind = p.overdriveTimer > 0 && this.baseCombat.munition === 'mam_c' ? 'mam_l' : this.baseCombat.munition;
 
-    const low = this.isLow;
     // perspektif: mermi ekranda dimdik gitsin (kenarlarda ortaya doğru eğilmesin, ekranın üst köşelerine de ulaşsın)
     const persp = (x: number, y: number, z: number) => x * screenSpread(z - this.scroll, y) * (BULLET_SPEED - this.scrollSpeed);
     if (this.abilityId === 'fici_tonosu') {
@@ -581,7 +534,6 @@ export class World {
           dmg: this.stats.bulletDamage,
           life: BULLET_RANGE / BULLET_SPEED,
           kind: munition,
-          low,
         });
       }
     } else {
@@ -599,7 +551,6 @@ export class World {
           dmg: this.stats.bulletDamage,
           life: BULLET_RANGE / BULLET_SPEED,
           kind: munition,
-          low,
         });
       }
     }
@@ -860,7 +811,7 @@ export class World {
             const base = Math.atan2(ax / l, az / l);
             for (let k = 0; k < n; k++) {
               const a = base + (n === 1 ? 0 : (k / (n - 1) - 0.5) * spread * (n - 1));
-              this.enemyBullets.push({ x: e.x, y: tgt.y, z: e.z, vx: Math.sin(a) * s, vz: Math.cos(a) * s + this.scrollSpeed * 0.5, dmg: fire.damage, life: 4, aa: e.def.antiAir });
+              this.enemyBullets.push({ x: e.x, y: tgt.y, z: e.z, vx: Math.sin(a) * s, vz: Math.cos(a) * s + this.scrollSpeed * 0.5, dmg: fire.damage, life: 4 });
             }
             this.events.push({ type: 'enemyFire', x: e.x, z: e.z });
           }
@@ -949,7 +900,7 @@ export class World {
     const minZ = this.scroll + this.field.despawnDz;
     this.holding = false;
     for (const zn of this.zones) {
-      const inside = p.alive && this.isLow && (p.x - zn.x) ** 2 + (p.z - zn.z) ** 2 < ZONE_RADIUS * ZONE_RADIUS;
+      const inside = p.alive && (p.x - zn.x) ** 2 + (p.z - zn.z) ** 2 < ZONE_RADIUS * ZONE_RADIUS;
       zn.active = false;
       if (zn.type === 'repair') {
         if (inside && p.hp < p.maxHp) {
@@ -959,7 +910,7 @@ export class World {
           this.holding = true;
         }
       } else if (zn.state === 'idle') {
-        // sivil alanı: alçakta üstünde durunca işaretlenir; çıkınca ilerleme yavaşça geri gider
+        // sivil alanı: üstünde durunca işaretlenir; çıkınca ilerleme yavaşça geri gider
         zn.active = inside;
         if (inside) this.holding = true;
         zn.progress = clamp(zn.progress + (inside ? dt / CIVILIAN_HOLD : -dt / (CIVILIAN_HOLD * 2)), 0, 1);
@@ -1057,8 +1008,6 @@ export class World {
         if (e.hp <= 0) continue;
         // ekran dışındaki düşman vurulmaz
         if (!onScreen(e.x, e.y, e.z - this.scroll)) continue;
-        // yüksekten atılan mermi kara ve deniz hedeflerinin üstünden geçer
-        if (e.def.layer !== 'air' && !b.low) continue;
         const r = e.def.radius + 0.25;
         if (Math.abs(b.x - e.x) > r || Math.abs(b.z - e.z) > r) continue;
         if ((b.x - e.x) ** 2 + (b.z - e.z) ** 2 > r * r) continue;
@@ -1122,8 +1071,7 @@ export class World {
       if (b.life <= 0) continue;
       if ((b.x - p.x) ** 2 + (b.z - p.z) ** 2 < (PLAYER_RADIUS + 0.2) ** 2) {
         b.life = 0;
-        const mul = b.aa ? (this.player.alt === 'low' ? AA_MUL_LOW : AA_MUL_HIGH) : 1;
-        this.damagePlayer(b.dmg * mul);
+        this.damagePlayer(b.dmg);
       }
     }
     this.enemyBullets = this.enemyBullets.filter((b) => b.life > 0);
@@ -1200,8 +1148,8 @@ export class World {
 
   private damagePlayer(dmg: number): void {
     const p = this.player;
-    // irtifa geçişinde ve fıçı tonosunda kısa dokunulmazlık
-    if (p.invuln > 0 || p.rollTimer > 0 || this.opts.god || this.switching) return;
+    // hasar sonrası ve fıçı tonosunda kısa dokunulmazlık
+    if (p.invuln > 0 || p.rollTimer > 0 || this.opts.god) return;
     p.hp = Math.max(0, p.hp - dmg);
     p.invuln = HIT_INVULN;
     this.damageTaken += dmg;
