@@ -4,7 +4,7 @@
     "name": "Bayraktar TB2",
     "role": "Dengeli",
     "unlock": { "pilotLevel": 1, "cost": 0 },
-    "stats": { "hp": 100, "speed": 13, "fireInterval": 0.11, "bulletDamage": 1, "barrels": 2, "barrelSpread": 0.5 },
+    "stats": { "hp": 100, "speed": 10.5, "fireInterval": 0.15, "bulletDamage": 1, "barrels": 2, "barrelSpread": 0.5 },
     "ability": { "id": "hassas_vurus", "name": "Hassas Vuruş", "desc": "En güçlü 3 hedefe MAM-L" },
     "model": "tb2"
   },
@@ -13,7 +13,7 @@
     "name": "Bayraktar TB3",
     "role": "Çevik, hızlı ateş",
     "unlock": { "pilotLevel": 6, "cost": 15000 },
-    "stats": { "hp": 150, "speed": 16, "fireInterval": 0.085, "bulletDamage": 1.15, "barrels": 2, "barrelSpread": 0.45 },
+    "stats": { "hp": 150, "speed": 16, "fireInterval": 0.11, "bulletDamage": 1.15, "barrels": 2, "barrelSpread": 0.45 },
     "ability": { "id": "kanat_eri", "name": "Kanat Eri", "desc": "10 sn boyunca iki kopya dron" },
     "model": "tb3"
   },
@@ -22,7 +22,7 @@
     "name": "Bayraktar AKINCI",
     "role": "Ağır, çok istasyonlu",
     "unlock": { "pilotLevel": 14, "cost": 60000 },
-    "stats": { "hp": 260, "speed": 10.5, "fireInterval": 0.135, "bulletDamage": 1.4, "barrels": 3, "barrelSpread": 0.7 },
+    "stats": { "hp": 260, "speed": 10.5, "fireInterval": 0.18, "bulletDamage": 1.4, "barrels": 3, "barrelSpread": 0.7 },
     "ability": { "id": "hali_bombardimani", "name": "Halı Bombardımanı", "desc": "Ekran boyu bomba hattı" },
     "model": "akinci"
   },
@@ -31,7 +31,7 @@
     "name": "Bayraktar KIZILELMA",
     "role": "Süpersonik, hava üstünlüğü",
     "unlock": { "pilotLevel": 25, "cost": 150000 },
-    "stats": { "hp": 220, "speed": 18, "fireInterval": 0.075, "bulletDamage": 1.6, "barrels": 2, "barrelSpread": 0.35 },
+    "stats": { "hp": 220, "speed": 18, "fireInterval": 0.1, "bulletDamage": 1.6, "barrels": 2, "barrelSpread": 0.35 },
     "ability": { "id": "ses_duvari", "name": "Ses Duvarı", "desc": "Hız patlaması ve şok dalgası" },
     "model": "kizilelma"
   }

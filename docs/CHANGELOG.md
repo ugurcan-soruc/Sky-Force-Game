@@ -1,5 +1,19 @@
 # Değişiklikler
 
+## M2.4: 1-1 dikey ekrana uyarlandı (2026-12-04)
+
+- **Kıyı çizgisi artık hep ekranda:** 1-1'in arazisi yatay ekranın ±21 birimlik alanına göre çizilmişti; dikeyde (zeminde ±12,7–17 birim görünür) açık denizde kara, kasabada deniz tamamen ekran dışında kalıyordu. Kıyı kaymaları dikeye göre yeniden ayarlandı:
+  - Açık deniz: sağ kenarda kumsal şeridi (kıyı x ≈ 9–11).
+  - Sahil: kıyı ekranın ortasında (değişmedi).
+  - Ada: ada (yarıçap 8,5 → 8) ekranın içinde, ana kara sağda.
+  - Kasaba: ekranın çoğu kara, solda kıyı ve deniz görünür (kıyı x ≈ −7…−10).
+  - Liman: kıyı ortada (değişmedi).
+- Kenara düşen iki hedef grubu içeri alındı (ada hücumbotu x 5 → 4, kasaba deposu x −4 → −3).
+- Test: kıyı çizgisi harita boyunca ekranın içinde kalıyor.
+- **Daha kalabalık dron sürüleri:** 1-1'de sürü başına dron 4/5/6 → 6/8/9 (toplam 48 → 74). Dronlar ekran dışında kaybolmuyordu; tepenin ~16 birim üstünde doğup ~3,5 sn'de ekrana giriyorlar, ama hızlı mermiler onları ekrana girer girmez vuruyordu.
+- **Mermi yavaşladı ve seyreldi:** mermi hızı 42 → 25 (menzil aynı). Atış aralığı ~%33 uzadı (sıklık ~%75): TB2 0,11 → 0,15, TB3 0,085 → 0,11, AKINCI 0,135 → 0,18, KIZILELMA 0,075 → 0,1.
+- **TB2 daha ağır:** hız 13 → 10,5 (~%80; sağ-sol ve ileri-geri birlikte).
+
 ## M2.3: Jet yönü, bölüm yazıları, melez zemin düzeltmeleri (2026-12-03)
 
 - **Düşman jetlerinin burnu uçtuğu yöne bakıyor:** modeller havuzdan yeniden kullanılırken önceki jetin açısını (çiftler zıt çaprazdan gelir) taşıyordu; kare atlanınca yeni jet bir süre ters açıyla yatarak dönüyordu. Artık ilk karede doğru yöne çevriliyor, jetler her karede tam uçuş yönünde. Dronların dönüş yumuşatması kare süresinden bağımsız.

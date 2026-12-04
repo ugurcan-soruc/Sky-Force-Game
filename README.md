@@ -1,6 +1,6 @@
 # Gökpençe
 
-Yatay (16:9) ekranda oynanan 2.5B dikey kaydırmalı web shooter: harita ekranda yukarı akar.
+Dikey (9:16, mobil) ekranda oynanan 2.5B dikey kaydırmalı web shooter: harita ekranda yukarı akar.
 
 - **Konu:** Gökyüzünde beliren uzaylı **Kovan**, insanlığın makinelerini ele geçirdi. Enfekte olmamış son Baykar filosuyla kıyıdan Kovan'ın köküne uzanan 50 haritalık kampanyada savaşırsın.
 - **Oynanış:**

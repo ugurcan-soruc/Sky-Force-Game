@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { World, landDist, mapById, setTerrain, validateMissions, type InputFrame } from '../src';
+import { World, coastX, landDist, mapById, setTerrain, validateMissions, type InputFrame } from '../src';
 
 const idle: InputFrame = { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
 
@@ -34,7 +34,17 @@ describe('1-1 bölüm tasarımı', () => {
     expect(Math.abs(landDist(0, 230))).toBeLessThan(12); // sahil: kıyı ekranda
     expect(landDist(-3, 362)).toBeGreaterThan(5); // ada merkezi kara
     expect(landDist(-3, 362 - 30)).toBeLessThan(0); // adanın önü deniz
-    expect(landDist(-15, 520)).toBeGreaterThan(0); // kasaba: ekranın solu bile kara
+    expect(landDist(0, 520)).toBeGreaterThan(3); // kasaba: ekranın ortası kara
+    expect(landDist(-12, 520)).toBeLessThan(0); // kasaba: solda kıyı görünür
+  });
+
+  it('dikey ekran: kıyı çizgisi harita boyunca ekranın içinde kalır', () => {
+    const map = mapById('1-1');
+    setTerrain(map.terrain, 0);
+    // dikey kamera zeminde ekranın altında ±12,7, ortasında ±14,6 birim gösterir
+    for (let z = 0; z <= map.length + 60; z += 5) {
+      expect(Math.abs(coastX(z)), `z=${z}`).toBeLessThan(12.5);
+    }
   });
 
   it('tüm gruplar doğar; hava ve kara hedefleri çoğunlukla ayrı evrelerde gelir', () => {
@@ -126,9 +136,11 @@ describe('1-1 bölüm tasarımı', () => {
     expect(radarDz!).toBeLessThan(F.spawnDz - 10);
   });
 
-  it('ilk harita uzun ama seyrek: ~100 sn, en fazla ~100 düşman', () => {
+  it('ilk harita uzun; dron sürüleri kalabalık, diğer düşmanlar seyrek', () => {
     const map = mapById('1-1');
     expect(map.length).toBeGreaterThanOrEqual(600);
-    expect(map.spawns.reduce((n, s) => n + s.count, 0)).toBeLessThanOrEqual(100);
+    const count = (f: (e: string) => boolean) => map.spawns.filter((s) => f(s.enemy)).reduce((n, s) => n + s.count, 0);
+    expect(count((e) => e !== 'swarm_drone')).toBeLessThanOrEqual(45);
+    expect(count(() => true)).toBeLessThanOrEqual(120);
   });
 });

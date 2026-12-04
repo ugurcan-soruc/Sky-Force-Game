@@ -70,7 +70,8 @@ export const DRAG_MAX_MUL = 2.3;
 /** uçuş yükseklikleri */
 export const ALT_HIGH = 7;
 export const ALT_LOW = 2.6;
-export const BULLET_SPEED = 42;
+/** 42 → 25: mermiler ekranda daha okunur, dronlar ekrana girer girmez ölmesin */
+export const BULLET_SPEED = 25;
 export const BULLET_RANGE = 42;
 export const PLAYER_RADIUS = 0.75;
 /** hasar sonrası dokunulmazlık (sn) */

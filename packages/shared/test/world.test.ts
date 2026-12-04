@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BULLET_RANGE,
+  BULLET_SPEED,
   AIRCRAFT,
   ENEMIES,
   FIELD,
@@ -266,7 +268,7 @@ describe('ateş', () => {
     expect(w.player.x).toBeCloseTo(FIELD.halfW, 1);
     const edge = w.bullets.slice(-2);
     // en sağdaki mermi menzilinin sonunda alan sınırının birkaç birim dışına ulaşır
-    for (const b of edge) expect(b.vx).toBeGreaterThan(2);
+    for (const b of edge) expect(b.vx * (BULLET_RANGE / BULLET_SPEED)).toBeGreaterThan(1.5);
   });
 });
 
