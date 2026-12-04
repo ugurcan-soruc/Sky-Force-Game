@@ -1,4 +1,4 @@
-import type { RunResult } from '@gokpence/shared';
+import type { MissionResult, RunResult } from '@gokpence/shared';
 import { useSyncExternalStore } from 'react';
 
 /** Oyun denetleyicisi ile React arayüzü arasındaki küçük durum deposu. */
@@ -19,6 +19,18 @@ export interface HudState {
   abilityCdFrac: number;
   abilityActive: boolean;
   overdriveFrac: number;
+  /** irtifa: hedef ve geçiş (0 = yüksek, 1 = alçak) */
+  low: boolean;
+  altT: number;
+  /** bomba bekleme oranı (0 = hazır, 1 = yeni atıldı) */
+  bombCd: number;
+}
+
+/** Oyun içi kısa bildirim (bölge işaretlendi, kurtarma, helikopter düştü...) */
+export interface Toast {
+  id: number;
+  text: string;
+  tone: 'info' | 'win' | 'lose';
 }
 
 export interface UiState {
@@ -30,6 +42,9 @@ export interface UiState {
   /** giriş/çıkış bandı */
   banner: { title: string; sub: string; tone: 'info' | 'win' | 'lose' } | null;
   result: RunResult | null;
+  toast: Toast | null;
+  /** duraklatma ekranında görevlerin anlık durumu */
+  missions: MissionResult[];
   bestScore: number;
   newBest: boolean;
   /** menüde seçili uçak (görünüm) */
@@ -49,6 +64,9 @@ let state: UiState = {
     hp: 100,
     maxHp: 100,
     progress: 0,
+    low: false,
+    altT: 0,
+    bombCd: 0,
     abilityName: null,
     abilityReady: false,
     abilityCdFrac: 0,
@@ -58,6 +76,8 @@ let state: UiState = {
   hitPulse: 0,
   banner: null,
   result: null,
+  toast: null,
+  missions: [],
   bestScore: 0,
   newBest: false,
   aircraft: 'tb2',

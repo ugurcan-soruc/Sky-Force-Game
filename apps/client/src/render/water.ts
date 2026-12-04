@@ -1,3 +1,4 @@
+import { terrainIslands, terrainKeys, terrainVersion } from '@gokpence/shared';
 import { Effect } from '@babylonjs/core/Materials/effect';
 import { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial';
 import type { Color3 } from '@babylonjs/core/Maths/math.color';
@@ -32,8 +33,39 @@ uniform vec3 sunDir;
 uniform vec3 fogColor;
 uniform float fogDensity;
 
+// harita bölüm profili (z, kayma) ve adalar (x, z, r) — shared/sim/terrain.ts ile aynı hesap
+uniform vec2 prof[16];
+uniform float profN;
+uniform vec3 isl[8];
+uniform float islN;
+float coastShift(float z) {
+  if (profN < 0.5) return 0.0;
+  float s = prof[0].y;
+  for (int i = 1; i < 16; i++) {
+    if (float(i) >= profN) break;
+    vec2 a = prof[i - 1];
+    vec2 b = prof[i];
+    if (z > a.x) {
+      float t = clamp((z - a.x) / max(b.x - a.x, 0.001), 0.0, 1.0);
+      s = mix(a.y, b.y, t * t * (3.0 - 2.0 * t));
+    }
+  }
+  return s;
+}
 float coastX(float z) {
-  return 1.5 + 2.8 * sin(z * 0.018) + 1.3 * sin(z * 0.047 + 1.3) + 0.6 * sin(z * 0.11 + 0.4);
+  return 1.5 + 2.8 * sin(z * 0.018) + 1.3 * sin(z * 0.047 + 1.3) + 0.6 * sin(z * 0.11 + 0.4) + coastShift(z);
+}
+float landDist(vec2 p) {
+  float d = p.x - coastX(p.y);
+  for (int i = 0; i < 8; i++) {
+    if (float(i) >= islN) break;
+    vec3 c = isl[i];
+    float dz = (p.y - c.y) * 0.75;
+    float a = atan(dz, p.x - c.x);
+    float wob = 1.2 * sin(a * 3.0 + c.y) + 0.8 * sin(a * 5.0);
+    d = max(d, c.z + wob - length(vec2(p.x - c.x, dz)));
+  }
+  return d;
 }
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -48,7 +80,7 @@ float waves(vec2 p) {
 }
 
 void main() {
-  float d = coastX(vPos.z) - vPos.x;      // kıyıya uzaklık (denizde pozitif)
+  float d = -landDist(vPos.xz);      // kıyıya uzaklık (denizde pozitif)
   if (d < -0.6) discard;
   vec2 p = vPos.xz;
   float e = 0.12;
@@ -97,7 +129,7 @@ export class Water {
     this.mesh.isPickable = false;
     this.mat = new ShaderMaterial('waterMat', scene, { vertex: 'gkWater', fragment: 'gkWater' }, {
       attributes: ['position'],
-      uniforms: ['world', 'viewProjection', 'time', 'camPos', 'sunDir', 'fogColor', 'fogDensity'],
+      uniforms: ['world', 'viewProjection', 'time', 'camPos', 'sunDir', 'fogColor', 'fogDensity', 'prof', 'profN', 'isl', 'islN'],
       needAlphaBlending: true,
     });
     this.mat.backFaceCulling = false;
@@ -106,7 +138,22 @@ export class Water {
     this.mesh.alphaIndex = 1;
   }
 
+  private terrainVer = -1;
+
   update(anchorZ: number, time: number, camPos: Vector3, fogColor: Color3, fogDensity: number): void {
+    if (this.terrainVer !== terrainVersion()) {
+      this.terrainVer = terrainVersion();
+      const keys = terrainKeys().slice(0, 16);
+      const isl = terrainIslands().slice(0, 8);
+      const prof: number[] = [];
+      for (let i = 0; i < 16; i++) prof.push(keys[i]?.z ?? 0, keys[i]?.shift ?? 0);
+      const il: number[] = [];
+      for (let i = 0; i < 8; i++) il.push(isl[i]?.x ?? 0, isl[i]?.z ?? 0, isl[i]?.r ?? 0);
+      this.mat.setArray2('prof', prof);
+      this.mat.setFloat('profN', keys.length);
+      this.mat.setArray3('isl', il);
+      this.mat.setFloat('islN', isl.length);
+    }
     this.mesh.position.z = anchorZ + 60;
     this.mat.setFloat('time', time);
     this.mat.setVector3('camPos', camPos);

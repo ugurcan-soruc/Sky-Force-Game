@@ -16,7 +16,7 @@ import { TrailMesh } from '@babylonjs/core/Meshes/trailMesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline';
 import { Scene } from '@babylonjs/core/scene';
-import { ALT_HIGH, BARREL_ROLL_DURATION, VIEW_CENTER_DZ, SCROLL_SPEED, VIEW_ZOOM, coastHeight, coastX, type Enemy, type Pickup, type PickupKind, type World, type WorldEvent } from '@gokpence/shared';
+import { ALT_HIGH, BARREL_ROLL_DURATION, BOMB_FALL, VIEW_CENTER_DZ, SCROLL_SPEED, VIEW_ZOOM, ZONE_RADIUS, coastHeight, coastX, type Bomb, type Enemy, type Pickup, type PickupKind, type RescueHeli, type World, type WorldEvent, type Zone } from '@gokpence/shared';
 import { devFlags } from '../dev/dev';
 import { VISIBLE_WIDTH } from '../game/layout';
 import { Clouds } from './clouds';
@@ -37,12 +37,25 @@ interface EnemyView {
   shadow: Mesh;
   meshes: AbstractMesh[];
   kind: string;
+  /** görev hedefi işareti (sarı halka + aşağı bakan ok); gerektiğinde kurulur */
+  marker?: TransformNode;
+}
+
+interface ZoneView {
+  root: TransformNode;
+  ring: Mesh;
+  fill: Mesh;
+  mat: StandardMaterial;
+  fillMat: StandardMaterial;
 }
 
 interface Sinking {
   view: EnemyView;
   t: number;
 }
+
+/** imha patlamasının büyüklüğü (düşman türüne göre) */
+const KILL_SIZE: Record<string, number> = { corvette: 6, gunboat: 4, jet: 2, helicopter: 2, tank: 2.5, aa_gun: 2, bunker: 3, radar: 2.5, depot: 3.5 };
 
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
@@ -70,6 +83,11 @@ export class Renderer {
   private views = new Map<number, EnemyView>();
   private pools = new Map<string, EnemyView[]>();
   private sinking: Sinking[] = [];
+  private zoneViews = new Map<number, ZoneView>();
+  private rescueViews = new Map<number, EnemyView>();
+  private bombViews = new Map<number, Mesh>();
+  private bombPool: Mesh[] = [];
+  private playerAltT = 0;
   private pickupViews = new Map<number, Mesh>();
   private pickupMats: Partial<Record<PickupKind, StandardMaterial>> = {};
 
@@ -191,7 +209,7 @@ export class Renderer {
 
   applyFlags(): void {
     this.pipeline.bloomWeight = 0.45 * devFlags.bloom;
-    this.terrain.setOptions({ shadowDarkness: devFlags.decorShadow, blob: devFlags.decorBlob, bigScale: devFlags.decorScale, grass: devFlags.decorGrass, sand: devFlags.decorSand, pebbles: devFlags.decorPebbles });
+    this.terrain.setOptions({ shadowDarkness: devFlags.decorShadow, blob: devFlags.decorBlob, bigScale: devFlags.decorScale, grass: devFlags.decorGrass, sand: devFlags.decorSand, pebbles: devFlags.decorPebbles, live3d: devFlags.decorHybrid });
   }
 
   private makeBlob(size: number): Mesh {
@@ -313,6 +331,7 @@ export class Renderer {
     const nx = this.playerPos.x + (tx - this.playerPos.x) * Math.min(1, dt * 0.8);
     this.playerVx = (nx - this.playerPos.x) / Math.max(dt, 1e-4);
     this.playerDz = 0;
+    this.playerAltT = 0;
     this.playerPos.set(nx, ALT_HIGH + Math.sin(t * 0.8) * 0.25, this.anchorZ + 2);
     // görevde düşürülünce uçak gizlenir; sonuç ekranı ve menüde yeniden görünmeli
     if (this.player && !this.player.root.isEnabled()) this.player.root.setEnabled(true);
@@ -327,14 +346,19 @@ export class Renderer {
     this.anchorZ = world.scroll;
     this.showcaseZ = world.scroll;
     const p = world.player;
-    this.playerDz = (p.z - this.playerPos.z) / Math.max(dt, 1e-4) - SCROLL_SPEED;
+    this.playerDz = (p.z - this.playerPos.z) / Math.max(dt, 1e-4) - world.scrollSpeed;
     this.playerPos.set(p.x, p.y, p.z);
     this.playerVx = p.vx;
+    this.playerAltT = p.altT;
     this.rollTimer = p.rollTimer;
     this.rollDir = p.rollDir;
     if (this.player) this.player.root.setEnabled(p.alive);
     this.playerShadow.isVisible = p.alive;
-    this.syncEnemies(world.enemies);
+    this.missionTargets = world.missionTargets;
+    this.syncEnemies(world.enemies, dt);
+    this.syncZones(world.zones);
+    this.syncRescues(world.rescues);
+    this.syncBombs(world.bombs);
     this.syncPickups(world.pickups);
     this.fx.playerBullets.sync(world.bullets);
     this.fx.enemyBullets.sync(world.enemyBullets);
@@ -346,7 +370,7 @@ export class Renderer {
       switch (ev.type) {
         case 'kill': {
           const pos = new Vector3(ev.x, ev.y + 0.3, ev.z);
-          const size = ev.enemy === 'corvette' ? 6 : ev.enemy === 'gunboat' ? 4 : ev.enemy === 'jet' || ev.enemy === 'helicopter' ? 2 : 1;
+          const size = KILL_SIZE[ev.enemy] ?? 1;
           this.fx.explode(pos, size);
           this.addShake(size >= 4 ? 0.9 : size >= 2 ? 0.25 : 0.08);
           const v = this.views.get(ev.uid);
@@ -366,6 +390,19 @@ export class Renderer {
           break;
         case 'fire':
           this.muzzleT = 0;
+          break;
+        case 'bombHit': {
+          const pos = new Vector3(ev.x, ev.y + 0.3, ev.z);
+          this.fx.explode(pos, 3);
+          this.fx.ring(pos, 4);
+          this.addShake(0.45);
+          break;
+        }
+        case 'zone':
+          if (ev.kind === 'heliLost') {
+            this.fx.explode(new Vector3(ev.x, ev.y, ev.z), 2.5);
+            this.addShake(0.4);
+          }
           break;
         case 'barrelRoll':
           this.fx.ring(new Vector3(ev.x, ev.y, ev.z), 3.2, new Color3(0.37, 0.95, 1));
@@ -388,14 +425,43 @@ export class Renderer {
     }
   }
 
-  private syncEnemies(enemies: readonly Enemy[]): void {
+  private missionTargets: ReadonlySet<string> = new Set();
+  private markerMat: StandardMaterial | null = null;
+
+  /** Görev hedefi işareti: zeminde nabız atan sarı halka ve üstünde aşağı bakan ok. */
+  private buildMarker(radius: number): TransformNode {
+    const s = this.scene;
+    if (!this.markerMat) {
+      const m = new StandardMaterial('markerMat', s);
+      m.disableLighting = true;
+      m.emissiveColor = new Color3(1, 0.82, 0.15);
+      m.alpha = 0.9;
+      this.markerMat = m;
+    }
+    const root = new TransformNode('marker', s);
+    const ring = MeshBuilder.CreateTorus('markerRing', { diameter: radius * 2 + 1.4, thickness: 0.22, tessellation: 40 }, s);
+    ring.material = this.markerMat;
+    ring.parent = root;
+    ring.position.y = 0.25;
+    const arrow = MeshBuilder.CreateCylinder('markerArrow', { diameterTop: 1.3, diameterBottom: 0, height: 1.4, tessellation: 4 }, s);
+    arrow.material = this.markerMat;
+    arrow.parent = root;
+    arrow.name = 'arrow';
+    for (const m of root.getChildMeshes()) m.isPickable = false;
+    return root;
+  }
+
+  private syncEnemies(enemies: readonly Enemy[], dt: number): void {
     const seen = new Set<number>();
     for (const e of enemies) {
       seen.add(e.uid);
       let v = this.views.get(e.uid);
+      // havuzdan gelen model önceki düşmanın açısını taşır: ilk karede doğrudan doğru yöne çevrilir
+      let fresh = false;
       if (!v) {
         v = this.acquire(e.def.id);
         this.views.set(e.uid, v);
+        fresh = true;
       }
       const r = v.model.root;
       const air = e.def.layer === 'air';
@@ -403,6 +469,11 @@ export class Renderer {
       r.position.set(e.x, e.y + bob, e.z);
       if (e.def.behavior === 'boat') {
         r.rotation.set(Math.sin(this.time * 1.3 + e.phase) * 0.04, 0, Math.sin(this.time * 0.9 + e.phase) * 0.05);
+      } else if (e.def.layer === 'ground') {
+        // kara: tank gittiği yöne bakar, yapılar sabit açıda; taret hedefe (radar çanağı döner)
+        const yaw = e.def.behavior === 'ground' ? Math.atan2(e.hx, e.hz) : Math.round(e.phase * 2) * (Math.PI / 2);
+        r.rotation.set(0, yaw, 0);
+        if (v.model.turret) v.model.turret.rotation.y = e.def.id === 'radar' ? this.time * 1.6 + e.phase : e.aim - yaw;
       } else {
         // uçtuğu yöne bakar; dönüş + yanal hıza göre yatar, ileri hıza göre burun eğer
         const yaw = Math.atan2(e.hx, e.hz);
@@ -424,6 +495,17 @@ export class Renderer {
       const flash = e.hitFlash < 0.035;
       for (const m of v.meshes) m.renderOverlay = flash;
       this.placeShadow(v.shadow, e.x, e.y, e.z, e.def.layer === 'air');
+      if (this.missionTargets.has(e.def.id)) {
+        v.marker ??= this.buildMarker(e.def.radius * 1.3);
+        const mk = v.marker;
+        mk.setEnabled(true);
+        mk.position.set(e.x, e.y, e.z);
+        const pulse = 1 + Math.sin(this.time * 6) * 0.08;
+        mk.scaling.set(pulse, 1, pulse);
+        const arrow = mk.getChildMeshes()[1]!;
+        arrow.position.y = 4.2 + Math.sin(this.time * 4) * 0.5;
+        arrow.rotation.y = this.time * 2;
+      } else v.marker?.setEnabled(false);
     }
     for (const [uid, v] of this.views) {
       if (!seen.has(uid)) {
@@ -449,7 +531,9 @@ export class Renderer {
     }
     // gemiler büyük ve etkileyici görünsün (1000+ puanlık hedef)
     if (kind === 'gunboat' || kind === 'corvette') model.root.scaling.setAll(1.6);
-    const shadow = this.makeBlob(kind === 'helicopter' ? 3.6 : kind === 'gunboat' ? 4.2 : kind === 'jet' ? 3.2 : 1.8);
+    // kara hedefleri tepeden küçük kalıyordu: okunsun diye biraz büyük
+    if (kind === 'tank' || kind === 'aa_gun' || kind === 'bunker' || kind === 'radar' || kind === 'depot') model.root.scaling.setAll(1.3);
+    const shadow = this.makeBlob(kind === 'helicopter' || kind === 'rescue_heli' ? 3.6 : kind === 'gunboat' ? 4.2 : kind === 'jet' ? 3.2 : 1.8);
     return { model, shadow, meshes, kind };
   }
 
@@ -458,10 +542,165 @@ export class Renderer {
     v.model.root.rotation.set(0, 0, 0);
     if (v.model.afterburner) v.model.afterburner.scaling.z = 1;
     v.shadow.isVisible = false;
+    v.marker?.setEnabled(false);
     for (const m of v.meshes) m.renderOverlay = false;
     let pool = this.pools.get(v.kind);
     if (!pool) this.pools.set(v.kind, (pool = []));
     pool.push(v);
+  }
+
+  // ------------------------------------------------------------ M2: bölgeler, kurtarma, bomba
+
+  private syncZones(zones: readonly Zone[]): void {
+    const seen = new Set<number>();
+    for (const z of zones) {
+      seen.add(z.id);
+      let v = this.zoneViews.get(z.id);
+      if (!v) {
+        v = this.makeZone(z);
+        this.zoneViews.set(z.id, v);
+      }
+      v.root.position.set(z.x, z.y + 0.12, z.z);
+      const pulse = 0.5 + 0.5 * Math.sin(this.time * 5);
+      const live = z.state === 'idle' || z.state === 'marked' || z.type === 'repair';
+      v.root.setEnabled(live || z.state === 'done');
+      if (z.type === 'repair') {
+        v.fill.scaling.setAll(1);
+        v.fillMat.alpha = z.active ? 0.3 + pulse * 0.25 : 0.12;
+        v.mat.emissiveColor = z.active ? new Color3(0.6, 1, 0.7) : new Color3(0.35, 1, 0.5);
+      } else {
+        // sivil alanı: içi işaretleme ilerledikçe dolar
+        const k = z.state === 'idle' ? z.progress : 1;
+        v.fill.scaling.setAll(Math.max(0.02, k));
+        v.fillMat.alpha = z.active ? 0.38 : 0.22;
+        v.ring.scaling.setAll(z.state === 'idle' ? 1 + pulse * 0.05 : 1);
+        v.mat.alpha = z.state === 'done' ? 0.25 : 0.9;
+      }
+    }
+    for (const [id, v] of this.zoneViews) {
+      if (!seen.has(id)) {
+        v.root.dispose();
+        this.zoneViews.delete(id);
+      }
+    }
+  }
+
+  private makeZone(z: Zone): ZoneView {
+    const s = this.scene;
+    const repair = z.type === 'repair';
+    const col = repair ? new Color3(0.35, 1, 0.5) : new Color3(1, 0.7, 0.25);
+    const root = new TransformNode(`zone_${z.id}`, s);
+    const mat = new StandardMaterial(`zoneMat_${z.id}`, s);
+    mat.emissiveColor = col;
+    mat.diffuseColor = Color3.Black();
+    mat.disableLighting = true;
+    mat.alpha = 0.9;
+    mat.zOffset = -6;
+    const ring = MeshBuilder.CreateTorus('zoneRing', { diameter: ZONE_RADIUS * 2, thickness: 0.18, tessellation: 48 }, s);
+    ring.material = mat;
+    ring.parent = root;
+    const fillMat = new StandardMaterial(`zoneFill_${z.id}`, s);
+    fillMat.emissiveColor = col;
+    fillMat.diffuseColor = Color3.Black();
+    fillMat.disableLighting = true;
+    fillMat.alpha = 0.2;
+    fillMat.zOffset = -6;
+    fillMat.backFaceCulling = false;
+    const fill = MeshBuilder.CreateDisc('zoneFill', { radius: ZONE_RADIUS * 0.96, tessellation: 40 }, s);
+    fill.rotation.x = Math.PI / 2;
+    fill.material = fillMat;
+    fill.parent = root;
+    if (repair) {
+      // pist işareti: beyaz artı
+      for (const [w, d] of [[2.2, 0.5], [0.5, 2.2]] as const) {
+        const b = MeshBuilder.CreateBox('cross', { width: w, height: 0.05, depth: d }, s);
+        b.material = mat;
+        b.parent = root;
+        b.position.y = 0.05;
+      }
+    } else {
+      // işaret fişeği direği ve el sallayan küçük insanlar
+      const pole = MeshBuilder.CreateCylinder('flare', { height: 3.2, diameter: 0.14, tessellation: 6 }, s);
+      pole.position.set(0, 1.6, 0);
+      pole.material = mat;
+      pole.parent = root;
+      const people = new StandardMaterial(`people_${z.id}`, s);
+      people.diffuseColor = new Color3(0.85, 0.82, 0.75);
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const m = MeshBuilder.CreateCapsule('civ', { height: 0.7, radius: 0.14 }, s);
+        m.position.set(Math.cos(a) * 1.2, 0.35, Math.sin(a) * 1.2);
+        m.material = people;
+        m.parent = root;
+      }
+    }
+    for (const m of root.getChildMeshes()) m.isPickable = false;
+    return { root, ring, fill, mat, fillMat };
+  }
+
+  private syncRescues(list: readonly RescueHeli[]): void {
+    const seen = new Set<number>();
+    for (const h of list) {
+      seen.add(h.id);
+      let v = this.rescueViews.get(h.id);
+      if (!v) {
+        v = this.acquire('rescue_heli');
+        this.rescueViews.set(h.id, v);
+      }
+      const r = v.model.root;
+      const moving = h.state !== 'hover';
+      const prev = r.position.clone();
+      r.position.set(h.x, h.y, h.z);
+      const d = r.position.subtract(prev);
+      if (moving && d.lengthSquared() > 1e-5) r.rotation.y = Math.atan2(d.x, d.z);
+      r.rotation.x = moving ? 0.15 : 0;
+      for (let i = 0; i < v.model.spinners.length; i++) v.model.spinners[i]!.rotation.y = this.time * 30 + i;
+      const flash = h.hitFlash < 0.05;
+      for (const m of v.meshes) m.renderOverlay = flash;
+      this.placeShadow(v.shadow, h.x, h.y, h.z, true);
+    }
+    for (const [id, v] of this.rescueViews) {
+      if (!seen.has(id)) {
+        this.release(v);
+        this.rescueViews.delete(id);
+      }
+    }
+  }
+
+  private syncBombs(list: readonly Bomb[]): void {
+    const seen = new Set<number>();
+    for (const b of list) {
+      seen.add(b.id);
+      let m = this.bombViews.get(b.id);
+      if (!m) {
+        m = this.bombPool.pop() ?? this.makeBombMesh();
+        m.setEnabled(true);
+        this.bombViews.set(b.id, m);
+      }
+      // bırakıldığı yerden hedefe hafif yay çizerek düşer
+      const k = Math.min(1, b.t / BOMB_FALL);
+      const gy = Math.max(0, coastHeight(b.x, b.z));
+      m.position.set(b.x0 + (b.x - b.x0) * k, b.y0 + (gy - b.y0) * k * k + Math.sin(k * Math.PI) * 0.6, b.z0 + (b.z - b.z0) * k);
+      m.rotation.x = 0.4 + k * 1.1;
+    }
+    for (const [id, m] of this.bombViews) {
+      if (!seen.has(id)) {
+        m.setEnabled(false);
+        this.bombPool.push(m);
+        this.bombViews.delete(id);
+      }
+    }
+  }
+
+  private makeBombMesh(): Mesh {
+    const m = MeshBuilder.CreateCapsule('bomb', { height: 0.9, radius: 0.16 }, this.scene);
+    m.rotation.x = Math.PI / 2;
+    const mat = new StandardMaterial('bombMat', this.scene);
+    mat.diffuseColor = new Color3(0.2, 0.22, 0.2);
+    mat.emissiveColor = new Color3(0.25, 0.15, 0.05);
+    m.material = mat;
+    m.isPickable = false;
+    return m;
   }
 
   private placeShadow(shadow: Mesh, x: number, y: number, z: number, air: boolean): void {
@@ -490,7 +729,8 @@ export class Renderer {
     if (this.player) {
       const r = this.player.root;
       r.position.copyFrom(this.playerPos);
-      const sc = this.camMode === 'game' ? 1.35 : 1;
+      // alçakta uçak biraz küçülür (gölgesi de yaklaşır): irtifa farkı tek bakışta okunsun
+      const sc = (this.camMode === 'game' ? 1.35 : 1) * (1 - 0.2 * this.playerAltT);
       r.scaling.setAll(r.scaling.x + (sc - r.scaling.x) * Math.min(1, dt * 3));
       const bank = Math.max(-0.75, Math.min(0.75, -this.playerVx * 0.07));
       if (this.rollTimer > 0) {
@@ -561,6 +801,9 @@ export class Renderer {
       this.release(s.view);
     }
     this.sinking = [];
+    this.syncZones([]);
+    this.syncRescues([]);
+    this.syncBombs([]);
     for (const m of this.pickupViews.values()) m.dispose();
     this.pickupViews.clear();
     this.fx.playerBullets.sync([]);

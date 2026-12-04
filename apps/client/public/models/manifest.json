@@ -13,6 +13,41 @@
       "rotY": 0,
       "y": 0,
       "source": "swarm_drone.glb"
+    },
+    "tb3": {
+      "file": "tb3.glb",
+      "size": 3.9,
+      "rotY": 4.71238898038469,
+      "y": 0,
+      "source": "tb3.glb"
+    },
+    "jet": {
+      "file": "jet.glb",
+      "size": 2.8,
+      "rotY": 4.71238898038469,
+      "y": 0,
+      "source": "fighter_jet.glb"
+    },
+    "gunboat": {
+      "file": "gunboat.glb",
+      "size": 3.6,
+      "rotY": 4.71238898038469,
+      "y": 0.8,
+      "source": "patrol-boat.glb"
+    },
+    "akinci": {
+      "file": "akinci.glb",
+      "size": 5.6,
+      "rotY": 4.71238898038469,
+      "y": 0,
+      "source": "akinci.glb"
+    },
+    "kizilelma": {
+      "file": "kizilelma.glb",
+      "size": 3.4,
+      "rotY": 4.71238898038469,
+      "y": 0,
+      "source": "kizilelma.glb"
     }
   },
   "decor": {

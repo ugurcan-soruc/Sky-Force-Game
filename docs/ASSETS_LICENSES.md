@@ -19,6 +19,11 @@ Oyuna eklenen her dış asset için bir satır eklenir. Atıf gerektirenler, ör
 |---|---|
 | tb2 | tb2.glb |
 | swarm_drone | swarm_drone.glb (2026-12-03, kaynak kullanıcıdan sorulacak) |
+| tb3 | tb3.glb (2026-12-03, kaynak kullanıcıdan sorulacak) |
+| akinci | akinci.glb (2026-12-03, kaynak kullanıcıdan sorulacak) |
+| kizilelma | kizilelma.glb (2026-12-03, kaynak kullanıcıdan sorulacak) |
+| jet | fighter_jet.glb (2026-12-03, kaynak kullanıcıdan sorulacak) |
+| gunboat | patrol-boat.glb (2026-12-03, kaynak kullanıcıdan sorulacak) |
 | palm_1 | palm_tree_realistic.glb |
 | bush_1 | green_bush.glb |
 | bush_2 | photorealistic_bush.glb |

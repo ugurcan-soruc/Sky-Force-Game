@@ -156,7 +156,13 @@ if (tris > budget * 1.2 || mb > 0.8 || usesSpecGloss) {
     step('webp', '--quality', '85');
     copyFileSync(cur, `${dir}/${target}`);
   } finally {
-    rmSync(tmp, { recursive: true, force: true });
+    // Windows'ta virüs tarayıcısı/indeksleyici yeni yazılan dosyayı kısa süre kilitleyebilir (EPERM):
+    // birkaç kez dene, olmazsa geçici klasörü bırak (.cache içinde, zararsız) ve devam et
+    try {
+      rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
+    } catch (e) {
+      console.warn(`Uyarı: geçici klasör silinemedi, elle silinebilir: ${tmp} (${e.code ?? e.message})`);
+    }
   }
   const out = `${dir}/${target}`;
   console.log(`Küçültüldü: ${triangles(out).toLocaleString('tr')} üçgen, ${(statSync(out).size / 1e6).toFixed(1)} MB`);

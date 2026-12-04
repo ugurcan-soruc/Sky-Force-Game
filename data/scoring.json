@@ -3,5 +3,7 @@
   "chainPerStep": 8,
   "maxMultiplier": 4,
   "mapClearBonus": 3000,
-  "noDamageBonus": 2000
+  "noDamageBonus": 2000,
+  "medalBonus": 2000,
+  "rescueBonus": 500
 }

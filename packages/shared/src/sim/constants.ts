@@ -4,7 +4,8 @@
  * - `scroll`: kameranın takip ettiği çapa noktasının z değeri; her karede SCROLL_SPEED ile artar.
  * - Oyuncu çapaya göre (x, z) ofsetinde serbestçe hareket eder.
  */
-export const SCROLL_SPEED = 6;
+/** harita akış hızı (birim/sn). 6 → 4: oyuncu hedeflere odaklanabilsin diye yavaşlatıldı. */
+export const SCROLL_SPEED = 4;
 /**
  * Oyun alanı (dikey 9:16 mobil ekran; kaydırma ekranda yukarı).
  * Değerler dikey kameranın gördüğü alana göre ayarlıdır; oyuncu ekranın kenarlarına kadar gidebilir.
@@ -40,6 +41,60 @@ export const FIELD: FieldDef = {
   speedMul: 1.35,
 };
 
+/**
+ * Oyun kamerasının varsayılan konumu (render bunu kullanır; geliştirici panelindeki kaydırıcılar değiştirebilir).
+ * height: çapanın üstünde yükseklik, back: VIEW_ZOOM'dan önceki geri uzaklık ayarı, fov: dikey açı (derece, +7 ile).
+ */
+export const GAME_CAM = { height: 58, back: 12, fov: 23 } as const;
+const CAM_Y = GAME_CAM.height * VIEW_ZOOM;
+/** kameranın çapaya göre z'si (ekran merkezinin gerisinde) */
+const CAM_DZ = VIEW_CENTER_DZ - (GAME_CAM.back - 4 + VIEW_CENTER_DZ) * VIEW_ZOOM;
+const CAM_PITCH = Math.atan2(CAM_Y, VIEW_CENTER_DZ - CAM_DZ);
+/**
+ * Perspektif düzeltmesi: kamera eğik baktığı için dünyada z'ye paralel giden bir çizgi ekranın
+ * kenarlarında ortaya doğru eğik görünür (ekranın üstü alttan daha geniş alan gösterir).
+ * Ekranda dimdik giden bir çizgi için her birim ileri gidişte x'in `x * screenSpread(dz, y)` kadar dışa açılması gerekir.
+ * dz: noktanın çapaya göre z'si, y: yüksekliği.
+ */
+export function screenSpread(dz: number, y: number): number {
+  const c = Math.cos(CAM_PITCH);
+  const depth = (dz - CAM_DZ) * c + (CAM_Y - y) * Math.sin(CAM_PITCH);
+  return c / depth;
+}
+
+/** Uçuş irtifasında ekranda görünen genişlik (dünya birimi). Render kamerası FOV'u buna göre seçer (her dikey oranda). */
+export const VISIBLE_WIDTH = 26;
+/** Simülasyonun varsaydığı ekran oranı (genişlik/yükseklik). Daha uzun telefonlar üstte biraz daha fazla görür. */
+export const SCREEN_ASPECT = 9 / 16;
+
+/**
+ * Noktanın oyun kamerasındaki ekran konumu: sx, sy ∈ [-1, 1] ekranın içi (sx sağa, sy yukarı).
+ * Render'daki oyun kamerasıyla aynı geometri (bkz. renderer.desiredCamera).
+ * dz: noktanın çapaya göre z'si, y: yüksekliği.
+ */
+export function screenPoint(x: number, y: number, dz: number): { sx: number; sy: number } {
+  const c = Math.cos(CAM_PITCH);
+  const sn = Math.sin(CAM_PITCH);
+  const rz = dz - CAM_DZ;
+  const ry = y - CAM_Y;
+  const depth = rz * c - ry * sn;
+  const up = ry * c + rz * sn;
+  const tanH = VISIBLE_WIDTH / 2 / Math.hypot(CAM_Y - ALT_HIGH, VIEW_CENTER_DZ - CAM_DZ);
+  return { sx: x / (depth * tanH), sy: up / (depth * (tanH / SCREEN_ASPECT)) };
+}
+/** Bu derinlikte ve yükseklikte ekranın yarı genişliği (dünya birimi). */
+export function screenHalfW(dz: number, y: number): number {
+  const tanH = VISIBLE_WIDTH / 2 / Math.hypot(CAM_Y - ALT_HIGH, VIEW_CENTER_DZ - CAM_DZ);
+  return ((dz - CAM_DZ) * Math.cos(CAM_PITCH) - (y - CAM_Y) * Math.sin(CAM_PITCH)) * tanH;
+}
+/** Nokta ekranın içinde mi? (düşman ekran dışındayken vurulmaz, güdüme girmez, ateş etmez) */
+export function onScreen(x: number, y: number, dz: number): boolean {
+  const { sx, sy } = screenPoint(x, y, dz);
+  return Math.abs(sx) <= 1 && Math.abs(sy) <= 1;
+}
+/** oyuncu uçağı ekran kenarına bu kadar yaklaşabilir (kanat ucu kenara değer) */
+export const PLAYER_EDGE = 1;
+
 /** klavye: hız çarpanı (uçağın hızına göre) ve hızlanma keskinliği (1/sn; 25 → tam hıza ~0,04 sn) */
 export const KEY_SPEED_MUL = 1.2;
 export const KEY_ACCEL = 25;
@@ -48,11 +103,47 @@ export const DRAG_MAX_MUL = 2.3;
 /** uçuş yükseklikleri */
 export const ALT_HIGH = 7;
 export const ALT_LOW = 2.6;
-export const BULLET_SPEED = 42;
+/** 42 → 25: mermiler ekranda daha okunur, dronlar ekrana girer girmez ölmesin */
+export const BULLET_SPEED = 25;
 export const BULLET_RANGE = 42;
 export const PLAYER_RADIUS = 0.75;
 /** hasar sonrası dokunulmazlık (sn) */
 export const HIT_INVULN = 0.6;
+
+// ---- M2: irtifa, bomba, bekleme bölgeleri ----
+/** yüksek ↔ alçak geçiş süresi (sn); geçiş boyunca dokunulmazlık */
+export const ALT_SWITCH_TIME = 0.6;
+/** alçakta zeminden en az bu kadar yukarıda uçulur (tepelere çarpmamak için) */
+export const LOW_CLEARANCE = 2.2;
+/** uçaksavar hasar çarpanı: alçakta artar, yüksekte azalır */
+export const AA_MUL_LOW = 1.6;
+export const AA_MUL_HIGH = 0.6;
+/** bomba: bekleme (sn), düşüş süresi (sn), ileri kayma (birim), etki yarıçapı ve hasarı */
+export const BOMB_COOLDOWN = 2.5;
+export const BOMB_FALL = 0.8;
+export const BOMB_LEAD = 5;
+export const BOMB_RADIUS = 3.4;
+export const BOMB_DAMAGE = 14;
+/** bölge yarıçapı (birim) */
+export const ZONE_RADIUS = 3.2;
+/**
+ * Bölgelerde alçakta beklerken harita durur (World.holding), bu yüzden süreler kısa tutulur.
+ * tamir noktası: saniyede yenilenen can (azami canın oranı; boştan doluya ~3 sn)
+ */
+export const REPAIR_RATE = 0.35;
+/** sivil toplanma alanını işaretlemek için alçakta bekleme süresi (sn) */
+export const CIVILIAN_HOLD = 1.2;
+/**
+ * Kurtarma helikopteri: ekranın yanından gelir, sivilleri alır (RESCUE_HOVER sn), sonra oyuncunun önünde
+ * RESCUE_ESCORT sn eşlik edilerek uçar (korunması gereken an), en sonda ileri çıkar.
+ */
+export const RESCUE_HP = 40;
+/** bölgeye geliş hızı: işaretleme bittiğinde bölge ekranın altına yakın, helikopter çabuk yetişmeli */
+export const RESCUE_SPEED = 26;
+/** eşlik konumuna yetişme hızı (ekrana göre) */
+export const RESCUE_ESCORT_SPEED = 14;
+export const RESCUE_HOVER = 1;
+export const RESCUE_ESCORT = 5;
 /** TB2 fıçı tonosu süresi, bekleme süresi (sn) ve mermi savuşturma yarıçapı */
 export const BARREL_ROLL_DURATION = 0.65;
 export const BARREL_ROLL_COOLDOWN = 6;

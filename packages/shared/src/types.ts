@@ -22,7 +22,8 @@ export interface AircraftDef {
   model: string;
 }
 
-export type EnemyBehavior = 'swarm' | 'pass' | 'boat' | 'hover';
+/** ground: karada yavaş giden araç (tank), static: yerinde duran (uçaksavar, yapılar) */
+export type EnemyBehavior = 'swarm' | 'pass' | 'boat' | 'hover' | 'ground' | 'static';
 
 export interface EnemyDef {
   id: string;
@@ -35,9 +36,13 @@ export interface EnemyDef {
   behavior: EnemyBehavior;
   /** shots: bir atıştaki mermi sayısı (varsayılan 1), spread: mermiler arası açı (radyan) */
   fire: { interval: number; speed: number; damage: number; shots?: number; spread?: number } | null;
+  /** uçaksavar: oyuncu alçaktayken hasarı artar, yüksekteyken azalır */
+  antiAir?: boolean;
+  /** yapı: imha oranı ayrı sayılır (görev "yapıların %X'ini yık"), düşman imha oranına girmez */
+  structure?: boolean;
 }
 
-export type SpawnPattern = 'line' | 'v' | 'snake' | 'pair' | 'sea';
+export type SpawnPattern = 'line' | 'v' | 'snake' | 'pair' | 'sea' | 'land';
 
 export interface SpawnEvent {
   /** kaydırma mesafesi (birim) */
@@ -49,7 +54,47 @@ export interface SpawnEvent {
   width?: number;
 }
 
+/** Bekleme bölgesi: alçak irtifada üstünde durulunca çalışır. */
+export type ZoneType = 'repair' | 'civilians';
+
+export interface ZoneEvent {
+  /** kaydırma mesafesi (birim) */
+  at: number;
+  type: ZoneType;
+  /** kıyıdan karaya doğru uzaklık (harita birimi, ölçeklenir); verilmezse en düz yer seçilir */
+  inland?: number;
+}
+
+/**
+ * Görev (madalya) koşulu. Her haritada 4 tane: ilk ikisi sabit (killPct, noDamage), ikisi havuzdan.
+ * Madalya yalnızca harita bitirilince kazanılır.
+ */
+export type MissionDef =
+  | { type: 'killPct'; value: number }
+  | { type: 'noDamage' }
+  | { type: 'structuresPct'; value: number }
+  | { type: 'destroyAll'; enemy: string }
+  | { type: 'rescueAll' }
+  | { type: 'heliSafe' }
+  | { type: 'noRepair' }
+  | { type: 'highOnly' }
+  | { type: 'noBomb' }
+  | { type: 'chain'; value: number };
+
 export type Biome = 'coast' | 'islands' | 'steppe' | 'forest' | 'city' | 'canyon' | 'snow' | 'spore' | 'crater' | 'hive';
+
+/** Harita bölüm arazisi (bkz. sim/terrain.ts). `at`: harita başından mesafe (dünya z'si). */
+export interface MapTerrain {
+  coast: { at: number; shift: number; town?: number }[];
+  islands?: { at: number; x: number; r: number }[];
+}
+
+/** Bölüm başlığı: ekrana girerken adı (ve varsa ipucu) gösterilir. */
+export interface MapSection {
+  at: number;
+  name: string;
+  hint?: string;
+}
 
 export interface MapDef {
   id: string;
@@ -60,6 +105,10 @@ export interface MapDef {
   length: number;
   seed: number;
   spawns: SpawnEvent[];
+  zones?: ZoneEvent[];
+  missions: MissionDef[];
+  terrain?: MapTerrain;
+  sections?: MapSection[];
 }
 
 export interface ChapterDef {
@@ -75,4 +124,8 @@ export interface ScoringConfig {
   maxMultiplier: number;
   mapClearBonus: number;
   noDamageBonus: number;
+  /** madalya başına puan */
+  medalBonus: number;
+  /** kurtarılan sivil grubu başına puan */
+  rescueBonus: number;
 }

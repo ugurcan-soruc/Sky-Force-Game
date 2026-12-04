@@ -1,4 +1,4 @@
-import { SIM_DT, World, aircraftById, buyUpgrade as purchaseUpgrade, mapById, unlockAircraft, unlockBlocker, type RunResult, type UpgradeKey } from '@gokpence/shared';
+import { BOMB_COOLDOWN, SIM_DT, World, setTerrain, aircraftById, buyUpgrade as purchaseUpgrade, mapById, unlockAircraft, unlockBlocker, type RunResult, type UpgradeKey, type WorldEvent } from '@gokpence/shared';
 import { DEV_AVAILABLE, devBus, devFlags, gameSpeed, isUnlockAll, type DevCommand } from '../dev/dev';
 import { Input, bindWebViewPause } from '../input/input';
 import type { Renderer } from '../render/renderer';
@@ -13,6 +13,10 @@ import { ui, type UiState } from './uiStore';
  */
 const INTRO_TIME = 2.4;
 const OUTRO_TIME = 2.6;
+/** oyun içi bildirimin ekranda kalma süresi (sn) */
+const TOAST_TIME = 2.8;
+/** sıradaki bildirim gelmeden önce en az bu kadar gösterilir */
+const TOAST_MIN = 1.6;
 
 type Phase = 'menu' | 'intro' | 'playing' | 'outro' | 'result';
 
@@ -25,6 +29,8 @@ export class Controller {
   private hudT = 0;
   private fpsT = 0;
   private frames = 0;
+  private toastT = 0;
+  private toastId = 0;
   readonly input: Input;
   private floaters: Floaters;
 
@@ -125,12 +131,36 @@ export class Controller {
       result: null,
       banner: { title: `${map.id} · ${map.name.toLocaleUpperCase('tr')}`, sub: `${ac.name} · Bölüm ${map.chapter}: Kıyı`, tone: 'info' },
       hud: this.hudSnapshot(this.world),
+      toast: null,
     });
+  }
+
+  /** Ekrandaki ▲/▼ düğmesi */
+  toggleAltitude(): void {
+    if (this.phase === 'playing' && !ui.get().paused) this.input.toggleAltitude();
+  }
+
+  /** Ekrandaki bomba düğmesi */
+  dropBomb(): void {
+    if (this.phase === 'playing' && !ui.get().paused) this.input.dropBomb();
+  }
+
+  private toastQueue: { text: string; tone: 'info' | 'win' | 'lose' }[] = [];
+
+  /** Bildirim: öncekini en az TOAST_MIN sn gösterilmeden ezmez, sıraya alır. */
+  private toast(text: string, tone: 'info' | 'win' | 'lose' = 'info'): void {
+    if (this.toastT > 0 && TOAST_TIME - this.toastT < TOAST_MIN) {
+      if (this.toastQueue.length < 3) this.toastQueue.push({ text, tone });
+      return;
+    }
+    this.toastT = TOAST_TIME;
+    ui.set({ toast: { id: ++this.toastId, text, tone } });
   }
 
   backToMenu(): void {
     if (this.phase !== 'result') return;
     this.world = null;
+    setTerrain(null); // menü: düz sahil
     this.floaters.clear();
     this.setPhase('menu');
     this.r.setCameraMode('menu');
@@ -141,12 +171,15 @@ export class Controller {
     if (!this.world || (this.phase !== 'playing' && this.phase !== 'intro')) return;
     this.setPaused(false);
     this.world = null;
+    setTerrain(null);
     this.input.enabled = false;
     this.floaters.clear();
     this.r.resetWorld();
     this.setPhase('menu');
     this.r.setCameraMode('menu');
-    ui.set({ screen: 'menu', banner: null });
+    this.toastT = 0;
+    this.toastQueue.length = 0;
+    ui.set({ screen: 'menu', banner: null, toast: null });
   }
 
   togglePause(): void {
@@ -158,7 +191,7 @@ export class Controller {
   }
 
   setPaused(p: boolean): void {
-    ui.set({ paused: p });
+    ui.set({ paused: p, missions: p && this.world ? this.world.liveMissions() : ui.get().missions });
     this.input.reset();
   }
 
@@ -199,6 +232,7 @@ export class Controller {
           this.input.enabled = true;
           this.input.reset();
           ui.set({ screen: 'game', banner: null });
+          this.toast('SHIFT: alçal · kara ve deniz hedefleri yalnızca alçaktan vurulur · B: bomba');
         }
         break;
       case 'playing':
@@ -212,6 +246,12 @@ export class Controller {
         if (this.phaseT > OUTRO_TIME) this.showResult();
         break;
       }
+    }
+    if (this.toastT > 0) {
+      this.toastT -= raw;
+      const next = TOAST_TIME - this.toastT >= TOAST_MIN ? this.toastQueue.shift() : undefined;
+      if (next) this.toast(next.text, next.tone);
+      else if (this.toastT <= 0) ui.set({ toast: null });
     }
     this.floaters.update(raw, (x, y, z) => this.r.project(x, y, z));
     if (!skipRender) this.r.render();
@@ -261,6 +301,9 @@ export class Controller {
       abilityCdFrac: p.abilityMaxCd > 0 ? Math.max(0, Math.min(1, p.abilityCd / p.abilityMaxCd)) : 0,
       abilityActive: p.rollTimer > 0,
       overdriveFrac: Math.max(0, Math.min(1, p.overdriveTimer / 10)),
+      low: p.alt === 'low',
+      altT: p.altT,
+      bombCd: p.bombCd / BOMB_COOLDOWN,
     };
   }
 
@@ -270,9 +313,30 @@ export class Controller {
       if (ev.type === 'kill' && ev.points > 0) this.floaters.add(ev.x, ev.y + 1, ev.z, ev.points, ev.mult, ev.big);
       if (ev.type === 'pickup') {
         const label = ev.kind === 'weapon' ? 'SİLAH +1' : ev.kind === 'overdrive' ? 'GÜDÜMLÜ 10s' : '+30 GÖVDE';
-        this.floaters.addText(ev.x, ev.y + 1.2, ev.z, label);
+        this.floaters.addText(ev.x, ev.y + 1.2, ev.z, label, 'floater hot loot');
       }
       if (ev.type === 'playerHit') ui.set({ hitPulse: ui.get().hitPulse + 1 });
+      if (ev.type === 'zone') this.zoneEvent(ev);
+      if (ev.type === 'missionTarget') this.toast(`◆ GÖREV HEDEFİ: ${ev.name.toLocaleUpperCase('tr')} · sarı işaretli`, 'win');
+      if (ev.type === 'section') this.toast(ev.hint ? `${ev.name.toLocaleUpperCase('tr')} · ${ev.hint}` : ev.name.toLocaleUpperCase('tr'));
+    }
+  }
+
+  private zoneEvent(ev: Extract<WorldEvent, { type: 'zone' }>): void {
+    switch (ev.kind) {
+      case 'marked':
+        this.toast('Siviller işaretlendi · kurtarma helikopterini koru');
+        break;
+      case 'rescued':
+        this.floaters.add(ev.x, ev.y, ev.z, ev.points, 1, true);
+        this.toast('Siviller kurtarıldı', 'win');
+        break;
+      case 'heliLost':
+        this.toast('Kurtarma helikopteri düştü', 'lose');
+        break;
+      case 'missed':
+        this.toast('Sivil grubu geride kaldı', 'lose');
+        break;
     }
   }
 
@@ -302,6 +366,10 @@ export class Controller {
     const prev = p.bestScore[res.mapId] ?? 0;
     const newBest = res.score > prev;
     if (newBest) p.bestScore[res.mapId] = res.score;
+    // madalyalar kalıcı: daha önce kazanılanlar korunur
+    const won = new Set(p.medals[res.mapId] ?? []);
+    for (const m of res.medals) if (m.done) won.add(m.id);
+    p.medals[res.mapId] = [...won];
     p.stats.runs++;
     p.stats.kills += res.kills;
     store.save();
@@ -310,6 +378,9 @@ export class Controller {
     this.r.clearEnemies();
     this.r.setCameraMode('menu');
     this.floaters.clear();
+    this.toastT = 0;
+    this.toastQueue.length = 0;
+    ui.set({ toast: null });
     ui.set({ screen: 'result', banner: null, result: res, bestScore: Math.max(prev, res.score), newBest });
   }
 
