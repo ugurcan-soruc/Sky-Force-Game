@@ -21,3 +21,5 @@ apps/client/public/textures/ground/*
 .vitest/
 __pycache__/
 *.pyc
+graphify-out/
+CLAUDE.md

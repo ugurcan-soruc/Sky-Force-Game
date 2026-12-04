@@ -1,4 +1,4 @@
-import type { MedalId, MissionSummary, RunResult } from '@gokpence/shared';
+import type { MissionResult, RunResult, RunRewards } from '@gokpence/shared';
 import { useSyncExternalStore } from 'react';
 
 /** Oyun denetleyicisi ile React arayüzü arasındaki küçük durum deposu. */
@@ -19,20 +19,17 @@ export interface HudState {
   abilityCdFrac: number;
   abilityActive: boolean;
   overdriveFrac: number;
-  /** görevde toplanan Öz (anlık) */
+  /** bomba bekleme oranı (0 = hazır, 1 = yeni atıldı) */
+  bombCd: number;
+  /** bu görevde toplanan Öz */
   oz: number;
-  /** hedef göstergeleri (~5 Hz güncellenir): imha, hasarsız */
-  killed: number;
-  killTotal: number;
-  untouched: boolean;
 }
 
-/** Görev sonu: özet + Öz ödülü (applyMissionResult dönüşü); sonuç ekranı ve madalya satırları bunu okur */
-export interface MissionState {
-  summary: MissionSummary;
-  /** toplanan Öz + yeni madalya bonusu */
-  ozGained: number;
-  newMedals: MedalId[];
+/** Oyun içi kısa bildirim (bölge işaretlendi, kurtarma, helikopter düştü...) */
+export interface Toast {
+  id: number;
+  text: string;
+  tone: 'info' | 'win' | 'lose';
 }
 
 /** Aktif boss (World.bossTarget) için HUD bilgisi; boss yokken UiState.boss = null */
@@ -55,7 +52,11 @@ export interface UiState {
   /** giriş/çıkış bandı */
   banner: { title: string; sub: string; tone: 'info' | 'win' | 'lose' } | null;
   result: RunResult | null;
-  mission: MissionState | null;
+  /** görev sonu ödülleri (Öz, XP, seviye) */
+  rewards: RunRewards | null;
+  toast: Toast | null;
+  /** görevlerin anlık durumu (HUD hedefleri ~5 Hz, duraklatma ekranı) */
+  missions: MissionResult[];
   bestScore: number;
   newBest: boolean;
   /** menüde seçili uçak (görünüm) */
@@ -75,21 +76,21 @@ let state: UiState = {
     hp: 100,
     maxHp: 100,
     progress: 0,
+    bombCd: 0,
+    oz: 0,
     abilityName: null,
     abilityReady: false,
     abilityCdFrac: 0,
     abilityActive: false,
     overdriveFrac: 0,
-    oz: 0,
-    killed: 0,
-    killTotal: 0,
-    untouched: true,
   },
   boss: null,
   hitPulse: 0,
   banner: null,
   result: null,
-  mission: null,
+  rewards: null,
+  toast: null,
+  missions: [],
   bestScore: 0,
   newBest: false,
   aircraft: 'tb2',

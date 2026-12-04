@@ -149,6 +149,11 @@
   gap: 8px;
   margin-top: 2px;
 }
+.hg-cat {
+  margin-top: 6px;
+  color: rgba(95, 242, 255, 0.75);
+  font-size: 11px;
+}
 .hg-up-row {
   display: flex;
   align-items: center;

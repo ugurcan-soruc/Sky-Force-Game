@@ -1,7 +1,8 @@
+import { enemyById, type MissionResult } from '@gokpence/shared';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import type { Controller } from '../game/controller';
-import { useUi, type BossState, type HudState } from '../game/uiStore';
+import { useUi, type BossState } from '../game/uiStore';
 import { fmt, useRolling } from './hooks';
 import './hud.css';
 
@@ -69,30 +70,45 @@ function OzCounter({ oz }: { oz: number }) {
   );
 }
 
-/** Hedef göstergeleri (madalya koşulları): imha %, tüm düşmanlar, hasarsız. ~5 Hz güncellenen veriden. */
-function Goals({ hud }: { hud: HudState }) {
-  const pct = hud.killTotal > 0 ? hud.killed / hud.killTotal : 1;
-  const allDown = hud.killTotal > 0 && hud.killed >= hud.killTotal;
+/** Görev kimliğinden (missionId) kısa HUD etiketi */
+function goalLabel(id: string): string {
+  const [type, arg] = id.split(':');
+  switch (type) {
+    case 'killPct':
+      return 'İMHA';
+    case 'noDamage':
+      return 'HASARSIZ';
+    case 'structuresPct':
+      return 'YAPI';
+    case 'destroyAll':
+      return arg ? enemyById(arg).name.toLocaleUpperCase('tr') : 'HEDEF';
+    case 'rescueAll':
+      return 'SİVİL';
+    case 'heliSafe':
+      return 'HELİKOPTER';
+    case 'noRepair':
+      return 'TAMİRSİZ';
+    case 'noBomb':
+      return 'BOMBASIZ';
+    case 'chain':
+      return 'ZİNCİR';
+    default:
+      return type!.toLocaleUpperCase('tr');
+  }
+}
+
+/** Canlı görev (madalya) göstergeleri: World.liveMissions(), ~5 Hz güncellenen veriden. */
+function Goals() {
+  const missions = useUi((s) => s.missions);
+  if (!missions.length) return null;
   return (
     <div className="goals" aria-label="Görev hedefleri">
-      <div className={`goal${pct >= 0.7 ? ' met' : ''}`}>
-        <span className="goal-lbl">İMHA</span>
-        <span className="goal-val mono">%{Math.floor(pct * 100)}</span>
-        <span className="goal-bar">
-          <span style={{ transform: `scaleX(${pct})` }} />
-          <i />
-        </span>
-      </div>
-      <div className={`goal${allDown ? ' met' : ''}`}>
-        <span className="goal-lbl">TÜMÜ</span>
-        <span className="goal-val mono">
-          {hud.killed}/{hud.killTotal}
-        </span>
-      </div>
-      <div className={`goal${hud.untouched ? ' met' : ' lost'}`}>
-        <span className="goal-lbl">HASARSIZ</span>
-        <span className="goal-val mono">{hud.untouched ? '✓' : '✗'}</span>
-      </div>
+      {missions.map((m) => (
+        <div key={m.id} className={`goal${m.done ? ' met' : m.progress === 'bozuldu' ? ' lost' : ''}`} title={m.label}>
+          <span className="goal-lbl">{goalLabel(m.id)}</span>
+          <span className="goal-val mono">{m.done ? '✓' : m.progress === 'bozuldu' ? '✗' : m.progress === 'tutuyor' ? '✓' : m.progress}</span>
+        </div>
+      ))}
     </div>
   );
 }
@@ -105,10 +121,20 @@ export function Hud({ c }: { c: Controller }) {
   const lit = Math.ceil(hpFrac * SEGMENTS);
   return (
     <motion.div className="hud" initial="hidden" animate="show" exit="exit">
-      <motion.div className="hud-top" variants={{ hidden: { y: -90 }, show: { y: 0, transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] } }, exit: { y: -90, transition: { duration: 0.4 } } }}>
+      <motion.div
+        className="hud-top"
+        variants={{
+          hidden: { y: -90 },
+          show: {
+            y: 0,
+            transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] },
+          },
+          exit: { y: -90, transition: { duration: 0.4 } },
+        }}
+      >
         <div className="score-wrap">
           <div className="label">Puan</div>
-          <div className="score mono">{fmt.format(shown).padStart(7, ' ')}</div>
+          <div className="score mono">{fmt.format(shown).padStart(7, " ")}</div>
           <AnimatePresence>
             {hud.multiplier > 1 && (
               <motion.div
@@ -117,7 +143,7 @@ export function Hud({ c }: { c: Controller }) {
                 initial={{ scale: 2.2, opacity: 0, rotate: -8 }}
                 animate={{ scale: 1, opacity: 1, rotate: 0 }}
                 exit={{ scale: 0.6, opacity: 0 }}
-                transition={{ type: 'spring', stiffness: 520, damping: 18 }}
+                transition={{ type: "spring", stiffness: 520, damping: 18 }}
               >
                 <span className="mono">×{hud.multiplier}</span>
                 <span className="chain-bar">
@@ -132,7 +158,7 @@ export function Hud({ c }: { c: Controller }) {
           <span />
           <span />
         </button>
-        <Goals hud={hud} />
+        <Goals />
       </motion.div>
 
       <AnimatePresence>{boss && <BossBar key="boss" boss={boss} />}</AnimatePresence>
@@ -144,12 +170,25 @@ export function Hud({ c }: { c: Controller }) {
         </motion.div>
       )}
 
-      <motion.div className="hud-bottom" variants={{ hidden: { y: 90 }, show: { y: 0, transition: { delay: 0.1, duration: 0.6, ease: [0.16, 1, 0.3, 1] } }, exit: { y: 90, transition: { duration: 0.4 } } }}>
+      <motion.div
+        className="hud-bottom"
+        variants={{
+          hidden: { y: 90 },
+          show: {
+            y: 0,
+            transition: { delay: 0.1, duration: 0.6, ease: [0.16, 1, 0.3, 1] },
+          },
+          exit: { y: 90, transition: { duration: 0.4 } },
+        }}
+      >
         <div className="hull panel">
           <div className="label">Gövde</div>
           <div className="segs">
             {Array.from({ length: SEGMENTS }, (_, i) => (
-              <span key={i} className={i < lit ? (hpFrac < 0.3 ? 'on crit' : 'on') : ''} />
+              <span
+                key={i}
+                className={i < lit ? (hpFrac < 0.3 ? "on crit" : "on") : ""}
+              />
             ))}
           </div>
           {hud.overdriveFrac > 0 && (
@@ -161,25 +200,97 @@ export function Hud({ c }: { c: Controller }) {
             </div>
           )}
         </div>
-        {hud.abilityName && (
-          <button
-            className={`ability-btn panel interactive ${hud.abilityActive ? 'active' : hud.abilityReady ? 'ready' : 'cooling'}`}
-            onPointerDown={(e) => e.stopPropagation()}
-            onClick={(e) => {
-              e.currentTarget.blur();
-              c.triggerAbility();
-            }}
-            aria-label={hud.abilityName}
-          >
-            <span className="ability-tag">{hud.abilityActive ? 'AKTİF' : hud.abilityReady ? 'HAZIR' : 'DOLUYOR'}</span>
-            <span className="ability-name">{hud.abilityName}</span>
-            <span className="ability-bar">
-              <span style={{ transform: `scaleX(${1 - hud.abilityCdFrac})` }} />
-            </span>
-          </button>
-        )}
+        <div className="hud-right">
+          {hud.abilityName && (
+            <button
+              className={`ability-btn panel interactive ${hud.abilityActive ? "active" : hud.abilityReady ? "ready" : "cooling"}`}
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.currentTarget.blur();
+                c.triggerAbility();
+              }}
+              aria-label={hud.abilityName}
+            >
+              <span className="ability-tag">
+                {hud.abilityActive
+                  ? "AKTİF"
+                  : hud.abilityReady
+                    ? "HAZIR"
+                    : "DOLUYOR"}
+              </span>
+              <span className="ability-name">{hud.abilityName}</span>
+              <span className="ability-bar">
+                <span
+                  style={{ transform: `scaleX(${1 - hud.abilityCdFrac})` }}
+                />
+              </span>
+            </button>
+          )}
+          <div className="hud-actions">
+            <button
+              className={`act bomb interactive ${hud.bombCd > 0 ? "cooling" : ""}`}
+              onClick={() => c.dropBomb()}
+              aria-label="Bomba"
+            >
+              <span
+                className="act-fill"
+                style={{ transform: `scaleY(${1 - hud.bombCd})` }}
+              />
+              <span className="act-icon">●</span>
+              <small>BOMBA · B</small>
+            </button>
+          </div>
+        </div>
       </motion.div>
+      <Toasts />
     </motion.div>
+  );
+}
+
+function Toasts() {
+  const toast = useUi((s) => s.toast);
+  return (
+    <AnimatePresence>
+      {toast && (
+        <motion.div
+          key={toast.id}
+          className={`toast toast-${toast.tone}`}
+          initial={{ opacity: 0, y: -14, scale: 0.96 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: -8, transition: { duration: 0.25 } }}
+          transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+        >
+          {toast.text}
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+/** Duraklatma ve sonuç ekranındaki görev (madalya) listesi */
+export function MissionList({
+  missions,
+  final,
+}: {
+  missions: MissionResult[];
+  final: boolean;
+}) {
+  return (
+    <ul className="missions">
+      {missions.map((m, i) => (
+        <motion.li
+          key={m.id}
+          className={m.done ? "done" : final ? "fail" : ""}
+          initial={{ opacity: 0, x: -12 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ delay: (final ? 0.6 : 0.1) + i * 0.12 }}
+        >
+          <span className="medal">{m.done ? "★" : "☆"}</span>
+          <span className="m-label">{m.label}</span>
+          <span className="m-prog mono">{m.progress}</span>
+        </motion.li>
+      ))}
+    </ul>
   );
 }
 
@@ -188,7 +299,14 @@ export function HitFlash() {
   return (
     <AnimatePresence>
       {pulse > 0 && (
-        <motion.div key={pulse} className="hit-flash" initial={{ opacity: 0.85 }} animate={{ opacity: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.45 }} />
+        <motion.div
+          key={pulse}
+          className="hit-flash"
+          initial={{ opacity: 0.85 }}
+          animate={{ opacity: 0 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.45 }}
+        />
       )}
     </AnimatePresence>
   );
@@ -196,12 +314,26 @@ export function HitFlash() {
 
 export function PauseOverlay({ c }: { c: Controller }) {
   const paused = useUi((s) => s.paused);
+  const missions = useUi((s) => s.missions);
   return (
     <AnimatePresence>
       {paused && (
-        <motion.div className="pause" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-          <motion.div className="pause-card panel" initial={{ scale: 0.9, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, y: 10 }}>
+        <motion.div
+          className="pause"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+        >
+          <motion.div
+            className="pause-card panel"
+            initial={{ scale: 0.9, y: 20 }}
+            animate={{ scale: 1, y: 0 }}
+            exit={{ scale: 0.95, y: 10 }}
+          >
             <div className="label">Duraklatıldı</div>
+            {missions.length > 0 && (
+              <MissionList missions={missions} final={false} />
+            )}
             <button className="btn primary" onClick={() => c.setPaused(false)}>
               <span>DEVAM ET</span>
             </button>

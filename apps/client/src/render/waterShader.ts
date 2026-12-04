@@ -45,13 +45,48 @@ uniform vec4 uWaterCfg;   // waveAmp, capThreshold, skyReflect, detailStrength
 const float WAVE_SPEED = ${f(T.waveSpeed)};
 const float SHORE_CALM = ${f(SEA_DECOR_REACH - 0.4)};
 
+// harita bölüm profili (z, kayma) ve adalar (x, z, r) — shared/sim/terrain.ts ile aynı hesap
+uniform vec2 prof[16];
+uniform float profN;
+uniform vec3 isl[8];
+uniform float islN;
+float coastShift(float z) {
+  if (profN < 0.5) return 0.0;
+  float s = prof[0].y;
+  for (int i = 1; i < 16; i++) {
+    if (float(i) >= profN) break;
+    vec2 a = prof[i - 1];
+    vec2 b = prof[i];
+    if (z > a.x) {
+      float t = clamp((z - a.x) / max(b.x - a.x, 0.001), 0.0, 1.0);
+      s = mix(a.y, b.y, t * t * (3.0 - 2.0 * t));
+    }
+  }
+  return s;
+}
+
 float coastX(float z) {
   float zz = z + uCoast.w;
   float k = uCoast.z;
   return 1.5 + uCoast.x
     + uCoast.y * 2.8 * sin(zz * (0.018 * k))
     + uCoast.y * 1.3 * sin(zz * (0.047 * k) + 1.3)
-    + uCoast.y * 0.6 * sin(zz * (0.11 * k) + 0.4);
+    + uCoast.y * 0.6 * sin(zz * (0.11 * k) + 0.4)
+    + coastShift(z);
+}
+
+// işaretli kara uzaklığı: karada +, denizde - (ana kara ve adalar)
+float landDist(vec2 p) {
+  float d = p.x - coastX(p.y);
+  for (int i = 0; i < 8; i++) {
+    if (float(i) >= islN) break;
+    vec3 c = isl[i];
+    float dz = (p.y - c.y) * 0.75;
+    float a = atan(dz, p.x - c.x);
+    float wob = 1.2 * sin(a * 3.0 + c.y) + 0.8 * sin(a * 5.0);
+    d = max(d, c.z + wob - length(vec2(p.x - c.x, dz)));
+  }
+  return d;
 }
 
 // Tek Gerstner dalgası: disp (xyz ofset), grad (dh/dx, dh/dz), dy (yatay sıkışmanın normale etkisi)
@@ -88,7 +123,7 @@ ${COMMON}
 void main() {
   vec4 wp = world * vec4(position, 1.0);
   vBase = wp.xyz;
-  float d = coastX(wp.z) - wp.x;
+  float d = -landDist(wp.xz);
   // kıyıda dalga sönümü: sabit deniz dekoru şeridi (kayık, iskele, SEA_DECOR_REACH) düz su hattında kalır,
   // yoksa dalga sırtı alçak kayık gövdesinin üstüne çıkıp onu gizliyordu
   float damp = smoothstep(SHORE_CALM, SHORE_CALM + 6.0, d);
@@ -246,7 +281,7 @@ float wakeFoam(vec2 p, float nf, out float aer) {
 }
 
 void main() {
-  float d = coastX(vBase.z) - vBase.x;      // kıyıya uzaklık (denizde pozitif)
+  float d = -landDist(vBase.xz);      // kıyıya uzaklık (denizde pozitif)
   if (d < -0.6) discard;
   vec2 p = vBase.xz;
   float t = time;

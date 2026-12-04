@@ -185,6 +185,7 @@ function pair(da: EnemyDef, db: EnemyDef, xa: number, xb: number) {
   const mk = (def: EnemyDef, uid: number, x: number): Enemy => ({
     uid,
     def,
+    aim: Math.PI,
     x,
     y: 0,
     z: w.scroll + 40,
@@ -221,6 +222,7 @@ describe('namlu yaw ile döner', () => {
     const e: Enemy = {
       uid: 900,
       def,
+      aim: Math.PI,
       x: -4,
       y: 0,
       z: w.scroll + 25,

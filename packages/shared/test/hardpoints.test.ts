@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AIRCRAFT, World, mapById, munitionSpeedFactor, type InputFrame, type MapDef, type WorldEvent } from '../src';
+import { AIRCRAFT, BULLET_SPEED, World, mapById, munitionSpeedFactor, screenSpread, type InputFrame, type MapDef, type WorldEvent } from '../src';
 
 const idle: InputFrame = { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
 type FireEv = Extract<WorldEvent, { type: 'fire' }>;
@@ -42,14 +42,15 @@ describe('roket istasyonları (hardpoint)', () => {
             shots++;
             expect(ev.offs.length).toBe(n);
             all.push(...ev.offs);
-            // yeni mermiler olaydaki ofsetlerle aynı yerde doğar (bir kare ilerlemiş) ve içe yakınsar
+            // yeni mermiler olaydaki ofsetlerle aynı yerde doğar (bir kare ilerlemiş), içe yakınsar
+            // ve ekranda dimdik gitmek için perspektif payı kadar dışa açılır (oyuncu x = 0)
             const fresh = w.bullets.slice(-n);
             expect(fresh.length).toBe(n);
             fresh.forEach((b, k) => {
               const off = ev.offs[k]!;
               expect(b.x - w.player.x).toBeCloseTo(off, 1);
               expect(Math.sign(b.vx)).toBe(-Math.sign(off));
-              expect(b.vx).toBeCloseTo(-off * 0.4, 9);
+              expect(b.vx).toBeCloseTo(-off * 0.4 + off * screenSpread(b.z - w.scroll, b.y) * (BULLET_SPEED - w.scrollSpeed), 2);
             });
           }
           expect(shots).toBeGreaterThanOrEqual(25);
@@ -76,8 +77,8 @@ describe('roket istasyonları (hardpoint)', () => {
       }
       expect(b, ac.id).toBeDefined();
       expect(b!.y).toBeCloseTo(py - 0.3, 9);
-      // bir karelik ilerleme payı: BULLET_SPEED / 60 = 0.7, ilk karede hız rampasının başlangıç çarpanıyla
-      expect(b!.z - pz - ac.stats.hardpointZ).toBeCloseTo((42 / 60) * munitionSpeedFactor(b!.style, 0), 5);
+      // bir karelik ilerleme payı: BULLET_SPEED / 60, ilk karede hız rampasının başlangıç çarpanıyla
+      expect(b!.z - pz - ac.stats.hardpointZ).toBeCloseTo((BULLET_SPEED / 60) * munitionSpeedFactor(b!.style, 0), 5);
     }
   });
 });

@@ -45,14 +45,14 @@ function stays(mapIndex: number): Stay[] {
 describe('yandan/üstten gelen düşmanlar ekranda yeterince kalır', () => {
   for (let k = 0; k < MAPS.length; k++) {
     const id = MAPS[k]!.id;
-    it(`${id}: her jet (hareketsiz oyuncu, god) alanda ve ekranda >= ${MIN_SEC} sn; üst köşeden girer`, () => {
+    it(`${id}: her jet (hareketsiz oyuncu, god) alanda ve ekranda >= ${MIN_SEC} sn; önden (ekranın üstünden) girer`, () => {
       const jets = stays(k).filter((s) => s.id === 'jet');
       for (const j of jets) {
         expect(j.inField, `jet inField ${j.inField.toFixed(2)}`).toBeGreaterThanOrEqual(MIN_SEC);
         expect(j.visible, `jet visible ${j.visible.toFixed(2)}`).toBeGreaterThanOrEqual(MIN_SEC);
-        // doğuş: alanın hemen dışında (yan şeritte uzakta değil)
-        expect(Math.abs(j.firstX)).toBeLessThanOrEqual(19);
-        expect(Math.abs(j.firstX)).toBeGreaterThan(FIELD.halfW);
+        // doğuş (PR #2): ekranın üstünde, alanın içinde (yandan değil)
+        expect(Math.abs(j.firstX)).toBeLessThanOrEqual(FIELD.halfW);
+        expect(j.firstDz).toBeGreaterThan(VISIBLE_TOP_DZ);
       }
     });
 

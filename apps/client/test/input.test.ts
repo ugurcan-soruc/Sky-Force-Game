@@ -1,52 +1,94 @@
 import { describe, expect, it, vi } from 'vitest';
 import { Input, bindWebViewPause } from '../src/input/input';
 
+function fakeDiv() {
+  return {
+    className: '',
+    style: {} as Record<string, string>,
+    appendChild: vi.fn(),
+  };
+}
+
 function createHarness() {
-  const el = new EventTarget() as unknown as HTMLElement & { setPointerCapture?: (id: number) => void };
-  el.setPointerCapture = vi.fn();
+  const divs: ReturnType<typeof fakeDiv>[] = [];
+  vi.stubGlobal('document', {
+    createElement: vi.fn(() => {
+      const d = fakeDiv();
+      divs.push(d);
+      return d;
+    }),
+  });
+  const target = new EventTarget();
+  const el = Object.assign(target, {
+    setPointerCapture: vi.fn(),
+    appendChild: vi.fn(),
+    getBoundingClientRect: () => ({ left: 0, top: 0 }),
+  }) as unknown as HTMLElement;
   const win = new EventTarget();
   vi.stubGlobal('window', win);
   const input = new Input(el, () => 0.1);
   input.enabled = true;
-  return { el: el as unknown as EventTarget, input };
+  return { el: target, input, joyEl: divs[0]! };
 }
 
-function pointerEvent(type: string, pointerId: number, clientX: number, clientY: number): Event {
-  const e = new Event(type) as Event & { pointerId: number; clientX: number; clientY: number };
+function pointerEvent(
+  type: string,
+  pointerId: number,
+  clientX: number,
+  clientY: number,
+  pointerType = 'touch',
+): Event {
+  const e = new Event(type) as Event & {
+    pointerId: number;
+    clientX: number;
+    clientY: number;
+    pointerType: string;
+  };
   e.pointerId = pointerId;
   e.clientX = clientX;
   e.clientY = clientY;
+  e.pointerType = pointerType;
   return e;
 }
 
-describe('Input (mobil dokunmatik)', () => {
-  it('çoklu dokunmada ikinci parmağı yoksayar ve yalnızca aktif pointerId sürüklemesini izler', () => {
+describe('Input (mobil dokunmatik joystick)', () => {
+  it('ilk parmakla joystick ekseni üretir, ikinci dokunma joystiği bozmaz', () => {
     const { el, input } = createHarness();
     el.dispatchEvent(pointerEvent('pointerdown', 1, 100, 200));
     el.dispatchEvent(pointerEvent('pointerdown', 2, 300, 400));
     el.dispatchEvent(pointerEvent('pointermove', 2, 350, 450));
-    el.dispatchEvent(pointerEvent('pointermove', 1, 120, 190));
+    // ilk parmağı sağa ve yukarı tam itiş (JOY_RADIUS = 56)
+    el.dispatchEvent(pointerEvent('pointermove', 1, 156, 200));
 
     const f = input.frame();
-    expect(f.dragX).toBeCloseTo(20 * 0.1 * input.sensitivity, 5);
-    expect(f.dragZ).toBeCloseTo(10 * 0.1 * input.sensitivity * 1.25, 5);
+    expect(f.axisX).toBeCloseTo(1, 5);
+    expect(f.axisZ).toBeCloseTo(0, 5);
+
+    // joystick ekseni sonraki karede de sürer
+    const f2 = input.frame();
+    expect(f2.axisX).toBeCloseTo(1, 5);
   });
 
-  it('reset() biriken sürüklemeyi ve aktif pointerId durumunu sıfırlar', () => {
-    const { el, input } = createHarness();
+  it('reset() aktif joystiği, pointerId ve bekleyen komutları sıfırlar', () => {
+    const { el, input, joyEl } = createHarness();
     el.dispatchEvent(pointerEvent('pointerdown', 1, 100, 200));
-    el.dispatchEvent(pointerEvent('pointermove', 1, 150, 200));
+    el.dispatchEvent(pointerEvent('pointermove', 1, 156, 200));
+    el.dispatchEvent(pointerEvent('pointerdown', 2, 300, 400));
+    input.dropBomb();
 
     input.reset();
+    expect(joyEl.style.display).toBe('none');
     const afterReset = input.frame();
-    expect(afterReset.dragX).toBe(0);
-    expect(afterReset.dragZ).toBe(0);
+    expect(afterReset.axisX).toBe(0);
+    expect(afterReset.axisZ).toBe(0);
+    expect(afterReset.bomb).toBe(false);
 
     // Arka plandan döndükten sonra yeni dokunma sorunsuz çalışır
     el.dispatchEvent(pointerEvent('pointerdown', 3, 50, 100));
-    el.dispatchEvent(pointerEvent('pointermove', 3, 60, 100));
+    el.dispatchEvent(pointerEvent('pointermove', 3, 50, 44));
     const f = input.frame();
-    expect(f.dragX).toBeCloseTo(10 * 0.1 * input.sensitivity, 5);
+    expect(f.axisX).toBeCloseTo(0, 5);
+    expect(f.axisZ).toBeCloseTo(1, 5);
   });
 
   it('triggerAbility() ve Space tuşu tek karelik ability: true üretir', () => {

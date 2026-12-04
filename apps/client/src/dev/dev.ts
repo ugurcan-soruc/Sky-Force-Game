@@ -1,4 +1,4 @@
-import { CAM_BACK, CAM_HEIGHT } from '@gokpence/shared';
+import { GAME_CAM } from '@gokpence/shared';
 import { DECOR_DEFAULTS } from '../render/terrain';
 import { store } from '../state';
 
@@ -35,6 +35,8 @@ export interface DevFlags {
   decorGrass: number;
   decorSand: number;
   decorPebbles: number;
+  /** melez zemin: ağaç/ev/cami/kule gerçek 3B (kapalı: hepsi zemine pişer) */
+  decorHybrid: boolean;
 }
 
 const FLAGS_KEY = 'gokpence.devFlags.v1';
@@ -47,16 +49,16 @@ export const DEV_DEFAULT: DevFlags = {
   speed: 1,
   clouds: 0.35,
   bloom: 0.6,
-  // sim'in izdüşümlü çarpışması (shared CAM_*) bu varsayılanlara dayanır
-  camHeight: CAM_HEIGHT,
-  camBack: CAM_BACK,
-  fov: 23,
+  camHeight: GAME_CAM.height,
+  camBack: GAME_CAM.back,
+  fov: GAME_CAM.fov,
   decorShadow: DECOR_DEFAULTS.shadowDarkness,
   decorBlob: DECOR_DEFAULTS.blob,
   decorScale: DECOR_DEFAULTS.bigScale,
   decorGrass: DECOR_DEFAULTS.grass,
   decorSand: DECOR_DEFAULTS.sand,
   decorPebbles: DECOR_DEFAULTS.pebbles,
+  decorHybrid: DECOR_DEFAULTS.live3d,
 };
 const PLAYER_DEFAULT: DevFlags = { ...DEV_DEFAULT, showFps: false, unlockAll: false };
 /** kayıtlı ayarların sürümü: 2'den eski kayıttaki `unlockAll` (eski varsayılan: kapalı) yok sayılır */
@@ -100,7 +102,7 @@ const CSS = `
 #fps{position:fixed;top:6px;left:56px;z-index:9999;color:#9f9;font:bold 12px monospace;background:#0008;padding:3px 6px;border-radius:4px;pointer-events:none}
 `;
 
-type BoolKey = 'showFps' | 'god' | 'oneShot' | 'unlockAll' | 'decorBlob';
+type BoolKey = 'showFps' | 'god' | 'oneShot' | 'unlockAll' | 'decorBlob' | 'decorHybrid';
 type NumKey = 'speed' | 'clouds' | 'bloom' | 'camHeight' | 'camBack' | 'fov' | 'decorShadow' | 'decorScale' | 'decorGrass' | 'decorSand' | 'decorPebbles';
 
 export function mountDevPanel(): void {
@@ -188,13 +190,14 @@ export function mountDevPanel(): void {
       head('Dekor (değişince yeniden pişirilir)'),
       slider('Gölge ışığı', 'decorShadow', 0, 1, 0.05),
       check('Taban gölgesi (blob)', 'decorBlob'),
+      check('Melez zemin: uzun nesneler 3B', 'decorHybrid'),
       slider('Büyük dekor', 'decorScale', 0.8, 1.8, 0.05),
       // prosedürel zemin detay şiddeti (varsayılan = 1×): ot/maki/kumul otu, kum dalgacığı+gelgit çizgisi, çakıl yaması kapsamı
       slider('Ot/maki detayı', 'decorGrass', 0, 1, 0.05),
       slider('Kum detayı', 'decorSand', 0, 1, 0.05),
       slider('Çakıl yamaları', 'decorPebbles', 0, 1, 0.05),
       button('Dekor varsayılan', () => {
-        Object.assign(devFlags, { decorShadow: DEV_DEFAULT.decorShadow, decorBlob: DEV_DEFAULT.decorBlob, decorScale: DEV_DEFAULT.decorScale, decorGrass: DEV_DEFAULT.decorGrass, decorSand: DEV_DEFAULT.decorSand, decorPebbles: DEV_DEFAULT.decorPebbles });
+        Object.assign(devFlags, { decorShadow: DEV_DEFAULT.decorShadow, decorBlob: DEV_DEFAULT.decorBlob, decorScale: DEV_DEFAULT.decorScale, decorGrass: DEV_DEFAULT.decorGrass, decorSand: DEV_DEFAULT.decorSand, decorPebbles: DEV_DEFAULT.decorPebbles, decorHybrid: DEV_DEFAULT.decorHybrid });
         changed();
         render();
       }),

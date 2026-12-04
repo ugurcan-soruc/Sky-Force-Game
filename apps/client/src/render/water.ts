@@ -5,7 +5,7 @@ import type { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
 import type { Scene } from '@babylonjs/core/scene';
-import { DEFAULT_TERRAIN_PROFILE, type TerrainProfile } from '@gokpence/shared';
+import { DEFAULT_TERRAIN_PROFILE, terrainIslands, terrainKeys, terrainVersion, type TerrainProfile } from '@gokpence/shared';
 import { MAX_WAKES, WATER_FRAGMENT, WATER_TUNING, WATER_VERTEX } from './waterShader';
 
 /**
@@ -90,6 +90,7 @@ export class Water {
         'world', 'viewProjection', 'time', 'camPos', 'sunDir', 'fogColor', 'fogDensity',
         'wakeCount', 'wakeA', 'wakeB',
         'uCoast', 'uWaterCfg', 'uColShallow', 'uColMid', 'uColDeep', 'uSkyHorizon', 'uSkyZenith', 'uFoamCol', 'uSunCol',
+        'prof', 'profN', 'isl', 'islN',
       ],
       needAlphaBlending: true,
     });
@@ -145,7 +146,22 @@ export class Water {
     this.mat.setArray4('wakeB', this.wakeB);
   }
 
+  private terrainVer = -1;
+
   update(anchorZ: number, time: number, camPos: Vector3, fogColor: Color3, fogDensity: number): void {
+    if (this.terrainVer !== terrainVersion()) {
+      this.terrainVer = terrainVersion();
+      const keys = terrainKeys().slice(0, 16);
+      const isl = terrainIslands().slice(0, 8);
+      const prof: number[] = [];
+      for (let i = 0; i < 16; i++) prof.push(keys[i]?.z ?? 0, keys[i]?.shift ?? 0);
+      const il: number[] = [];
+      for (let i = 0; i < 8; i++) il.push(isl[i]?.x ?? 0, isl[i]?.z ?? 0, isl[i]?.r ?? 0);
+      this.mat.setArray2('prof', prof);
+      this.mat.setFloat('profN', keys.length);
+      this.mat.setArray3('isl', il);
+      this.mat.setFloat('islN', isl.length);
+    }
     this.mesh.position.z = anchorZ + 60;
     this.mat.setFloat('time', time);
     this.mat.setVector3('camPos', camPos);

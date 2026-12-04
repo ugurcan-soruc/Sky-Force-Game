@@ -10,6 +10,12 @@
     "coast": { "offset": 2.5, "amp": 1, "freq": 1.5, "phase": 300 },
     "decor": { "village": 0.3, "trees": 0.6, "rocks": 2.5, "piers": 0.5 }
   },
+  "missions": [
+    { "type": "killPct", "value": 0.7 },
+    { "type": "noDamage" },
+    { "type": "destroyAll", "enemy": "frigate" },
+    { "type": "chain", "value": 4 }
+  ],
   "spawns": [
     { "at": 12, "enemy": "swarm_drone", "pattern": "line", "count": 5, "x": 0, "width": 6 },
     { "at": 26, "enemy": "swarm_drone", "pattern": "snake", "count": 5, "x": -3 },

@@ -1,23 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
-  MEDAL_OZ_BONUS,
-  OZ_MAGNET_R,
-  OZ_MAX_DROPS,
-  OZ_PICK_R,
-  OZ_SCATTER_MAX,
-  OZ_VALUE,
   SCROLL_SPEED,
   SIM_DT,
   World,
-  applyMissionResult,
   createProfile,
   enemyById,
+  isMapUnlocked,
   mapById,
+  markCleared,
   type Enemy,
   type InputFrame,
   type MapDef,
-  type MedalId,
-  type MissionSummary,
   type SpawnEvent,
 } from '../src';
 
@@ -36,6 +29,7 @@ const spawnOne = (w: World, id: string): Enemy => {
   const e: Enemy = {
     uid: 90000 + w.enemies.length,
     def,
+    aim: Math.PI,
     x: 0,
     y: 6.5,
     z: w.player.z + 10,
@@ -113,111 +107,7 @@ describe('A) gövde teması hasar vermez', () => {
   }
 });
 
-describe('B) Öz', () => {
-  const EXPECT: Record<string, number> = {
-    swarm_drone: 1,
-    jet: 2,
-    helicopter: 4,
-    patrol_boat: 3,
-    gunboat: 10,
-    corvette: 12,
-    frigate: 20,
-    destroyer: 20,
-  };
-  for (const [id, n] of Object.entries(EXPECT)) {
-    it(`${id} ölünce ${n} parça düşer`, () => {
-      const w = new World(mapOf([]), 'tb2', { god: true });
-      w.step(idle);
-      kill(w, spawnOne(w, id));
-      expect(w.ozDrops.length).toBe(n);
-      for (const d of w.ozDrops) expect(d.value).toBe(OZ_VALUE);
-    });
-  }
-
-  it('saçılma deterministik; parçalar ölüm noktası çevresinde yerleşir ve sonra dünyaya sabit kalır', () => {
-    const run = () => {
-      const w = new World(mapOf([]), 'tb2', { god: true });
-      w.step(idle);
-      const e = spawnOne(w, 'gunboat');
-      e.x = -6;
-      e.z = w.player.z + 15;
-      const dz = e.z;
-      kill(w, e);
-      for (let i = 0; i < 90; i++) w.step({ ...idle, dragX: 0 });
-      return { w, e: { z: dz } };
-    };
-    const a = run();
-    const b = run();
-    expect(a.w.ozDrops.map((d) => [d.x, d.z])).toEqual(b.w.ozDrops.map((d) => [d.x, d.z]));
-    const zs = a.w.ozDrops.map((d) => d.z);
-    for (const d of a.w.ozDrops) {
-      expect(Math.hypot(d.x - -6, d.z - a.e.z)).toBeLessThanOrEqual(OZ_SCATTER_MAX + 0.01);
-    }
-    expect(new Set(zs).size).toBeGreaterThan(1);
-    // yerleştikten sonra z değişmez (dünyaya sabit)
-    const before = a.w.ozDrops.map((d) => d.z);
-    a.w.step(idle);
-    expect(a.w.ozDrops.map((d) => d.z)).toEqual(before);
-  });
-
-  const drop = (w: World, dx: number, dz: number) => {
-    w.ozDrops.push({ uid: 777 + w.ozDrops.length, x: w.player.x + dx, y: 7, z: w.player.z + SCROLL_SPEED * SIM_DT + dz, vx: 0, vz: 0, age: 1, pull: 0, value: OZ_VALUE });
-    return w.ozDrops[w.ozDrops.length - 1]!;
-  };
-
-  it('toplama yarıçapı içinde toplanır: world.oz artar, oz olayı çıkar', () => {
-    const w = new World(mapOf([]), 'tb2', { god: true });
-    w.step(idle);
-    drop(w, OZ_PICK_R - 0.1, 0);
-    w.step(idle);
-    expect(w.oz).toBe(OZ_VALUE);
-    expect(w.ozDrops.length).toBe(0);
-    const ev = w.events.find((e) => e.type === 'oz');
-    expect(ev).toBeDefined();
-    expect(ev).toMatchObject({ type: 'oz', value: OZ_VALUE });
-  });
-
-  it('mıknatıs yarıçapında çekilir ve toplanır; dışında yerinde kalır', () => {
-    const w = new World(mapOf([]), 'tb2', { god: true });
-    w.step(idle);
-    const far = drop(w, OZ_MAGNET_R + 0.8, 0);
-    const near = drop(w, OZ_MAGNET_R - 0.5, 0);
-    const farX = far.x;
-    const nearD = Math.abs(near.x - w.player.x);
-    w.step(idle);
-    expect(far.x).toBe(farX);
-    expect(far.pull).toBe(0);
-    expect(Math.abs(near.x - w.player.x)).toBeLessThan(nearD);
-    for (let i = 0; i < 60 && w.ozDrops.includes(near); i++) {
-      near.z = w.player.z + SCROLL_SPEED * SIM_DT; // oyuncuyla birlikte kay: yalnız mıknatıs çeksin
-      w.step(idle);
-    }
-    expect(w.oz).toBe(OZ_VALUE);
-  });
-
-  it('ekran altından çıkan parça silinir', () => {
-    const w = new World(mapOf([]), 'tb2', { god: true });
-    w.step(idle);
-    const gone = drop(w, 9, 0);
-    gone.z = w.scroll - 30;
-    const kept = drop(w, -9, 0);
-    kept.z = w.scroll;
-    w.step(idle);
-    expect(w.ozDrops).toEqual([kept]);
-  });
-
-  it(`aynı anda en çok ${OZ_MAX_DROPS} parça; dolunca en eskisi silinir`, () => {
-    const w = new World(mapOf([]), 'tb2', { god: true });
-    w.step(idle);
-    kill(w, spawnOne(w, 'swarm_drone'));
-    const first = w.ozDrops[0]!.uid;
-    for (let i = 0; i < 20; i++) kill(w, spawnOne(w, 'corvette'));
-    expect(w.ozDrops.length).toBe(OZ_MAX_DROPS);
-    expect(w.ozDrops.some((d) => d.uid === first)).toBe(false);
-    const uids = w.ozDrops.map((d) => d.uid);
-    expect(uids).toEqual([...uids].sort((a, b) => a - b));
-  });
-
+describe('B) Öz kristalleri ve pickup', () => {
   it('Öz düşmesi pickup zarlarının rng sırasını bozmaz (aynı tohumla pickup kararı aynı)', () => {
     const w = new World(mapOf([]), 'tb2', { god: true });
     w.step(idle);
@@ -228,119 +118,24 @@ describe('B) Öz', () => {
     expect(w.pickups.length).toBe(1);
     expect(w.pickups[0]!.kind).toBe('weapon');
   });
-});
 
-describe('D) özet ve madalyalar', () => {
-  const drones = (n: number): SpawnEvent[] => [{ at: 0, enemy: 'swarm_drone', pattern: 'line', count: n, x: 0, width: 6 }];
-  /** n drone doğar, k tanesi öldürülür, görev kazanılarak biter */
-  const run = (n: number, k: number, opts: { dmg?: number; win?: boolean } = {}) => {
-    const w = new World(mapOf(drones(n)), 'tb2', { god: false });
+  it('ölen büyük düşman Öz kristali saçar (world.crystals)', () => {
+    const w = new World(mapOf([]), 'tb2', { god: true });
     w.step(idle);
-    expect(w.enemies.length).toBe(n);
-    for (const e of [...w.enemies].slice(0, k)) kill(w, e);
-    if (opts.dmg) internals(w).damagePlayer(opts.dmg);
-    internals(w).finish(opts.win ?? true);
-    return w;
-  };
-
-  it('summary alanları: total tüm doğacak düşman (kaçanlar paydada), killPct, oz, score', () => {
-    const w = run(10, 7);
-    const s = w.summary();
-    expect(s.killed).toBe(7);
-    expect(s.total).toBe(10);
-    expect(s.killPct).toBeCloseTo(0.7);
-    expect(s.oz).toBe(w.oz);
-    expect(s.score).toBe(w.score);
-    expect(s.damageTaken).toBe(0);
-    // henüz doğmamış düşmanlar da paydada
-    const late = new World(mapOf([...drones(3), { at: 900, enemy: 'jet', pattern: 'pair', count: 5, x: 0 }]), 'tb2');
-    expect(late.summary().total).toBe(8);
-  });
-
-  it('kill70: >= %70 (eşikte verilir, altında verilmez)', () => {
-    expect(run(10, 7).summary().medals).toContain('kill70');
-    expect(run(10, 6).summary().medals).not.toContain('kill70');
-  });
-
-  it('kill100: hepsi ölünce; tek kaçan varsa verilmez', () => {
-    expect(run(5, 5).summary().medals).toEqual(expect.arrayContaining(['kill70', 'kill100']));
-    expect(run(5, 4).summary().medals).not.toContain('kill100');
-  });
-
-  it('untouched: damageTaken 0 iken', () => {
-    expect(run(4, 0).summary().medals).toContain('untouched');
-    const hurt = run(4, 0, { dmg: 5 });
-    expect(hurt.summary().damageTaken).toBe(5);
-    expect(hurt.summary().medals).not.toContain('untouched');
-  });
-
-  it('görev kaybedilince ya da bitmeden madalya yok', () => {
-    const lost = run(5, 5, { win: false });
-    expect(lost.summary().medals).toEqual([]);
-    const w = new World(mapOf(drones(5)), 'tb2');
-    w.step(idle);
-    expect(w.summary().medals).toEqual([]);
+    for (let n = 0; n < 6; n++) kill(w, spawnOne(w, 'corvette'));
+    expect(w.crystals.length).toBeGreaterThan(0);
   });
 });
 
-describe('applyMissionResult', () => {
-  const sum = (over: Partial<MissionSummary> = {}): Pick<MissionSummary, 'oz' | 'score' | 'medals'> => ({ oz: 120, score: 5000, medals: [], ...over });
-
-  it('kaybedince: toplanan Öz eklenir; madalya, cleared yok', () => {
+describe('markCleared', () => {
+  it('kazanılan harita bir kez eklenir; sıradaki harita açılır', () => {
     const p = createProfile('t', 0);
-    const r = applyMissionResult(p, '1-1', sum({ medals: ['kill70'] }), false);
-    expect(r).toEqual({ ozGained: 120, newMedals: [] });
-    expect(p.oz).toBe(120);
-    expect(p.medals['1-1']).toBeUndefined();
-    expect(p.cleared).toEqual([]);
-  });
-
-  it('kazanınca: yeni madalya başına bonus, medals birleşimi, cleared ve bestScore', () => {
-    const p = createProfile('t', 0);
-    const medals: MedalId[] = ['kill70', 'untouched'];
-    const r = applyMissionResult(p, '1-1', sum({ medals }), true);
-    expect(r.newMedals).toEqual(medals);
-    expect(r.ozGained).toBe(120 + 2 * MEDAL_OZ_BONUS);
-    expect(p.oz).toBe(r.ozGained);
-    expect(p.medals['1-1']).toEqual(medals);
+    const order = ['1-1', '1-2', '1-3'];
+    expect(isMapUnlocked(p, '1-2', order)).toBe(false);
+    markCleared(p, '1-1');
+    markCleared(p, '1-1');
     expect(p.cleared).toEqual(['1-1']);
-    expect(p.bestScore['1-1']).toBe(5000);
-  });
-
-  it('tekrar oynayınca bonus yinelenmez; yalnız yeni madalya ödenir; Öz yine eklenir', () => {
-    const p = createProfile('t', 0);
-    applyMissionResult(p, '1-1', sum({ medals: ['kill70', 'untouched'] }), true);
-    const before = p.oz;
-    const again = applyMissionResult(p, '1-1', sum({ oz: 30, score: 4000, medals: ['kill70', 'untouched'] }), true);
-    expect(again).toEqual({ ozGained: 30, newMedals: [] });
-    expect(p.oz).toBe(before + 30);
-    expect(p.bestScore['1-1']).toBe(5000);
-    expect(p.cleared).toEqual(['1-1']);
-    const more = applyMissionResult(p, '1-1', sum({ oz: 0, score: 6000, medals: ['kill70', 'kill100', 'untouched'] }), true);
-    expect(more.newMedals).toEqual(['kill100']);
-    expect(more.ozGained).toBe(MEDAL_OZ_BONUS);
-    expect(p.medals['1-1']).toEqual(['kill70', 'untouched', 'kill100']);
-    expect(p.bestScore['1-1']).toBe(6000);
-  });
-
-  it('madalyalar haritaya özeldir', () => {
-    const p = createProfile('t', 0);
-    applyMissionResult(p, '1-1', sum({ oz: 0, medals: ['untouched'] }), true);
-    const r = applyMissionResult(p, '1-2', sum({ oz: 0, medals: ['untouched'] }), true);
-    expect(r.newMedals).toEqual(['untouched']);
-    expect(p.oz).toBe(2 * MEDAL_OZ_BONUS);
-  });
-
-  it('gerçek bir koşudan: kazanılan summary profile işlenir', () => {
-    const w = new World(mapOf([{ at: 0, enemy: 'jet', pattern: 'pair', count: 2, x: 0 }]), 'tb2', { god: true });
-    w.step(idle);
-    for (const e of [...w.enemies]) kill(w, e);
-    w.devFinish();
-    const s = w.summary();
-    const p = createProfile('t', 0);
-    const r = applyMissionResult(p, '1-1', s, true);
-    expect(s.oz).toBe(0);
-    expect(r.newMedals).toEqual(['kill70', 'kill100', 'untouched']);
-    expect(p.oz).toBe(3 * MEDAL_OZ_BONUS);
+    expect(isMapUnlocked(p, '1-2', order)).toBe(true);
+    expect(isMapUnlocked(p, '1-3', order)).toBe(false);
   });
 });

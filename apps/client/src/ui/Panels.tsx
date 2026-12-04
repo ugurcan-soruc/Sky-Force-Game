@@ -1,11 +1,10 @@
-import { AIRCRAFT, CHAPTERS, MAPS, UPGRADES, aircraftById, upgradeCost, upgradeLevel, type AircraftDef } from '@gokpence/shared';
+import { AIRCRAFT, CHAPTERS, MAPS, UPGRADES, UPGRADE_CATEGORY_NAMES, aircraftById, missionId, missionLabel, upgradeCost, upgradeLevel, type AircraftDef } from '@gokpence/shared';
 import { motion } from 'motion/react';
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import type { Controller } from '../game/controller';
 import { useUi } from '../game/uiStore';
 import { store } from '../state';
 import { fmt } from './hooks';
-import { MEDAL_ORDER, MEDAL_TEXT } from './medals';
 import './panels.css';
 
 /** Menünün üstünde açılan tam ekran panel: başlık, geri tuşu, içerik */
@@ -94,13 +93,16 @@ export function Hangar({ c }: { c: Controller }) {
           </div>
           {owned ? (
             <div className="hg-upgrades">
-              {UPGRADES.map((u) => {
+              {UPGRADES.map((u, i) => {
+                const firstOfCat = i === 0 || UPGRADES[i - 1]!.category !== u.category;
                 const lv = upgradeLevel(store.profile, ac.id, u.key);
                 const max = u.costs.length;
                 const cost = upgradeCost(u.key, lv);
                 const canBuy = cost !== null && store.profile.oz >= cost;
                 return (
-                  <div key={u.key} className="hg-up-row">
+                  <Fragment key={u.key}>
+                    {firstOfCat && <div className="hg-cat label">{UPGRADE_CATEGORY_NAMES[u.category]}</div>}
+                    <div className="hg-up-row">
                     <div className="hg-up-info">
                       <div className="hg-up-head">
                         <span>{u.name}</span>
@@ -115,7 +117,8 @@ export function Hangar({ c }: { c: Controller }) {
                     <button className="btn hg-up-btn" disabled={!canBuy} onClick={() => c.buyUpgrade(ac.id, u.key)}>
                       <span className="mono">{cost === null ? 'MAKS' : `${fmt.format(cost)} Öz`}</span>
                     </button>
-                  </div>
+                    </div>
+                  </Fragment>
                 );
               })}
             </div>
@@ -177,10 +180,13 @@ export function MapScreen({ c }: { c: Controller }) {
                           {id}
                         </span>
                         <small>{sub}</small>
-                        {map && (
-                          <span className="map-medals" title={`Madalya ${MEDAL_ORDER.filter((m) => (medals[id] ?? []).includes(m)).length}/${MEDAL_ORDER.length}`}>
-                            {MEDAL_ORDER.map((m) => (
-                              <i key={m} className={(medals[id] ?? []).includes(m) ? 'on' : ''} title={MEDAL_TEXT[m]} />
+                        {map && map.missions.length > 0 && (
+                          <span
+                            className="map-medals"
+                            title={`Madalya ${map.missions.filter((m) => (medals[id] ?? []).includes(missionId(m))).length}/${map.missions.length}`}
+                          >
+                            {map.missions.map((m) => (
+                              <i key={missionId(m)} className={(medals[id] ?? []).includes(missionId(m)) ? 'on' : ''} title={missionLabel(m)} />
                             ))}
                           </span>
                         )}

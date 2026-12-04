@@ -83,6 +83,27 @@
       "rotY": 0,
       "y": 0.941,
       "source": "destroyer_blender.glb"
+    },
+    "rescue_heli": {
+      "file": "rescue_heli.glb",
+      "size": 3.8,
+      "rotY": 4.71238898038469,
+      "y": 0,
+      "source": "rescue_heli.glb"
+    },
+    "tank": {
+      "file": "tank.glb",
+      "size": 2.7,
+      "rotY": 4.71238898038469,
+      "y": 0,
+      "source": "tank.glb"
+    },
+    "civilian": {
+      "file": "civilian.glb",
+      "size": 4,
+      "rotY": 0,
+      "y": 0,
+      "source": "civilian.glb"
     }
   },
   "decor": {
@@ -174,6 +195,22 @@
       {
         "file": "decor/house_3.glb",
         "source": "house_3_blender.glb"
+      },
+      {
+        "file": "decor/house_5.glb",
+        "source": "house_5.glb"
+      },
+      {
+        "file": "decor/house_6.glb",
+        "source": "house_6.glb"
+      },
+      {
+        "file": "decor/house_7.glb",
+        "source": "house_7.glb"
+      },
+      {
+        "file": "decor/house_8.glb",
+        "source": "house_8.glb"
       }
     ],
     "houseDome": [
@@ -204,6 +241,11 @@
       {
         "file": "decor/tower_2.glb",
         "source": "tower_2_blender.glb"
+      },
+      {
+        "file": "decor/tower_3.glb",
+        "source": "tower_3.glb",
+        "scale": 0.6
       }
     ],
     "pier": [

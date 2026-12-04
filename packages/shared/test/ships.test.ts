@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   FIELD,
+  MAPS,
   SCROLL_SPEED,
   World,
   coastX,
@@ -38,6 +39,7 @@ function arena(weapons: WeaponDef[], over: Partial<Enemy> = {}, relZ = 25) {
   const e: Enemy = {
     uid: 900,
     def,
+    aim: Math.PI,
     x: -4,
     y: 0,
     z: w.scroll + relZ,
@@ -124,15 +126,12 @@ describe('gemi sınıfları (veri)', () => {
     expect(enemyById('frigate').weapons!.some((w) => w.pattern === 'ring' && w.enraged === 0.5)).toBe(true);
   });
 
-  it('1-1 haritasında devriye grupları, korvet, fırkateyn ve sonda muhrip var', () => {
-    const m = mapById('1-1');
-    expect(m.spawns.filter((s) => s.enemy === 'patrol_boat' && s.count >= 2).length).toBeGreaterThanOrEqual(2);
-    expect(m.spawns.some((s) => s.enemy === 'gunboat')).toBe(true);
-    expect(m.spawns.some((s) => s.enemy === 'corvette')).toBe(true);
-    expect(m.spawns.filter((s) => s.enemy === 'frigate').length).toBe(1);
-    const last = m.spawns[m.spawns.length - 1]!;
-    expect(last.enemy).toBe('destroyer');
-    expect(last.at).toBeLessThan(m.length);
+  // 1-1 PR #2 sürümü (gemi sınıfları 1-2…1-5'e dağılmış): bölüm genelinde bakılır
+  it('Bölüm 1 haritalarında devriye grupları, hücumbot, korvet, fırkateyn ve muhrip var; boss harita bitmeden doğar', () => {
+    const all = MAPS.flatMap((m) => m.spawns);
+    expect(all.filter((s) => s.enemy === 'patrol_boat' && s.count >= 2).length).toBeGreaterThanOrEqual(2);
+    for (const id of ['gunboat', 'corvette', 'frigate', 'destroyer']) expect(all.some((s) => s.enemy === id), id).toBe(true);
+    for (const m of MAPS) for (const s of m.spawns) if (enemyById(s.enemy).boss) expect(s.at, m.id).toBeLessThan(m.length);
   });
 });
 
@@ -332,9 +331,9 @@ describe('gemi davranışı', () => {
   });
 
   it('boss yaşarken harita bitmez (harita sonu ve +200 güvenlik sınırı dahil), ölünce biter', () => {
-    const w = new World(mapWith('destroyer', 50), 'tb2', { god: true });
-    // length + 200 = 250 birim = ~41.7 sn; boss bekleme süresi bundan uzun sürer
-    for (let i = 0; i < 60 * 44; i++) {
+    const w = new World(mapWith('destroyer', 10), 'tb2', { god: true });
+    // length + 200 = 210 birim = ~52.5 sn (SCROLL_SPEED 4); boss yaklaşma + 55 sn bekleme bundan uzun sürer
+    for (let i = 0; i < 60 * 54; i++) {
       w.step(idle);
       keepAlive(w);
     }

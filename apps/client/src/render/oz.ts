@@ -7,7 +7,7 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
-import { OZ_MAX_DROPS, type OzDrop } from '@gokpence/shared';
+import { OZ_MAX_DROPS, type OzCrystal } from '@gokpence/shared';
 import type { FxTextures } from './textures';
 
 /**
@@ -135,17 +135,18 @@ export class OzCrystals {
     }
   }
 
-  /** Düşen parçaları örneklere yazar; pull > 0 (mıknatıs) iken uzar ve parlar. */
-  sync(drops: readonly OzDrop[], time: number): void {
+  /** Düşen kristalleri (World.crystals) örneklere yazar; mıknatısa yakalanınca (pulled) uzar ve parlar. */
+  sync(drops: readonly OzCrystal[], time: number): void {
     const n = Math.min(drops.length, OZ_MAX_DROPS);
     const m = this.mtx;
     const c = this.cols;
     for (let i = 0; i < n; i++) {
       const d = drops[i]!;
       const o = i * 16;
-      const pop = Math.min(1, 0.35 + d.age / 0.15 * 0.65);
+      // saçılırken (hız sönümlenene dek) küçükten büyür
+      const pop = Math.min(1, 1.05 - Math.hypot(d.vx, d.vz) * 0.12);
       const pulse = 1 + 0.12 * Math.sin(time * 7 + d.uid * 1.7);
-      const pulled = d.pull > 0;
+      const pulled = !!d.pulled;
       const sx = pop * pulse * (pulled ? 0.85 : 1);
       const sy = pop * pulse * (pulled ? 1.5 : 1);
       const yaw = time * 2.4 + d.uid * 0.9;

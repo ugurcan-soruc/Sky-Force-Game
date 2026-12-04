@@ -3,8 +3,8 @@
 Bu dosyada **yalnızca henüz olmayan** assetler var. Bulunup oyuna eklenenler çıkarıldı. Kaynakları ve indirilen dosya adları: [ASSETS_LICENSES.md](ASSETS_LICENSES.md).
 
 **Oyunda olanlar (burada tekrar edilmez):**
-- Oyuncu: TB2.
-- Düşman: sürü dronu (`swarm_drone`, 2026-12-03).
+- Oyuncu: TB2, TB3, Akıncı, Kızılelma (hepsi 2026-12-03).
+- Düşman: sürü dronu (`swarm_drone`), avcı jet (`jet`), hücumbot (`gunboat`).
 - Dekor: palmiye, 2 çalı, zeytin (`olive_2`), ev (`house_1`), 2 cami, 2 kule, 3 kayalık, küçük kaya, batık, iskele, 2 balıkçı teknesi.
 - Zemin dokuları: kum, çakıllı ıslak kum, çimen.
 
@@ -12,7 +12,7 @@ Bu dosyada **yalnızca henüz olmayan** assetler var. Bulunup oyuna eklenenler �
 
 | Ne üretiyorsun | Meshy modeli | Kredi | Neden |
 |---|---|---|---|
-| **Oyuncu uçakları** ve boss'lar | **Meshy 7.5 – Flagship** | 20 | Ekranda en büyük ve sürekli görünen model; keskin detay burada fark eder. |
+| Boss'lar (ileride yeni oyuncu uçakları) | **Meshy 7.5 – Flagship** | 20 | Ekranda en büyük ve sürekli görünen model; keskin detay burada fark eder. |
 | **Düşmanlar** | **Meshy T2.5** | 5 | Az poligon, temiz yüzey; ekranda küçük ve kalabalıklar. |
 | **Zemin dekoru** | **Meshy 6 Lite** | 5 | Zemine tepeden bir kez pişirilir; 2K doku yeterli. Beğenmezsen Flagship ile dene. |
 
@@ -51,18 +51,6 @@ Her düşman promptunun sonuna ekle:
 
 **Renk kuralı:** Düşmanlarda mavi ya da gri askerî boya kullanma. Oyuncu uçakları gri; ikisi karışmasın.
 
-### `jet` — Avcı jet
-- **Oyunda:** Ekranın yanlarından çapraz dalar, tek mermi atar. Ekranda kanat açıklığı ~2,8 birim (oyuncu uçağının yarısından biraz büyük).
-- **Tepeden siluet:** keskin üçgen (delta) kanat, sivri burun. Tek bakışta "ok ucu" gibi okunmalı.
-- **Ayırt edici:** kanat üstünde iki uzun mor damar, kuyrukta iki yeşil yanan egzoz.
-- **Prompt:** `single-seat delta-wing fighter jet, sharp needle nose, twin engines with glowing exhausts, swept twin tail fins, organic alien growths along the spine`
-
-### `gunboat` — Hücumbot
-- **Oyunda:** Denizde kıyıya paralel ilerler, tek mermi atar, 1.000 puan. Ekranda boy ~5,8 birim.
-- **Tepeden siluet:** dar, uzun, sivri burunlu tekne. Güvertede tek taret.
-- **Ayırt edici:** güverteye yayılmış mor şişkinlikler, köprü üstünde yeşil göz.
-- **Prompt:** `small military fast attack boat, pointed bow, single deck gun turret at the bow, low armored bridge, purple organic growths spreading over the deck`
-
 ### `helicopter` — Saldırı helikopteri
 - **Oyunda:** Üstten girer, oyuncunun önünde ~7 sn asılı kalıp yana süzülür. 3 mermilik yelpaze ateş eder, sonra yandan çıkar. 400 puan. Ekranda rotor çapı ~3,8 birim.
 - **Tepeden siluet:** ince uzun gövde ve uzun kuyruk. Gövdenin iki yanında kısa silah kanatçıkları var, en belirgin şekil büyük ana rotor.
@@ -84,19 +72,13 @@ Her düşman promptunun sonuna ekle:
 | `tank` | ~3 | Kısa namlulu, geniş paletli tank. Taret üstünde yeşil göz. | `main battle tank, wide tracks, separate rotating turret with short thick cannon, alien growths covering the hull` |
 | `aa_gun` | ~2,5 | Kum torbası çevrili mevzide çift namlulu uçaksavar. | `twin-barrel anti-aircraft gun emplacement, sandbag ring, separate rotating gun mount, purple alien roots spreading on the ground around it` |
 | `sam` | ~3 | Kamyon üstünde 4'lü füze rampası. | `mobile surface-to-air missile launcher truck, four missile tubes on a rotating rack, alien growths on the cab` |
+| `bunker` | ~3 | Beton sığınak, tepeden kare, üstünde Kovan kabarcıkları (yapı). | `concrete military bunker, square low profile, thick reinforced roof with firing slits, purple alien growths bursting through the roof` |
+| `radar` | ~2,5 | Tabanı kare, üstünde **ayrı parça** dönen çanak anten (yapı). | `military radar station, square base building, separate rotating dish antenna on top, alien purple veins along the walls` |
+| `depot` | ~2,8 | Yakıt varilleri ve sandık yığını, brandalı (yapı, kolay hedef). | `military supply depot, stacked fuel barrels and wooden crates under a camouflage tarp, small alien growths between the crates` |
+| `rescue_heli` | ~4 | Dost kurtarma helikopteri: beyaz gövde, kırmızı şerit ve haç, **ayrı** ana rotor. | `white rescue helicopter, red stripes and red cross markings, separate main rotor and tail rotor, clean friendly look, no weapons` |
 | `hive_node` | ~4 | Zemine kök salmış Kovan yuvası (vurulunca patlar, M2 görev hedefi). | `alien hive nest pod rooted into the ground, bulbous purple-black organic shell, glowing green core opening on top, tendrils spreading outward` |
 
-## 5. Oyuncu uçakları (Flagship)
-
-Gri askerî boya, gerçek uçağın şekli. Gerçeğe benzemezse gerçek uçağın üstten bir fotoğrafını görsel olarak ver (Image to 3D). Pervane ayrı parça olursa oyunda döner.
-
-| Ad | Prompt |
-|---|---|
-| `tb3` | `Bayraktar TB3 style carrier-based military drone, grey naval paint, compact fuselage, shorter folding wings, V-tail, rear pusher propeller, sensor turret under nose` |
-| `akinci` | `Bayraktar AKINCI style large combat drone, light grey paint, long wingspan, two turboprop engines on the wings, V-tail, four weapon pylons with missiles` |
-| `kizilelma` | `Bayraktar KIZILELMA style unmanned stealth fighter jet, dark grey stealth paint, delta wing with canards, twin canted tails, single engine exhaust` |
-
-## 6. Eksik zemin dekoru
+## 5. Eksik zemin dekoru
 
 Her türden 2–3 varyant yeterli.
 
@@ -107,7 +89,7 @@ Her türden 2–3 varyant yeterli.
 | `cypress_1..2` | Servi türünde model yok; ormanda tek tip ağaç var. | `tall slender Italian cypress tree, dense dark green column-shaped foliage` |
 | `olive_3..4` | Tek zeytin varyantı var, orman tekdüze. (`assets/raw/african_olive.glb` denenebilir.) | `old Mediterranean olive tree, thick twisted trunk, wide dense silver-green canopy, full and round from above` |
 
-## 7. Eksik zemin dokuları
+## 6. Eksik zemin dokuları
 
 `npm run doku` ile eklenir (döşenebilir, tepeden çekilmiş doku olmalı; Megascans/Poly Haven "surface").
 
@@ -116,7 +98,7 @@ Her türden 2–3 varyant yeterli.
 | `dirt` | Köy yolları, tarla kenarları, tepelerin çıplak yamaçları |
 | `rock_ground` | Yüksek tepelerin kayalık üstü (şu an düz gri renk) |
 
-## 8. Yapay zekâ ile ÜRETME (kodla ya da hazır paketle)
+## 7. Yapay zekâ ile ÜRETME (kodla ya da hazır paketle)
 
 | Ne | Nereden |
 |---|---|

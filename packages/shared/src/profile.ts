@@ -1,5 +1,3 @@
-import type { MedalId, MissionSummary } from './types';
-
 /** Kalıcı oyuncu profili. Sürüm değişince `migrateProfile` eski kaydı yükseltir. */
 export const PROFILE_VERSION = 1;
 
@@ -91,28 +89,7 @@ export function isMapUnlocked(p: Pick<Profile, 'cleared'>, mapId: string, order:
   return i === 0 || p.cleared.includes(order[i - 1]!);
 }
 
-/** Görevde ilk kez kazanılan her madalya için Öz ödülü */
-export const MEDAL_OZ_BONUS = 250;
-
-/**
- * Görev sonucunu profile işler (görev başına bir kez çağrılır).
- * - Toplanan Öz her durumda (kaybedince de) eklenir.
- * - Kazanılırsa: yeni madalya başına MEDAL_OZ_BONUS, `medals[mapId]` birleşimi ve `cleared`. Zaten sahip olunan madalya tekrar ödenmez.
- * - `bestScore` kazanılsın kazanılmasın en yüksek puanı tutar.
- * `ozGained` = eklenen toplam Öz (toplanan + madalya bonusu).
- */
-export function applyMissionResult(
-  p: Profile,
-  mapId: string,
-  summary: Pick<MissionSummary, 'oz' | 'score' | 'medals'>,
-  won: boolean,
-): { ozGained: number; newMedals: MedalId[] } {
-  const owned = p.medals[mapId] ?? [];
-  const newMedals: MedalId[] = won ? summary.medals.filter((m, i, a) => !owned.includes(m) && a.indexOf(m) === i) : [];
-  const ozGained = Math.max(0, Math.floor(summary.oz)) + newMedals.length * MEDAL_OZ_BONUS;
-  p.oz += ozGained;
-  if (newMedals.length) p.medals[mapId] = [...owned, ...newMedals];
-  if (won && !p.cleared.includes(mapId)) p.cleared.push(mapId);
-  if (summary.score > (p.bestScore[mapId] ?? 0)) p.bestScore[mapId] = summary.score;
-  return { ozGained, newMedals };
+/** Kazanılan haritayı `cleared` listesine ekler (yinelenmez); sıradaki haritanın kilidi açılır. */
+export function markCleared(p: Pick<Profile, 'cleared'>, mapId: string): void {
+  if (!p.cleared.includes(mapId)) p.cleared.push(mapId);
 }

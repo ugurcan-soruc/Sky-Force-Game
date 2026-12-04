@@ -19,10 +19,12 @@
     "build:dev": "npm run build:dev -w @gokpence/client",
     "paket": "npm run build && node tools/paket/paketle.mjs",
     "model": "node tools/assets/ekle.mjs",
+    "lod": "node tools/assets/lod.mjs",
     "kontrol": "node tools/kontrol/yerel.mjs",
     "doku": "node tools/assets/doku.mjs",
     "aydinlat": "node tools/assets/aydinlat.mjs",
-    "varliklar": "node tools/assets/yeniden.mjs"
+    "varliklar": "node tools/assets/yeniden.mjs",
+    "balance": "node tools/balans/rapor.mjs"
   },
   "devDependencies": {
     "@gltf-transform/cli": "^4.5.1",

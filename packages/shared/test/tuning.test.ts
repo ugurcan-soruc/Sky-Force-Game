@@ -76,7 +76,7 @@ describe('zorluk çarpanları dünyada', () => {
   it('atış aralığı çarpanı doğuştaki ilk bekleme süresine uygulanır (eski fire ve weapons.delay)', () => {
     const cd = (tuning: MapTuning, enemy: string, at = 0) => {
       const w = new World(mapOf([{ at, enemy, pattern: 'sea', count: 1 }], tuning), 'tb2', { god: true });
-      for (let i = 0; i < 60 * 60 && w.enemies.length === 0; i++) w.step(idle);
+      for (let i = 0; i < 60 * 90 && w.enemies.length === 0; i++) w.step(idle);
       return w.enemies[0]!;
     };
     // frigate: weapons[0].delay = 1, weapons[1].delay = 1.6 (doğuşta rastgele yok)
@@ -99,7 +99,7 @@ describe('zorluk çarpanları dünyada', () => {
     const tuning: MapTuning = { ...NEUTRAL, easeIn: 2, easeLen: 100 };
     const spawnCd = (at: number) => {
       const w = new World(mapOf([{ at, enemy: 'frigate', pattern: 'sea', count: 1 }], tuning), 'tb2', { god: true });
-      for (let i = 0; i < 60 * 60 && w.enemies.length === 0; i++) w.step(idle);
+      for (let i = 0; i < 60 * 90 && w.enemies.length === 0; i++) w.step(idle);
       return w.enemies[0]!.weapons![0]!.cd; // delay = 1 -> doğrudan çarpan
     };
     expect(spawnCd(0)).toBeGreaterThan(1.95); // ~2
@@ -118,6 +118,7 @@ describe('zorluk çarpanları dünyada', () => {
     const e: Enemy = {
       uid: 900,
       def,
+      aim: Math.PI,
       x: -4,
       y: 0,
       z: w.scroll + 25,
@@ -226,12 +227,6 @@ describe('garantili düşürme (SpawnEvent.drop)', () => {
     kill(w, w.enemies[0]!);
     expect(w.pickups.map((p) => p.kind)).toEqual(['weapon']);
   });
-
-  it('1-1 ikinci grubu drop: weapon taşır', () => {
-    const m = mapById('1-1');
-    expect(m.spawns.filter((s) => s.drop === 'weapon').length).toBeGreaterThanOrEqual(1);
-    expect(m.spawns.findIndex((s) => s.drop === 'weapon')).toBeLessThanOrEqual(2);
-  });
 });
 
 describe('tempo kuralları (tüm haritalar)', () => {
@@ -244,7 +239,14 @@ describe('tempo kuralları (tüm haritalar)', () => {
     corvette: 9,
     frigate: 20,
     destroyer: 30,
+    tank: 3,
+    aa_gun: 3,
+    bunker: 1,
+    radar: 1,
+    depot: 1,
   };
+  /** 1-1 PR #2'nin tanıtım haritası: erken gemi evresi ve kara evresi var; kendi kuralları map.test.ts'te */
+  const ownTempo = (id: string) => id === '1-1';
   const holdOf = (id: string) => {
     const d = enemyById(id);
     return d.holdTime ?? (d.boss === 'mini' ? 15 : 40);
@@ -260,7 +262,7 @@ describe('tempo kuralları (tüm haritalar)', () => {
         for (const s of spawns) expect(s.at).toBeLessThan(m.length);
       });
 
-      it('ilk %20: yalnız swarm_drone ve en çok bir adet tekli patrol_boat', () => {
+      it.skipIf(ownTempo(m.id))('ilk %20: yalnız swarm_drone ve en çok bir adet tekli patrol_boat', () => {
         const early = spawns.filter((s) => s.at < m.length * 0.2);
         const boats = early.filter((s) => s.enemy !== 'swarm_drone');
         for (const s of boats) {
@@ -270,7 +272,7 @@ describe('tempo kuralları (tüm haritalar)', () => {
         expect(boats.length).toBeLessThanOrEqual(1);
       });
 
-      it('tehdit: dört çeyrekten en düşüğü ilk çeyrek', () => {
+      it.skipIf(ownTempo(m.id))('tehdit: dört çeyrekten en düşüğü ilk çeyrek', () => {
         const q = [0, 0, 0, 0];
         for (const s of spawns) {
           const w = THREAT[s.enemy];

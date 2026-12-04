@@ -4,4 +4,4 @@ import { FIELD } from '@gokpence/shared';
 export const field = FIELD;
 
 /** Ekranda görünen genişlik (dünya birimi): sürüklemede 1 pikselin kaç birim olduğu buna göre */
-export const VISIBLE_WIDTH = 26;
+export { VISIBLE_WIDTH } from '@gokpence/shared';

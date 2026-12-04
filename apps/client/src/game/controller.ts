@@ -1,4 +1,4 @@
-import { CHAPTERS, MAPS, OVERDRIVE_DURATION, SIM_DT, World, aircraftById, applyMissionResult, buyUpgrade as purchaseUpgrade, enemyById, isMapUnlocked, mapById, unlockAircraft, unlockBlocker, type RunResult, type UpgradeKey, type WorldEvent } from '@gokpence/shared';
+import { BOMB_COOLDOWN, CHAPTERS, MAPS, OVERDRIVE_DURATION, SIM_DT, World, aircraftById, applyRunRewards, buyUpgrade as purchaseUpgrade, enemyById, isMapUnlocked, mapById, markCleared, setTerrain, unlockAircraft, unlockBlocker, type RunResult, type UpgradeKey, type WorldEvent } from '@gokpence/shared';
 import { sfx, type BoomSize } from '../audio/sfx';
 import { DEV_AVAILABLE, devBus, devFlags, gameSpeed, isUnlockAll, type DevCommand } from '../dev/dev';
 import { Input, bindWebViewPause } from '../input/input';
@@ -15,6 +15,10 @@ import { ui, type UiState } from './uiStore';
  */
 const INTRO_TIME = 2.4;
 const OUTRO_TIME = 2.6;
+/** oyun içi bildirimin ekranda kalma süresi (sn) */
+const TOAST_TIME = 2.8;
+/** sıradaki bildirim gelmeden önce en az bu kadar gösterilir */
+const TOAST_MIN = 1.6;
 
 type Phase = 'menu' | 'intro' | 'playing' | 'outro' | 'result';
 
@@ -40,14 +44,15 @@ export class Controller {
   private bossUid = 0;
   private timeScale = 1;
   private hudT = 0;
-  /** hedef göstergeleri (World.summary) ~5 Hz: kalan süre ve son değerler */
+  /** HUD görev göstergeleri (World.liveMissions) ~5 Hz: kalan süre */
   private goalT = 0;
-  private goals = { killed: 0, killTotal: 0, untouched: true };
   /** art arda Öz toplama sırası (ses perdesi): son toplamadan beri geçen gerçek zaman */
   private ozChain = 0;
   private ozLast = -10;
   private fpsT = 0;
   private frames = 0;
+  private toastT = 0;
+  private toastId = 0;
   readonly input: Input;
   private floaters: Floaters;
 
@@ -197,16 +202,35 @@ export class Controller {
     ui.set({
       screen: 'intro',
       result: null,
-      mission: null,
+      rewards: null,
       banner: { title: `${map.id} · ${map.name.toLocaleUpperCase('tr')}`, sub: `${ac.name} · Bölüm ${map.chapter}: Kıyı`, tone: 'info' },
       hud: this.hudSnapshot(this.world),
+      toast: null,
     });
+  }
+
+  /** Ekrandaki bomba düğmesi */
+  dropBomb(): void {
+    if (this.phase === 'playing' && !ui.get().paused) this.input.dropBomb();
+  }
+
+  private toastQueue: { text: string; tone: 'info' | 'win' | 'lose' }[] = [];
+
+  /** Bildirim: öncekini en az TOAST_MIN sn gösterilmeden ezmez, sıraya alır. */
+  private toast(text: string, tone: 'info' | 'win' | 'lose' = 'info'): void {
+    if (this.toastT > 0 && TOAST_TIME - this.toastT < TOAST_MIN) {
+      if (this.toastQueue.length < 3) this.toastQueue.push({ text, tone });
+      return;
+    }
+    this.toastT = TOAST_TIME;
+    ui.set({ toast: { id: ++this.toastId, text, tone } });
   }
 
   backToMenu(): void {
     if (this.phase !== 'result') return;
     this.world = null;
     this.resetFeedback();
+    setTerrain(null); // menü: düz sahil
     this.floaters.clear();
     this.setPhase('menu');
     this.r.setCameraMode('menu');
@@ -218,12 +242,15 @@ export class Controller {
     this.setPaused(false);
     this.world = null;
     this.resetFeedback();
+    setTerrain(null);
     this.input.enabled = false;
     this.floaters.clear();
     this.r.resetWorld();
     this.setPhase('menu');
     this.r.setCameraMode('menu');
-    ui.set({ screen: 'menu', banner: null });
+    this.toastT = 0;
+    this.toastQueue.length = 0;
+    ui.set({ screen: 'menu', banner: null, toast: null });
   }
 
   togglePause(): void {
@@ -235,7 +262,7 @@ export class Controller {
   }
 
   setPaused(p: boolean): void {
-    ui.set({ paused: p });
+    ui.set({ paused: p, missions: p && this.world ? this.world.liveMissions() : ui.get().missions });
     this.input.reset();
   }
 
@@ -277,6 +304,7 @@ export class Controller {
           this.input.enabled = true;
           this.input.reset();
           ui.set({ screen: 'game', banner: null });
+          this.toast('BOŞLUK: fıçı tonosu · B: bomba');
         }
         break;
       case 'playing':
@@ -290,6 +318,12 @@ export class Controller {
         if (this.phaseT > OUTRO_TIME) this.showResult();
         break;
       }
+    }
+    if (this.toastT > 0) {
+      this.toastT -= raw;
+      const next = TOAST_TIME - this.toastT >= TOAST_MIN ? this.toastQueue.shift() : undefined;
+      if (next) this.toast(next.text, next.tone);
+      else if (this.toastT <= 0) ui.set({ toast: null });
     }
     this.floaters.update(raw, (x, y, z) => this.r.project(x, y, z));
     if (!skipRender) this.r.render();
@@ -342,9 +376,8 @@ export class Controller {
     this.freeze = 0;
     this.bossUid = 0;
     this.goalT = 0;
-    this.goals = { killed: 0, killTotal: 0, untouched: true };
     this.ozChain = 0;
-    ui.set({ boss: null });
+    ui.set({ boss: null, missions: [] });
   }
 
   /** Aktif boss'un HUD bilgisi (yoksa null). Yeni boss belirince uyarı sirenini çalar. */
@@ -364,11 +397,10 @@ export class Controller {
   private hudSnapshot(w: World): UiState['hud'] {
     const p = w.player;
     const ac = aircraftById(ui.get().aircraft);
-    // hedef göstergeleri: summary() birkaç dizi kurar, bu yüzden ~5 Hz (HUD 30 Hz'de önbellekten okur)
+    // görev göstergeleri: liveMissions() birkaç dizi kurar, bu yüzden ~5 Hz
     if (this.goalT <= 0 || w.finished) {
       this.goalT = 0.2;
-      const s = w.summary();
-      this.goals = { killed: s.killed, killTotal: s.total, untouched: s.damageTaken === 0 };
+      ui.set({ missions: w.liveMissions() });
     }
     this.goalT -= 1 / 30;
     return {
@@ -383,8 +415,8 @@ export class Controller {
       abilityCdFrac: p.abilityMaxCd > 0 ? Math.max(0, Math.min(1, p.abilityCd / p.abilityMaxCd)) : 0,
       abilityActive: p.rollTimer > 0,
       overdriveFrac: Math.max(0, Math.min(1, p.overdriveTimer / OVERDRIVE_DURATION)),
-      oz: Math.floor(w.oz),
-      ...this.goals,
+      bombCd: p.bombCd / BOMB_COOLDOWN,
+      oz: Math.floor(w.ozCollected),
     };
   }
 
@@ -399,6 +431,9 @@ export class Controller {
         ui.set({ hitPulse: ui.get().hitPulse + 1 });
         if (ev.lostPower) this.floaters.addText(w.player.x, w.player.y + 1.4, w.player.z, 'GÜÇ KAYBI', 'floater lost');
       }
+      if (ev.type === 'zone') this.zoneEvent(ev);
+      if (ev.type === 'missionTarget') this.toast(`◆ GÖREV HEDEFİ: ${ev.name.toLocaleUpperCase('tr')} · sarı işaretli`, 'win');
+      if (ev.type === 'section') this.toast(ev.hint ? `${ev.name.toLocaleUpperCase('tr')} · ${ev.hint}` : ev.name.toLocaleUpperCase('tr'));
       this.feedback(w, ev);
     }
   }
@@ -448,6 +483,24 @@ export class Controller {
     }
   }
 
+  private zoneEvent(ev: Extract<WorldEvent, { type: 'zone' }>): void {
+    switch (ev.kind) {
+      case 'marked':
+        this.toast('Siviller işaretlendi · kurtarma helikopterini koru');
+        break;
+      case 'rescued':
+        this.floaters.add(ev.x, ev.y, ev.z, ev.points, 1, true);
+        this.toast('Siviller kurtarıldı', 'win');
+        break;
+      case 'heliLost':
+        this.toast('Kurtarma helikopteri düştü', 'lose');
+        break;
+      case 'missed':
+        this.toast('Sivil grubu geride kaldı', 'lose');
+        break;
+    }
+  }
+
   private beginOutro(): void {
     const res = this.world!.result!;
     this.input.enabled = false;
@@ -473,11 +526,17 @@ export class Controller {
     const p = store.profile;
     const prev = p.bestScore[res.mapId] ?? 0;
     const newBest = res.score > prev;
+    if (newBest) p.bestScore[res.mapId] = res.score;
+    // ödüller yalnızca yeni kazanılan madalyaları sayar: önceki liste birleştirmeden önce alınır
+    const rewards = applyRunRewards(p, res, p.medals[res.mapId] ?? []);
+    // madalyalar kalıcı: daha önce kazanılanlar korunur
+    const won = new Set(p.medals[res.mapId] ?? []);
+    for (const m of res.medals) if (m.done) won.add(m.id);
+    p.medals[res.mapId] = [...won];
+    // kazanılan harita sıradaki haritanın kilidini açar (yinelenmez)
+    if (res.cleared) markCleared(p, res.mapId);
     p.stats.runs++;
     p.stats.kills += res.kills;
-    // toplanan Öz (kaybedince de), yeni madalya bonusu, medals, bestScore ve cleared (sıradaki haritanın kilidi; yinelenmez)
-    const summary = this.world!.summary();
-    const { ozGained, newMedals } = applyMissionResult(p, res.mapId, summary, res.cleared);
     store.save();
     this.setPhase('result');
     this.resetFeedback();
@@ -485,7 +544,10 @@ export class Controller {
     this.r.clearEnemies();
     this.r.setCameraMode('menu');
     this.floaters.clear();
-    ui.set({ screen: 'result', banner: null, result: res, mission: { summary, ozGained, newMedals }, bestScore: Math.max(prev, res.score), newBest, profileRev: ui.get().profileRev + 1 });
+    this.toastT = 0;
+    this.toastQueue.length = 0;
+    ui.set({ toast: null });
+    ui.set({ screen: 'result', banner: null, result: res, rewards, bestScore: Math.max(prev, res.score), newBest, profileRev: ui.get().profileRev + 1 });
   }
 
   private devCommand(c: DevCommand): void {

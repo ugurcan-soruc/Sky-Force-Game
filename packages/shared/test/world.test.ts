@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BULLET_RANGE,
+  PLAYER_EDGE,
+  onScreen,
+  screenHalfW,
+  BULLET_SPEED,
   AIRCRAFT,
   ENEMIES,
   FIELD,
@@ -71,10 +76,10 @@ describe('simülasyon', () => {
   it('oyuncu alanın dışına çıkamaz', () => {
     const w = new World(mapById('1-1'), 'tb2', { god: true });
     for (let i = 0; i < 600; i++) w.step({ ...idle, axisX: 1, axisZ: 1 });
-    expect(w.player.x).toBeLessThanOrEqual(FIELD.halfW);
+    expect(w.player.x).toBeLessThanOrEqual((screenHalfW(w.player.z - w.scroll, w.player.y) - PLAYER_EDGE) + 0.05);
     expect(w.player.z - w.scroll).toBeLessThanOrEqual(FIELD.maxDz + 1e-6);
     for (let i = 0; i < 600; i++) w.step({ ...idle, axisX: -1, axisZ: -1 });
-    expect(w.player.x).toBeGreaterThanOrEqual(-FIELD.halfW);
+    expect(w.player.x).toBeGreaterThanOrEqual(-(screenHalfW(w.player.z - w.scroll, w.player.y) - PLAYER_EDGE) - 0.05);
     expect(w.player.z - w.scroll).toBeGreaterThanOrEqual(FIELD.minDz - 1e-6);
   });
 
@@ -163,7 +168,9 @@ describe('hareket', () => {
   it('oyuncu alanın köşelerine gidip sınırlarda kalır', () => {
     const w = new World(mapById('1-1'), 'tb2', {});
     for (let i = 0; i < 300; i++) w.step({ ...idle, axisX: -1, axisZ: 1 });
-    expect(w.player.x).toBeCloseTo(-FIELD.halfW, 5);
+    expect(w.player.x).toBeCloseTo(-(screenHalfW(w.player.z - w.scroll, w.player.y) - PLAYER_EDGE), 1);
+    // ekranın kenarına kadar gider: eski sabit sınırın (±10) ötesine
+    expect(w.player.x).toBeLessThan(-FIELD.halfW - 1);
     expect(w.player.z - w.scroll).toBeLessThanOrEqual(FIELD.maxDz + 1e-6);
   });
 
@@ -217,16 +224,50 @@ describe('düşman davranışı', () => {
     expect(w.enemies.length).toBe(0);
   });
 
-  it('jetler ekranın yanlarından girer ve çapraz uçar', () => {
+  it('tüm düşmanlar (jetler dahil) yanlardan değil karşıdan girer', () => {
     const w = new World(mapById('1-1'), 'tb2', { god: true });
-    let jet: (typeof w.enemies)[number] | undefined;
-    for (let i = 0; i < 60 * 30 && !jet; i++) {
+    const seen = new Set<number>();
+    let seenJet = false;
+    for (let i = 0; i < 60 * 300 && !w.finished; i++) {
       w.step(idle);
-      jet = w.enemies.find((e) => e.def.id === 'jet');
+      for (const e of w.enemies) {
+        if (seen.has(e.uid)) continue;
+        seen.add(e.uid);
+        expect(Math.abs(e.x)).toBeLessThanOrEqual(w.field.halfW);
+        expect(e.z).toBeGreaterThanOrEqual(w.scroll + w.field.spawnDz - 2);
+        if (e.def.id === 'jet') {
+          seenJet = true;
+          expect(e.hz).toBeLessThan(-0.5);
+        }
+      }
     }
-    expect(jet).toBeDefined();
-    expect(Math.abs(jet!.x)).toBeGreaterThan(w.field.halfW);
-    expect(Math.abs(jet!.hx)).toBeGreaterThan(0.2);
+    expect(seenJet).toBe(true);
+    expect(w.finished).toBe(true);
+    expect(seen.size).toBe(w.spawned + w.structuresTotal);
+  });
+
+  it('jet (pass) doğuşu tekli, üçlü, genişliksiz ve sınır dışı x durumlarında karşıdan ve alan içinde başlar', () => {
+    const edgeMap: MapDef = {
+      ...mapById('1-1'),
+      length: 400,
+      spawns: [
+        { at: 5, enemy: 'jet', pattern: 'pair', count: 1, x: 20 },
+        { at: 15, enemy: 'jet', pattern: 'pair', count: 3, x: -20 },
+      ],
+    };
+    const w = new World(edgeMap, 'tb2', { god: true, startX: FIELD.halfW });
+    const seen = new Set<number>();
+    for (let i = 0; i < 60 * 30 && seen.size < 4; i++) {
+      w.step(idle);
+      for (const e of w.enemies) {
+        if (seen.has(e.uid)) continue;
+        seen.add(e.uid);
+        expect(Math.abs(e.x)).toBeLessThanOrEqual(w.field.halfW * 0.85 + 0.25);
+        expect(e.z).toBeGreaterThanOrEqual(w.scroll + w.field.spawnDz - 2);
+        expect(e.hz).toBeLessThan(-0.5);
+      }
+    }
+    expect(seen.size).toBe(4);
   });
 
   it('dronlar tek tek girer (aynı anda aynı z\'de değiller)', () => {
@@ -379,6 +420,7 @@ describe('özel yetenek: TB2 fıçı tonosu', () => {
       fireCd: 10,
       pattern: 'line',
       hitFlash: 1,
+      aim: Math.PI,
     });
     w.step(idle);
     expect(w.player.hp).toBe(w.player.maxHp);
@@ -446,8 +488,8 @@ describe('özel yetenek: TB2 fıçı tonosu', () => {
     // mam_l güdüm: öndeki düşmana doğru x yönünde yönelir, arkadakine dönmez
     const wHom = new World(mapById('1-1'), 'tb2', { upgrades: { munition: 1 } });
     wHom.enemies.push(
-      { uid: 800, def: enemyById('swarm_drone'), x: -8, y: wHom.player.y, z: wHom.player.z - 2, maxHp: 50, hp: 50, t: 0, baseX: -8, phase: 0, vx: 0, vz: 0, hx: 0, hz: -1, fireCd: 10, pattern: 'line', hitFlash: 1 },
-      { uid: 801, def: enemyById('swarm_drone'), x: 5, y: wHom.player.y, z: wHom.player.z + 14, maxHp: 50, hp: 50, t: 0, baseX: 5, phase: 0, vx: 0, vz: 0, hx: 0, hz: -1, fireCd: 10, pattern: 'line', hitFlash: 1 },
+      { uid: 800, def: enemyById('swarm_drone'), x: -8, y: wHom.player.y, z: wHom.player.z - 2, maxHp: 50, hp: 50, t: 0, baseX: -8, phase: 0, vx: 0, vz: 0, hx: 0, hz: -1, fireCd: 10, pattern: 'line', hitFlash: 1, aim: Math.PI },
+      { uid: 801, def: enemyById('swarm_drone'), x: 5, y: wHom.player.y, z: wHom.player.z + 14, maxHp: 50, hp: 50, t: 0, baseX: 5, phase: 0, vx: 0, vz: 0, hx: 0, hz: -1, fireCd: 10, pattern: 'line', hitFlash: 1, aim: Math.PI },
     );
     wHom.bullets.push({ x: 0, y: wHom.player.y, z: wHom.player.z + 2, vx: 0, vz: 42, dmg: 2, life: 1, kind: 'mam_l' });
     wHom.step(idle);
@@ -456,9 +498,9 @@ describe('özel yetenek: TB2 fıçı tonosu', () => {
     // mam_t alan hasarı: birincil hedefe vurunca yakındaki canlı düşman %50 alan hasarı alır, ölü düşman tekrar vurulmaz
     const wSpl = new World(mapById('1-1'), 'tb2', { upgrades: { munition: 2 } });
     wSpl.enemies.push(
-      { uid: 802, def: enemyById('swarm_drone'), x: 0, y: wSpl.player.y, z: 20, maxHp: 10, hp: 10, t: 0, baseX: 0, phase: 0, vx: 0, vz: 0, hx: 0, hz: -1, fireCd: 10, pattern: 'line', hitFlash: 1 },
-      { uid: 803, def: enemyById('swarm_drone'), x: 2, y: wSpl.player.y, z: 20, maxHp: 10, hp: 10, t: 0, baseX: 2, phase: 0, vx: 0, vz: 0, hx: 0, hz: -1, fireCd: 10, pattern: 'line', hitFlash: 1 },
-      { uid: 804, def: enemyById('swarm_drone'), x: 1, y: wSpl.player.y, z: 20, maxHp: 0, hp: 0, t: 0, baseX: 1, phase: 0, vx: 0, vz: 0, hx: 0, hz: -1, fireCd: 10, pattern: 'line', hitFlash: 1 },
+      { uid: 802, def: enemyById('swarm_drone'), x: 0, y: wSpl.player.y, z: 20, maxHp: 10, hp: 10, t: 0, baseX: 0, phase: 0, vx: 0, vz: 0, hx: 0, hz: -1, fireCd: 10, pattern: 'line', hitFlash: 1, aim: Math.PI },
+      { uid: 803, def: enemyById('swarm_drone'), x: 2, y: wSpl.player.y, z: 20, maxHp: 10, hp: 10, t: 0, baseX: 2, phase: 0, vx: 0, vz: 0, hx: 0, hz: -1, fireCd: 10, pattern: 'line', hitFlash: 1, aim: Math.PI },
+      { uid: 804, def: enemyById('swarm_drone'), x: 1, y: wSpl.player.y, z: 20, maxHp: 0, hp: 0, t: 0, baseX: 1, phase: 0, vx: 0, vz: 0, hx: 0, hz: -1, fireCd: 10, pattern: 'line', hitFlash: 1, aim: Math.PI },
     );
     wSpl.bullets.push({ x: 0, y: wSpl.player.y, z: 20, vx: 0, vz: 42, dmg: 4, life: 1, kind: 'mam_t' });
     wSpl.step(idle);
@@ -508,7 +550,8 @@ describe('hangar yükseltmeleri', () => {
   it('Öz yeterliyse yükseltme alır, yetersiz Öz veya maks seviyede reddeder', () => {
     const p = createProfile('u1', 0);
     p.oz = 1000;
-    expect(UPGRADES.length).toBe(3);
+    // 5 kategori (Ana Silah, Gövde, Mühimmat, Destek, Yetenek), 6 yükseltme
+    expect(new Set(UPGRADES.map((u) => u.category)).size).toBe(5);
     expect(upgradeLevel(p, 'tb2', 'fireRate')).toBe(0);
     expect(upgradeCost('fireRate', 0)).toBe(500);
 
@@ -540,5 +583,50 @@ describe('hangar yükseltmeleri', () => {
     expect(lvMax.fireInterval).toBeCloseTo(base.fireInterval * 0.85 * 0.85, 6);
     expect(lvMax.salvo).toBe(3);
     expect(lvMax.munition).toBe('mam_t');
+  });
+});
+
+describe('ateş', () => {
+  it('ekran dışındaki düşman vurulmaz, mermi ekrandan çıkınca yok olur', () => {
+    const w = new World(MAPS[0]!, 'tb2', { god: true });
+    w.enemies.length = 0;
+    const p = w.player;
+    const mk = (uid: number, x: number, dz: number) => ({
+      uid, def: enemyById('helicopter'), x, y: 5.8, z: w.scroll + dz, hp: 50, maxHp: 50, t: 0, baseX: x, phase: 0,
+      vx: 0, vz: 0, hx: 0, hz: -1, fireCd: 99, pattern: 'line' as const, hitFlash: 1, aim: Math.PI,
+    });
+    for (let i = 0; i < 90; i++) {
+      // ekranın tepesinin ötesinde, oyuncunun tam önünde duran hedef
+      w.enemies = w.enemies.filter((e) => e.uid !== 900);
+      w.enemies.push({ ...mk(900, p.x, 45), hp: 50 });
+      w.step(idle);
+      for (const b of w.bullets) expect(onScreen(b.x, b.y, b.z - w.scroll)).toBe(true);
+    }
+    expect(w.enemies.find((e) => e.uid === 900)!.hp).toBe(50);
+  });
+  it('her uçağın tek mermisi bir dronu öldürür', () => {
+    const drone = enemyById('swarm_drone');
+    for (const a of AIRCRAFT) expect(a.stats.bulletDamage).toBeGreaterThanOrEqual(drone.hp);
+  });
+
+  it('kenardaki mermiler ekranda düz gitmek için dışa açılır, ortadakiler simetrik', () => {
+    const w = new World(MAPS[0]!, 'tb2', { god: true });
+    for (let i = 0; i < 30; i++) w.step(idle);
+    const mid = w.bullets.slice(-2);
+    expect(mid[0]!.vx + mid[1]!.vx).toBeCloseTo(0, 5);
+    for (let i = 0; i < 120; i++) w.step({ ...idle, axisX: 1 });
+    expect(w.player.x).toBeCloseTo((screenHalfW(w.player.z - w.scroll, w.player.y) - PLAYER_EDGE), 1);
+    const edge = w.bullets.slice(-2);
+    // en sağdaki mermi menzilinin sonunda alan sınırının birkaç birim dışına ulaşır
+    for (const b of edge) expect(b.vx * (BULLET_RANGE / BULLET_SPEED)).toBeGreaterThan(1.5);
+  });
+});
+
+describe('filo', () => {
+  it('açılış sırasıyla ateş gücü (saniyede hasar) artar; Akıncı ve Kızılelma TB2/TB3 ten dayanıklı', () => {
+    const dps = AIRCRAFT.map((a) => (a.stats.bulletDamage * a.stats.barrels) / a.stats.fireInterval);
+    for (let i = 1; i < dps.length; i++) expect(dps[i]!).toBeGreaterThan(dps[i - 1]!);
+    const hp = Object.fromEntries(AIRCRAFT.map((a) => [a.id, a.stats.hp]));
+    for (const strong of ['akinci', 'kizilelma']) for (const weak of ['tb2', 'tb3']) expect(hp[strong]).toBeGreaterThan(hp[weak]!);
   });
 });

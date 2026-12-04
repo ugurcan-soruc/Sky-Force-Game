@@ -42,7 +42,8 @@ export interface AircraftDef {
   model: string;
 }
 
-export type EnemyBehavior = 'swarm' | 'pass' | 'boat' | 'hover';
+/** ground: karada yavaş giden araç (tank), static: yerinde duran (uçaksavar, yapılar) */
+export type EnemyBehavior = 'swarm' | 'pass' | 'boat' | 'hover' | 'ground' | 'static';
 
 /**
  * Silah desenleri:
@@ -100,9 +101,13 @@ export interface EnemyDef {
   holdTime?: number;
   /** boat: yanal zikzak genliği (birim) */
   weave?: number;
+  /** uçaksavar: helikopteri de hedefler, önüne geçen uçağa da ateş eder */
+  antiAir?: boolean;
+  /** yapı: imha oranı ayrı sayılır (görev "yapıların %X'ini yık"), düşman imha oranına girmez */
+  structure?: boolean;
 }
 
-export type SpawnPattern = 'line' | 'v' | 'snake' | 'pair' | 'sea';
+export type SpawnPattern = 'line' | 'v' | 'snake' | 'pair' | 'sea' | 'land';
 
 export type PickupKind = 'weapon' | 'overdrive' | 'heal';
 
@@ -131,6 +136,32 @@ export interface MapTuning {
   /** easeIn'in söndüğü mesafe (birim) */
   easeLen?: number;
 }
+
+/** Bekleme bölgesi: üstünde durulunca çalışır. */
+export type ZoneType = 'repair' | 'civilians';
+
+export interface ZoneEvent {
+  /** kaydırma mesafesi (birim) */
+  at: number;
+  type: ZoneType;
+  /** kıyıdan karaya doğru uzaklık (harita birimi, ölçeklenir); verilmezse en düz yer seçilir */
+  inland?: number;
+}
+
+/**
+ * Görev (madalya) koşulu. Her haritada 4 tane: ilk ikisi sabit (killPct, noDamage), ikisi havuzdan.
+ * Madalya yalnızca harita bitirilince kazanılır.
+ */
+export type MissionDef =
+  | { type: 'killPct'; value: number }
+  | { type: 'noDamage' }
+  | { type: 'structuresPct'; value: number }
+  | { type: 'destroyAll'; enemy: string }
+  | { type: 'rescueAll' }
+  | { type: 'heliSafe' }
+  | { type: 'noRepair' }
+  | { type: 'noBomb' }
+  | { type: 'chain'; value: number };
 
 export type Biome = 'coast' | 'islands' | 'steppe' | 'forest' | 'city' | 'canyon' | 'snow' | 'spore' | 'crater' | 'hive';
 
@@ -164,6 +195,19 @@ export interface MapTheme {
   sky?: SkyKind;
 }
 
+/** Harita bölüm arazisi (bkz. sim/terrain.ts). `at`: harita başından mesafe (dünya z'si). */
+export interface MapTerrain {
+  coast: { at: number; shift: number; town?: number }[];
+  islands?: { at: number; x: number; r: number }[];
+}
+
+/** Bölüm başlığı: ekrana girerken adı (ve varsa ipucu) gösterilir. */
+export interface MapSection {
+  at: number;
+  name: string;
+  hint?: string;
+}
+
 export interface MapDef {
   id: string;
   chapter: number;
@@ -177,6 +221,10 @@ export interface MapDef {
   tuning?: MapTuning;
   /** görünüm teması (kıyı, dekor, gökyüzü); yoksa varsayılan gün ışığı ve bugünkü kıyı */
   theme?: MapTheme;
+  zones?: ZoneEvent[];
+  missions: MissionDef[];
+  terrain?: MapTerrain;
+  sections?: MapSection[];
 }
 
 export interface ChapterDef {
@@ -186,29 +234,42 @@ export interface ChapterDef {
   maps: string[];
 }
 
+/** Öz ekonomisi ve pilot XP'si (data/economy.json) */
+export interface EconomyConfig {
+  /** düşman puanı başına düşen Öz (1. harita) */
+  ozPerPoint: number;
+  /** her harita taban Öz gelirine bu kadar ekler (doğrusal; 50. harita ~×2,5) */
+  dropGrowthPerMap: number;
+  /** bir düşmandan saçılan en fazla kristal */
+  maxCrystalsPerKill: number;
+  /** düşen Öz miktarının oynaklığı: değer ×(1 ± dropSpread); düşük çıkarsa hiç düşmeyebilir */
+  dropSpread: number;
+  /** kristallerin düşmandan saçılma hızı üst sınırı (dünya birimi/sn): büyüdükçe daha dağınık */
+  scatterSpeed: number;
+  /** kısa mıknatıs: bu yarıçapa giren kristal oyuncuya çekilir (yine epey yaklaşmak gerekir) */
+  magnetRadius: number;
+  /** toplama yarıçapı */
+  collectRadius: number;
+  /** ilk kez kazanılan madalya başına tek seferlik Öz */
+  medalOz: number;
+  /** puan başına pilot XP'si */
+  xpPerPoint: number;
+  /** ilk kez kazanılan madalya başına XP */
+  medalXp: number;
+  /** 1 → 2. seviye için gereken XP; sonraki her seviye xpGrowth katı */
+  xpBase: number;
+  xpGrowth: number;
+}
+
 export interface ScoringConfig {
   chainWindow: number;
   chainPerStep: number;
   maxMultiplier: number;
   mapClearBonus: number;
   noDamageBonus: number;
+  /** madalya başına puan */
+  medalBonus: number;
+  /** kurtarılan sivil grubu başına puan */
+  rescueBonus: number;
 }
 
-/** harita başına madalyalar (yalnız görev kazanılınca verilir) */
-export type MedalId = 'kill70' | 'kill100' | 'untouched';
-
-/** Görev özeti (World.summary): sonuç ekranı ve profil ödülü bunu kullanır. */
-export interface MissionSummary {
-  /** imha edilen düşman */
-  killed: number;
-  /** haritanın doğuracağı tüm düşman (kaçanlar dahil) */
-  total: number;
-  /** killed / total (0..1) */
-  killPct: number;
-  damageTaken: number;
-  /** görevde toplanan Öz */
-  oz: number;
-  score: number;
-  /** yalnız görev kazanıldıysa dolu */
-  medals: MedalId[];
-}
