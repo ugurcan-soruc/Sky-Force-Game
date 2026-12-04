@@ -211,6 +211,32 @@ describe('düşman davranışı', () => {
       }
     }
     expect(seenJet).toBe(true);
+    expect(w.finished).toBe(true);
+    expect(seen.size).toBe(w.spawned);
+  });
+
+  it('jet (pass) doğuşu tekli, üçlü, genişliksiz ve sınır dışı x durumlarında karşıdan ve alan içinde başlar', () => {
+    const edgeMap: MapDef = {
+      ...mapById('1-1'),
+      length: 400,
+      spawns: [
+        { at: 5, enemy: 'jet', pattern: 'pair', count: 1, x: 20 },
+        { at: 15, enemy: 'jet', pattern: 'pair', count: 3, x: -20 },
+      ],
+    };
+    const w = new World(edgeMap, 'tb2', { god: true, startX: FIELD.halfW });
+    const seen = new Set<number>();
+    for (let i = 0; i < 60 * 30 && seen.size < 4; i++) {
+      w.step(idle);
+      for (const e of w.enemies) {
+        if (seen.has(e.uid)) continue;
+        seen.add(e.uid);
+        expect(Math.abs(e.x)).toBeLessThanOrEqual(w.field.halfW * 0.85 + 0.25);
+        expect(e.z).toBeGreaterThanOrEqual(w.scroll + w.field.spawnDz - 2);
+        expect(e.hz).toBeLessThan(-0.5);
+      }
+    }
+    expect(seen.size).toBe(4);
   });
 
   it('dronlar tek tek girer (aynı anda aynı z\'de değiller)', () => {

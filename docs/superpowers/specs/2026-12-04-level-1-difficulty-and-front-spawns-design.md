@@ -19,5 +19,5 @@ Amaç: Seviye 1'deki düşman sayısını azaltarak daha dengeli bir başlangı�
 
 ## 3. Teknik Detaylar
 - `packages/shared/src/sim/world.ts`: `spawnGroup` içinde `def.behavior === 'pass'` dalında yatay doğuş (`spreadX`) ve üstten giriş (`z = z0 + i * JET_GAP`).
-- `data/maps/1-1.json`: 22 dalga / 64 düşman (42 sürü dronu, 10 jet, 4 helikopter, 3 hücumbot, 1 korvet — toplamda 64 değil, kontrol: 4+2+4+4+1+5+1+2+5+1+5+1+2+5+4+1+2+2+5+5+2+1 = 64).
+- `data/maps/1-1.json`: 22 dalga / 64 düşman (46 sürü dronu, 10 jet, 4 helikopter, 3 hücumbot, 1 korvet).
 - `packages/shared/test/world.test.ts`: Tüm düşmanların karşıdan doğduğunu doğrulayan test ve 1-1 düşman sayısı aralığı testi.
