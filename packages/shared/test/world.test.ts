@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   BULLET_RANGE,
+  PLAYER_EDGE,
+  onScreen,
+  screenHalfW,
   BULLET_SPEED,
   AIRCRAFT,
   ENEMIES,
@@ -72,10 +75,10 @@ describe('simülasyon', () => {
   it('oyuncu alanın dışına çıkamaz', () => {
     const w = new World(mapById('1-1'), 'tb2', { god: true });
     for (let i = 0; i < 600; i++) w.step({ ...idle, axisX: 1, axisZ: 1 });
-    expect(w.player.x).toBeLessThanOrEqual(FIELD.halfW);
+    expect(w.player.x).toBeLessThanOrEqual((screenHalfW(w.player.z - w.scroll, w.player.y) - PLAYER_EDGE) + 0.05);
     expect(w.player.z - w.scroll).toBeLessThanOrEqual(FIELD.maxDz + 1e-6);
     for (let i = 0; i < 600; i++) w.step({ ...idle, axisX: -1, axisZ: -1 });
-    expect(w.player.x).toBeGreaterThanOrEqual(-FIELD.halfW);
+    expect(w.player.x).toBeGreaterThanOrEqual(-(screenHalfW(w.player.z - w.scroll, w.player.y) - PLAYER_EDGE) - 0.05);
     expect(w.player.z - w.scroll).toBeGreaterThanOrEqual(FIELD.minDz - 1e-6);
   });
 
@@ -164,7 +167,9 @@ describe('hareket', () => {
   it('oyuncu alanın köşelerine gidip sınırlarda kalır', () => {
     const w = new World(mapById('1-1'), 'tb2', {});
     for (let i = 0; i < 300; i++) w.step({ ...idle, axisX: -1, axisZ: 1 });
-    expect(w.player.x).toBeCloseTo(-FIELD.halfW, 5);
+    expect(w.player.x).toBeCloseTo(-(screenHalfW(w.player.z - w.scroll, w.player.y) - PLAYER_EDGE), 1);
+    // ekranın kenarına kadar gider: eski sabit sınırın (±10) ötesine
+    expect(w.player.x).toBeLessThan(-FIELD.halfW - 1);
     expect(w.player.z - w.scroll).toBeLessThanOrEqual(FIELD.maxDz + 1e-6);
   });
 
@@ -508,6 +513,23 @@ describe('hangar yükseltmeleri', () => {
 });
 
 describe('ateş', () => {
+  it('ekran dışındaki düşman vurulmaz, mermi ekrandan çıkınca yok olur', () => {
+    const w = new World(MAPS[0]!, 'tb2', { god: true });
+    w.enemies.length = 0;
+    const p = w.player;
+    const mk = (uid: number, x: number, dz: number) => ({
+      uid, def: enemyById('helicopter'), x, y: 5.8, z: w.scroll + dz, hp: 50, t: 0, baseX: x, phase: 0,
+      vx: 0, vz: 0, hx: 0, hz: -1, fireCd: 99, pattern: 'line' as const, hitFlash: 1, aim: Math.PI,
+    });
+    for (let i = 0; i < 90; i++) {
+      // ekranın tepesinin ötesinde, oyuncunun tam önünde duran hedef
+      w.enemies = w.enemies.filter((e) => e.uid !== 900);
+      w.enemies.push({ ...mk(900, p.x, 45), hp: 50 });
+      w.step(idle);
+      for (const b of w.bullets) expect(onScreen(b.x, b.y, b.z - w.scroll)).toBe(true);
+    }
+    expect(w.enemies.find((e) => e.uid === 900)!.hp).toBe(50);
+  });
   it('her uçağın tek mermisi bir dronu öldürür', () => {
     const drone = enemyById('swarm_drone');
     for (const a of AIRCRAFT) expect(a.stats.bulletDamage).toBeGreaterThanOrEqual(drone.hp);
@@ -519,7 +541,7 @@ describe('ateş', () => {
     const mid = w.bullets.slice(-2);
     expect(mid[0]!.vx + mid[1]!.vx).toBeCloseTo(0, 5);
     for (let i = 0; i < 120; i++) w.step({ ...idle, axisX: 1 });
-    expect(w.player.x).toBeCloseTo(FIELD.halfW, 1);
+    expect(w.player.x).toBeCloseTo((screenHalfW(w.player.z - w.scroll, w.player.y) - PLAYER_EDGE), 1);
     const edge = w.bullets.slice(-2);
     // en sağdaki mermi menzilinin sonunda alan sınırının birkaç birim dışına ulaşır
     for (const b of edge) expect(b.vx * (BULLET_RANGE / BULLET_SPEED)).toBeGreaterThan(1.5);

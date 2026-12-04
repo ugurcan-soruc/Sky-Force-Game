@@ -257,6 +257,9 @@ const SPECS: Record<string, AircraftSpec> = {
 function extractTb2Propeller(root: TransformNode, scene: Scene): AbstractMesh | null {
   const mesh = root.getChildMeshes().find((m) => m.getIndices()?.length && m.getVerticesData(VertexBuffer.PositionKind));
   if (!mesh) return null;
+  // GLB klonları geometriyi kaynakla paylaşır: aşağıdaki setIndices paylaşılan geometriden pervaneyi silerse
+  // sonraki TB2 örneklerinde (uçak değiştirip geri gelince) pervane bulunamaz. Önce bu klona özel kopya al.
+  if (mesh instanceof Mesh) mesh.makeGeometryUnique();
   const pos = mesh.getVerticesData(VertexBuffer.PositionKind);
   const norm = mesh.getVerticesData(VertexBuffer.NormalKind);
   const uv = mesh.getVerticesData(VertexBuffer.UVKind);

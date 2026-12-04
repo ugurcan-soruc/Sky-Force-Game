@@ -19,6 +19,8 @@ Sonraya bırakılan fikirler ve hatırlatmalar. Bir madde yapılınca `[x]` işa
 
 ## Claude'un hatırlatmaları (açık işler)
 
+- [ ] **TB2 pervanesi modelin iç koordinatlarına bağlı:** `extractTb2Propeller` (`render/models.ts`) pervaneyi sabit bir koordinat kutusuyla ayırıyor. Kutu, main'deki yeni model aracının (`ekle.mjs`: 15 bin üçgen + quantize) ürettiği `tb2.glb`'ye göre. Eski araçla üretilmiş modelde kutu V-kuyruğu yakalıyor, kuyruk uçağın altında dönüyor. Çözüm: `npm run model -- tb2 assets/raw/tb2.glb 4.4 4.71238898038469`. Kalıcı çözüm: pervaneyi koordinatla değil şekliyle (bağlı parça, disk biçimi) bulmak.
+  _Not: 2026-12-04._
 - [ ] **Gerçek hızda elle oynanmadı:** Önizleme paneli gizliyken tarayıcı saniyede ~1 kare veriyor. M0 yalnızca `__game.advance()` ile adım adım ve ekran görüntüleriyle denendi.
   - Sahne çizimi kare başına ~1 ms ölçüldü.
   - Kontrol hissi (sürükleme hassasiyeti `input.ts` → `sensitivity`), kanat izi uzunluğu ve partikül zamanlaması normal tarayıcı sekmesinde denenmeli.

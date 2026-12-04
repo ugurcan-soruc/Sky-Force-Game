@@ -313,7 +313,7 @@ export class Controller {
       if (ev.type === 'kill' && ev.points > 0) this.floaters.add(ev.x, ev.y + 1, ev.z, ev.points, ev.mult, ev.big);
       if (ev.type === 'pickup') {
         const label = ev.kind === 'weapon' ? 'SİLAH +1' : ev.kind === 'overdrive' ? 'GÜDÜMLÜ 10s' : '+30 GÖVDE';
-        this.floaters.addText(ev.x, ev.y + 1.2, ev.z, label);
+        this.floaters.addText(ev.x, ev.y + 1.2, ev.z, label, 'floater hot loot');
       }
       if (ev.type === 'playerHit') ui.set({ hitPulse: ui.get().hitPulse + 1 });
       if (ev.type === 'zone') this.zoneEvent(ev);

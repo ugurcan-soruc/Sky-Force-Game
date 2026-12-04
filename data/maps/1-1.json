@@ -79,8 +79,6 @@
   ],
   "zones": [
     {"at": 176, "type": "civilians"},
-    {"at": 302, "type": "repair"},
-    {"at": 414, "type": "repair"},
     {"at": 432, "type": "civilians"}
   ],
   "missions": [

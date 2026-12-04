@@ -62,6 +62,39 @@ export function screenSpread(dz: number, y: number): number {
   return c / depth;
 }
 
+/** Uçuş irtifasında ekranda görünen genişlik (dünya birimi). Render kamerası FOV'u buna göre seçer (her dikey oranda). */
+export const VISIBLE_WIDTH = 26;
+/** Simülasyonun varsaydığı ekran oranı (genişlik/yükseklik). Daha uzun telefonlar üstte biraz daha fazla görür. */
+export const SCREEN_ASPECT = 9 / 16;
+
+/**
+ * Noktanın oyun kamerasındaki ekran konumu: sx, sy ∈ [-1, 1] ekranın içi (sx sağa, sy yukarı).
+ * Render'daki oyun kamerasıyla aynı geometri (bkz. renderer.desiredCamera).
+ * dz: noktanın çapaya göre z'si, y: yüksekliği.
+ */
+export function screenPoint(x: number, y: number, dz: number): { sx: number; sy: number } {
+  const c = Math.cos(CAM_PITCH);
+  const sn = Math.sin(CAM_PITCH);
+  const rz = dz - CAM_DZ;
+  const ry = y - CAM_Y;
+  const depth = rz * c - ry * sn;
+  const up = ry * c + rz * sn;
+  const tanH = VISIBLE_WIDTH / 2 / Math.hypot(CAM_Y - ALT_HIGH, VIEW_CENTER_DZ - CAM_DZ);
+  return { sx: x / (depth * tanH), sy: up / (depth * (tanH / SCREEN_ASPECT)) };
+}
+/** Bu derinlikte ve yükseklikte ekranın yarı genişliği (dünya birimi). */
+export function screenHalfW(dz: number, y: number): number {
+  const tanH = VISIBLE_WIDTH / 2 / Math.hypot(CAM_Y - ALT_HIGH, VIEW_CENTER_DZ - CAM_DZ);
+  return ((dz - CAM_DZ) * Math.cos(CAM_PITCH) - (y - CAM_Y) * Math.sin(CAM_PITCH)) * tanH;
+}
+/** Nokta ekranın içinde mi? (düşman ekran dışındayken vurulmaz, güdüme girmez, ateş etmez) */
+export function onScreen(x: number, y: number, dz: number): boolean {
+  const { sx, sy } = screenPoint(x, y, dz);
+  return Math.abs(sx) <= 1 && Math.abs(sy) <= 1;
+}
+/** oyuncu uçağı ekran kenarına bu kadar yaklaşabilir (kanat ucu kenara değer) */
+export const PLAYER_EDGE = 1;
+
 /** klavye: hız çarpanı (uçağın hızına göre) ve hızlanma keskinliği (1/sn; 25 → tam hıza ~0,04 sn) */
 export const KEY_SPEED_MUL = 1.2;
 export const KEY_ACCEL = 25;

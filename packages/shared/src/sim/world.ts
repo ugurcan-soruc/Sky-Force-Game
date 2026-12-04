@@ -39,6 +39,9 @@ import {
   SCROLL_SPEED,
   ZONE_RADIUS,
   screenSpread,
+  screenHalfW,
+  onScreen,
+  PLAYER_EDGE,
   type FieldDef,
 } from './constants';
 import { coastHeight, coastX, landDist, setTerrain } from './terrain';
@@ -522,10 +525,12 @@ export class World {
     const oldX = p.x;
     // çapa ile birlikte ileri kayar
     p.z += this.scrollSpeed * dt + dz;
-    p.x = clamp(p.x + dx, -f.halfW, f.halfW);
+    // yanlarda ekranın gerçek kenarına kadar (eğik kamerada ekranın üstü alttan geniş)
+    const limX = screenHalfW(p.z - this.scroll, p.y) - PLAYER_EDGE;
+    p.x = clamp(p.x + dx, -limX, limX);
     p.z = clamp(p.z, this.scroll + f.minDz, this.scroll + f.maxDz);
     // kenara dayanınca biriken klavye hızını sıfırla
-    if (Math.abs(p.x) >= f.halfW) p.kvx = 0;
+    if (Math.abs(p.x) >= limX) p.kvx = 0;
     p.vx = (p.x - oldX) / dt;
     p.invuln = Math.max(0, p.invuln - dt);
 
@@ -834,7 +839,7 @@ export class World {
       e.z += e.vz * dt;
       e.vx = (e.x - oldX) / dt;
       // ateş: yalnızca ekrandayken; kurtarma helikopteri varsa bazen ona
-      const visible = Math.abs(e.x) < F.halfW + 1 && e.z - this.scroll < F.spawnDz - 8;
+      const visible = onScreen(e.x, e.y, e.z - this.scroll);
       const fire = e.def.fire;
       if (fire && p.alive && visible) {
         const heli = this.rescues.find((h) => h.hp > 0 && h.state !== 'outbound');
@@ -874,7 +879,7 @@ export class World {
         let best: Enemy | null = null;
         let bestD2 = 36 * 36;
         for (const e of this.enemies) {
-          if (e.hp <= 0 || e.z <= b.z) continue;
+          if (e.hp <= 0 || e.z <= b.z || !onScreen(e.x, e.y, e.z - this.scroll)) continue;
           const d2 = (e.x - b.x) ** 2 + (e.z - b.z) ** 2;
           if (d2 < bestD2) {
             bestD2 = d2;
@@ -891,6 +896,8 @@ export class World {
       b.x += b.vx * dt;
       b.z += b.vz * dt;
       b.life -= dt;
+      // ekrandan çıkan mermi yok olur: ekran dışındaki düşmana ulaşamaz
+      if (!onScreen(b.x, b.y, b.z - this.scroll)) b.life = 0;
     }
     this.bullets = this.bullets.filter((b) => b.life > 0);
     for (const b of this.enemyBullets) {
@@ -1048,6 +1055,8 @@ export class World {
     for (const b of this.bullets) {
       for (const e of this.enemies) {
         if (e.hp <= 0) continue;
+        // ekran dışındaki düşman vurulmaz
+        if (!onScreen(e.x, e.y, e.z - this.scroll)) continue;
         // yüksekten atılan mermi kara ve deniz hedeflerinin üstünden geçer
         if (e.def.layer !== 'air' && !b.low) continue;
         const r = e.def.radius + 0.25;
@@ -1063,7 +1072,7 @@ export class World {
           this.events.push({ type: 'splash', x: b.x, y: e.y, z: b.z, r: ROCKET_SPLASH_R });
           const sr2 = ROCKET_SPLASH_R * ROCKET_SPLASH_R;
           for (const other of this.enemies) {
-            if (other === e || other.hp <= 0) continue;
+            if (other === e || other.hp <= 0 || !onScreen(other.x, other.y, other.z - this.scroll)) continue;
             if ((other.x - b.x) ** 2 + (other.z - b.z) ** 2 <= sr2) {
               other.hp -= dmg * 0.5;
               other.hitFlash = 0;
