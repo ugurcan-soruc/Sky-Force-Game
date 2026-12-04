@@ -105,14 +105,6 @@ function MissionReport({ m, mapId, won, delay }: { m: MissionState; mapId: strin
             {s.killed}/{s.total}
           </span>
         </div>
-        {s.rescueTotal > 0 && (
-          <div>
-            <span>Kurtarılan</span>
-            <span className="mono">
-              {s.rescued}/{s.rescueTotal}
-            </span>
-          </div>
-        )}
         <div>
           <span>Toplanan Öz</span>
           <span className="mono">+{fmt.format(collected)}</span>

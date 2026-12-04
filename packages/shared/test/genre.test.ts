@@ -1,21 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
-  AIRCRAFT,
-  MAPS,
   MEDAL_OZ_BONUS,
   OZ_MAGNET_R,
   OZ_MAX_DROPS,
   OZ_PICK_R,
   OZ_SCATTER_MAX,
   OZ_VALUE,
-  RESCUE_R,
-  RESCUE_SCORE,
-  RESCUE_TIME,
   SCROLL_SPEED,
   SIM_DT,
   World,
   applyMissionResult,
-  coastX,
   createProfile,
   enemyById,
   mapById,
@@ -24,17 +18,15 @@ import {
   type MapDef,
   type MedalId,
   type MissionSummary,
-  type RescueDef,
   type SpawnEvent,
 } from '../src';
 
 const idle: InputFrame = { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
 const NEUTRAL = { hp: 1, fireInterval: 1, bulletSpeed: 1, easeIn: 1, easeLen: 1 };
-const mapOf = (spawns: SpawnEvent[], rescues: RescueDef[] = [], length = 5000): MapDef => ({
+const mapOf = (spawns: SpawnEvent[], length = 5000): MapDef => ({
   ...mapById('1-1'),
   length,
   spawns,
-  rescues,
   tuning: NEUTRAL,
 });
 type Internals = { collide(): void; kill(e: Enemy): void; damagePlayer(d: number): void; finish(c: boolean): void };
@@ -238,182 +230,15 @@ describe('B) Öz', () => {
   });
 });
 
-describe('C) kurtarma noktaları', () => {
-  /** oyuncuyla birlikte kayan nokta: bir adım sonra oyuncuyla aynı z'de olur */
-  const hold = (w: World, r: { x: number; z: number }, dx = 0) => {
-    r.x = w.player.x + dx;
-    r.z = w.player.z + SCROLL_SPEED * SIM_DT;
-  };
-  const make = () => {
-    const w = new World(mapOf([], [{ at: 0, x: 2 }]), 'tb2', { god: true, startX: 2 });
-    w.step(idle);
-    expect(w.rescues.length).toBe(1);
-    return w;
-  };
-
-  it('ekrana üstten girer (spawnDz) ve dünyaya sabittir', () => {
-    const w = make();
-    const r = w.rescues[0]!;
-    expect(r.z).toBeCloseTo(w.scroll + 60, 0);
-    const z0 = r.z;
-    w.step(idle);
-    expect(r.z).toBe(z0);
-    expect(r.progress).toBe(0);
-  });
-
-  it(`içinde kalınca ${RESCUE_TIME} sn'de dolar, +${RESCUE_SCORE} puan ve rescue olayı`, () => {
-    const w = make();
-    const r = w.rescues[0]!;
-    const score0 = w.score;
-    let events = 0;
-    for (let i = 0; i < 60; i++) {
-      hold(w, r, RESCUE_R - 0.2);
-      w.step(idle);
-    }
-    expect(r.progress).toBeCloseTo(0.5, 1);
-    expect(r.done).toBe(false);
-    for (let i = 0; i < 70; i++) {
-      hold(w, r, RESCUE_R - 0.2);
-      w.step(idle);
-      events += w.events.filter((e) => e.type === 'rescue').length;
-    }
-    expect(r.done).toBe(true);
-    expect(r.progress).toBe(1);
-    expect(events).toBe(1);
-    expect(w.score - score0).toBe(RESCUE_SCORE);
-    // bitmiş nokta yeniden puan vermez
-    for (let i = 0; i < 30; i++) {
-      hold(w, r);
-      w.step(idle);
-    }
-    expect(w.score - score0).toBe(RESCUE_SCORE);
-  });
-
-  it('yarıçapın dışında dolmaz', () => {
-    const w = make();
-    const r = w.rescues[0]!;
-    for (let i = 0; i < 200; i++) {
-      hold(w, r, RESCUE_R + 0.3);
-      w.step(idle);
-    }
-    expect(r.progress).toBe(0);
-    expect(r.done).toBe(false);
-  });
-
-  it('dışarı çıkınca 2 kat hızla boşalır', () => {
-    const w = make();
-    const r = w.rescues[0]!;
-    for (let i = 0; i < 60; i++) {
-      hold(w, r);
-      w.step(idle);
-    }
-    const full = r.progress;
-    expect(full).toBeCloseTo(0.5, 1);
-    for (let i = 0; i < 15; i++) {
-      hold(w, r, RESCUE_R + 1);
-      w.step(idle);
-    }
-    // 15 kare = 0.25 sn: 2 / RESCUE_TIME x 0.25 = 0.25 azalır
-    expect(r.progress).toBeCloseTo(full - 0.25, 1);
-    for (let i = 0; i < 40; i++) {
-      hold(w, r, RESCUE_R + 1);
-      w.step(idle);
-    }
-    expect(r.progress).toBe(0);
-    expect(r.missed).toBe(false);
-  });
-
-  it('ekrandan çıkarsa missed olur ve sonradan dolmaz', () => {
-    const w = new World(mapOf([], [{ at: 0, x: 6 }]), 'tb2', { god: true, startX: -8 });
-    for (let i = 0; i < 60 * 14; i++) w.step(idle);
-    const r = w.rescues[0]!;
-    expect(r.missed).toBe(true);
-    expect(r.done).toBe(false);
-    expect(w.summary().rescued).toBe(0);
-  });
-
-  it('açık kurtarma noktası varken harita bitmez; kapanınca biter', () => {
-    const w = new World(mapOf([], [{ at: 30, x: 6 }], 40), 'tb2', { god: true, startX: -8 });
-    let finishedAt = -1;
-    for (let i = 0; i < 60 * 30 && !w.finished; i++) w.step(idle);
-    finishedAt = w.rescues[0]!.missed ? 1 : 0;
-    expect(w.finished).toBe(true);
-    expect(finishedAt).toBe(1);
-  });
-
-  it('haritalarda nokta sayısı 2/3/3/3/4; ilk/son %10 dışında, boss anına denk gelmez, x aralığında', () => {
-    const counts: Record<string, number> = { '1-1': 2, '1-2': 3, '1-3': 3, '1-4': 3, '1-5': 4 };
-    for (const m of MAPS) {
-      const rs = m.rescues ?? [];
-      expect(rs.length, m.id).toBe(counts[m.id]);
-      const bosses = m.spawns.filter((s) => enemyById(s.enemy).boss);
-      for (const r of rs) {
-        expect(r.at, m.id).toBeGreaterThanOrEqual(m.length * 0.1);
-        expect(r.at, m.id).toBeLessThanOrEqual(m.length * 0.9);
-        expect(Math.abs(r.x), m.id).toBeLessThanOrEqual(7);
-        for (const b of bosses) {
-          const def = enemyById(b.enemy);
-          const hold = def.holdTime ?? (def.boss === 'mini' ? 15 : 40);
-          const lo = b.at - 10;
-          const hi = def.boss === 'final' ? Infinity : b.at + hold * SCROLL_SPEED + 20;
-          expect(r.at < lo || r.at > hi, `${m.id} at=${r.at} boss ${b.at}`).toBe(true);
-        }
-      }
-    }
-  });
-
-  for (const origin of [0, 137.3, 2210.9]) {
-    it(`her haritada noktalar denizde ya da kumsalda (x <= coastX + 2), origin=${origin}`, () => {
-      for (const m of MAPS) {
-        const w = new World(m, 'tb2', { god: true, origin });
-        const last = Math.max(...(m.rescues ?? []).map((r) => r.at));
-        while (w.distance <= last + 0.5) w.step(idle);
-        expect(w.rescues.length, m.id).toBe(m.rescues!.length);
-        for (const r of w.rescues) {
-          expect(r.x, m.id).toBeLessThanOrEqual(coastX(r.z, w.terrain) + 2);
-          expect(Math.abs(r.x), m.id).toBeLessThanOrEqual(7);
-        }
-        if (origin === 0) {
-          // veri zaten doğru: dünya x'i kıstırmaz
-          w.rescues.forEach((r, i) => expect(r.x, m.id).toBe(m.rescues![i]!.x));
-        }
-      }
-    });
-  }
-
-  for (const ac of AIRCRAFT) {
-    it(`${ac.id}: her haritanın tüm kurtarma noktaları gerçekten tamamlanabilir (uçan bot)`, () => {
-      for (const m of MAPS) {
-        const w = new World(m, ac.id, { god: true });
-        for (let i = 0; i < 60 * 400 && !w.finished; i++) {
-          const r = w.rescues.find((q) => !q.done && !q.missed && q.z < w.scroll + 18);
-          const input: InputFrame = r
-            ? { ...idle, dragX: r.x - w.player.x, dragZ: r.z - (w.player.z + SCROLL_SPEED * SIM_DT) }
-            : idle;
-          w.step(input);
-        }
-        const s = w.summary();
-        expect(w.finished, m.id).toBe(true);
-        expect(s.rescueTotal, m.id).toBe(m.rescues!.length);
-        expect(s.rescued, `${ac.id} ${m.id}`).toBe(s.rescueTotal);
-        expect(s.medals, m.id).toContain('rescue');
-      }
-    }, 60_000);
-  }
-});
-
 describe('D) özet ve madalyalar', () => {
   const drones = (n: number): SpawnEvent[] => [{ at: 0, enemy: 'swarm_drone', pattern: 'line', count: n, x: 0, width: 6 }];
   /** n drone doğar, k tanesi öldürülür, görev kazanılarak biter */
-  const run = (n: number, k: number, opts: { rescues?: RescueDef[]; dmg?: number; win?: boolean; allRescued?: boolean } = {}) => {
-    const w = new World(mapOf(drones(n), opts.rescues ?? []), 'tb2', { god: false });
+  const run = (n: number, k: number, opts: { dmg?: number; win?: boolean } = {}) => {
+    const w = new World(mapOf(drones(n)), 'tb2', { god: false });
     w.step(idle);
     expect(w.enemies.length).toBe(n);
     for (const e of [...w.enemies].slice(0, k)) kill(w, e);
     if (opts.dmg) internals(w).damagePlayer(opts.dmg);
-    if (opts.allRescued) {
-      for (const r of w.rescues) r.done = true;
-    }
     internals(w).finish(opts.win ?? true);
     return w;
   };
@@ -449,45 +274,12 @@ describe('D) özet ve madalyalar', () => {
     expect(hurt.summary().medals).not.toContain('untouched');
   });
 
-  it('rescue: nokta yoksa otomatik; varsa hepsi done olmalı', () => {
-    expect(run(4, 0).summary().medals).toContain('rescue');
-    const open = run(4, 0, { rescues: [{ at: 0, x: 0 }, { at: 0, x: 3 }] });
-    expect(open.summary().rescueTotal).toBe(2);
-    expect(open.summary().medals).not.toContain('rescue');
-    const all = run(4, 0, { rescues: [{ at: 0, x: 0 }, { at: 0, x: 3 }], allRescued: true });
-    expect(all.summary().rescued).toBe(2);
-    expect(all.summary().medals).toContain('rescue');
-    // biri tamam, biri değil
-    const w = new World(mapOf(drones(2), [{ at: 0, x: 0 }, { at: 0, x: 3 }]), 'tb2');
-    w.step(idle);
-    w.rescues[0]!.done = true;
-    internals(w).finish(true);
-    expect(w.summary().rescued).toBe(1);
-    expect(w.summary().medals).not.toContain('rescue');
-  });
-
   it('görev kaybedilince ya da bitmeden madalya yok', () => {
     const lost = run(5, 5, { win: false });
     expect(lost.summary().medals).toEqual([]);
     const w = new World(mapOf(drones(5)), 'tb2');
     w.step(idle);
     expect(w.summary().medals).toEqual([]);
-  });
-
-  it('kurtarma puanı sonuç kalemlerinde ve toplam puanda yer alır', () => {
-    const w = new World(mapOf([], [{ at: 0, x: 2 }]), 'tb2', { god: true, startX: 2 });
-    w.step(idle);
-    const r = w.rescues[0]!;
-    for (let i = 0; i < 130; i++) {
-      r.x = w.player.x;
-      r.z = w.player.z + SCROLL_SPEED * SIM_DT;
-      w.step(idle);
-    }
-    expect(r.done).toBe(true);
-    internals(w).finish(true);
-    expect(w.result!.breakdown.find((b) => b.label === 'Kurtarma')?.points).toBe(RESCUE_SCORE);
-    expect(w.result!.score).toBe(w.score);
-    expect(w.summary().score).toBe(w.score);
   });
 });
 
@@ -533,9 +325,9 @@ describe('applyMissionResult', () => {
 
   it('madalyalar haritaya özeldir', () => {
     const p = createProfile('t', 0);
-    applyMissionResult(p, '1-1', sum({ oz: 0, medals: ['rescue'] }), true);
-    const r = applyMissionResult(p, '1-2', sum({ oz: 0, medals: ['rescue'] }), true);
-    expect(r.newMedals).toEqual(['rescue']);
+    applyMissionResult(p, '1-1', sum({ oz: 0, medals: ['untouched'] }), true);
+    const r = applyMissionResult(p, '1-2', sum({ oz: 0, medals: ['untouched'] }), true);
+    expect(r.newMedals).toEqual(['untouched']);
     expect(p.oz).toBe(2 * MEDAL_OZ_BONUS);
   });
 
@@ -548,7 +340,7 @@ describe('applyMissionResult', () => {
     const p = createProfile('t', 0);
     const r = applyMissionResult(p, '1-1', s, true);
     expect(s.oz).toBe(0);
-    expect(r.newMedals).toEqual(['kill70', 'kill100', 'rescue', 'untouched']);
-    expect(p.oz).toBe(4 * MEDAL_OZ_BONUS);
+    expect(r.newMedals).toEqual(['kill70', 'kill100', 'untouched']);
+    expect(p.oz).toBe(3 * MEDAL_OZ_BONUS);
   });
 });

@@ -21,11 +21,9 @@ export interface HudState {
   overdriveFrac: number;
   /** görevde toplanan Öz (anlık) */
   oz: number;
-  /** hedef göstergeleri (~5 Hz güncellenir): imha, kurtarma, hasarsız */
+  /** hedef göstergeleri (~5 Hz güncellenir): imha, hasarsız */
   killed: number;
   killTotal: number;
-  rescued: number;
-  rescueTotal: number;
   untouched: boolean;
 }
 
@@ -85,8 +83,6 @@ let state: UiState = {
     oz: 0,
     killed: 0,
     killTotal: 0,
-    rescued: 0,
-    rescueTotal: 0,
     untouched: true,
   },
   boss: null,

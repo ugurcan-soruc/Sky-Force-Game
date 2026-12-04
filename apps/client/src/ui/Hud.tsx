@@ -69,7 +69,7 @@ function OzCounter({ oz }: { oz: number }) {
   );
 }
 
-/** Hedef göstergeleri (madalya koşulları): imha %, tüm düşmanlar, kurtarma, hasarsız. ~5 Hz güncellenen veriden. */
+/** Hedef göstergeleri (madalya koşulları): imha %, tüm düşmanlar, hasarsız. ~5 Hz güncellenen veriden. */
 function Goals({ hud }: { hud: HudState }) {
   const pct = hud.killTotal > 0 ? hud.killed / hud.killTotal : 1;
   const allDown = hud.killTotal > 0 && hud.killed >= hud.killTotal;
@@ -89,14 +89,6 @@ function Goals({ hud }: { hud: HudState }) {
           {hud.killed}/{hud.killTotal}
         </span>
       </div>
-      {hud.rescueTotal > 0 && (
-        <div className={`goal${hud.rescued >= hud.rescueTotal ? ' met' : ''}`}>
-          <span className="goal-lbl">KURTAR</span>
-          <span className="goal-val mono">
-            {hud.rescued}/{hud.rescueTotal}
-          </span>
-        </div>
-      )}
       <div className={`goal${hud.untouched ? ' met' : ' lost'}`}>
         <span className="goal-lbl">HASARSIZ</span>
         <span className="goal-val mono">{hud.untouched ? '✓' : '✗'}</span>

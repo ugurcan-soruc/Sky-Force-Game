@@ -164,12 +164,6 @@ export interface MapTheme {
   sky?: SkyKind;
 }
 
-/** Kurtarma noktası: `at` SpawnEvent.at ile aynı birim (nokta o mesafede ekranın üstünden girer), x yanal konum */
-export interface RescueDef {
-  at: number;
-  x: number;
-}
-
 export interface MapDef {
   id: string;
   chapter: number;
@@ -179,8 +173,6 @@ export interface MapDef {
   length: number;
   seed: number;
   spawns: SpawnEvent[];
-  /** kurtarma noktaları (yoksa kurtarma madalyası otomatik verilir) */
-  rescues?: RescueDef[];
   /** zorluk çarpanları; yoksa varsayılan bölüm/harita sırasına göre (bkz. resolveTuning) */
   tuning?: MapTuning;
   /** görünüm teması (kıyı, dekor, gökyüzü); yoksa varsayılan gün ışığı ve bugünkü kıyı */
@@ -203,7 +195,7 @@ export interface ScoringConfig {
 }
 
 /** harita başına madalyalar (yalnız görev kazanılınca verilir) */
-export type MedalId = 'kill70' | 'kill100' | 'rescue' | 'untouched';
+export type MedalId = 'kill70' | 'kill100' | 'untouched';
 
 /** Görev özeti (World.summary): sonuç ekranı ve profil ödülü bunu kullanır. */
 export interface MissionSummary {
@@ -213,8 +205,6 @@ export interface MissionSummary {
   total: number;
   /** killed / total (0..1) */
   killPct: number;
-  rescued: number;
-  rescueTotal: number;
   damageTaken: number;
   /** görevde toplanan Öz */
   oz: number;

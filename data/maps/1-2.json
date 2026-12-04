@@ -10,11 +10,6 @@
     "coast": { "offset": 3.4, "amp": 1.25, "freq": 0.8, "phase": 700 },
     "decor": { "village": 1.6, "piers": 2 }
   },
-  "rescues": [
-    { "at": 130, "x": -1.5 },
-    { "at": 260, "x": 5 },
-    { "at": 390, "x": -3 }
-  ],
   "spawns": [
     { "at": 12, "enemy": "swarm_drone", "pattern": "line", "count": 4, "x": 0, "width": 6 },
     { "at": 26, "enemy": "swarm_drone", "pattern": "snake", "count": 4, "x": -3 },

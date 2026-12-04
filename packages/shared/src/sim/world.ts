@@ -1,6 +1,6 @@
 import { aircraftById, enemyById, SCORING } from '../data';
 import { Rng } from '../rng';
-import type { AircraftHit, AircraftStats, EnemyDef, EnemyShotKind, MapDef, MapTuning, MedalId, MissionSummary, PickupKind, PlayerMunitionStyle, RescueDef, SpawnEvent, WeaponDef } from '../types';
+import type { AircraftHit, AircraftStats, EnemyDef, EnemyShotKind, MapDef, MapTuning, MedalId, MissionSummary, PickupKind, PlayerMunitionStyle, SpawnEvent, WeaponDef } from '../types';
 import { effectiveCombatStats, type MunitionKind, type UpgradeKey } from '../upgrades';
 import {
   ALT_HIGH,
@@ -39,11 +39,6 @@ import {
   OZ_SCATTER_MAX,
   OZ_SCATTER_MIN,
   OZ_VALUE,
-  RESCUE_COAST_PAD,
-  RESCUE_DRAIN_MUL,
-  RESCUE_R,
-  RESCUE_SCORE,
-  RESCUE_TIME,
   ROCKET_HOMING_TURN,
   ROCKET_SPLASH_R,
   SCROLL_SPEED,
@@ -302,17 +297,6 @@ export interface OzDrop {
   value: number;
 }
 
-/** Kurtarma noktası: dünyaya sabit; oyuncu içinde kaldıkça `progress` dolar */
-export interface RescuePoint {
-  uid: number;
-  x: number;
-  z: number;
-  /** 0..1 */
-  progress: number;
-  done: boolean;
-  missed: boolean;
-}
-
 export type WorldEvent =
   | { type: 'kill'; uid: number; x: number; y: number; z: number; enemy: string; points: number; mult: number; big: boolean }
   | { type: 'hit'; x: number; y: number; z: number }
@@ -327,9 +311,7 @@ export type WorldEvent =
   | { type: 'barrelRoll'; x: number; y: number; z: number; dir: -1 | 1 }
   | { type: 'deflect'; x: number; y: number; z: number }
   /** bir Öz parçası toplandı */
-  | { type: 'oz'; x: number; z: number; value: number }
-  /** kurtarma noktası tamamlandı */
-  | { type: 'rescue'; x: number; z: number };
+  | { type: 'oz'; x: number; z: number; value: number };
 
 /** Oyuncu girişi: sürükleme (dünya birimi cinsinden yer değiştirme) ve/veya yön tuşları (-1..1). */
 export interface InputFrame {
@@ -384,8 +366,6 @@ export class World {
   pickups: Pickup[] = [];
   /** Öz parçaları (en eskisi başta; en çok OZ_MAX_DROPS) */
   ozDrops: OzDrop[] = [];
-  /** doğmuş kurtarma noktaları (biten/kaçırılanlar da listede kalır) */
-  rescues: RescuePoint[] = [];
   /** görevde toplanan Öz */
   oz = 0;
   events: WorldEvent[] = [];
@@ -403,13 +383,8 @@ export class World {
   /** çözülmüş zorluk çarpanları (kurucuda bir kez) */
   readonly tuning: Required<MapTuning>;
   private nextSpawn = 0;
-  private nextRescue = 0;
-  /** distance sırasına göre kurtarma tanımları */
-  private readonly rescueDefs: RescueDef[];
   /** haritanın doğuracağı toplam düşman */
   private readonly totalEnemies: number;
-  /** kurtarmalardan gelen puan (finish puanı kalemlerden yeniden kurar) */
-  private rescueScore = 0;
   private uid = 1;
   /** roket istasyonu sırası ([-h0, +h0, -h1, +h1, ...]) için dönen işaretçi */
   private hardpointCursor = 0;
@@ -427,7 +402,6 @@ export class World {
     this.abilityId = ac.ability.id;
     this.baseCombat = effectiveCombatStats(ac.stats, opts.upgrades);
     this.rng = new Rng(map.seed);
-    this.rescueDefs = [...(map.rescues ?? [])].sort((a, b) => a.at - b.at);
     this.totalEnemies = map.spawns.reduce((n, s) => n + s.count, 0);
     this.origin = opts.origin ?? 0;
     this.terrain = resolveTerrainProfile(map.theme?.coast);
@@ -479,7 +453,6 @@ export class World {
     this.collide();
     this.stepPickups(dt);
     this.stepOz(dt);
-    this.stepRescues(dt);
     this.tickChain(dt);
     this.checkEnd();
   }
@@ -615,13 +588,6 @@ export class World {
     while (this.nextSpawn < spawns.length && spawns[this.nextSpawn]!.at <= this.distance) {
       this.spawnGroup(spawns[this.nextSpawn]!);
       this.nextSpawn++;
-    }
-    while (this.nextRescue < this.rescueDefs.length && this.rescueDefs[this.nextRescue]!.at <= this.distance) {
-      const def = this.rescueDefs[this.nextRescue++]!;
-      const z = this.scroll + this.field.spawnDz;
-      // dünya kıyıya göre değişebilir (origin): nokta her zaman denizde ya da kumsalda kalır
-      const x = Math.min(def.x * this.field.xScale, coastX(z, this.terrain) + RESCUE_COAST_PAD);
-      this.rescues.push({ uid: this.uid++, x, z, progress: 0, done: false, missed: false });
     }
   }
 
@@ -1286,41 +1252,17 @@ export class World {
     this.ozDrops = kept;
   }
 
-  private stepRescues(dt: number): void {
-    const p = this.player;
-    // oyuncunun erişebileceği en alt z'nin (minDz) menzil dışına düşen nokta kaçırılmıştır
-    const missZ = this.scroll + this.field.minDz - RESCUE_R;
-    for (const r of this.rescues) {
-      if (r.done || r.missed) continue;
-      const inside = p.alive && (p.x - r.x) ** 2 + (p.z - r.z) ** 2 <= RESCUE_R * RESCUE_R;
-      if (inside) r.progress = Math.min(1, r.progress + dt / RESCUE_TIME);
-      else r.progress = Math.max(0, r.progress - (dt / RESCUE_TIME) * RESCUE_DRAIN_MUL);
-      if (r.progress >= 1) {
-        r.done = true;
-        this.score += RESCUE_SCORE;
-        this.rescueScore += RESCUE_SCORE;
-        this.events.push({ type: 'rescue', x: r.x, z: r.z });
-      } else if (r.z < missZ) {
-        r.missed = true;
-        r.progress = 0;
-      }
-    }
-  }
-
   /** Görev özeti. Madalyalar yalnız görev kazanıldıktan (finish(true)) sonra dolar. */
   summary(): MissionSummary {
     const total = this.totalEnemies;
     const killPct = total > 0 ? Math.min(1, this.kills / total) : 1;
-    const rescueTotal = this.rescueDefs.length;
-    const rescued = this.rescues.filter((r) => r.done).length;
     const medals: MedalId[] = [];
     if (this.finished && this.result?.cleared) {
       if (killPct >= 0.7) medals.push('kill70');
       if (this.kills >= total) medals.push('kill100');
-      if (rescued >= rescueTotal) medals.push('rescue');
       if (this.damageTaken === 0) medals.push('untouched');
     }
-    return { killed: this.kills, total, killPct, rescued, rescueTotal, damageTaken: this.damageTaken, oz: this.oz, score: this.score, medals };
+    return { killed: this.kills, total, killPct, damageTaken: this.damageTaken, oz: this.oz, score: this.score, medals };
   }
 
   private damagePlayer(dmg: number): void {
@@ -1363,8 +1305,6 @@ export class World {
     // boss yaşarken (ölene ya da geri çekilene dek) harita bitmez; güvenlik sınırı da onu kesmez
     if (this.enemies.some((e) => e.def.boss && e.hp > 0)) return;
     if (this.nextSpawn < this.map.spawns.length) return;
-    // açık kurtarma noktası kapanmadan harita bitmez (güvenlik sınırı: +200)
-    if (this.distance < this.map.length + 200 && (this.nextRescue < this.rescueDefs.length || this.rescues.some((r) => !r.done && !r.missed))) return;
     // aynı karede ölenler listeden bir sonraki adımda düşer: onları sayma
     if (this.enemies.some((e) => e.hp > 0) && this.distance < this.map.length + 200) return;
     this.enemies = this.enemies.filter((e) => e.hp > 0);
@@ -1375,7 +1315,6 @@ export class World {
     if (this.finished) return;
     this.finished = true;
     const breakdown: RunResult['breakdown'] = [{ label: 'Düşman', points: this.killScore }];
-    if (this.rescueScore > 0) breakdown.push({ label: 'Kurtarma', points: this.rescueScore });
     const noDamage = this.damageTaken === 0;
     if (cleared) breakdown.push({ label: 'Harita tamamlandı', points: SCORING.mapClearBonus });
     if (cleared && noDamage) breakdown.push({ label: 'Hasarsız', points: SCORING.noDamageBonus });

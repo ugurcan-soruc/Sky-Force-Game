@@ -261,94 +261,6 @@ export function pickupRingTexture(scene: Scene, size = 256): Texture {
   return t;
 }
 
-/** Kurtarma noktası zemin halkası: ince kesikli çember (beyaz; malzeme rengiyle boyanır) */
-export function rescueRingTexture(scene: Scene, size = 512): Texture {
-  const t = new DynamicTexture('tx_rescue_ring', { width: size, height: size }, scene, true);
-  const ctx = t.getContext() as CanvasRenderingContext2D;
-  const c = size / 2;
-  ctx.clearRect(0, 0, size, size);
-  ctx.lineCap = 'butt';
-  ctx.strokeStyle = 'rgba(255,255,255,0.95)';
-  ctx.lineWidth = size * 0.012;
-  const n = 36;
-  for (let i = 0; i < n; i++) {
-    const a0 = (i / n) * Math.PI * 2;
-    ctx.beginPath();
-    ctx.arc(c, c, c * 0.953, a0, a0 + (Math.PI * 2 / n) * 0.55);
-    ctx.stroke();
-  }
-  t.hasAlpha = true;
-  t.update();
-  t.wrapU = Texture.CLAMP_ADDRESSMODE;
-  t.wrapV = Texture.CLAMP_ADDRESSMODE;
-  return t;
-}
-
-/** SOS rozeti (256x256, kameraya dönük): koyu zemin, turuncu halka, beyaz "SOS" */
-export function rescueBadgeTexture(scene: Scene): Texture {
-  const W = 256;
-  const t = new DynamicTexture('tx_rescue_badge', { width: W, height: W }, scene, true);
-  const ctx = t.getContext() as CanvasRenderingContext2D;
-  const c = W / 2;
-  ctx.clearRect(0, 0, W, W);
-  ctx.beginPath();
-  ctx.arc(c, c, 118, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(7,12,22,0.94)';
-  ctx.fill();
-  ctx.lineWidth = 16;
-  ctx.strokeStyle = '#ff7a1a';
-  ctx.beginPath();
-  ctx.arc(c, c, 108, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = 'rgba(255,255,255,0.5)';
-  ctx.beginPath();
-  ctx.arc(c, c, 90, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.font = 'bold 92px system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.shadowColor = '#ff7a1a';
-  ctx.shadowBlur = 12;
-  ctx.fillStyle = '#ffffff';
-  ctx.fillText('SOS', c, c + 4);
-  t.hasAlpha = true;
-  t.update();
-  t.wrapU = Texture.CLAMP_ADDRESSMODE;
-  t.wrapV = Texture.CLAMP_ADDRESSMODE;
-  return t;
-}
-
-/** Oyuncunun yere izdüşümü için küçük nişan halkası: ince çember + dört çentik (beyaz; malzeme rengiyle boyanır) */
-export function rescueReticleTexture(scene: Scene, size = 256): Texture {
-  const t = new DynamicTexture('tx_rescue_reticle', { width: size, height: size }, scene, true);
-  const ctx = t.getContext() as CanvasRenderingContext2D;
-  const c = size / 2;
-  ctx.clearRect(0, 0, size, size);
-  ctx.strokeStyle = 'rgba(255,255,255,0.95)';
-  ctx.lineWidth = size * 0.035;
-  ctx.beginPath();
-  ctx.arc(c, c, c * 0.62, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.lineCap = 'round';
-  for (let i = 0; i < 4; i++) {
-    const a = (i / 4) * Math.PI * 2;
-    ctx.beginPath();
-    ctx.moveTo(c + Math.cos(a) * c * 0.5, c + Math.sin(a) * c * 0.5);
-    ctx.lineTo(c + Math.cos(a) * c * 0.92, c + Math.sin(a) * c * 0.92);
-    ctx.stroke();
-  }
-  ctx.beginPath();
-  ctx.arc(c, c, size * 0.025, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(255,255,255,0.9)';
-  ctx.fill();
-  t.hasAlpha = true;
-  t.update();
-  t.wrapU = Texture.CLAMP_ADDRESSMODE;
-  t.wrapV = Texture.CLAMP_ADDRESSMODE;
-  return t;
-}
-
 export interface FxTextures {
   flare: Texture;
   fire: Texture;
@@ -363,10 +275,6 @@ export interface FxTextures {
   pickupRing: Texture;
   /** drop arkasındaki yumuşak ışıma (beyaz; malzeme rengiyle boyanır) */
   pickupGlow: Texture;
-  /** kurtarma noktası: zemin halkası, SOS rozeti, oyuncu izdüşümü nişanı */
-  rescueRing: Texture;
-  rescueBadge: Texture;
-  rescueReticle: Texture;
 }
 
 export function createFxTextures(scene: Scene): FxTextures {
@@ -415,8 +323,5 @@ export function createFxTextures(scene: Scene): FxTextures {
       [0.35, 'rgba(255,255,255,0.4)'],
       [1, 'rgba(255,255,255,0)'],
     ]),
-    rescueRing: rescueRingTexture(scene),
-    rescueBadge: rescueBadgeTexture(scene),
-    rescueReticle: rescueReticleTexture(scene),
   };
 }

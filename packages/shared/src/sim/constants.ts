@@ -101,10 +101,3 @@ export const OZ_PULL_MAX = 40;
 export const OZ_SCATTER_MIN = 0.5;
 export const OZ_SCATTER_MAX = 2.0;
 export const OZ_SCATTER_DECAY = 6;
-/** kurtarma noktası: dolum yarıçapı, dolum süresi (sn; boşalma 2x hızlı) ve ödül puanı */
-export const RESCUE_R = 2.4;
-export const RESCUE_TIME = 2.0;
-export const RESCUE_DRAIN_MUL = 2;
-export const RESCUE_SCORE = 500;
-/** kurtarma noktası kıyıdan en çok bu kadar karaya girebilir (x <= coastX + pay) */
-export const RESCUE_COAST_PAD = 2;

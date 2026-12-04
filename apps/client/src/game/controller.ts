@@ -1,4 +1,4 @@
-import { CHAPTERS, MAPS, OVERDRIVE_DURATION, RESCUE_SCORE, SIM_DT, World, aircraftById, applyMissionResult, buyUpgrade as purchaseUpgrade, enemyById, isMapUnlocked, mapById, unlockAircraft, unlockBlocker, type RunResult, type UpgradeKey, type WorldEvent } from '@gokpence/shared';
+import { CHAPTERS, MAPS, OVERDRIVE_DURATION, SIM_DT, World, aircraftById, applyMissionResult, buyUpgrade as purchaseUpgrade, enemyById, isMapUnlocked, mapById, unlockAircraft, unlockBlocker, type RunResult, type UpgradeKey, type WorldEvent } from '@gokpence/shared';
 import { sfx, type BoomSize } from '../audio/sfx';
 import { DEV_AVAILABLE, devBus, devFlags, gameSpeed, isUnlockAll, type DevCommand } from '../dev/dev';
 import { Input, bindWebViewPause } from '../input/input';
@@ -42,7 +42,7 @@ export class Controller {
   private hudT = 0;
   /** hedef göstergeleri (World.summary) ~5 Hz: kalan süre ve son değerler */
   private goalT = 0;
-  private goals = { killed: 0, killTotal: 0, rescued: 0, rescueTotal: 0, untouched: true };
+  private goals = { killed: 0, killTotal: 0, untouched: true };
   /** art arda Öz toplama sırası (ses perdesi): son toplamadan beri geçen gerçek zaman */
   private ozChain = 0;
   private ozLast = -10;
@@ -342,7 +342,7 @@ export class Controller {
     this.freeze = 0;
     this.bossUid = 0;
     this.goalT = 0;
-    this.goals = { killed: 0, killTotal: 0, rescued: 0, rescueTotal: 0, untouched: true };
+    this.goals = { killed: 0, killTotal: 0, untouched: true };
     this.ozChain = 0;
     ui.set({ boss: null });
   }
@@ -368,7 +368,7 @@ export class Controller {
     if (this.goalT <= 0 || w.finished) {
       this.goalT = 0.2;
       const s = w.summary();
-      this.goals = { killed: s.killed, killTotal: s.total, rescued: s.rescued, rescueTotal: s.rescueTotal, untouched: s.damageTaken === 0 };
+      this.goals = { killed: s.killed, killTotal: s.total, untouched: s.damageTaken === 0 };
     }
     this.goalT -= 1 / 30;
     return {
@@ -395,7 +395,6 @@ export class Controller {
       if (ev.type === 'pickup') {
         this.floaters.addText(ev.x, ev.y + 1.2, ev.z, PICKUP_STYLE[ev.kind].label, `floater pk-${ev.kind}`);
       }
-      if (ev.type === 'rescue') this.floaters.addText(ev.x, 1.6, ev.z, `+${RESCUE_SCORE} KURTARILDI`, 'floater rescue');
       if (ev.type === 'playerHit') {
         ui.set({ hitPulse: ui.get().hitPulse + 1 });
         if (ev.lostPower) this.floaters.addText(w.player.x, w.player.y + 1.4, w.player.z, 'GÜÇ KAYBI', 'floater lost');

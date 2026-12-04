@@ -29,7 +29,6 @@ import { Clouds } from './clouds';
 import { Fx, type Trail } from './fx';
 import { PROP_MAX_STEP, PROP_RATE, buildAircraft, buildEnemy, infection, loadModelManifest, type AircraftModel, type EnemyModel } from './models';
 import { OzCrystals } from './oz';
-import { RescueMarkers } from './rescue';
 import { CoastTerrain } from './terrain';
 import { PICKUP_STYLE, createFxTextures, type FxTextures } from './textures';
 import { Water, type WakeSource } from './water';
@@ -172,7 +171,6 @@ export class Renderer {
   fx!: Fx;
   private tx!: FxTextures;
   private oz!: OzCrystals;
-  private rescues!: RescueMarkers;
   private shadows!: ShadowGenerator;
 
   private player: AircraftModel | null = null;
@@ -321,7 +319,6 @@ export class Renderer {
     }
     this.initPickups();
     this.oz = new OzCrystals(s, this.tx);
-    this.rescues = new RescueMarkers(s, this.tx);
 
     this.setAircraft('tb2');
     this.setTheme(undefined);
@@ -505,7 +502,6 @@ export class Renderer {
     this.syncEnemies(world.enemies, dt);
     this.syncPickups(world.pickups);
     this.oz.sync(world.ozDrops, this.time);
-    this.rescues.sync(world.rescues, world.scroll + VIEW_CENTER_DZ, p.x, p.z, p.alive, this.time);
     this.fx.playerBullets.sync(world.bullets);
     this.fx.enemyBullets.sync(world.enemyBullets);
     this.frame(dt);
@@ -1116,7 +1112,6 @@ export class Renderer {
     for (const s of this.pickupViews.values()) this.releasePickup(s);
     this.pickupViews.clear();
     this.oz.clear();
-    this.rescues.clear();
     this.fx.playerBullets.sync([]);
     this.fx.enemyBullets.sync([]);
   }

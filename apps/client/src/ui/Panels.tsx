@@ -178,7 +178,7 @@ export function MapScreen({ c }: { c: Controller }) {
                         </span>
                         <small>{sub}</small>
                         {map && (
-                          <span className="map-medals" title={`Madalya ${(medals[id] ?? []).length}/${MEDAL_ORDER.length}`}>
+                          <span className="map-medals" title={`Madalya ${MEDAL_ORDER.filter((m) => (medals[id] ?? []).includes(m)).length}/${MEDAL_ORDER.length}`}>
                             {MEDAL_ORDER.map((m) => (
                               <i key={m} className={(medals[id] ?? []).includes(m) ? 'on' : ''} title={MEDAL_TEXT[m]} />
                             ))}
