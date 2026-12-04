@@ -511,7 +511,8 @@ describe('hangar yükseltmeleri', () => {
   it('Öz yeterliyse yükseltme alır, yetersiz Öz veya maks seviyede reddeder', () => {
     const p = createProfile('u1', 0);
     p.oz = 1000;
-    expect(UPGRADES.length).toBe(3);
+    // 5 kategori (Ana Silah, Gövde, Mühimmat, Destek, Yetenek), 6 yükseltme
+    expect(new Set(UPGRADES.map((u) => u.category)).size).toBe(5);
     expect(upgradeLevel(p, 'tb2', 'fireRate')).toBe(0);
     expect(upgradeCost('fireRate', 0)).toBe(500);
 

@@ -1,6 +1,6 @@
-import { AIRCRAFT, CHAPTERS, MAPS, UPGRADES, aircraftById, upgradeCost, upgradeLevel, type AircraftDef } from '@gokpence/shared';
+import { AIRCRAFT, CHAPTERS, MAPS, UPGRADES, UPGRADE_CATEGORY_NAMES, aircraftById, upgradeCost, upgradeLevel, type AircraftDef } from '@gokpence/shared';
 import { motion } from 'motion/react';
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import type { Controller } from '../game/controller';
 import { useUi } from '../game/uiStore';
 import { store } from '../state';
@@ -93,13 +93,16 @@ export function Hangar({ c }: { c: Controller }) {
           </div>
           {owned ? (
             <div className="hg-upgrades">
-              {UPGRADES.map((u) => {
+              {UPGRADES.map((u, i) => {
+                const firstOfCat = i === 0 || UPGRADES[i - 1]!.category !== u.category;
                 const lv = upgradeLevel(store.profile, ac.id, u.key);
                 const max = u.costs.length;
                 const cost = upgradeCost(u.key, lv);
                 const canBuy = cost !== null && store.profile.oz >= cost;
                 return (
-                  <div key={u.key} className="hg-up-row">
+                  <Fragment key={u.key}>
+                    {firstOfCat && <div className="hg-cat label">{UPGRADE_CATEGORY_NAMES[u.category]}</div>}
+                    <div className="hg-up-row">
                     <div className="hg-up-info">
                       <div className="hg-up-head">
                         <span>{u.name}</span>
@@ -114,7 +117,8 @@ export function Hangar({ c }: { c: Controller }) {
                     <button className="btn hg-up-btn" disabled={!canBuy} onClick={() => c.buyUpgrade(ac.id, u.key)}>
                       <span className="mono">{cost === null ? 'MAKS' : `${fmt.format(cost)} Öz`}</span>
                     </button>
-                  </div>
+                    </div>
+                  </Fragment>
                 );
               })}
             </div>

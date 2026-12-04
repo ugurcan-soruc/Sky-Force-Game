@@ -67,6 +67,16 @@ const SEA_LIVE_KINDS = new Set<DecorKind>(['pier', 'fishingBoat']);
  * Zemin, çimen, kaya, çalı, kayalık pişmiş kalır.
  */
 export const TALL_KINDS: readonly DecorKind[] = ['olive', 'cypress', 'palm', 'house', 'houseDome', 'mosque', 'tower'];
+/**
+ * Binalar `live3d` kapalıyken de canlı 3B çizilir (LOD dosyaları varsa, `npm run lod`): tepeden pişirilince ekranda
+ * küçük, karışık lekeler gibi görünüyor, ev oldukları anlaşılmıyordu. Ağaçlar pişmiş kalır (sayıca çoklar, FPS).
+ * LOD dokuyu köşe rengine çevirir: düz renkli low-poly evler aynen kalır, karışık dokulu (yapay zekâ / tarama)
+ * evler alaca görünür. Dokulu asıl modelle canlı çizim denendi: ~890 bin üçgen ve tepeden yine moloz gibi.
+ */
+const BUILDING_LIVE_KINDS = new Set<DecorKind>(['house', 'houseDome', 'mosque', 'tower']);
+/** Cephesi kameraya eğik gösterilen evler (bkz. placeDecor push) ve eğim miktarı (yükseklik başına z kayması). */
+const FACADE_KINDS = new Set<DecorKind>(['house', 'houseDome']);
+const FACADE_SHEAR = 0.45;
 
 export interface BakeLights {
   sun: DirectionalLight;
@@ -207,6 +217,14 @@ class Occupancy {
   }
 }
 
+/** Bir parçadaki bir ev varyantının canlı örnekleri (bkz. CoastTerrain.crushAt). */
+interface CrushGroup {
+  kind: DecorKind;
+  data: Float32Array;
+  meshes: Mesh[];
+  crushed: Set<number>;
+}
+
 interface Chunk {
   index: number;
   /** pişirilen orta şerit */
@@ -226,6 +244,8 @@ interface Chunk {
   shadowOnly: Record<DecorKind, Float32Array[]> | null;
   /** pişirilmeyen (denizdeki) 3B dekor */
   live: Mesh[];
+  /** tankların ezebileceği canlı evler: varyant başına örnek matrisleri ve o varyantın parça mesh'leri */
+  crushable: CrushGroup[];
   tex: RenderTargetTexture | null;
   mat: StandardMaterial | null;
   baked: boolean;
@@ -283,7 +303,8 @@ export class CoastTerrain {
   /** bu tür canlı 3B mi çiziliyor */
   private isLive(k: DecorKind): boolean {
     if (SEA_LIVE_KINDS.has(k)) return true;
-    return this.opts.live3d && !!this.lods[k]?.length && this.lods[k]!.length === this.bases[k].length;
+    const lodReady = !!this.lods[k]?.length && this.lods[k]!.length === this.bases[k].length;
+    return lodReady && (this.opts.live3d || BUILDING_LIVE_KINDS.has(k));
   }
 
   constructor(
@@ -379,6 +400,40 @@ export class CoastTerrain {
     for (const vs of Object.values(this.lods)) for (const v of vs ?? []) for (const m of v) m.setEnabled(false);
     this.decorCache.clear();
     this.reset();
+  }
+
+  /**
+   * Tank ezmesi: (x, z) çevresinde r yarıçapına giren canlı evleri gizler (ölçeği sıfırlanır) ve ezilenlerin
+   * taban konumlarını döndürür (toz/patlama efekti için). Sim evleri bilmez, tank düz aşağı iner; evlerin
+   * içinden geçmek yerine üstünden ezerek geçer. Zemine pişmiş gölgesi yerinde kalır (enkaz izi gibi).
+   */
+  crushAt(x: number, z: number, r: number): Vector3[] {
+    const out: Vector3[] = [];
+    const ci = Math.floor(z / CHUNK_L);
+    for (let i = ci - 1; i <= ci + 1; i++) {
+      const c = this.chunks.get(i);
+      if (!c) continue;
+      for (const g of c.crushable) {
+        const d = g.data;
+        let hit = false;
+        for (let j = 0; j < d.length; j += 16) {
+          if (g.crushed.has(j)) continue;
+          const hx = d[j + 12]!;
+          const hz = d[j + 14]!;
+          // ölçek: ilk satırın uzunluğu (yalnızca dönüş + ölçek; cephe eğimi y satırındadır)
+          const s = Math.hypot(d[j]!, d[j + 1]!, d[j + 2]!);
+          const reach = r + this.footprint[g.kind] * s * 0.55;
+          if ((hx - x) ** 2 + (hz - z) ** 2 > reach * reach) continue;
+          g.crushed.add(j);
+          out.push(new Vector3(hx, d[j + 13]!, hz));
+          for (let q = 0; q < 12; q++) d[j + q] = 0;
+          hit = true;
+        }
+        if (hit) for (const m of g.meshes) m.thinInstanceBufferUpdated('matrix');
+      }
+    }
+    if (out.length) this.liveShadowDirty = true;
+    return out;
   }
 
   /** Canlı çizim istatistiği (geliştirici: FPS karşılaştırması için) */
@@ -705,6 +760,7 @@ export class CoastTerrain {
     // canlı dekor: denizdekiler ve (melez zeminde) uzun nesneler; her parça kendi kopyasıyla çizilir
     // (parça dışı kalınca bütün olarak ekrandan elenir)
     const live: Mesh[] = [];
+    const crushable: CrushGroup[] = [];
     const shadowOnly = {} as Record<DecorKind, Float32Array[]>;
     for (const k of DECOR_KINDS) {
       if (!this.isLive(k)) continue;
@@ -715,6 +771,9 @@ export class CoastTerrain {
         // yalnızca bu parçanın kendi nesneleri (komşudan taşanlar o parçada çizilir)
         const data = new Float32Array(own[k][vi] ?? []);
         if (!data.length) return;
+        // evler tank ezince tek tek gizlenir: tamponu güncellenebilir tutulur
+        const crush = FACADE_KINDS.has(k) ? { kind: k, data, meshes: [] as Mesh[], crushed: new Set<number>() } : null;
+        if (crush) crushable.push(crush);
         for (const base of variant) {
           const m = base.clone(`${base.name}_live_${index}`) as Mesh;
           // thin instance tamponu geometriye yazılır: klon geometriyi paylaşmasın
@@ -724,9 +783,10 @@ export class CoastTerrain {
           m.layerMask = MAIN_LAYER;
           // kendi ve komşu canlı nesnelerin gölgesini alır (bkz. renderLiveShadows); zemine düşen gölgeler pişmiştir
           m.receiveShadows = true;
-          m.thinInstanceSetBuffer('matrix', data, 16, true);
+          m.thinInstanceSetBuffer('matrix', data, 16, !crush);
           m.thinInstanceRefreshBoundingInfo();
           m.freezeWorldMatrix();
+          crush?.meshes.push(m);
           // dekor malzemesinin emissive'i (pişirme ışığı için) parlama katmanında evleri beyaza boğuyordu
           this.onGroundCreated(m);
           live.push(m);
@@ -735,7 +795,7 @@ export class CoastTerrain {
       if (!SEA_LIVE_KINDS.has(k)) shadowOnly[k] = decor[k];
       decor[k] = decor[k].map(() => new Float32Array(0));
     }
-    return { index, ground, sides, skirts, layers, decor, shadowOnly, live, tex: null, mat: null, baked: false };
+    return { index, ground, sides, skirts, layers, decor, shadowOnly, live, crushable, tex: null, mat: null, baked: false };
   }
 
   // ------------------------------------------------------------ pişirme
@@ -829,10 +889,8 @@ export class CoastTerrain {
     }
 
     const s = this.scene;
-    const fog = s.fogDensity;
     const sunI = L.sun.intensity;
     const hemiI = L.hemi.intensity;
-    s.fogDensity = 0;
     L.sun.intensity = sunI * BAKE_LIGHT_SCALE;
     L.hemi.intensity = hemiI * BAKE_LIGHT_SCALE;
     if (sm) {
@@ -841,7 +899,6 @@ export class CoastTerrain {
       sm.render();
     }
     c.tex.render();
-    s.fogDensity = fog;
     L.sun.intensity = sunI;
     L.hemi.intensity = hemiI;
     if (sm) sm.renderList = [];
@@ -894,6 +951,13 @@ export class CoastTerrain {
     const push = (k: DecorKind, x: number, y: number, z: number, rotY: number, s: number) => {
       if (BIG_KINDS.has(k)) s *= S;
       const m = Matrix.Compose(new Vector3(s, s, s), Quaternion.FromEulerAngles(0, rotY, 0), new Vector3(x, y, z));
+      if (FACADE_KINDS.has(k)) {
+        // Cephe eğimi: tabanı yerinde bırakıp çatıyı kameradan uzağa (+z) kaydırır (y → z kayması).
+        // Kamera neredeyse tepeden (~70°) baktığı için evler yalnızca çatı görünüyordu; böylece ön duvarlar,
+        // kapı ve pencereler ~50°'lik izometrik bakıştaki gibi görünür. Satır vektörü düzeni: her satırın z'sine k·y eklenir.
+        const a = m.m;
+        for (let r = 0; r < 3; r++) m.setRowFromFloats(r, a[r * 4]!, a[r * 4 + 1]!, a[r * 4 + 2]! + FACADE_SHEAR * a[r * 4 + 1]!, a[r * 4 + 3]!);
+      }
       const list = mats[k];
       const r = rng.next();
       // modeli olmayan tür (ör. henüz cami eklenmemiş): yerleştirme yapılmaz
@@ -947,10 +1011,10 @@ export class CoastTerrain {
       }
     }
 
-    // kasaba bölümünde köyler sıklaşır ve kıyıdan daha içeriye yayılır
+    // kasaba bölümünde köyler sıklaşır, birleşir ve kıyıdan daha içeriye yayılır
     const isVillage = (x: number, z: number, d: number, h: number) => {
       const town = townAt(z);
-      return fbm(x * 0.045 + 50, z * 0.045) > 0.5 - town * 0.1 && d > BEACH_W + 0.4 && d < 16 + town * 34 && h < 3 + town * 1.5;
+      return fbm(x * 0.045 + 50, z * 0.045) > 0.5 - town * 0.18 && d > BEACH_W + 0.4 && d < 16 + town * 34 && h < 3 + town * 1.5;
     };
 
     // sonra köy evleri (ağaçlardan önce: evlerin yeri ağaçlara kaptırılmasın)
@@ -963,12 +1027,16 @@ export class CoastTerrain {
           const jz = z + (rngV.next() - 0.5) * step * 0.8;
           const d = landDist(jx, jz);
           const h = coastHeight(jx, jz);
-          if (!isVillage(jx, jz, d, h) || rngV.next() >= 0.55) continue;
+          // Seyrek ve aralıklı: köyde %30, kasaba merkezinde %38. Evler büyük ve canlı 3B; sık dizilince kara tankları
+          // (sim evleri bilmez, düz aşağı iner) evlerin içinden geçiyordu. Çakışma yarıçapı da ev boyundan büyük:
+          // evlerin arasında sokak kalır.
+          if (!isVillage(jx, jz, d, h) || rngV.next() >= 0.3 + townAt(jz) * 0.08) continue;
           const kind: DecorKind = rngV.next() < 0.6 || !has('houseDome') ? 'house' : 'houseDome';
           const hs = 1.3 + rngV.next() * 0.4;
-          const r = rad(kind, hs, 0.85);
+          const r = rad(kind, hs, 1.15);
           if (!occ.claim(jx, jz, r)) continue;
-          push(kind, jx, h - 0.05, jz, Math.round(rngV.next() * 4) * (Math.PI / 2) + (rngV.next() - 0.5) * 0.2, hs);
+          // köşesi kameraya bakar (45° + k·90°): iki cephe birden görünür, ev olduğu belli olur
+          push(kind, jx, h - 0.05, jz, Math.PI / 4 + Math.round(rngV.next() * 4) * (Math.PI / 2) + (rngV.next() - 0.5) * 0.25, hs);
         }
       }
     }

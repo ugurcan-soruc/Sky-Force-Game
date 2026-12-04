@@ -70,6 +70,7 @@ function Row({ label, value, delay, suffix }: { label: string; value: number; de
 
 export function Result({ c }: { c: Controller }) {
   const res = useUi((s) => s.result);
+  const rw = useUi((s) => s.rewards);
   const newBest = useUi((s) => s.newBest);
   const [done, setDone] = useState(false);
   if (!res) return null;
@@ -116,6 +117,26 @@ export function Result({ c }: { c: Controller }) {
         )}
 
         <Total value={res.score} delay={totalDelay} onDone={() => setDone(true)} />
+
+        {rw && (
+          <motion.div className="stats rewards" initial={{ opacity: 0 }} animate={{ opacity: done ? 1 : 0 }} transition={{ duration: 0.4 }}>
+            <div>
+              <span className="label">Öz</span>
+              <span className="mono oz">+{rw.oz + rw.medalOz}</span>
+              {rw.medalOz > 0 && <small className="label">madalya +{rw.medalOz}</small>}
+            </div>
+            <div>
+              <span className="label">Pilot XP</span>
+              <span className="mono">+{rw.xp}</span>
+            </div>
+            <div>
+              <span className="label">Seviye</span>
+              <span className={rw.levelAfter > rw.levelBefore ? 'mono ok' : 'mono'}>
+                {rw.levelAfter > rw.levelBefore ? `${rw.levelBefore} → ${rw.levelAfter}` : rw.levelAfter}
+              </span>
+            </div>
+          </motion.div>
+        )}
 
         <AnimatePresence>
           {done && newBest && (

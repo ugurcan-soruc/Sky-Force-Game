@@ -1,14 +1,11 @@
-import { aircraftById, enemyById, SCORING } from '../data';
+import { aircraftById, ECONOMY, enemyById, SCORING } from '../data';
+import { ozDropValue } from '../economy';
 import { evaluateMissions, missionTargetIds, type MissionResult, type MissionStats } from '../missions';
 import { Rng } from '../rng';
 import type { AircraftStats, EnemyDef, MapDef, SpawnEvent, ZoneEvent, ZoneType } from '../types';
 import { effectiveCombatStats, type MunitionKind, type UpgradeKey } from '../upgrades';
 import {
-  AA_MUL_HIGH,
-  AA_MUL_LOW,
   ALT_HIGH,
-  ALT_LOW,
-  ALT_SWITCH_TIME,
   BOMB_COOLDOWN,
   BOMB_DAMAGE,
   BOMB_FALL,
@@ -26,7 +23,6 @@ import {
   HIT_INVULN,
   KEY_ACCEL,
   KEY_SPEED_MUL,
-  LOW_CLEARANCE,
   PLAYER_RADIUS,
   REPAIR_RATE,
   RESCUE_ESCORT,
@@ -67,8 +63,6 @@ const RESCUE_RADIUS = 1.4;
 /** görev hedefi, oyuncu bölgesinin bu kadar önüne (ekranın üst kısmına) girince duyurulur */
 const TARGET_ANNOUNCE_DZ = 12;
 
-export type Altitude = 'high' | 'low';
-
 export interface PlayerState {
   x: number;
   z: number;
@@ -90,10 +84,6 @@ export interface PlayerState {
   tempRateBoost: number;
   overdriveTimer: number;
   alive: boolean;
-  /** hedef irtifa */
-  alt: Altitude;
-  /** 0 = yüksek, 1 = alçak; geçişte arada */
-  altT: number;
   bombCd: number;
 }
 
@@ -128,10 +118,6 @@ export interface Bullet {
   vz: number;
   dmg: number;
   life: number;
-  /** oyuncu mermisi alçaktan atıldı: kara ve deniz hedeflerini vurur */
-  low?: boolean;
-  /** düşman mermisi uçaksavardan: hasarı irtifaya göre değişir */
-  aa?: boolean;
   kind?: MunitionKind;
 }
 
@@ -157,7 +143,7 @@ export interface Zone {
   /** sivil alanı: işaretleme ilerlemesi (0..1) */
   progress: number;
   state: ZoneState;
-  /** bu karede oyuncu bölgede alçakta (render: parlama) */
+  /** bu karede oyuncu bölgede (render: parlama) */
   active: boolean;
 }
 
@@ -185,15 +171,28 @@ export interface Pickup {
   z: number;
 }
 
+/** Öz kristali: düşmandan saçılır, yerde durur (ekranla aşağı kayar), mıknatısla toplanır. */
+export interface OzCrystal {
+  uid: number;
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vz: number;
+  value: number;
+  /** mıknatısa yakalandı (oyuncuya uçuyor) */
+  pulled?: boolean;
+}
+
 export type WorldEvent =
   | { type: 'kill'; uid: number; x: number; y: number; z: number; enemy: string; points: number; mult: number; big: boolean }
   | { type: 'hit'; x: number; y: number; z: number }
   | { type: 'splash'; x: number; y: number; z: number; r: number }
   | { type: 'pickup'; kind: PickupKind; x: number; y: number; z: number }
+  | { type: 'oz'; value: number; x: number; y: number; z: number }
   | { type: 'playerHit'; dmg: number }
   | { type: 'fire' }
   | { type: 'enemyFire'; x: number; z: number }
-  | { type: 'altitude'; alt: Altitude }
   | { type: 'bombDrop'; id: number }
   | { type: 'bombHit'; x: number; y: number; z: number }
   | { type: 'zone'; kind: 'marked' | 'rescued' | 'heliLost' | 'missed'; x: number; y: number; z: number; points: number }
@@ -209,8 +208,6 @@ export interface InputFrame {
   dragZ: number;
   axisX: number;
   axisZ: number;
-  /** bu adımda irtifa değiştir (tek seferlik) */
-  altToggle?: boolean;
   /** bu adımda bomba bırak (tek seferlik) */
   bomb?: boolean;
   ability?: boolean;
@@ -228,6 +225,10 @@ export interface RunResult {
   /** puan kalemleri (sonuç ekranında tek tek sayılır) */
   breakdown: { label: string; points: number }[];
   medals: MissionResult[];
+  /** toplanan Öz */
+  oz: number;
+  /** ekrandan kaçan Öz */
+  ozMissed: number;
 }
 
 export interface WorldOptions {
@@ -260,6 +261,10 @@ export class World {
   zones: Zone[] = [];
   rescues: RescueHeli[] = [];
   pickups: Pickup[] = [];
+  crystals: OzCrystal[] = [];
+  /** bu görevde toplanan / kaçırılan Öz */
+  ozCollected = 0;
+  ozMissed = 0;
   events: WorldEvent[] = [];
   score = 0;
   killScore = 0;
@@ -282,13 +287,12 @@ export class World {
   helisLost = 0;
   repairUsed = false;
   /**
-   * Anlık kaydırma hızı. Oyuncu alçakta bir bölgede (tamir / sivil) beklerken harita durur,
+   * Anlık kaydırma hızı. Oyuncu bir bölgede (tamir / sivil) beklerken harita durur,
    * iş bitince yeniden hızlanır. Ekranla birlikte giden her şey (oyuncu, dronlar, gemiler) bunu kullanır.
    */
   scrollSpeed = SCROLL_SPEED;
   /** oyuncu bu karede bir bölgede bekliyor (harita durur) */
   holding = false;
-  wentLow = false;
   bombsUsed = 0;
   chain = 0;
   chainTimer = 0;
@@ -303,6 +307,8 @@ export class World {
   private readonly zoneEvents: ZoneEvent[];
   private uid = 1;
   private shotIndex = 0;
+  /** kristal saçılımı için ayrı üreteç: ana akışın (doğum, düşüş) rastgele dizisini değiştirmez */
+  private readonly ozRng: Rng;
 
   constructor(map: MapDef, aircraftId: string, readonly opts: WorldOptions = {}) {
     this.map = map;
@@ -311,6 +317,7 @@ export class World {
     this.abilityId = ac.ability.id;
     this.baseCombat = effectiveCombatStats(ac.stats, opts.upgrades);
     this.rng = new Rng(map.seed);
+    this.ozRng = new Rng((map.seed ^ 0x5a17) >>> 0);
     this.origin = opts.origin ?? 0;
     this.scroll = this.origin;
     this.zoneEvents = [...(map.zones ?? [])].sort((a, b) => a.at - b.at);
@@ -327,8 +334,8 @@ export class World {
       x: opts.startX ?? 0,
       z: this.origin + 2,
       y: ALT_HIGH,
-      hp: this.stats.hp,
-      maxHp: this.stats.hp,
+      hp: Math.round(this.stats.hp * this.baseCombat.hpMul),
+      maxHp: Math.round(this.stats.hp * this.baseCombat.hpMul),
       vx: 0,
       kvx: 0,
       kvz: 0,
@@ -337,13 +344,11 @@ export class World {
       rollTimer: 0,
       rollDir: 1,
       abilityCd: 0,
-      abilityMaxCd: this.abilityId === 'fici_tonosu' ? BARREL_ROLL_COOLDOWN : 0,
+      abilityMaxCd: this.abilityId === 'fici_tonosu' ? BARREL_ROLL_COOLDOWN * this.baseCombat.abilityCdMul : 0,
       tempSalvo: 0,
       tempRateBoost: 0,
       overdriveTimer: 0,
       alive: true,
-      alt: 'high',
-      altT: 0,
       bombCd: 0,
     };
   }
@@ -355,17 +360,6 @@ export class World {
 
   get progress(): number {
     return Math.min(1, this.distance / this.map.length);
-  }
-
-  /** irtifa geçişi sürüyor (dokunulmaz) */
-  get switching(): boolean {
-    const p = this.player;
-    return p.alt === 'low' ? p.altT < 1 : p.altT > 0;
-  }
-
-  /** tam alçakta (bölgeler ve kara hedeflerine ateş için) */
-  get isLow(): boolean {
-    return this.player.alt === 'low' && this.player.altT >= 1;
   }
 
   step(input: InputFrame, dt = SIM_DT): void {
@@ -389,6 +383,7 @@ export class World {
     this.updateRescues(dt);
     this.collide();
     this.stepPickups(dt);
+    this.stepCrystals(dt);
     this.tickChain(dt);
     this.checkEnd();
   }
@@ -452,7 +447,6 @@ export class World {
       civilianZones: this.civilianZones,
       helisLost: this.helisLost,
       repairUsed: this.repairUsed,
-      wentLow: this.wentLow,
       bombsUsed: this.bombsUsed,
       bestMultiplier: this.bestMultiplier,
     };
@@ -478,7 +472,7 @@ export class World {
       p.rollTimer <= 0
     ) {
       p.rollTimer = BARREL_ROLL_DURATION;
-      p.abilityCd = BARREL_ROLL_COOLDOWN;
+      p.abilityCd = p.abilityMaxCd;
       if (p.vx < -0.5 || input.axisX < -0.1 || input.dragX < -0.02) {
         p.rollDir = 1; // sola yatış ve sola (-x) süpürme
       } else if (p.vx > 0.5 || input.axisX > 0.1 || input.dragX > 0.02) {
@@ -533,19 +527,6 @@ export class World {
     if (Math.abs(p.x) >= limX) p.kvx = 0;
     p.vx = (p.x - oldX) / dt;
     p.invuln = Math.max(0, p.invuln - dt);
-
-    // irtifa: geçiş sürerken de yön değiştirilebilir
-    if (input.altToggle) {
-      p.alt = p.alt === 'high' ? 'low' : 'high';
-      if (p.alt === 'low') this.wentLow = true;
-      this.events.push({ type: 'altitude', alt: p.alt });
-    }
-    const target = p.alt === 'low' ? 1 : 0;
-    p.altT += clamp(target - p.altT, -dt / ALT_SWITCH_TIME, dt / ALT_SWITCH_TIME);
-    // alçak irtifa zemini izler (tepelere çarpmaz); deniz üstünde sabit
-    const low = Math.max(ALT_LOW, coastHeight(p.x, p.z) + LOW_CLEARANCE);
-    const e = p.altT * p.altT * (3 - 2 * p.altT);
-    p.y = ALT_HIGH + (low - ALT_HIGH) * e;
   }
 
   private firePlayer(dt: number): void {
@@ -557,7 +538,6 @@ export class World {
     p.fireCd += this.baseCombat.fireInterval * rateMul;
     const munition: MunitionKind = p.overdriveTimer > 0 && this.baseCombat.munition === 'mam_c' ? 'mam_l' : this.baseCombat.munition;
 
-    const low = this.isLow;
     // perspektif: mermi ekranda dimdik gitsin (kenarlarda ortaya doğru eğilmesin, ekranın üst köşelerine de ulaşsın)
     const persp = (x: number, y: number, z: number) => x * screenSpread(z - this.scroll, y) * (BULLET_SPEED - this.scrollSpeed);
     if (this.abilityId === 'fici_tonosu') {
@@ -581,7 +561,6 @@ export class World {
           dmg: this.stats.bulletDamage,
           life: BULLET_RANGE / BULLET_SPEED,
           kind: munition,
-          low,
         });
       }
     } else {
@@ -599,7 +578,6 @@ export class World {
           dmg: this.stats.bulletDamage,
           life: BULLET_RANGE / BULLET_SPEED,
           kind: munition,
-          low,
         });
       }
     }
@@ -860,7 +838,7 @@ export class World {
             const base = Math.atan2(ax / l, az / l);
             for (let k = 0; k < n; k++) {
               const a = base + (n === 1 ? 0 : (k / (n - 1) - 0.5) * spread * (n - 1));
-              this.enemyBullets.push({ x: e.x, y: tgt.y, z: e.z, vx: Math.sin(a) * s, vz: Math.cos(a) * s + this.scrollSpeed * 0.5, dmg: fire.damage, life: 4, aa: e.def.antiAir });
+              this.enemyBullets.push({ x: e.x, y: tgt.y, z: e.z, vx: Math.sin(a) * s, vz: Math.cos(a) * s + this.scrollSpeed * 0.5, dmg: fire.damage, life: 4 });
             }
             this.events.push({ type: 'enemyFire', x: e.x, z: e.z });
           }
@@ -949,7 +927,7 @@ export class World {
     const minZ = this.scroll + this.field.despawnDz;
     this.holding = false;
     for (const zn of this.zones) {
-      const inside = p.alive && this.isLow && (p.x - zn.x) ** 2 + (p.z - zn.z) ** 2 < ZONE_RADIUS * ZONE_RADIUS;
+      const inside = p.alive && (p.x - zn.x) ** 2 + (p.z - zn.z) ** 2 < ZONE_RADIUS * ZONE_RADIUS;
       zn.active = false;
       if (zn.type === 'repair') {
         if (inside && p.hp < p.maxHp) {
@@ -959,7 +937,7 @@ export class World {
           this.holding = true;
         }
       } else if (zn.state === 'idle') {
-        // sivil alanı: alçakta üstünde durunca işaretlenir; çıkınca ilerleme yavaşça geri gider
+        // sivil alanı: üstünde durunca işaretlenir; çıkınca ilerleme yavaşça geri gider
         zn.active = inside;
         if (inside) this.holding = true;
         zn.progress = clamp(zn.progress + (inside ? dt / CIVILIAN_HOLD : -dt / (CIVILIAN_HOLD * 2)), 0, 1);
@@ -1057,8 +1035,6 @@ export class World {
         if (e.hp <= 0) continue;
         // ekran dışındaki düşman vurulmaz
         if (!onScreen(e.x, e.y, e.z - this.scroll)) continue;
-        // yüksekten atılan mermi kara ve deniz hedeflerinin üstünden geçer
-        if (e.def.layer !== 'air' && !b.low) continue;
         const r = e.def.radius + 0.25;
         if (Math.abs(b.x - e.x) > r || Math.abs(b.z - e.z) > r) continue;
         if ((b.x - e.x) ** 2 + (b.z - e.z) ** 2 > r * r) continue;
@@ -1122,8 +1098,7 @@ export class World {
       if (b.life <= 0) continue;
       if ((b.x - p.x) ** 2 + (b.z - p.z) ** 2 < (PLAYER_RADIUS + 0.2) ** 2) {
         b.life = 0;
-        const mul = b.aa ? (this.player.alt === 'low' ? AA_MUL_LOW : AA_MUL_HIGH) : 1;
-        this.damagePlayer(b.dmg * mul);
+        this.damagePlayer(b.dmg);
       }
     }
     this.enemyBullets = this.enemyBullets.filter((b) => b.life > 0);
@@ -1151,10 +1126,12 @@ export class World {
     else this.kills++;
     (this.byEnemy[e.def.id] ??= [0, 0])[0]++;
     this.events.push({ type: 'kill', uid: e.uid, x: e.x, y: e.y, z: e.z, enemy: e.def.id, points: pts, mult: this.multiplier, big: e.def.score >= 1000 });
+    this.dropOz(e);
     const chance = e.def.score >= 400 ? 0.65 : 0.1;
     if (this.rng.next() < chance) {
       const r = this.rng.next();
-      const kind: PickupKind = r < 0.45 ? 'weapon' : r < 0.78 ? 'overdrive' : 'heal';
+      // güdümlü (overdrive) seyrek: %15
+      const kind: PickupKind = r < 0.5 ? 'weapon' : r < 0.65 ? 'overdrive' : 'heal';
       this.pickups.push({
         uid: this.uid++,
         kind,
@@ -1163,6 +1140,68 @@ export class World {
         z: e.z,
       });
     }
+  }
+
+  /**
+   * Öz kristallerini düşmanın yerine saçar. Ortalama değer puanla orantılı (haritayla artar) ama her ölümde oynar:
+   * küçük düşmanlar çoğu zaman hiç bırakmaz. Kristaller her yöne dağılır.
+   */
+  private dropOz(e: Enemy): void {
+    const mean = ozDropValue(e.def.score, this.map.id);
+    const total = Math.round(mean * (1 + (this.ozRng.next() * 2 - 1) * ECONOMY.dropSpread) * (e.def.score < 100 ? this.ozRng.next() * 2 : 1));
+    if (total <= 0) return;
+    const n = Math.min(ECONOMY.maxCrystalsPerKill, total);
+    const x0 = clamp(e.x, -this.field.halfW + 1, this.field.halfW - 1);
+    let left = total;
+    for (let i = 0; i < n; i++) {
+      const v = i === n - 1 ? left : Math.floor(total / n);
+      left -= v;
+      const a = this.ozRng.next() * Math.PI * 2;
+      const sp = ECONOMY.scatterSpeed * (0.35 + this.ozRng.next() * 0.65);
+      this.crystals.push({ uid: this.uid++, x: x0, y: ALT_HIGH, z: e.z, vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, value: v });
+    }
+  }
+
+  /**
+   * Kristaller saçılıp durur ve dünyada sabit kalır (ekranla aşağı kayar). Kısa mıknatıs: uçak epey yaklaşınca
+   * (magnetRadius) kristal ona uçar ve toplanır; ekranın altından çıkan kaçmış sayılır.
+   */
+  private stepCrystals(dt: number): void {
+    const p = this.player;
+    const minZ = this.scroll + this.field.despawnDz;
+    const collect2 = ECONOMY.collectRadius ** 2;
+    const magnet2 = (ECONOMY.magnetRadius * this.baseCombat.magnetMul) ** 2;
+    const damp = Math.exp(-2.5 * dt);
+    const kept: OzCrystal[] = [];
+    for (const c of this.crystals) {
+      c.x += c.vx * dt;
+      c.z += c.vz * dt;
+      c.vx *= damp;
+      c.vz *= damp;
+      if (p.alive) {
+        const dx = p.x - c.x;
+        const dz = p.z - c.z;
+        const d2 = dx * dx + dz * dz;
+        if (d2 <= collect2) {
+          this.ozCollected += c.value;
+          this.events.push({ type: 'oz', value: c.value, x: c.x, y: c.y, z: c.z });
+          continue;
+        }
+        if (c.pulled || d2 <= magnet2) {
+          c.pulled = true;
+          // yakalanan kristal hızlanarak oyuncuya uçar (kaçamaz)
+          const d = Math.sqrt(d2) || 1;
+          const step = Math.min(d, (12 + this.scrollSpeed) * dt);
+          c.x += (dx / d) * step;
+          c.z += (dz / d) * step;
+          c.vx = 0;
+          c.vz = 0;
+        }
+      }
+      if (c.z > minZ) kept.push(c);
+      else this.ozMissed += c.value;
+    }
+    this.crystals = kept;
   }
 
   private stepPickups(dt: number): void {
@@ -1200,8 +1239,8 @@ export class World {
 
   private damagePlayer(dmg: number): void {
     const p = this.player;
-    // irtifa geçişinde ve fıçı tonosunda kısa dokunulmazlık
-    if (p.invuln > 0 || p.rollTimer > 0 || this.opts.god || this.switching) return;
+    // hasar sonrası ve fıçı tonosunda kısa dokunulmazlık
+    if (p.invuln > 0 || p.rollTimer > 0 || this.opts.god) return;
     p.hp = Math.max(0, p.hp - dmg);
     p.invuln = HIT_INVULN;
     this.damageTaken += dmg;
@@ -1255,6 +1294,8 @@ export class World {
       bestMultiplier: this.bestMultiplier,
       breakdown,
       medals,
+      oz: this.ozCollected,
+      ozMissed: this.ozMissed,
     };
   }
 }

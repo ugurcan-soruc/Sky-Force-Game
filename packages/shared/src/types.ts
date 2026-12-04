@@ -36,7 +36,7 @@ export interface EnemyDef {
   behavior: EnemyBehavior;
   /** shots: bir atıştaki mermi sayısı (varsayılan 1), spread: mermiler arası açı (radyan) */
   fire: { interval: number; speed: number; damage: number; shots?: number; spread?: number } | null;
-  /** uçaksavar: oyuncu alçaktayken hasarı artar, yüksekteyken azalır */
+  /** uçaksavar: helikopteri de hedefler, önüne geçen uçağa da ateş eder */
   antiAir?: boolean;
   /** yapı: imha oranı ayrı sayılır (görev "yapıların %X'ini yık"), düşman imha oranına girmez */
   structure?: boolean;
@@ -54,7 +54,7 @@ export interface SpawnEvent {
   width?: number;
 }
 
-/** Bekleme bölgesi: alçak irtifada üstünde durulunca çalışır. */
+/** Bekleme bölgesi: üstünde durulunca çalışır. */
 export type ZoneType = 'repair' | 'civilians';
 
 export interface ZoneEvent {
@@ -77,7 +77,6 @@ export type MissionDef =
   | { type: 'rescueAll' }
   | { type: 'heliSafe' }
   | { type: 'noRepair' }
-  | { type: 'highOnly' }
   | { type: 'noBomb' }
   | { type: 'chain'; value: number };
 
@@ -116,6 +115,33 @@ export interface ChapterDef {
   name: string;
   biome: Biome;
   maps: string[];
+}
+
+/** Öz ekonomisi ve pilot XP'si (data/economy.json) */
+export interface EconomyConfig {
+  /** düşman puanı başına düşen Öz (1. harita) */
+  ozPerPoint: number;
+  /** her harita taban Öz gelirine bu kadar ekler (doğrusal; 50. harita ~×2,5) */
+  dropGrowthPerMap: number;
+  /** bir düşmandan saçılan en fazla kristal */
+  maxCrystalsPerKill: number;
+  /** düşen Öz miktarının oynaklığı: değer ×(1 ± dropSpread); düşük çıkarsa hiç düşmeyebilir */
+  dropSpread: number;
+  /** kristallerin düşmandan saçılma hızı üst sınırı (dünya birimi/sn): büyüdükçe daha dağınık */
+  scatterSpeed: number;
+  /** kısa mıknatıs: bu yarıçapa giren kristal oyuncuya çekilir (yine epey yaklaşmak gerekir) */
+  magnetRadius: number;
+  /** toplama yarıçapı */
+  collectRadius: number;
+  /** ilk kez kazanılan madalya başına tek seferlik Öz */
+  medalOz: number;
+  /** puan başına pilot XP'si */
+  xpPerPoint: number;
+  /** ilk kez kazanılan madalya başına XP */
+  medalXp: number;
+  /** 1 → 2. seviye için gereken XP; sonraki her seviye xpGrowth katı */
+  xpBase: number;
+  xpGrowth: number;
 }
 
 export interface ScoringConfig {

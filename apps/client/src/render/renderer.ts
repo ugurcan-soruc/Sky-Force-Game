@@ -16,19 +16,19 @@ import { TrailMesh } from '@babylonjs/core/Meshes/trailMesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline';
 import { Scene } from '@babylonjs/core/scene';
-import { ALT_HIGH, BARREL_ROLL_DURATION, BOMB_FALL, VIEW_CENTER_DZ, SCROLL_SPEED, VIEW_ZOOM, ZONE_RADIUS, coastHeight, coastX, type Bomb, type Enemy, type Pickup, type PickupKind, type RescueHeli, type World, type WorldEvent, type Zone } from '@gokpence/shared';
+import { ALT_HIGH, BARREL_ROLL_DURATION, BOMB_FALL, VIEW_CENTER_DZ, SCROLL_SPEED, VIEW_ZOOM, ZONE_RADIUS, coastHeight, coastX, type Bomb, type Enemy, type OzCrystal, type Pickup, type PickupKind, type RescueHeli, type World, type WorldEvent, type Zone } from '@gokpence/shared';
 import { devFlags } from '../dev/dev';
 import { VISIBLE_WIDTH } from '../game/layout';
 import { Clouds } from './clouds';
 import { Fx } from './fx';
-import { buildAircraft, buildEnemy, infection, loadModelManifest, type AircraftModel, type EnemyModel } from './models';
+import { buildAircraft, buildEnemy, buildProp, infection, loadModelManifest, type AircraftModel, type EnemyModel } from './models';
 import { CoastTerrain } from './terrain';
 import { createFxTextures, type FxTextures } from './textures';
 import { Water } from './water';
 
 const SUN_DIR = new Vector3(-0.5, -1, 0.28).normalize();
-const FOG = Color3.FromHexString('#a9c8da');
-const FOG_DENSITY = 0.0055;
+/** gökyüzü/arka plan rengi (sis yok: GLB modellerin PBR malzemesinde renkleri soldurup beyazlatıyordu) */
+const SKY = Color3.FromHexString('#a9c8da');
 
 type CamMode = 'menu' | 'game';
 
@@ -87,9 +87,11 @@ export class Renderer {
   private rescueViews = new Map<number, EnemyView>();
   private bombViews = new Map<number, Mesh>();
   private bombPool: Mesh[] = [];
-  private playerAltT = 0;
   private pickupViews = new Map<number, Mesh>();
   private pickupMats: Partial<Record<PickupKind, StandardMaterial>> = {};
+  /** Öz kristalleri: tek ağ, thin instance (yüzlercesi aynı anda olabilir) */
+  private crystalMesh: Mesh | null = null;
+  private crystalBuf = new Float32Array(16 * 64);
 
   private camMode: CamMode = 'menu';
   private blend = 0;
@@ -121,10 +123,8 @@ export class Renderer {
 
   async init(): Promise<void> {
     const s = this.scene;
-    s.clearColor = new Color4(FOG.r, FOG.g, FOG.b, 1);
-    s.fogMode = Scene.FOGMODE_EXP2;
-    s.fogColor = FOG;
-    s.fogDensity = FOG_DENSITY;
+    s.clearColor = new Color4(SKY.r, SKY.g, SKY.b, 1);
+    s.fogMode = Scene.FOGMODE_NONE;
     s.ambientColor = new Color3(0.25, 0.27, 0.3);
 
     const hemi = new HemisphericLight('hemi', new Vector3(0.2, 1, -0.1), s);
@@ -331,7 +331,6 @@ export class Renderer {
     const nx = this.playerPos.x + (tx - this.playerPos.x) * Math.min(1, dt * 0.8);
     this.playerVx = (nx - this.playerPos.x) / Math.max(dt, 1e-4);
     this.playerDz = 0;
-    this.playerAltT = 0;
     this.playerPos.set(nx, ALT_HIGH + Math.sin(t * 0.8) * 0.25, this.anchorZ + 2);
     // görevde düşürülünce uçak gizlenir; sonuç ekranı ve menüde yeniden görünmeli
     if (this.player && !this.player.root.isEnabled()) this.player.root.setEnabled(true);
@@ -349,7 +348,6 @@ export class Renderer {
     this.playerDz = (p.z - this.playerPos.z) / Math.max(dt, 1e-4) - world.scrollSpeed;
     this.playerPos.set(p.x, p.y, p.z);
     this.playerVx = p.vx;
-    this.playerAltT = p.altT;
     this.rollTimer = p.rollTimer;
     this.rollDir = p.rollDir;
     if (this.player) this.player.root.setEnabled(p.alive);
@@ -360,6 +358,7 @@ export class Renderer {
     this.syncRescues(world.rescues);
     this.syncBombs(world.bombs);
     this.syncPickups(world.pickups);
+    this.syncCrystals(world.crystals);
     this.fx.playerBullets.sync(world.bullets);
     this.fx.enemyBullets.sync(world.enemyBullets);
     this.frame(dt);
@@ -474,6 +473,13 @@ export class Renderer {
         const yaw = e.def.behavior === 'ground' ? Math.atan2(e.hx, e.hz) : Math.round(e.phase * 2) * (Math.PI / 2);
         r.rotation.set(0, yaw, 0);
         if (v.model.turret) v.model.turret.rotation.y = e.def.id === 'radar' ? this.time * 1.6 + e.phase : e.aim - yaw;
+        // tank yolundaki evi ezer: ev yıkılır, toz ve küçük patlama (sim evleri bilmez, yalnızca görsel)
+        if (e.def.behavior === 'ground') {
+          for (const p of this.terrain.crushAt(e.x, e.z, e.def.radius)) {
+            this.fx.explode(p.add(new Vector3(0, 0.6, 0)), 1.6);
+            this.fx.ring(p, 3.2, new Color3(0.8, 0.7, 0.55));
+          }
+        }
       } else {
         // uçtuğu yöne bakar; dönüş + yanal hıza göre yatar, ileri hıza göre burun eğer
         const yaw = Math.atan2(e.hx, e.hz);
@@ -619,14 +625,20 @@ export class Renderer {
         b.position.y = 0.05;
       }
     } else {
-      // işaret fişeği direği ve el sallayan küçük insanlar
+      // işaret fişeği direği ve el sallayan sivil (model yoksa küçük kapsül insanlar)
       const pole = MeshBuilder.CreateCylinder('flare', { height: 3.2, diameter: 0.14, tessellation: 6 }, s);
       pole.position.set(0, 1.6, 0);
       pole.material = mat;
       pole.parent = root;
+      const civ = buildProp(s, 'civilian', root);
+      if (civ) {
+        // kameraya dönük ve geriye yatık: tepeden bakan kamerada yalnız başı değil gövdesi ve sallanan eli görünsün
+        civ.position.set(1.4, 0, -0.6);
+        civ.rotation.set(-0.9, Math.PI, 0);
+      }
       const people = new StandardMaterial(`people_${z.id}`, s);
       people.diffuseColor = new Color3(0.85, 0.82, 0.75);
-      for (let i = 0; i < 6; i++) {
+      for (let i = 0; i < (civ ? 0 : 6); i++) {
         const a = (i / 6) * Math.PI * 2;
         const m = MeshBuilder.CreateCapsule('civ', { height: 0.7, radius: 0.14 }, s);
         m.position.set(Math.cos(a) * 1.2, 0.35, Math.sin(a) * 1.2);
@@ -722,15 +734,14 @@ export class Renderer {
     this.time += dt;
     infection.update(this.time);
     this.terrain.update(this.anchorZ);
-    this.water.update(this.anchorZ, this.time, this.camera.position, FOG, FOG_DENSITY);
+    this.water.update(this.anchorZ, this.time, this.camera.position, SKY, 0);
     this.clouds.update(this.anchorZ, devFlags.clouds);
     this.fx.update(dt);
 
     if (this.player) {
       const r = this.player.root;
       r.position.copyFrom(this.playerPos);
-      // alçakta uçak biraz küçülür (gölgesi de yaklaşır): irtifa farkı tek bakışta okunsun
-      const sc = (this.camMode === 'game' ? 1.35 : 1) * (1 - 0.2 * this.playerAltT);
+      const sc = this.camMode === 'game' ? 1.35 : 1;
       r.scaling.setAll(r.scaling.x + (sc - r.scaling.x) * Math.min(1, dt * 3));
       const bank = Math.max(-0.75, Math.min(0.75, -this.playerVx * 0.07));
       if (this.rollTimer > 0) {
@@ -806,6 +817,7 @@ export class Renderer {
     this.syncBombs([]);
     for (const m of this.pickupViews.values()) m.dispose();
     this.pickupViews.clear();
+    this.syncCrystals([]);
     this.fx.playerBullets.sync([]);
     this.fx.enemyBullets.sync([]);
   }
@@ -843,6 +855,40 @@ export class Renderer {
         this.pickupViews.delete(uid);
       }
     }
+  }
+
+  private syncCrystals(crystals: readonly OzCrystal[]): void {
+    if (!this.crystalMesh) {
+      if (crystals.length === 0) return;
+      const m = MeshBuilder.CreatePolyhedron('ozCrystal', { type: 1, sizeX: 0.26, sizeY: 0.44, sizeZ: 0.26 }, this.scene);
+      const mat = new StandardMaterial('ozCrystal', this.scene);
+      mat.diffuseColor = Color3.Black();
+      mat.specularColor = Color3.Black();
+      mat.emissiveColor = new Color3(1, 0.74, 0.12);
+      mat.disableLighting = true;
+      m.material = mat;
+      m.isPickable = false;
+      m.alwaysSelectAsActiveMesh = true;
+      this.crystalMesh = m;
+    }
+    const n = crystals.length;
+    // sabit kapasiteli tampon: her karede yeniden ayrılmaz, yalnızca güncellenir
+    const grow = this.crystalBuf.length < n * 16;
+    if (grow) this.crystalBuf = new Float32Array(n * 2 * 16);
+    const buf = this.crystalBuf;
+    for (let i = 0; i < n; i++) {
+      const c = crystals[i]!;
+      const ang = this.time * 3 + c.uid;
+      const s = 0.9 + Math.min(0.6, c.value / 10);
+      const co = Math.cos(ang) * s;
+      const si = Math.sin(ang) * s;
+      const o = i * 16;
+      buf.set([co, 0, -si, 0, 0, s, 0, 0, si, 0, co, 0, c.x, c.y + Math.sin(this.time * 4 + c.uid) * 0.15, c.z, 1], o);
+    }
+    if (grow || !this.crystalMesh.thinInstanceCount) this.crystalMesh.thinInstanceSetBuffer('matrix', buf, 16, false);
+    else this.crystalMesh.thinInstanceBufferUpdated('matrix');
+    this.crystalMesh.thinInstanceCount = n;
+    this.crystalMesh.setEnabled(n > 0);
   }
 
   /** Harita değişince araziyi baştan kur, düşman görüntülerini temizle. */

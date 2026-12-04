@@ -26,6 +26,12 @@
   text-shadow: 0 0 12px rgba(95, 242, 255, 0.7), 0 2px 0 #062633;
   letter-spacing: 0.04em;
 }
+.hud-oz {
+  margin-top: 2px;
+  font-size: clamp(14px, 4cqw, 20px);
+  color: #ffd56a;
+  text-shadow: 0 0 8px rgba(255, 170, 40, 0.95);
+}
 .mult {
   margin-top: 4px;
   display: flex;
@@ -115,7 +121,7 @@
   gap: 12px;
 }
 
-/* sağ alt: yetenek düğmesi üstte, bomba ve irtifa altta (dar dikey ekranda yan yana sığmıyor) */
+/* sağ alt: yetenek düğmesi üstte, bomba altta */
 .hud-right {
   display: flex;
   flex-direction: column;
@@ -125,7 +131,7 @@
 .hud-right .ability-btn {
   margin-right: 3cqw;
 }
-/* irtifa ve bomba düğmeleri (sağ alt) */
+/* bomba düğmesi (sağ alt) */
 .hud-actions {
   display: flex;
   gap: 10px;
@@ -175,33 +181,6 @@
 .act.bomb.cooling .act-icon {
   opacity: 0.4;
 }
-.act.alt.low {
-  border-color: var(--amber);
-}
-.act.alt.low .act-icon {
-  color: var(--amber);
-}
-.alt-gauge {
-  position: absolute;
-  right: 6px;
-  top: 8px;
-  bottom: 8px;
-  width: 3px;
-  background: rgba(255, 255, 255, 0.12);
-}
-.alt-gauge > span {
-  position: absolute;
-  left: -2px;
-  top: 0;
-  width: 7px;
-  height: 7px;
-  margin-top: -3px;
-  background: #fff;
-  box-shadow: 0 0 6px var(--cyan);
-  /* yükseklik: 0 = üst (yüksek), 100% = alt (alçak) */
-  transition: none;
-}
-
 /* oyun içi bildirim */
 .toast {
   position: absolute;

@@ -14,10 +14,9 @@ export function bindWebViewPause(
 }
 
 /**
- * Girdi: yüzen joystick (dokunmatik ve fare) + klavye (WASD/oklar, Boşluk/Shift, B/E/Enter, Esc).
+ * Girdi: yüzen joystick (dokunmatik ve fare) + klavye (WASD/oklar, Boşluk, B/E/Enter, Esc).
  * - Joystick: parmağın/farenin basıldığı yerde taban belirir; tabandan ne kadar uzaklaşılırsa uçak o hızla
  *   o yöne gider (tam itişte klavye hızı). Çok uzaklaşınca taban peşinden gelir. Bırakınca uçak durur.
- * - İkinci parmak (düğmeler dışında bir yere dokunma): irtifa değiştirir.
  * (Eski göreli sürükleme `dragX/dragZ` simülasyonda duruyor; girdi artık yalnızca eksen gönderiyor.)
  */
 /** joystick yarıçapı (px) ve ölü bölge (0..1) */
@@ -30,7 +29,6 @@ export class Input {
   private pointerId: number | null = null;
   private last = { x: 0, y: 0 };
   /** tek seferlik komutlar: bir sonraki adımda tüketilir */
-  private altPending = false;
   private bombPending = false;
   private abilityQueued = false;
   private tapStart = { x: 0, y: 0, t: 0 };
@@ -55,11 +53,8 @@ export class Input {
       if (!this.enabled) return;
       // arayüz düğmeleri: işaretçi yakalanırsa tıklama düğmeye ulaşmıyordu (duraklat tuşu çalışmıyordu)
       if ((e.target as Element | null)?.closest?.('button, a, input, .interactive, .pause')) return;
-      // ikinci parmak: irtifa değiştir (hareket ilk parmakla sürer)
-      if (this.pointerId !== null) {
-        if (e.pointerType === 'touch' && e.pointerId !== this.pointerId) this.altPending = true;
-        return;
-      }
+      // ikinci parmak yok sayılır (hareket ilk parmakla sürer)
+      if (this.pointerId !== null) return;
       this.pointerId = e.pointerId;
       this.last = { x: e.clientX, y: e.clientY };
       this.tapStart = { x: e.clientX, y: e.clientY, t: performance.now() };
@@ -100,13 +95,9 @@ export class Input {
     window.addEventListener('keydown', (e) => {
       this.keys.add(e.code);
       if (!this.enabled || e.repeat) return;
-      // Boşluk: özel yetenek (fıçı tonosu); Shift: irtifa
+      // Boşluk: özel yetenek (fıçı tonosu)
       if (e.code === 'Space') {
         this.triggerAbility();
-        e.preventDefault();
-      }
-      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
-        this.altPending = true;
         e.preventDefault();
       }
       if (e.code === 'KeyB' || e.code === 'KeyE' || e.code === 'Enter') this.bombPending = true;
@@ -165,21 +156,14 @@ export class Input {
       dragZ: this.dragZ,
       axisX: clamp1(this.axis(['KeyA', 'ArrowLeft'], ['KeyD', 'ArrowRight']) + (this.joy?.ax ?? 0)),
       axisZ: clamp1(this.axis(['KeyS', 'ArrowDown'], ['KeyW', 'ArrowUp']) + (this.joy?.az ?? 0)),
-      altToggle: this.altPending,
       bomb: this.bombPending,
       ability: this.abilityQueued,
     };
     this.dragX = 0;
     this.dragZ = 0;
-    this.altPending = false;
     this.bombPending = false;
     this.abilityQueued = false;
     return f;
-  }
-
-  /** Ekrandaki ▲/▼ düğmesi */
-  toggleAltitude(): void {
-    if (this.enabled) this.altPending = true;
   }
 
   /** Ekrandaki bomba düğmesi */
@@ -191,7 +175,7 @@ export class Input {
     this.dragX = this.dragZ = 0;
     this.pointerId = null;
     this.endJoy();
-    this.altPending = this.bombPending = false;
+    this.bombPending = false;
     this.abilityQueued = false;
     this.lastTapAt = 0;
     this.keys.clear();

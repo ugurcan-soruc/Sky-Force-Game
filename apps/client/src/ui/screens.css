@@ -132,6 +132,9 @@
   gap: 2px;
   font-size: clamp(16px, 4.6cqw, 22px);
 }
+.rewards .oz {
+  color: #ffd56a;
+}
 .stats .ok {
   color: var(--green);
 }

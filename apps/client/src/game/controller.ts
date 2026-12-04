@@ -1,4 +1,4 @@
-import { BOMB_COOLDOWN, SIM_DT, World, setTerrain, aircraftById, buyUpgrade as purchaseUpgrade, mapById, unlockAircraft, unlockBlocker, type RunResult, type UpgradeKey, type WorldEvent } from '@gokpence/shared';
+import { BOMB_COOLDOWN, applyRunRewards, SIM_DT, World, setTerrain, aircraftById, buyUpgrade as purchaseUpgrade, mapById, unlockAircraft, unlockBlocker, type RunResult, type UpgradeKey, type WorldEvent } from '@gokpence/shared';
 import { DEV_AVAILABLE, devBus, devFlags, gameSpeed, isUnlockAll, type DevCommand } from '../dev/dev';
 import { Input, bindWebViewPause } from '../input/input';
 import type { Renderer } from '../render/renderer';
@@ -135,11 +135,6 @@ export class Controller {
     });
   }
 
-  /** Ekrandaki ▲/▼ düğmesi */
-  toggleAltitude(): void {
-    if (this.phase === 'playing' && !ui.get().paused) this.input.toggleAltitude();
-  }
-
   /** Ekrandaki bomba düğmesi */
   dropBomb(): void {
     if (this.phase === 'playing' && !ui.get().paused) this.input.dropBomb();
@@ -232,7 +227,7 @@ export class Controller {
           this.input.enabled = true;
           this.input.reset();
           ui.set({ screen: 'game', banner: null });
-          this.toast('SHIFT: alçal · kara ve deniz hedefleri yalnızca alçaktan vurulur · B: bomba');
+          this.toast('BOŞLUK: fıçı tonosu · B: bomba');
         }
         break;
       case 'playing':
@@ -301,9 +296,8 @@ export class Controller {
       abilityCdFrac: p.abilityMaxCd > 0 ? Math.max(0, Math.min(1, p.abilityCd / p.abilityMaxCd)) : 0,
       abilityActive: p.rollTimer > 0,
       overdriveFrac: Math.max(0, Math.min(1, p.overdriveTimer / 10)),
-      low: p.alt === 'low',
-      altT: p.altT,
       bombCd: p.bombCd / BOMB_COOLDOWN,
+      oz: w.ozCollected,
     };
   }
 
@@ -366,6 +360,8 @@ export class Controller {
     const prev = p.bestScore[res.mapId] ?? 0;
     const newBest = res.score > prev;
     if (newBest) p.bestScore[res.mapId] = res.score;
+    // ödüller yalnızca yeni kazanılan madalyaları sayar: önceki liste birleştirmeden önce alınır
+    const rewards = applyRunRewards(p, res, p.medals[res.mapId] ?? []);
     // madalyalar kalıcı: daha önce kazanılanlar korunur
     const won = new Set(p.medals[res.mapId] ?? []);
     for (const m of res.medals) if (m.done) won.add(m.id);
@@ -381,7 +377,7 @@ export class Controller {
     this.toastT = 0;
     this.toastQueue.length = 0;
     ui.set({ toast: null });
-    ui.set({ screen: 'result', banner: null, result: res, bestScore: Math.max(prev, res.score), newBest });
+    ui.set({ screen: 'result', banner: null, result: res, rewards, bestScore: Math.max(prev, res.score), newBest, profileRev: ui.get().profileRev + 1 });
   }
 
   private devCommand(c: DevCommand): void {

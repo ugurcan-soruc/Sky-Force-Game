@@ -3,20 +3,19 @@ import { World, coastX, landDist, mapById, setTerrain, validateMissions, type In
 
 const idle: InputFrame = { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
 
-/** Oyuncu gibi oynayan pilot: hava hedefi varken yüksekte, yalnızca kara/deniz hedefi varken alçakta. */
+/** Oyuncu gibi oynayan pilot: önce hava hedefleri, yoksa kara/deniz hedefleri (bunlara bomba da atar). */
 function pilot(w: World): InputFrame {
   const p = w.player;
   const on = w.enemies.filter((e) => e.hp > 0 && e.z - w.scroll < 30 && e.z > p.z + 1);
   const air = on.filter((e) => e.def.layer === 'air');
   const gnd = on.filter((e) => e.def.layer !== 'air');
-  const wantLow = air.length === 0 && gnd.length > 0;
-  const t = (wantLow ? gnd : air).sort((a, b) => a.z - b.z)[0];
+  const ground = air.length === 0 && gnd.length > 0;
+  const t = (ground ? gnd : air).sort((a, b) => a.z - b.z)[0];
   const dx = t ? t.x - p.x : -p.x;
   return {
     ...idle,
     axisX: Math.max(-1, Math.min(1, dx * 0.5)),
-    altToggle: (wantLow ? 'low' : 'high') !== p.alt && !w.switching,
-    bomb: wantLow && !!t && Math.abs(dx) < 2,
+    bomb: ground && !!t && Math.abs(dx) < 2,
   };
 }
 
@@ -79,12 +78,11 @@ describe('1-1 bölüm tasarımı', () => {
       const zn = w.zones.find((z) => z.type === 'civilians' && z.state === 'idle' && z.z - w.scroll < w.field.maxDz + 2);
       let input = pilot(w);
       if (zn) {
-        // sivil alanına git ve alçakta bekle
+        // sivil alanına git ve bekle
         input = {
           ...idle,
           axisX: Math.max(-1, Math.min(1, (zn.x - p.x) * 0.5)),
           axisZ: Math.max(-1, Math.min(1, (zn.z - p.z) * 0.5)),
-          altToggle: p.alt !== 'low' && !w.switching,
         };
       }
       w.step(input);

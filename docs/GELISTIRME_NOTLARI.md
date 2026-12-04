@@ -8,8 +8,6 @@ Sonraya bırakılan fikirler ve hatırlatmalar. Bir madde yapılınca `[x]` işa
   _Not: 2026-12-02._
 - [ ] **Görsel yön: "3B görünümlü 2B" zemin (Sky Force tarzı).** Zemin ve üstündeki her şey (ağaç, bina, kaya) pişirilir; uçaklar, düşmanlar, patlamalar ve deniz gerçek 3B kalır. Altyapı hazır (aşağıda "Arazi pişirme"). Sırada: daha detaylı hazır modeller, zemin dokuları, düşman/bina parçalanma efektleri.
   _Not: 2026-12-02._
-- [ ] **Öz ve pilot seviyesi kazanılmıyor (M3):** Hangar'da açma çalışıyor ama ekonomi yok; şimdilik yalnızca geliştirici modunda kilitli uçaklarla uçulabilir.
-  _Not: 2026-12-03._
 - [ ] **`wreck_1` sadeleşmiyor:** Bütçe 15 bin üçgen, ama `simplify` hata sınırı (0,02) yüzünden yeniden üretimde 366 bin üçgen ve 16,8 MB kalıyor (eski üretim 172 bin). Yalnızca pişirmede çizildiği için oyunu yavaşlatmaz; yükleme süresini uzatır. Gerekirse hata sınırı bu model için gevşetilmeli.
   _Not: 2026-12-03._
 - [ ] **Asset seçimi (kullanıcı):** Hangi paketlerin kullanılacağına kullanıcı karar verip indirecek, `assets/raw/` altına koyacak. Pişirme sayesinde model detayı oyun hızını etkilemiyor; yalnızca deniz araçları, uçaklar ve düşmanlar hafif olmalı.
@@ -86,10 +84,13 @@ Sonraya bırakılan fikirler ve hatırlatmalar. Bir madde yapılınca `[x]` işa
 
 ## Plandaki sıradaki kilometre taşları
 
-- [ ] M3: Öz ekonomisi, Hangar, TB2 geliştirmeleri, denge raporu
 - [ ] M4: dünya haritası, harita 1-2, brifing (MVP sonu)
 
 ## Tamamlananlar
+
+- [x] **M3: Öz ekonomisi.** Düşmandan oynak miktarda, dağınık, küçük, sarı-turuncu Öz kristali (kısa mıknatıs, epey yaklaşmak gerekir), görev sonu Öz/XP/pilot seviyesi, 5 kategorili geliştirme (Ana Silah, Gövde, Mühimmat, Destek, Yetenek), `npm run balance` denge raporu (`docs/DENGE_RAPORU.md`). Ayarlar `data/economy.json`. _2026-12-04._
+  - Açık: uçak açma Öz bedelleri (TB3 15.000) yeni gelir hızına göre çok yüksek kaldı (botla ~150 görev); M4/M6'da yeniden ayarlanmalı.
+  - Açık: yardımcı/kamikaze dron Destek kategorisine M4'te eklenecek; ikincil yetenek yuvası (EMP, acil kalkan) M6'da.
 
 - [x] **1-1 yeniden tasarlandı:** 2 kat uzun, bölümler (açık deniz, sahil, ada, kasaba, liman), hava/kara evreleri ayrı, alçakta kamera yaklaşıyor. _2026-12-03._
 - [x] **M2: İrtifa ve bölgeler.** İki irtifa, bomba, kara hedefleri ve yapılar, tamir noktası, sivil kurtarma + helikopter, görev havuzu, 4 madalya. _2026-12-03._

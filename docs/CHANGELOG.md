@@ -1,5 +1,68 @@
 # Değişiklikler
 
+## M3: Öz ekonomisi (2026-12-04)
+
+- **Öz kristalleri:** Ölen düşman Öz saçar; ortalama `puan × ozPerPoint × (1 + harita sırası × 0,03)`, her ölümde ±%60 oynar. Küçük düşmanlar çoğu zaman hiç bırakmaz.
+  - Kristaller küçük, sarı-turuncu (mor düşman mermileriyle karışmasın) ve her yöne dağılır; yerde durup ekranla aşağı kayar.
+  - **Kısa mıknatıs:** 2,2 birime yaklaşınca kristal uçağa uçar (önce 5'ti, sonra hiç yoktu: tam üstünden geçmek çok zordu). Ekrandan kaçan Öz kaybolur (sonuçta `ozMissed`).
+  - Saçılım ayrı bir rastgele üreteçle yapılır: doğum ve düşüş dizisi değişmez.
+  - Mor parlayan kristaller tek ağda thin instance olarak çizilir.
+- **Görev sonu ödülleri** (`applyRunRewards`): toplanan Öz + yeni madalya başına 25 Öz; XP = puan × 0,05 + yeni madalya başına 300. Seviye eşiği `3000 × 1,07^(sv-1)`. Önceden alınan madalya tekrar ödül vermez.
+- **HUD:** puanın altında Öz sayacı. **Sonuç ekranı:** Öz, pilot XP, seviye (atladıysa `1 → 2`).
+- **5 geliştirme kategorisi:** Ana Silah (atış hızı, roket sayısı), Gövde (+%20 can), Mühimmat, Destek (Öz mıknatısı: çekme menzili +%25), Yetenek (bekleme −%15). Hangar'da kategori başlıklarıyla.
+- **Denge raporu:** `npm run balance` botla her haritayı oynatır, gelir ve maliyetleri `docs/DENGE_RAPORU.md`'ye yazar.
+  - Kullanıcı isteğiyle Öz kazanımı yavaşlatıldı (ilk görevden sonra güdüm hemen alınabiliyordu): `ozPerPoint` 0,012, madalya 25 Öz, mıknatıs kaldırıldı.
+  - Bot artık düşen Özün ~%40'ını topluyor: 1-1 tekrarı ≈ 100 Öz (hepsini toplayan ≈ 250). MAM-L (1.500 Öz) ~15 görev.
+- **Güdümlü (overdrive) düşme sıklığı azaldı:** düşen eşyaların %33'ünden %15'ine indi; silah %50, gövde %35.
+- **Korvet modeli:** `corvette.glb` eklendi (9 bin üçgen, boy 7, isabet alanına uygun).
+- **Sivil bölgesinde tek sivil:** 6 kapsül insan yerine el sallayan tek low-poly sivil (`civilian.glb`, 1,5 bin üçgen, iskeletli animasyon). Tepeden bakan kamerada görünsün diye büyük (4 birim) ve kameraya doğru geriye yatık duruyor. Model yoksa eski kapsüller çizilir.
+- Ayarlar `data/economy.json`'da. Testler: `packages/shared/test/m3.test.ts`.
+
+## Tek irtifa, kurtarma helikopteri modeli (2026-12-04)
+
+- **Yüksek/alçak irtifa kaldırıldı.** Uçak hep aynı yükseklikte uçar; mermiler hava, kara ve deniz hedeflerinin hepsini vurur.
+  - Shift tuşu, ikinci parmakla irtifa değiştirme ve HUD'daki irtifa düğmesi kalktı.
+  - Bölgeler (sivil, tamir) üstünde durunca çalışır.
+  - Uçaksavarın irtifaya göre hasar çarpanı kalktı (artık ×1).
+  - "Yalnızca yüksek irtifada bitir" görevi kaldırıldı (hiçbir haritada kullanılmıyordu).
+  - 1-1 ipuçlarından "alçal" çıkarıldı.
+- **Kurtarma helikopteri modeli:** `rescue_heli` eklendi (`assets/raw/rescue_heli.glb`, 500 bin → 20 bin üçgen, dönüş 270°).
+  - Model tek parça; ana rotor üçgenleri yüklemede modelden bulunup ayrılıyor ve dönüyor (`extractHeliRotor`).
+  - Gövdenin yanlarına taşan üst üçgenler rotor yüksekliğini ve göbeği verir; o banttaki yatay-ince "+" şeridi rotordur.
+  - Sabit koordinat yok, model yeniden üretilse de çalışır.
+- **Yeni dekor:**
+  - `house_2` (Mediterranean Home 2), `house_3` (Mediterranean crafting house), `house_4` (Greek Pottery house).
+  - `tower_3` (yel değirmeni, `scale: 0.6`), `cypress_1` (servi), `olive_3` (yaşlı zeytin).
+- **Kasaba zenginleşti:** kasaba bölümünde köyler birleşiyor ve ev sıklığı %55'ten merkezde %65'e çıkıyor.
+- **Bomba öne düşüyor:** `BOMB_LEAD` 5 → 10. Eğik kamerada patlama uçağın tam altında görünüyordu, gemiye ancak üstüne gelince isabet ediyordu; şimdi ekranda ~6 birim önde patlar.
+- **Binalar hep canlı 3B:** ev, kubbeli ev, cami ve kule LOD'ları varsa (`npm run lod`) `live3d` kapalıyken de gerçek 3B çizilir.
+  - Ev boyu 1,95 → 2,4, kubbeli ev 1,7 → 2,1.
+  - Dokulu taban modellerle denendi: ~890 bin üçgen ve yine moloz gibi görünüyordu, LOD'da kalındı.
+  - `light` çarpanı LOD'lara uygulanmıyor, canlı köşe rengi artırımı 1,6 → 1,15 (evler fazla parlaktı).
+- **Yeni evler (low-poly):** eski evler (house_1–4) kaldırıldı; yerine `house_5`/`house_6` (Low Poly Portuguese Village House 1/3), `house_7` (White Bungalow), `house_8` (Low poly Village House Cute).
+  - Dokulu yapay zekâ evleri LOD'da köşe rengine çevrilince alacalı lekeye dönüşüyordu.
+  - `lod.mjs`: üçgeni bütçenin 2,5 katını aşmayan model sadeleştirilmeden, dokusu ve malzemesiyle olduğu gibi kalıyor (evler 2,5–3,3 bin üçgen; dock da artık sadeleştirilmiyor).
+  - Evler köşesi kameraya bakacak şekilde (45° + k·90°) diziliyor ve cephe eğimiyle (çatı +z'ye kayar, taban yerinde; `FACADE_SHEAR` 0,45) ön duvar, kapı ve pencereler ~50° izometrik bakıştaki gibi görünüyor.
+  - Canlı dekorda öz ışık 0,35 katına indi (pişirme için ayarlı değer evleri soldurup beyazlatıyordu).
+  - Kasabada en yoğun yerde ~433 bin üçgen, 60 FPS.
+- **Sis tamamen kaldırıldı, GLB modellerin soluk rengi düzeldi** (sahne `FOGMODE_NONE`, su shader'ına yoğunluk 0; arka plan rengi `SKY` olarak kaldı).
+  - PBR sisi doğrusal uzayda karıştırıyor; tepeden ~60 birimdeki %10'luk açık mavi sis koyu kanalları kaldırıp kiremidi pembeye, ahşabı griye çeviriyordu.
+  - Placeholder'ların StandardMaterial'i etkilenmediği için onlar canlı görünüyordu.
+  - Düşman GLB'lerinde güneş parlaması 0,3'e kısıldı (oyuncu uçakları hariç).
+- **Ev sıklığı azaldı:** köyde %55 → %30, kasaba merkezinde %65 → %38; çakışma yarıçapı ev boyundan büyük (aralarda sokak kalır).
+- **Tank modeli:** `tank` (`assets/raw/tank.glb`, eski adı `enemy_tank.glb`; 493 bin → 51 bin üçgen, boy 2,7, dönüş 270°, orijinal renkler).
+  - `--hata` ile zorlanan sert sadeleştirme (9,6 bin) UV'leri karıştırıp tankı şekilsiz mor lekeye çeviriyordu; UV'yi koruyan normal sadeleştirme kullanılıyor.
+  - Kara hedeflerinin GLB modelleri tabanından zemine oturur (önceden dikeyde ortalandığı için tank yarıya kadar yerin içindeydi).
+- **Tank evi eziyor:** sim evleri bilmediği için tank düz aşağı iner; yolundaki canlı ev (`CoastTerrain.crushAt`) ölçeği sıfırlanarak gizlenir, yerinde küçük patlama ve toz halkası çıkar. Zemine pişmiş gölgesi kalır (enkaz izi gibi). 1-1'de kasaba boyunca ~6 ev eziliyor (bir kısmı ekran dışında, tank çıkarken).
+- **Dock:** tahta köprü yerine low-poly dock (`pier_1`, manifestte `rotY: 90`). Dekor manifestine model başına `rotY` (derece) eklendi.
+- **lod.mjs:** üçgen olmayan parçalar (SketchUp kenar çizgileri) sadeleştirmeden önce atılıyor (house_2'de meshopt hatası veriyordu).
+- **Raw isimleri çıktıyla aynı:** `assets/raw` dosyaları üretilen model adlarıyla eşitlendi (ör. `fighter_jet.glb` → `jet.glb`, `low_poly_dock.glb` → `pier_1.glb`, eski köprü `wooden_bridge.glb`); manifest `source`'ları ve `dokular.json` güncellendi.
+- **Koyu dekor açıldı (manifest `light`):** eski ev (`house_1`) ×2, servi ×2,2.
+  - Otomatik parlaklık ölçümü yaprak dokusunun şeffaf açık alanlarını da saydığı için bu modelleri olduğundan açık sanıyordu.
+- **Dekor manifestinde `scale`:** türün standart boyuna göre model başına ölçek.
+  - Tıknaz değirmen kule boyuna (4,8) çekilince çok geniş kalıyordu.
+  - `light` gibi yeniden eklemede korunur.
+
 ## main birleştirmesi (2026-12-04)
 
 main'deki fıçı tonosu, TB2 roketleri, Öz geliştirmeleri/ödüller, düşman uçuş dinamikleri ve performans işleri dev'e alındı. Çakışmalarda main öncelikli tutuldu; dev'in M2 özellikleri (irtifa, bomba, bölgeler, kara hedefleri, görevler, dikey harita) korundu.
