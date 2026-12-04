@@ -269,9 +269,32 @@
   opacity: 0.45;
   background: rgba(255, 255, 255, 0.05);
 }
+.map-node.locked {
+  border-style: dashed;
+}
+.map-node.cleared {
+  border-color: var(--cyan);
+}
 .map-node small {
   font: 13px var(--f-body);
   opacity: 0.85;
+}
+.map-medals {
+  display: flex;
+  gap: 4px;
+  margin-top: 3px;
+}
+.map-medals i {
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: transparent;
+}
+.map-medals i.on {
+  background: var(--green);
+  border-color: var(--green);
+  box-shadow: 0 0 6px rgba(125, 255, 154, 0.8);
 }
 .map-soon {
   font-size: 14px;

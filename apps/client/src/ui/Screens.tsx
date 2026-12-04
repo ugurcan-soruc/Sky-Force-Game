@@ -1,8 +1,11 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
+import { MEDAL_OZ_BONUS } from '@gokpence/shared';
 import type { Controller } from '../game/controller';
-import { useUi } from '../game/uiStore';
+import { useUi, type MissionState } from '../game/uiStore';
+import { store } from '../state';
 import { fmt, useCountUp } from './hooks';
+import { MEDAL_ORDER, MEDAL_TEXT } from './medals';
 import './screens.css';
 
 /** Sinema şeritleri: giriş ve çıkışta üstten/alttan kayar */
@@ -67,13 +70,83 @@ function Row({ label, value, delay, suffix }: { label: string; value: number; de
   );
 }
 
+/** Madalya satırları (kazanıldı / yeni / kazanılmadı) ve Öz dökümü. Kaybedilen görevde satırlar sönüktür. */
+function MissionReport({ m, mapId, won, delay }: { m: MissionState; mapId: string; won: boolean; delay: number }) {
+  const owned = store.profile.medals[mapId] ?? [];
+  const collected = Math.floor(m.summary.oz);
+  const bonus = m.newMedals.length * MEDAL_OZ_BONUS;
+  const s = m.summary;
+  const sumDelay = delay + MEDAL_ORDER.length * 0.12 + 0.1;
+  return (
+    <>
+      <div className={`medals${won ? '' : ' dim'}`}>
+        {MEDAL_ORDER.map((id, i) => {
+          const isNew = m.newMedals.includes(id);
+          const has = isNew || owned.includes(id);
+          return (
+            <motion.div
+              key={id}
+              className={`medal${isNew ? ' new' : has ? ' has' : ''}`}
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: delay + i * 0.12, duration: 0.3 }}
+            >
+              <span className="medal-pip" aria-hidden />
+              <span className="medal-text">{MEDAL_TEXT[id]}</span>
+              <span className="medal-state">{isNew ? `YENİ +${MEDAL_OZ_BONUS}` : has ? 'KAZANILDI' : '—'}</span>
+            </motion.div>
+          );
+        })}
+      </div>
+      <motion.div className="oz-sum" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: sumDelay, duration: 0.35 }}>
+        <div>
+          <span>İmha</span>
+          <span className="mono">
+            {s.killed}/{s.total}
+          </span>
+        </div>
+        {s.rescueTotal > 0 && (
+          <div>
+            <span>Kurtarılan</span>
+            <span className="mono">
+              {s.rescued}/{s.rescueTotal}
+            </span>
+          </div>
+        )}
+        <div>
+          <span>Toplanan Öz</span>
+          <span className="mono">+{fmt.format(collected)}</span>
+        </div>
+        {bonus > 0 && (
+          <div>
+            <span>Madalya bonusu</span>
+            <span className="mono">+{fmt.format(bonus)}</span>
+          </div>
+        )}
+        <div className="oz-sum-total">
+          <span className="oz-sum-lbl">
+            <i className="oz-icon" />
+            Toplam Öz
+          </span>
+          <span className="mono">+{fmt.format(m.ozGained)}</span>
+        </div>
+      </motion.div>
+    </>
+  );
+}
+
 export function Result({ c }: { c: Controller }) {
   const res = useUi((s) => s.result);
+  const mission = useUi((s) => s.mission);
   const newBest = useUi((s) => s.newBest);
   const [done, setDone] = useState(false);
   if (!res) return null;
+  // harita temizlendiyse ve sıradaki harita açıksa "Sonraki harita"
+  const nextMap = res.cleared ? c.mapAfter(res.mapId) : null;
   const rowsEnd = 0.8 + res.breakdown.length * 0.55;
-  const totalDelay = rowsEnd + 0.4;
+  // madalya satırları + Öz dökümü stats'tan sonra gelir; toplam puan onlardan sonra sayılır
+  const missionDelay = rowsEnd + 0.15;
+  const totalDelay = rowsEnd + 0.4 + (mission ? MEDAL_ORDER.length * 0.12 + 0.7 : 0);
   return (
     <motion.div className="result" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { delay: 0.3, duration: 0.3 } }}>
       <motion.div
@@ -107,6 +180,8 @@ export function Result({ c }: { c: Controller }) {
           </div>
         </motion.div>
 
+        {mission && <MissionReport m={mission} mapId={res.mapId} won={res.cleared} delay={missionDelay} />}
+
         <Total value={res.score} delay={totalDelay} onDone={() => setDone(true)} />
 
         <AnimatePresence>
@@ -117,8 +192,21 @@ export function Result({ c }: { c: Controller }) {
           )}
         </AnimatePresence>
 
+        {nextMap && (
+          <motion.button
+            className="btn primary"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: done ? 1 : 0, y: done ? 0 : 20 }}
+            transition={{ duration: 0.4 }}
+            disabled={!done}
+            onClick={() => c.playNext(nextMap)}
+          >
+            <span>SONRAKİ HARİTA</span>
+            <small>{nextMap}</small>
+          </motion.button>
+        )}
         <motion.button
-          className="btn primary"
+          className={nextMap ? 'btn' : 'btn primary'}
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: done ? 1 : 0, y: done ? 0 : 20 }}
           transition={{ duration: 0.4 }}

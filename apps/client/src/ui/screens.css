@@ -138,6 +138,106 @@
 .stats .no {
   color: rgba(255, 255, 255, 0.4);
 }
+/* ---- görev raporu: madalyalar ve Öz dökümü ---- */
+.medals {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.medals.dim {
+  opacity: 0.45;
+}
+.medal {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px;
+  font-size: clamp(14px, 3.9cqw, 19px);
+  font-weight: 600;
+  color: rgba(233, 247, 255, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+}
+.medal-pip {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  transform: rotate(45deg);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+.medal-text {
+  flex: 1;
+}
+.medal-state {
+  font-family: var(--f-head);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+}
+.medal.has {
+  color: var(--ink);
+  border-color: rgba(125, 255, 154, 0.4);
+}
+.medal.has .medal-pip {
+  background: var(--green);
+  border-color: var(--green);
+  box-shadow: 0 0 8px rgba(125, 255, 154, 0.8);
+}
+.medal.has .medal-state {
+  color: var(--green);
+}
+.medal.new {
+  color: #fff;
+  border-color: var(--amber);
+  background: rgba(255, 181, 71, 0.12);
+  box-shadow: 0 0 12px rgba(255, 181, 71, 0.4), inset 0 0 8px rgba(255, 181, 71, 0.18);
+}
+.medal.new .medal-pip {
+  background: var(--amber);
+  border-color: #fff;
+  box-shadow: 0 0 10px var(--amber);
+  animation: medal-pulse 1s ease-in-out infinite;
+}
+.medal.new .medal-state {
+  color: var(--amber);
+}
+@keyframes medal-pulse {
+  50% { transform: rotate(45deg) scale(1.35); }
+}
+.oz-sum {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(95, 242, 255, 0.2);
+  font-size: clamp(14px, 3.9cqw, 19px);
+  font-weight: 600;
+}
+.oz-sum > div {
+  display: flex;
+  justify-content: space-between;
+}
+.oz-sum .mono {
+  color: #d8ffd0;
+}
+.oz-sum-total {
+  margin-top: 2px;
+  padding-top: 4px;
+  border-top: 1px dashed rgba(139, 255, 88, 0.35);
+  color: #eaffe9;
+}
+.oz-sum-lbl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.oz-sum-lbl .oz-icon {
+  width: 10px;
+  height: 10px;
+}
+.oz-sum-total .mono {
+  color: #8bff58;
+  text-shadow: 0 0 8px rgba(139, 255, 88, 0.7);
+}
 .total {
   text-align: center;
 }

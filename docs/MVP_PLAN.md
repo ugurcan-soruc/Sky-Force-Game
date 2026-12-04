@@ -1,4 +1,4 @@
-# GÖKKUBBE (çalışma adı): 2.5B dikey kaydırmalı shooter, yapı ve geliştirme planı
+# GÖKPENÇE (eski çalışma adı: Gökkubbe): 2.5B dikey kaydırmalı shooter, yapı ve geliştirme planı
 
 ## Context
 Bu, aynı sosyal platform için yapılan dördüncü web oyunu (önceki üç oyun: Cephe, Gökkalkan, Son Hat).
@@ -7,7 +7,7 @@ Bu, aynı sosyal platform için yapılan dördüncü web oyunu (önceki üç oyu
   - Sky Force Anniversary'den esinleniyor, ama ondan kod, görsel, isim ya da bölüm tasarımı almıyor.
   - Otomatik ateş, kalıcı geliştirme ve bölüm görevleri türün ortak mekanikleri.
 - **Bu seferki öncelik:** ilgi çekicilik ve görsel kalite. Önceki MVP'ler kodla çizilmiş görseller ve geçişsiz menüler yüzünden eski görünüyordu.
-  - Performans ve yükleme boyutu için şimdilik kısıt yok. Sonra ele alınacak.
+  - Performans ve yükleme boyutu: başlangıçta kısıt yoktu; hedef NSosyal mobil WebView olunca bütçe getirildi (bkz. §2 Kısıtlar).
 
 **Kullanıcının kararları:**
 
@@ -35,7 +35,7 @@ Bu, aynı sosyal platform için yapılan dördüncü web oyunu (önceki üç oyu
 
 **Bu projede kullanmıyoruz.**
 - **Hukuki risk:** Sky Force ticari bir oyun. Lisansı decompile etmeyi yasaklar. Oradan alınan kod, formül veya veri telif sorunu yaratır. rea'nın kendi feragatnamesi de kullanımı yalnızca sahibi olunan ya da izinli yazılımla sınırlıyor.
-- **Gereksiz:** Bize lazım olan tasarım bilgisi (puan, ekonomi, düşman çeşitliliği, görev yapısı). Bu bilgi oyunu oynayarak ve açık kaynaklardan öğrenilir. Sayıları `tools/balance` simülasyonu ile kendimiz ayarlayacağız.
+- **Gereksiz:** Bize lazım olan tasarım bilgisi (puan, ekonomi, düşman çeşitliliği, görev yapısı). Bu bilgi oyunu oynayarak ve açık kaynaklardan öğrenilir. Sayıları `tools/balance` simülasyonu (henüz yok) ile kendimiz ayarlayacağız.
 - **Güvenlik:** Kurulum makineye bir MCP sunucusu ekliyor. README taklit depolara karşı uyarıyor. Bu yüzden kurulmayacak.
 
 ---
@@ -54,7 +54,10 @@ Bu, aynı sosyal platform için yapılan dördüncü web oyunu (önceki üç oyu
 - **Sebep:** sayfa geçişleri, sayı sayma ve kart açılışları bu ikiliyle kolay ve akıcı yapılır.
 - **Eski yaklaşımın sorunu:** Son Hat'taki elle DOM yazımı (`shooter_oyun/apps/client/src/ui/screens.ts`) geçişlerde zorlanıyordu.
 
-**Kısıtlar:** Performans, boyut ve piksel oranı için kısıt koyulmuyor. Yalnızca geliştirici panelinde bir FPS sayacı tutulur, ölçmek için.
+**Kısıtlar:** Başlangıçta performans, boyut ve piksel oranı için kısıt yoktu; yalnızca geliştirici panelinde ölçmek için bir FPS sayacı tutuluyor. Oyun NSosyal mobil WebView'ı hedeflediği için artık mobil bütçe geçerli:
+- Ekran: dikey 9:16; `devicePixelRatio` en çok 2, gölge haritası 2048, MSAA 2×; GlowLayer yok, FXAA/sharpen/kromatik sapma/grain kapalı (bloom ve ACES kalır).
+- Varlık: dekor GLB'leri model başına üçgen bütçeli (2.000–6.000), GLB toplamı 36,6 MB → 9,5 MB; JS paketi Babylon alt-yol importlarıyla 9,1 MB → 3,3 MB.
+- Ayrıntı: [performans planı](superpowers/plans/2026-12-03-performance-load-optimization.md) ve [mobil dikey tasarımı](superpowers/specs/2026-12-03-mobile-portrait-webview-design.md).
 
 **Önceki projelerden aynen alınanlar:**
 - npm workspaces monorepo, TypeScript, Vite, Vitest
@@ -188,14 +191,14 @@ Her haritanın görevleri `data/maps/<id>.json` içinde tanımlıdır.
 ### 4.6 Ekonomi: Öz
 **Gelir:**
 - Öz düşmanlardan fiziksel olarak düşer ve mıknatısla toplanır.
-- **Haritalar arası artış doğrusaldır:** her harita taban gelire %3 ekler. 1. haritada ×1,0, 50. haritada ~×2,5. Ayar: `data/economy.json` → `dropGrowthPerMap`.
+- **Haritalar arası artış doğrusaldır:** her harita taban gelire %3 ekler. 1. haritada ×1,0, 50. haritada ~×2,5. Ayar: `data/economy.json` → `dropGrowthPerMap` (henüz yok).
 
 **Geliştirme maliyeti:**
 - Formül: `base × 1,45^seviye`. Her geliştirmede 8–10 seviye var.
 - Süre ve seviye kısıtı yok.
 - İlk 2 seviye ucuz: bir run'ın geliri 2–3 geliştirmeye yeter. Orta oyunda ~1 geliştirmeye, geç oyunda 2–4 run'da bir geliştirmeye.
 
-**Denge raporu:** `npm run balance` şunları hesaplar:
+**Denge raporu:** `npm run balance` (henüz yok) şunları hesaplar:
 - Harita başına gelir
 - Uçak açılış anları
 - Bir uçağı maksimuma çıkarmak için gereken run sayısı
@@ -208,7 +211,7 @@ Her haritanın görevleri `data/maps/<id>.json` içinde tanımlıdır.
 
 | Uçak | Açılış | Yaklaşık harita | Karakter | Özgün yetenek |
 |---|---|---|---|---|
-| **TB2** | Başlangıç | — | Dengeli | **Hassas Vuruş:** en güçlü 3 hedefe MAM-L |
+| **TB2** | Başlangıç | — | Dengeli | **Fıçı Tonosu:** 360° kaçınma; kısa süre dokunulmazlık ve yakın mermileri savuşturma (Hassas Vuruş yerine) |
 | **TB3** | Pilot Sv 6 + 15.000 Öz | ~8 | Çevik, hızlı ateş | **Kanat Eri:** 10 sn boyunca iki kopya dron |
 | **AKINCI** | Pilot Sv 14 + 60.000 Öz | ~20 | Ağır, çok istasyonlu | **Halı Bombardımanı:** ekran boyu bomba hattı |
 | **KIZILELMA** | Pilot Sv 25 + 150.000 Öz | ~35 | Süpersonik, hava üstünlüğü | **Ses Duvarı:** hız patlaması ve şok dalgası |
@@ -307,12 +310,13 @@ Her haritanın görevleri `data/maps/<id>.json` içinde tanımlıdır.
 ## 7. Klasör yapısı
 
 ```
-sky_force_benzeri/
-  data/                 aircraft, upgrades, enemies, missions (görev havuzu), economy, scoring, chapters,
+Sky-Force-Game/
+  data/                 aircraft, enemies, scoring, chapters (mevcut); upgrades, missions (görev havuzu), economy (henüz yok;
+                        geliştirme kataloğu şimdilik `packages/shared/src/upgrades.ts` içinde),
                         maps/1-1.json … (zaman çizelgesi: spawn, bölge, yapı, sivil, tamir noktası, görevler)
   packages/shared/src/
     sim/                dünya, hareket, irtifa, mermi, çarpışma, spawn, bekleme bölgeleri, puan/zincir, görev takibi
-    meta/               ekonomi, geliştirme maliyeti, pilot XP, kilitler
+    meta/               ekonomi, geliştirme maliyeti, pilot XP, kilitler (henüz yok; geliştirme kataloğu şimdilik `upgrades.ts`)
     profile.ts, rng.ts, data.ts
   apps/client/src/
     render/             Babylon: motor, kamera, chunk akışı, model yükleme ve yer tutucu, malzemeler, fx, pipeline
@@ -322,13 +326,13 @@ sky_force_benzeri/
     platform/           PlatformAdapter
     dev/                geliştirici paneli (+ Babylon Inspector)
   assets/raw/           kullanıcının ürettiği ham GLB ve görseller
-  tools/assets/  tools/balance/  tools/paket/
+  tools/assets/  tools/balance/ (henüz yok)  tools/paket/
   docs/MVP_PLAN.md, CHANGELOG.md, GELISTIRME_NOTLARI.md, ASSET_PROMPTS.md, ASSETS_LICENSES.md
 ```
 
 **Son Hat'tan (`../shooter_oyun`) uyarlanacaklar:**
 - Kök dosyalar: `package.json` (workspaces, scripts), `tsconfig.base.json`, `vitest.config.ts`
-- `apps/client/src/platform/index.ts`: anahtar adları `gokkubbe.*` olacak
+- `apps/client/src/platform/index.ts`: anahtar adları `gokpence.*` (eski `gokkubbe.profile.v1` geçiş için okunuyor)
 - `packages/shared/src/rng.ts`, `profile.ts` ve `data.ts` desenleri
 - `apps/client/src/dev/` (panel)
 - `tools/paket/`
@@ -366,6 +370,6 @@ Her kilometre taşından sonra `CHANGELOG.md` ve `GELISTIRME_NOTLARI.md` güncel
   - Harita JSON şema doğrulaması: 50 haritalık yapıda veri hataları erken yakalanır
 - **Tip ve denge:**
   - `npm run typecheck`
-  - `npm run balance`: harita puanı 25–60 bin aralığında mı, gelir eğrisi ve uçak açılış haritası hedefte mi
+  - `npm run balance` (henüz yok): harita puanı 25–60 bin aralığında mı, gelir eğrisi ve uçak açılış haritası hedefte mi
 - **Oyun içi kontrol:** `npm run dev` ile yerleşik tarayıcıda oynanır ve ekran görüntüsü alınır. Geçişlerin animasyonlu olduğu ve bulutların oynanışı kapatmadığı gözle kontrol edilir.
 - **Paket:** `npm run paket` ile `release/` altında zip oluşur.

@@ -116,6 +116,37 @@ body {
   text-shadow: 0 0 10px rgba(194, 91, 255, 1), 0 2px 2px #000;
   font-size: clamp(21px, 5.5cqw, 32px);
 }
+.floater.pk-weapon,
+.floater.pk-overdrive,
+.floater.pk-heal,
+.floater.lost {
+  font-size: clamp(21px, 5.5cqw, 32px);
+}
+.floater.pk-weapon {
+  color: #ffe3b0;
+  text-shadow: 0 0 10px rgba(255, 162, 31, 1), 0 2px 2px #000;
+}
+.floater.pk-overdrive {
+  color: #d6fbff;
+  text-shadow: 0 0 10px rgba(60, 240, 255, 1), 0 2px 2px #000;
+}
+.floater.pk-heal {
+  color: #d9ffe2;
+  text-shadow: 0 0 10px rgba(76, 240, 108, 1), 0 2px 2px #000;
+}
+.floater.rescue {
+  font-family: var(--f-head);
+  font-weight: 700;
+  font-size: clamp(20px, 5.4cqw, 30px);
+  letter-spacing: 0.06em;
+  color: #e3ffe9;
+  text-shadow: 0 0 12px rgba(76, 240, 108, 1), 0 2px 2px #000;
+  animation: floatBig 1.4s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+.floater.lost {
+  color: #ffd6d0;
+  text-shadow: 0 0 10px rgba(255, 70, 50, 1), 0 2px 2px #000;
+}
 .floater.big {
   font-family: var(--f-head);
   font-weight: 700;

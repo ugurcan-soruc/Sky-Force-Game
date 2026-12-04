@@ -60,6 +60,11 @@ export class Clouds {
     c.base = high ? 0.5 : 0.8;
   }
 
+  /** Bulut rengi (gökyüzü teması: gün batımında turuncu, fırtınada kurşuni). */
+  setTint(c: readonly [number, number, number]): void {
+    for (const m of this.mats) m.emissiveColor.set(c[0], c[1], c[2]);
+  }
+
   update(anchorZ: number, density: number): void {
     for (const c of this.clouds) {
       if (c.mesh.position.z < anchorZ - 30) this.place(c, c.mesh.position.z + SPAN);
@@ -67,7 +72,7 @@ export class Clouds {
     if (density !== this.density) {
       this.density = density;
       for (const c of this.clouds) c.mesh.isVisible = density > 0.01;
-      for (const m of this.mats) m.alpha = Math.min(1, density) * 0.55;
+      for (const m of this.mats) m.alpha = Math.min(1.4, density) * 0.55;
     }
   }
 }

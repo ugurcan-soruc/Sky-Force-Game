@@ -8,10 +8,9 @@ Sonraya bırakılan fikirler ve hatırlatmalar. Bir madde yapılınca `[x]` işa
   _Not: 2026-12-02._
 - [ ] **Görsel yön: "3B görünümlü 2B" zemin (Sky Force tarzı).** Zemin ve üstündeki her şey (ağaç, bina, kaya) pişirilir; uçaklar, düşmanlar, patlamalar ve deniz gerçek 3B kalır. Altyapı hazır (aşağıda "Arazi pişirme"). Sırada: daha detaylı hazır modeller, zemin dokuları, düşman/bina parçalanma efektleri.
   _Not: 2026-12-02._
-- [ ] **Öz ve pilot seviyesi kazanılmıyor (M3):** Hangar'da açma çalışıyor ama ekonomi yok; şimdilik yalnızca geliştirici modunda kilitli uçaklarla uçulabilir.
-  _Not: 2026-12-03._
-- [ ] **`wreck_1` sadeleşmiyor:** Bütçe 15 bin üçgen, ama `simplify` hata sınırı (0,02) yüzünden yeniden üretimde 366 bin üçgen ve 16,8 MB kalıyor (eski üretim 172 bin). Yalnızca pişirmede çizildiği için oyunu yavaşlatmaz; yükleme süresini uzatır. Gerekirse hata sınırı bu model için gevşetilmeli.
-  _Not: 2026-12-03._
+- [ ] **Öz ve pilot XP kazanılmıyor (M3):** Hangar'da uçak açma ve TB2 geliştirme paneli (`upgrades.ts`: atış hızı, roket sayısı, mühimmat) çalışıyor, ama `controller.ts` görev sonunda yalnızca `bestScore` yazıyor; Öz ve pilot XP verilmiyor. Bu yüzden Hangar'dan geliştirme ve uçak açma fiilen yapılamıyor; kilitli uçaklarla yalnızca geliştirici modunda (görünüm) uçulur. Öz düşüşü/gelir ve `data/economy.json` M3'te.
+  _Not: 2026-12-03 (güncellendi)._
+- [x] **`wreck_1` sadeleşmiyor:** `manifest.json`'da modele özel `simplifyError: 1` ve bütçe 4.000 üçgen; boyut 16,8 MB → ~0,3 MB (caea38d). _2026-12-03._ (Model git'te olmadığı için bu makinede dosya boyutu yeniden ölçülmedi.)
 - [ ] **Asset seçimi (kullanıcı):** Hangi paketlerin kullanılacağına kullanıcı karar verip indirecek, `assets/raw/` altına koyacak. Pişirme sayesinde model detayı oyun hızını etkilemiyor; yalnızca deniz araçları, uçaklar ve düşmanlar hafif olmalı.
   _Not: 2026-12-02._
 - [ ] **Bulutlar:** Varsayılan yoğunluk 0,35; uçağın altında ve kenarlarda. Kullanıcı "hiç olmayabilir" dedi. Geliştirici panelindeki kaydırıcıyla denenip karar verilecek.
@@ -21,10 +20,11 @@ Sonraya bırakılan fikirler ve hatırlatmalar. Bir madde yapılınca `[x]` işa
 
 - [ ] **Gerçek hızda elle oynanmadı:** Önizleme paneli gizliyken tarayıcı saniyede ~1 kare veriyor. M0 yalnızca `__game.advance()` ile adım adım ve ekran görüntüleriyle denendi.
   - Sahne çizimi kare başına ~1 ms ölçüldü.
+  - Dikey mobil WebView bütçesinin (DPR, gölge, post-process) gerçek cihazda FPS ölçümü bu belgelerde yok.
   - Kontrol hissi (sürükleme hassasiyeti `input.ts` → `sensitivity`), kanat izi uzunluğu ve partikül zamanlaması normal tarayıcı sekmesinde denenmeli.
   _Not: 2026-12-02._
-- [ ] **Kamera ayarı:** Yükseklik 58, geri 12, yatay FOV 23 (~70° eğim). Daha "3B" his istenirse eğim azaltılabilir, ama ekranın altındaki nesneler büyür.
-  _Not: 2026-12-02._
+- [ ] **Kamera ayarı:** Dikey kamerada yükseklik 58 ve geri 12 (geliştirici paneli varsayılanı) kullanılıyor; yatay FOV artık sabit değil, `VISIBLE_WIDTH` (26) görünür kalacak şekilde hesaplanıyor (`renderer.ts` → `desiredCamera`). Geliştirici panelindeki FOV kaydırıcısı oyun kamerasında etkisiz. Daha "3B" his istenirse eğim azaltılabilir, ama ekranın altındaki nesneler büyür.
+  _Not: 2026-12-02 (güncellendi 2026-12-03)._
 - [ ] **GLB düşman modellerine Kovan damarları eklenmiyor:** Kod yalnızca yer tutuculara ekliyor. GLB gelince emissive malzemeyi isimle (ör. "vein" içeren malzeme) bulup nabız efektini bağlamak düşünülebilir.
   _Not: 2026-12-02._
 - [ ] **Babylon 9 thin instance:** Klonlanan meshler geometriyi paylaşınca örnek tamponları birbirinin üzerine yazıyor. Her klonda `makeGeometryUnique()` gerekiyor (`render/terrain.ts`, canlı deniz dekoru).
@@ -57,6 +57,38 @@ Sonraya bırakılan fikirler ve hatırlatmalar. Bir madde yapılınca `[x]` işa
 
 ## Tamamlananlar
 
+- [x] **Düşman uçuş dinamiği.** _2026-12-03._
+  - `data/enemies.json`: dron hızı 4,4 → 7,5, jet 4,7 → 10,5; yer kaydırma hızı 6 olduğundan eskiden geriye kayıyorlardı. Jetlerde kavisli dalış.
+  - `render/renderer.ts`: yön ve hıza bağlı yan yatış, burun eğimi, hava akımı salınımı; jet modelinde art yakıcı alevi. Havuzdaki düşman dönüşü sıfırlanıyor, yatış yönü düzeltildi (92b02eb).
+  - Tasarım: `docs/superpowers/specs/2026-12-03-enemy-flight-dynamics-design.md`.
+
+- [x] **TB2 roket geliştirmeleri, Hangar paneli ve drop'lar.** _2026-12-03._
+  - TB2 sıralı sol-sağ roket (aralık 0,36 sn, hasar 2,2). `packages/shared/src/upgrades.ts`: atış hızı (4 sv.), roket sayısı (3 sv.), mühimmat MAM-C/MAM-L/MAM-T (2 sv.); maliyetler 500-5.000, 800-4.500, 1.500-4.000 Öz.
+  - Görev içi drop: silah, overdrive (10 sn), onarım (+30). Düşen kapsüller 3B, MAM-T alan hasarı efektli. HUD'da overdrive sayacı.
+  - Eksik: Öz kazanılmıyor (yukarıdaki açık madde).
+
+- [x] **TB2 GLB pervanesi ve kanat altı roketler.** _2026-12-03._
+  - GLB'nin gerçek 3 kanatlı itici pervanesi ayrılıp dönüyor; roketler burun yerine kanat altından 3B çıkıyor.
+  - Vite'ta çalışma anı bağımlılık keşfi kapatıldı (Windows takılması).
+
+- [x] **TB2 Fıçı Tonosu (yetenek).** _2026-12-03._
+  - 0,65 sn, tam dokunulmazlık, 3,5 birim içindeki düşman mermilerini savurur, bekleme 6 sn (`constants.ts`). Yalnızca TB2.
+  - Tetikleme: çift dokunuş, Space/Shift, HUD butonu (`input.ts`, `Hud.tsx`). 360° yatış animasyonu ve efektler `renderer.ts`/`fx.ts`.
+  - Görev sonunda sayaç sıfırlanıyor; Son Filo / Kovan İstilası yazıları kaldırıldı.
+
+- [x] **Yükleme ve mobil performans.** _2026-12-03._
+  - GLB toplamı 36,6 → 9,5 MB (model başına bütçe, `ekle.mjs` → `simplifyError`); JS 9,1 → 3,3 MB (Babylon alt-yol importları, `render/babylonSideEffects.ts`); Inspector üretime girmiyor.
+  - Artımlı arazi pişirme, açılıştaki 700 ms bekleme kaldırıldı, su shader'ı hafifletildi, GlowLayer kaldırıldı.
+  - Planı: `docs/superpowers/plans/2026-12-03-performance-load-optimization.md`.
+
+- [x] **Gökkubbe → Gökpençe.** _2026-12-03._ Paket `@gokpence/shared`, anahtarlar `gokpence.*`; eski `gokkubbe.profile.v1` okunuyor (`platform/index.ts`).
+
+- [x] **Dikey mobil WebView.** _2026-12-03._
+  - Oyun yalnızca dikey 9:16 (aşağıdaki "yalnızca yatay" maddesinin yerine geçti): `FIELD` halfW 10, `VISIBLE_WIDTH` 26, tam ekran / ortada 9:16 çerçeve (`ui/style.css`).
+  - Hangar, Harita, HUD, sonuç dikey düzene alındı; WebView dokunma korumaları, `pagehide` ile duraklatma.
+  - DPR ≤ 2, gölge 2048, MSAA 2×, FXAA/keskinlik/kromatik sapma/grain kapalı.
+  - Tasarım: `docs/superpowers/specs/2026-12-03-mobile-portrait-webview-design.md`.
+
 - [x] **Assetler git dışında; tek komutla yeniden üretim.** _2026-12-03._
   - `.gitignore`: ham dosyalar, küçültülmüş modeller ve zemin dokuları git'e girmez (Fab/Sketchfab lisansı). Tarifler git'te: `models/manifest.json` ve `assets/dokular.json`.
   - `npm run varliklar` (`tools/assets/yeniden.mjs`): eksik model ve dokuları ham dosyalardan üretir, `--hepsi` ile tümünü. Zip içindeki dokuları kendisi açar. Temiz kopyada denendi: 22 dosyanın hepsi üretildi, 18'i birebir aynı boyutta.
@@ -64,6 +96,7 @@ Sonraya bırakılan fikirler ve hatırlatmalar. Bir madde yapılınca `[x]` işa
   - Satır sonları LF'ye çevrildi, `.gitattributes` eklendi.
 
 - [x] **Yalnızca yatay ekran; Hangar, Harita ve duraklatma çalışıyor.** _2026-12-03._
+  - _Sonradan (2026-12-03): oyun bu maddeden sonra yatay yerine dikey 9:16 mobil WebView'a geçti (yukarıdaki "Dikey mobil WebView"); aşağıdaki yatay ekran ayrıntıları tarihsel._
   - Dikey mod kaldırıldı: menüdeki DİKEY/YATAY seçici, `FIELD_PORTRAIT`, dikey kamera dalı ve CSS. Tek oyun alanı `FIELD` (`packages/shared/src/sim/constants.ts`). Eski kayıtlı `gokkubbe.orientation` tercihi artık okunmuyor.
   - Duraklat tuşu çalışmıyordu: oyun alanı her dokunuşu `setPointerCapture` ile kendine kilitlediği için tıklama düğmeye ulaşmıyordu. Düğmelerdeki dokunuşlar artık girdiye alınmıyor (`input.ts`). Aynı sorun duraklatma ekranındaki "Devam et" ve "Görevi bırak" tuşlarını da etkiliyordu.
   - Hangar (`ui/Panels.tsx`): uçak listesi, özellik çubukları, yetenek, seçme, Öz ve pilot seviyesiyle açma (`unlockAircraft` ortak pakette, testli). Geliştirmeler M3'te.

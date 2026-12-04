@@ -1,0 +1,74 @@
+"""Oyuncu uçaklarını ve düşmanları kurar, assets/raw/ altına GLB olarak aktarır.
+Blender içinden: import export_ucaklar; export_ucaklar.run(['tb2', 'jet'])
+Sonra repo kökünde: npm run model -- <ad> assets/raw/<ad>_blender.glb [boy]"""
+import importlib
+import os
+
+import lib
+
+RAW = os.path.normpath(os.path.join(os.path.dirname(__file__), '..', '..', 'assets', 'raw'))
+# oyundaki ad → modeli kuran betik (tools/blender/<betik>.py; build() ve NAME sağlar)
+MODELS = (
+    ('tb2', 'tb2'),
+    ('tb3', 'tb3'),
+    ('akinci', 'akinci'),
+    ('kizilelma', 'kizilelma'),
+    ('swarm_drone', 'dusman_suru'),
+    ('jet', 'dusman_jet'),
+    ('helicopter', 'dusman_heli'),
+    ('gunboat', 'dusman_hucumbot'),
+    ('corvette', 'dusman_korvet'),
+    ('patrol_boat', 'dusman_devriye'),
+    ('frigate', 'dusman_firkateyn'),
+    ('destroyer', 'dusman_muhrip'),
+    # zemin dekoru: 'betik:varyant' (betikte build(varyant); kök adı NAME_varyant)
+    ('olive_1', 'dekor_zeytin:1'), ('olive_2', 'dekor_zeytin:2'), ('olive_3', 'dekor_zeytin:3'),
+    ('cypress_1', 'dekor_servi:1'), ('cypress_2', 'dekor_servi:2'),
+    ('palm_1', 'dekor_palmiye:1'), ('palm_2', 'dekor_palmiye:2'),
+    ('bush_1', 'dekor_cali:1'), ('bush_2', 'dekor_cali:2'), ('bush_3', 'dekor_cali:3'),
+    ('rock_1', 'dekor_kaya:1'), ('rock_2', 'dekor_kaya:2'), ('rock_3', 'dekor_kaya:3'),
+    ('cliff_1', 'dekor_ucurum:1'), ('cliff_2', 'dekor_ucurum:2'), ('cliff_3', 'dekor_ucurum:3'),
+    # yapı ve tekne dekoru
+    ('house_1', 'dekor_ev:1'), ('house_2', 'dekor_ev:2'), ('house_3', 'dekor_ev:3'),
+    ('houseDome_1', 'dekor_kubbeli:1'), ('houseDome_2', 'dekor_kubbeli:2'),
+    ('mosque_1', 'dekor_cami:1'), ('mosque_2', 'dekor_cami:2'),
+    ('tower_1', 'dekor_kule:1'), ('tower_2', 'dekor_kule:2'),
+    ('pier_1', 'dekor_iskele:1'), ('pier_2', 'dekor_iskele:2'),
+    ('fishingBoat_1', 'dekor_balikci:1'), ('fishingBoat_2', 'dekor_balikci:2'),
+    ('wreck_1', 'dekor_enkaz:1'),
+)
+
+
+def module(name):
+    """Oyun adına karşılık gelen betiği (yeniden) yükler; betik yoksa None. 'betik:varyant' girişleri için
+    build() varyantı bağlanmış, NAME kök adına eşitlenmiş bir sarmalayıcı döner."""
+    modname, _, variant = dict(MODELS)[name].partition(':')
+    try:
+        mod = importlib.reload(importlib.import_module(modname))
+    except ModuleNotFoundError as e:
+        if e.name != modname:
+            raise
+        return None
+    if variant:
+        import types
+        return types.SimpleNamespace(NAME=f'{mod.NAME}_{variant}', build=lambda: mod.build(int(variant)))
+    return mod
+
+
+def run(names=None):
+    importlib.reload(lib)
+    os.makedirs(RAW, exist_ok=True)
+    out = {}
+    for name, _ in MODELS:
+        if names and name not in names:
+            continue
+        mod = module(name)
+        if mod is None:
+            if names:
+                raise RuntimeError(f'{name}: betik yok ({dict(MODELS)[name]}.py)')
+            continue
+        info = mod.build()
+        rt = lib.bpy.data.objects[mod.NAME]
+        path = lib.export(rt, os.path.join(RAW, f'{name}_blender.glb'))
+        out[name] = {**info, 'file': path, 'kb': round(os.path.getsize(path) / 1024)}
+    return out

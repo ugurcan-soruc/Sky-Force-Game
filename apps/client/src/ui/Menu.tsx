@@ -1,4 +1,4 @@
-import { AIRCRAFT, aircraftById } from '@gokpence/shared';
+import { AIRCRAFT, aircraftById, mapById } from '@gokpence/shared';
 import { AnimatePresence, motion } from 'motion/react';
 import { isUnlockAll } from '../dev/dev';
 import type { Controller } from '../game/controller';
@@ -15,7 +15,9 @@ export function Menu({ c }: { c: Controller }) {
   const ac = aircraftById(aircraftId);
   const idx = AIRCRAFT.findIndex((a) => a.id === aircraftId);
   const p = store.profile;
-  const best = p.bestScore['1-1'] ?? 0;
+  // görev düğmesi: ilerlemedeki sıradaki harita (temizlenmemiş ilk; hepsi temizse sonuncusu)
+  const mapId = c.nextMapId();
+  const best = p.bestScore[mapId] ?? 0;
 
   const cycle = (dir: number) => {
     const next = AIRCRAFT[(idx + dir + AIRCRAFT.length) % AIRCRAFT.length]!;
@@ -68,9 +70,9 @@ export function Menu({ c }: { c: Controller }) {
         }}
       >
         <AircraftCard c={c} id={ac.id} onPrev={() => cycle(-1)} onNext={() => cycle(1)} />
-        <motion.button className="btn primary" variants={item} whileTap={{ scale: 0.97 }} disabled={!canFly} onClick={() => c.startMission('1-1')}>
+        <motion.button className="btn primary" variants={item} whileTap={{ scale: 0.97 }} disabled={!canFly} onClick={() => c.startMission(mapId)}>
           <span>{canFly ? 'GÖREVE BAŞLA' : 'KİLİTLİ'}</span>
-          <small>1-1 SAHİL HATTI</small>
+          <small>{`${mapId} ${mapById(mapId).name.toLocaleUpperCase('tr')}`}</small>
         </motion.button>
         <div className="btn-row">
           <motion.button className="btn" variants={item} whileTap={{ scale: 0.97 }} onClick={() => c.openScreen('hangar')}>
@@ -84,7 +86,7 @@ export function Menu({ c }: { c: Controller }) {
         </div>
         {best > 0 && (
           <motion.div className="best" variants={item}>
-            <span className="label">En iyi 1-1</span> <span className="mono">{fmt.format(best)}</span>
+            <span className="label">En iyi {mapId}</span> <span className="mono">{fmt.format(best)}</span>
           </motion.div>
         )}
       </motion.div>

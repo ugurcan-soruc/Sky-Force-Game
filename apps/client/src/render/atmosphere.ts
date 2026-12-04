@@ -1,0 +1,182 @@
+import type { SkyKind } from '@gokpence/shared';
+import { DAY_WATER_LOOK, type WaterLook } from './water';
+
+/**
+ * Gökyüzü/hava ön ayarları (MapDef.theme.sky). Renderer.setTheme bunları ışıklara, sise, arka plana,
+ * suya (uniform palet), buluta ve zemin tonuna uygular. 'day' bugünkü görünümle BİREBİR aynıdır.
+ * Renkler: ışık/sis/arka plan sRGB hex ya da [r,g,b]; su paleti doğrusal RGB (waterShader.ts).
+ */
+export interface SkyPreset {
+  /** güneşin bakış yönü (normalize edilmeden; gölge ve su parıltısı) */
+  sunDir: readonly [number, number, number];
+  sunColor: readonly [number, number, number];
+  sunIntensity: number;
+  hemiDiffuse: readonly [number, number, number];
+  hemiGround: readonly [number, number, number];
+  hemiIntensity: number;
+  ambient: readonly [number, number, number];
+  /** sis rengi (aynı zamanda sahne arka planı) ve EXP2 yoğunluğu */
+  fog: string;
+  fogDensity: number;
+  /** ton eşleme pozlaması */
+  exposure: number;
+  water: WaterLook;
+  /** bulut yoğunluk çarpanı (geliştirici bayrağıyla çarpılır) ve rengi */
+  cloudDensity: number;
+  cloudTint: readonly [number, number, number];
+  /** pişmiş zemin tonu: rgb çarpanı + doygunluk (groundShader uGrade) */
+  groundGrade: readonly [number, number, number, number];
+  rain: boolean;
+  lightning: boolean;
+}
+
+const DAY: SkyPreset = {
+  sunDir: [-0.5, -1, 0.28],
+  sunColor: [1, 0.94, 0.84],
+  sunIntensity: 1.75,
+  hemiDiffuse: [0.78, 0.87, 1],
+  hemiGround: [0.42, 0.36, 0.3],
+  hemiIntensity: 0.62,
+  ambient: [0.25, 0.27, 0.3],
+  fog: '#a9c8da',
+  fogDensity: 0.0055,
+  exposure: 1.12,
+  water: DAY_WATER_LOOK,
+  cloudDensity: 1,
+  cloudTint: [0.92, 0.95, 1],
+  groundGrade: [1, 1, 1, 1],
+  rain: false,
+  lightning: false,
+};
+
+export const SKY_PRESETS: Record<SkyKind, SkyPreset> = {
+  day: DAY,
+  // soluk altın ışık, hafif pus; alçak güneş doğudan
+  morning: {
+    sunDir: [-0.78, -0.6, 0.3],
+    sunColor: [1, 0.86, 0.62],
+    sunIntensity: 1.55,
+    hemiDiffuse: [0.86, 0.88, 0.96],
+    hemiGround: [0.46, 0.38, 0.32],
+    hemiIntensity: 0.6,
+    ambient: [0.28, 0.27, 0.28],
+    fog: '#dccfb2',
+    fogDensity: 0.0078,
+    exposure: 1.1,
+    water: {
+      shallow: [0.3, 0.78, 0.72],
+      mid: [0.1, 0.46, 0.6],
+      deep: [0.04, 0.22, 0.4],
+      skyHorizon: [0.96, 0.88, 0.72],
+      skyZenith: [0.34, 0.5, 0.78],
+      foam: [1, 0.97, 0.9],
+      sunTint: [1, 0.92, 0.78],
+      waveAmp: 0.9,
+      capThreshold: 0.9,
+      skyReflect: 1.5,
+      detail: 0.33,
+    },
+    cloudDensity: 0.9,
+    cloudTint: [1, 0.9, 0.78],
+    groundGrade: [1.05, 1, 0.9, 0.95],
+    rain: false,
+    lightning: false,
+  },
+  // alçak turuncu güneş, uzun sıcak ışık, mor-lacivert deniz
+  dusk: {
+    sunDir: [-0.88, -0.3, 0.32],
+    sunColor: [1, 0.5, 0.22],
+    sunIntensity: 1.7,
+    hemiDiffuse: [0.55, 0.5, 0.78],
+    hemiGround: [0.4, 0.26, 0.28],
+    hemiIntensity: 0.46,
+    ambient: [0.28, 0.22, 0.3],
+    fog: '#b8786c',
+    fogDensity: 0.0068,
+    exposure: 1.0,
+    water: {
+      shallow: [0.36, 0.3, 0.56],
+      mid: [0.15, 0.12, 0.38],
+      deep: [0.05, 0.05, 0.22],
+      skyHorizon: [1, 0.56, 0.36],
+      skyZenith: [0.22, 0.18, 0.46],
+      foam: [1, 0.86, 0.8],
+      sunTint: [1.15, 0.7, 0.4],
+      waveAmp: 1.1,
+      capThreshold: 0.87,
+      skyReflect: 1.75,
+      detail: 0.36,
+    },
+    cloudDensity: 1.5,
+    cloudTint: [1, 0.58, 0.44],
+    groundGrade: [1.08, 0.8, 0.7, 0.9],
+    rain: false,
+    lightning: false,
+  },
+  // düz gri ışık, gölgesiz, donuk deniz
+  overcast: {
+    sunDir: [-0.2, -1, 0.12],
+    sunColor: [0.9, 0.92, 0.95],
+    sunIntensity: 0.8,
+    hemiDiffuse: [0.82, 0.86, 0.9],
+    hemiGround: [0.5, 0.5, 0.5],
+    hemiIntensity: 0.95,
+    ambient: [0.32, 0.33, 0.35],
+    fog: '#b3bbc1',
+    fogDensity: 0.0072,
+    exposure: 1.12,
+    water: {
+      shallow: [0.18, 0.5, 0.52],
+      mid: [0.06, 0.3, 0.42],
+      deep: [0.03, 0.15, 0.27],
+      skyHorizon: [0.66, 0.7, 0.74],
+      skyZenith: [0.44, 0.5, 0.56],
+      foam: [0.92, 0.95, 0.96],
+      sunTint: [0.2, 0.2, 0.2],
+      waveAmp: 1.1,
+      capThreshold: 0.86,
+      skyReflect: 1.25,
+      detail: 0.34,
+    },
+    cloudDensity: 2.2,
+    cloudTint: [0.76, 0.79, 0.83],
+    groundGrade: [0.93, 0.96, 0.98, 0.82],
+    rain: false,
+    lightning: false,
+  },
+  // koyu kurşuni gök, yağmur, şimşek, kabaran koyu yeşil-gri deniz
+  storm: {
+    sunDir: [-0.3, -1, 0.2],
+    sunColor: [0.7, 0.76, 0.86],
+    sunIntensity: 0.55,
+    hemiDiffuse: [0.55, 0.6, 0.68],
+    hemiGround: [0.3, 0.3, 0.32],
+    hemiIntensity: 0.78,
+    ambient: [0.2, 0.22, 0.25],
+    fog: '#48535c',
+    fogDensity: 0.0115,
+    exposure: 1.0,
+    water: {
+      shallow: [0.1, 0.3, 0.3],
+      mid: [0.04, 0.19, 0.22],
+      deep: [0.02, 0.09, 0.13],
+      skyHorizon: [0.3, 0.35, 0.38],
+      skyZenith: [0.11, 0.14, 0.18],
+      foam: [0.86, 0.9, 0.9],
+      sunTint: [0.1, 0.1, 0.12],
+      waveAmp: 1.9,
+      capThreshold: 0.74,
+      skyReflect: 1.1,
+      detail: 0.45,
+    },
+    cloudDensity: 3,
+    cloudTint: [0.36, 0.4, 0.45],
+    groundGrade: [0.78, 0.85, 0.85, 0.7],
+    rain: true,
+    lightning: true,
+  },
+};
+
+export function skyPreset(kind: SkyKind | undefined): SkyPreset {
+  return SKY_PRESETS[kind ?? 'day'];
+}

@@ -5,6 +5,7 @@ import type { Controller } from '../game/controller';
 import { useUi } from '../game/uiStore';
 import { store } from '../state';
 import { fmt } from './hooks';
+import { MEDAL_ORDER, MEDAL_TEXT } from './medals';
 import './panels.css';
 
 /** Menünün üstünde açılan tam ekran panel: başlık, geri tuşu, içerik */
@@ -141,7 +142,10 @@ export function Hangar({ c }: { c: Controller }) {
 export function MapScreen({ c }: { c: Controller }) {
   const aircraft = useUi((s) => s.aircraft);
   const canFly = c.isUnlocked(aircraft);
+  useUi((s) => s.profileRev);
   const best = store.profile.bestScore;
+  const cleared = store.profile.cleared;
+  const medals = store.profile.medals;
   return (
     <Shell c={c} title="HARİTA" kicker="10 bölüm">
       <div className="map-grid">
@@ -157,10 +161,29 @@ export function MapScreen({ c }: { c: Controller }) {
                 <div className="map-nodes">
                   {ch.maps.map((id) => {
                     const map = MAPS.find((m) => m.id === id);
+                    const open = !!map && c.isMapUnlocked(id);
+                    const done = cleared.includes(id);
+                    const sub = !map ? 'yakında' : !open ? 'önceki haritayı bitir' : best[id] ? fmt.format(best[id]) : map.name;
                     return (
-                      <button key={id} className="map-node" disabled={!map || !canFly} onClick={() => c.startMission(id)} title={map ? map.name : 'Yakında'}>
-                        <span className="mono">{id}</span>
-                        <small>{map ? (best[id] ? fmt.format(best[id]) : map.name) : 'yakında'}</small>
+                      <button
+                        key={id}
+                        className={`map-node${map && !open ? ' locked' : ''}${done ? ' cleared' : ''}`}
+                        disabled={!open || !canFly}
+                        onClick={() => c.startMission(id)}
+                        title={!map ? 'Yakında' : open ? map.name : 'Önceki haritayı bitir'}
+                      >
+                        <span className="mono">
+                          {done ? '✓ ' : ''}
+                          {id}
+                        </span>
+                        <small>{sub}</small>
+                        {map && (
+                          <span className="map-medals" title={`Madalya ${(medals[id] ?? []).length}/${MEDAL_ORDER.length}`}>
+                            {MEDAL_ORDER.map((m) => (
+                              <i key={m} className={(medals[id] ?? []).includes(m) ? 'on' : ''} title={MEDAL_TEXT[m]} />
+                            ))}
+                          </span>
+                        )}
                       </button>
                     );
                   })}

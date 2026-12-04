@@ -1,0 +1,234 @@
+import { describe, expect, it } from 'vitest';
+import {
+  OVERDRIVE_DURATION,
+  World,
+  enemyById,
+  mapById,
+  weaponShotKind,
+  type Enemy,
+  type EnemyShotKind,
+  type InputFrame,
+  type MapDef,
+  type SpawnEvent,
+  type WorldEvent,
+} from '../src';
+
+const idle: InputFrame = { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
+const mapOf = (spawns: SpawnEvent[]): MapDef => ({ ...mapById('1-1'), length: 5000, spawns, tuning: { hp: 1, fireInterval: 1, bulletSpeed: 1, easeIn: 1, easeLen: 1 } });
+const kill = (w: World, e: Enemy) => {
+  e.hp = 0;
+  (w as unknown as { kill(e: Enemy): void }).kill(e);
+};
+const heli = (n: number): SpawnEvent => ({ at: 0, enemy: 'helicopter', pattern: 'line', count: n, x: 0, width: 12 });
+
+describe('düşman mermi türü', () => {
+  it('varsayılan desenden türer: burst tracer, ring flak, aimed/fan shell; açık shot ezer', () => {
+    expect(weaponShotKind({ pattern: 'burst' })).toBe('tracer');
+    expect(weaponShotKind({ pattern: 'ring' })).toBe('flak');
+    expect(weaponShotKind({ pattern: 'aimed' })).toBe('shell');
+    expect(weaponShotKind({ pattern: 'fan' })).toBe('shell');
+    expect(weaponShotKind({ pattern: 'burst', shot: 'missile' })).toBe('missile');
+  });
+
+  it('veri: jet ve helikopter missile; diğer silahlar varsayılandan', () => {
+    expect(enemyById('jet').fire!.shot).toBe('missile');
+    expect(enemyById('helicopter').fire!.shot).toBe('missile');
+    expect(weaponShotKind(enemyById('patrol_boat').weapons![0]!)).toBe('tracer');
+    expect(weaponShotKind(enemyById('gunboat').weapons![0]!)).toBe('shell');
+    expect(weaponShotKind(enemyById('corvette').weapons![0]!)).toBe('shell');
+    expect(weaponShotKind(enemyById('corvette').weapons![1]!)).toBe('tracer');
+    expect(weaponShotKind(enemyById('frigate').weapons![2]!)).toBe('flak');
+  });
+
+  it('dünyada: düşman mermileri türünü taşır, oyuncu mermisinde shot yok', () => {
+    const seen = (enemy: string, pattern: SpawnEvent['pattern'], secs: number) => {
+      const w = new World(mapOf([{ at: 0, enemy, pattern, count: 1, x: 0 }]), 'tb2', { god: true });
+      const kinds = new Set<EnemyShotKind | undefined>();
+      for (let i = 0; i < 60 * secs; i++) {
+        for (const e of w.enemies) e.hp = 1e9;
+        w.step(idle);
+        for (const b of w.enemyBullets) kinds.add(b.shot);
+        for (const b of w.bullets) expect(b.shot).toBeUndefined();
+      }
+      return kinds;
+    };
+    expect([...seen('helicopter', 'line', 25)]).toEqual(['missile']);
+    expect(seen('jet', 'pair', 25).has(undefined)).toBe(false);
+    const frigate = seen('frigate', 'sea', 30);
+    expect(frigate.has(undefined)).toBe(false);
+    expect(frigate.has('shell')).toBe(true);
+    expect(frigate.has('flak')).toBe(true);
+    const corvette = seen('corvette', 'sea', 30);
+    expect(corvette.has('shell')).toBe(true);
+    expect(corvette.has('tracer')).toBe(true);
+  });
+});
+
+describe('güç kaybı (hasar alınca)', () => {
+  const hit = (w: World, dmg = 5) => {
+    w.player.invuln = 0;
+    w.enemyBullets.push({ x: w.player.x, y: w.player.y, z: w.player.z, vx: 0, vz: 0, dmg, life: 1 });
+    w.step(idle);
+    return w.events.find((e): e is Extract<WorldEvent, { type: 'playerHit' }> => e.type === 'playerHit');
+  };
+  const w0 = () => new World(mapOf([]), 'tb2');
+
+  it('tempSalvo > 0 ise 1 azalır ve lostPower true', () => {
+    const w = w0();
+    w.player.tempSalvo = 2;
+    w.player.tempRateBoost = 1;
+    const ev = hit(w);
+    expect(ev?.lostPower).toBe(true);
+    expect(w.player.tempSalvo).toBe(1);
+    expect(w.player.tempRateBoost).toBe(1);
+  });
+
+  it('tempSalvo yoksa tempRateBoost 1 azalır', () => {
+    const w = w0();
+    w.player.tempRateBoost = 2;
+    const ev = hit(w);
+    expect(ev?.lostPower).toBe(true);
+    expect(w.player.tempRateBoost).toBe(1);
+    expect(w.player.tempSalvo).toBe(0);
+  });
+
+  it('kaybedecek güç yoksa lostPower false; kalıcı salvo yükseltmesi etkilenmez', () => {
+    const w = new World(mapOf([]), 'tb2', { upgrades: { salvo: 2 } });
+    const ev = hit(w);
+    expect(ev?.dmg).toBe(5);
+    expect(ev?.lostPower).toBe(false);
+    expect(w.baseCombat.salvo).toBe(2);
+  });
+
+  it('hasar gerçekten uygulanmadıysa (dokunulmazlık, god) güç kaybı olmaz', () => {
+    const w = w0();
+    w.player.tempSalvo = 2;
+    w.player.invuln = 0.5;
+    w.enemyBullets.push({ x: w.player.x, y: w.player.y, z: w.player.z, vx: 0, vz: 0, dmg: 5, life: 1 });
+    w.step(idle);
+    expect(w.player.tempSalvo).toBe(2);
+    const g = new World(mapOf([]), 'tb2', { god: true });
+    g.player.tempSalvo = 2;
+    expect(hit(g)).toBeUndefined();
+    expect(g.player.tempSalvo).toBe(2);
+  });
+});
+
+describe('rastgele düşürme', () => {
+  const seq = (w: World, vals: number[]) => {
+    let i = 0;
+    w.rng.next = () => vals[Math.min(i++, vals.length - 1)]!;
+  };
+  const mk = (n: number, spawns: SpawnEvent[] = [heli(n)]) => {
+    const w = new World(mapOf(spawns), 'tb2', { god: true });
+    w.step(idle);
+    return w;
+  };
+
+  it('şans: skor >= 400 için %50, diğerleri %8', () => {
+    const a = mk(1);
+    seq(a, [0.55, 0.1]);
+    kill(a, a.enemies[0]!);
+    expect(a.pickups.length).toBe(0); // 0.55 >= 0.50
+    const b = mk(1);
+    seq(b, [0.49, 0.1]);
+    kill(b, b.enemies[0]!);
+    expect(b.pickups.length).toBe(1);
+    const d = new World(mapOf([{ at: 0, enemy: 'swarm_drone', pattern: 'line', count: 2, x: 0, width: 6 }]), 'tb2', { god: true });
+    d.step(idle);
+    seq(d, [0.09, 0.1]);
+    kill(d, d.enemies[0]!);
+    expect(d.pickups.length).toBe(0); // 0.09 >= 0.08
+    seq(d, [0.07, 0.1]);
+    kill(d, d.enemies[1]!);
+    expect(d.pickups.length).toBe(1);
+  });
+
+  it('dağılım: weapon 0.30, overdrive 0.30, heal 0.40', () => {
+    const kindFor = (r: number) => {
+      const w = mk(1);
+      seq(w, [0, r]);
+      kill(w, w.enemies[0]!);
+      return w.pickups[0]!.kind;
+    };
+    expect(kindFor(0.29)).toBe('weapon');
+    expect(kindFor(0.3)).toBe('overdrive');
+    expect(kindFor(0.59)).toBe('overdrive');
+    expect(kindFor(0.6)).toBe('heal');
+    expect(kindFor(0.99)).toBe('heal');
+  });
+
+  it('rastgele düşürmeler arası en az 6 sn (World.time)', () => {
+    const w = mk(3);
+    seq(w, [0, 0.1]); // her zar başarılı, weapon
+    const [a, b, c] = w.enemies as [Enemy, Enemy, Enemy];
+    kill(w, a);
+    expect(w.pickups.length).toBe(1);
+    kill(w, b); // bekleme sürüyor
+    expect(w.pickups.length).toBe(1);
+    for (let i = 0; i < 60 * 5.5; i++) w.step(idle);
+    kill(w, c); // 5.5 sn < 6: hâlâ bekleme içinde
+    expect(w.pickups.length).toBe(1);
+  });
+
+  it('bekleme dolunca ikinci düşürme gelir', () => {
+    const w = mk(2);
+    seq(w, [0, 0.1]);
+    const [a, b] = w.enemies as [Enemy, Enemy];
+    kill(w, a);
+    expect(w.pickups.length).toBe(1);
+    for (let i = 0; i < 60 * 6.1; i++) w.step(idle);
+    const pickupsBefore = w.pickups.length;
+    kill(w, b);
+    expect(w.pickups.length).toBe(pickupsBefore + 1);
+  });
+
+  it('garantili drop bekleme süresinden muaf ve süreyi başlatmaz', () => {
+    const w = new World(
+      mapOf([
+        { at: 0, enemy: 'swarm_drone', pattern: 'line', count: 1, x: 0, drop: 'weapon' },
+        { at: 0, enemy: 'helicopter', pattern: 'line', count: 2, x: 0, width: 12 },
+      ]),
+      'tb2',
+      { god: true },
+    );
+    w.step(idle);
+    seq(w, [0, 0.1]);
+    const drone = w.enemies.find((e) => e.def.id === 'swarm_drone')!;
+    const [h1, h2] = w.enemies.filter((e) => e.def.id === 'helicopter') as [Enemy, Enemy];
+    // önce rastgele düşürme bekleme başlatır; garantili grup yine de düşer
+    kill(w, h1);
+    expect(w.pickups.length).toBe(1);
+    kill(w, drone);
+    expect(w.pickups.length).toBe(2);
+    kill(w, h2);
+    expect(w.pickups.length).toBe(2);
+  });
+
+  it('garantili drop rastgele beklemeyi başlatmaz', () => {
+    const w = new World(
+      mapOf([
+        { at: 0, enemy: 'swarm_drone', pattern: 'line', count: 1, x: 0, drop: 'weapon' },
+        { at: 0, enemy: 'helicopter', pattern: 'line', count: 1, x: 0 },
+      ]),
+      'tb2',
+      { god: true },
+    );
+    w.step(idle);
+    seq(w, [0, 0.1]);
+    kill(w, w.enemies.find((e) => e.def.id === 'swarm_drone')!);
+    expect(w.pickups.length).toBe(1);
+    kill(w, w.enemies.find((e) => e.def.id === 'helicopter')!);
+    expect(w.pickups.length).toBe(2);
+  });
+});
+
+describe('overdrive süresi', () => {
+  it('sabit 8 sn ve pickup bu süreyi verir', () => {
+    expect(OVERDRIVE_DURATION).toBe(8);
+    const w = new World(mapOf([]), 'tb2');
+    w.pickups.push({ uid: 1, kind: 'overdrive', x: w.player.x, y: w.player.y, z: w.player.z });
+    w.step(idle);
+    expect(w.player.overdriveTimer).toBeCloseTo(OVERDRIVE_DURATION, 1);
+  });
+});

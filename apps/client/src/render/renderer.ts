@@ -1,12 +1,15 @@
 import './babylonSideEffects';
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
+import { Constants } from '@babylonjs/core/Engines/constants';
 import { Engine } from '@babylonjs/core/Engines/engine';
 import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
 import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator';
+import { makeSilhouetteShadow } from './silhouette';
 import { ColorCurves } from '@babylonjs/core/Materials/colorCurves';
 import { ImageProcessingConfiguration } from '@babylonjs/core/Materials/imageProcessingConfiguration';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import type { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
@@ -14,35 +17,137 @@ import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
 import { TrailMesh } from '@babylonjs/core/Meshes/trailMesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import { ParticleSystem } from '@babylonjs/core/Particles/particleSystem';
 import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline';
 import { Scene } from '@babylonjs/core/scene';
-import { ALT_HIGH, BARREL_ROLL_DURATION, VIEW_CENTER_DZ, SCROLL_SPEED, VIEW_ZOOM, coastHeight, coastX, type Enemy, type Pickup, type PickupKind, type World, type WorldEvent } from '@gokpence/shared';
+import { ALT_HIGH, BARREL_ROLL_DURATION, aircraftById, VIEW_CENTER_DZ, SCROLL_SPEED, VIEW_ZOOM, coastHeight, coastX, type Enemy, type Pickup, type PickupKind, type World, type WorldEvent } from '@gokpence/shared';
 import { devFlags } from '../dev/dev';
 import { VISIBLE_WIDTH } from '../game/layout';
+import { resolveTerrainProfile, type MapTheme } from '@gokpence/shared';
+import { skyPreset, type SkyPreset } from './atmosphere';
 import { Clouds } from './clouds';
-import { Fx } from './fx';
-import { buildAircraft, buildEnemy, infection, loadModelManifest, type AircraftModel, type EnemyModel } from './models';
+import { Fx, type Trail } from './fx';
+import { PROP_MAX_STEP, PROP_RATE, buildAircraft, buildEnemy, infection, loadModelManifest, type AircraftModel, type EnemyModel } from './models';
+import { OzCrystals } from './oz';
+import { RescueMarkers } from './rescue';
 import { CoastTerrain } from './terrain';
-import { createFxTextures, type FxTextures } from './textures';
-import { Water } from './water';
+import { PICKUP_STYLE, createFxTextures, type FxTextures } from './textures';
+import { Water, type WakeSource } from './water';
+import { MAX_WAKES } from './waterShader';
 
 const SUN_DIR = new Vector3(-0.5, -1, 0.28).normalize();
+/** sis rengi ve yoğunluğu gökyüzü temasına göre yerinde değişir (setTheme); sahne/su aynı nesneyi kullanır */
 const FOG = Color3.FromHexString('#a9c8da');
-const FOG_DENSITY = 0.0055;
+let FOG_DENSITY = 0.0055;
 
 type CamMode = 'menu' | 'game';
+
+type BossKind = 'mini' | 'final' | null;
 
 interface EnemyView {
   model: EnemyModel;
   shadow: Mesh;
   meshes: AbstractMesh[];
   kind: string;
+  radius: number;
+  sea: boolean;
+  boss: BossKind;
+  /** kök ölçeği (deniz gemileri SEA_SCALE) */
+  baseScale: number;
+  /** görsel boy/en (ölçek dahil) ve gövde sınırlarının merkezi (kök uzayında) */
+  len: number;
+  width: number;
+  cx: number;
+  cz: number;
+  /** güverte yüksekliği (kök y'sinden; yalnız deniz) */
+  deckY: number;
+  /** son senkronda dünya konumu/hızı (olay eşleme, dümen suyu) */
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vz: number;
+  punchT: number;
+  /** 0 yok, 1 beyaz, 2 sıcak ton (renderOverlay rengi) */
+  flashState: number;
+  smoke: Trail | null;
+  fire: Trail | null;
+  /** duman noktasının gövde boyunca/yanal kayması (-0.5..0.5 oranı) */
+  along: number;
+  side: number;
 }
 
 interface Sinking {
   view: EnemyView;
   t: number;
+  dur: number;
+  boss: BossKind;
+  chain: number;
+  done: boolean;
+  rollSign: number;
+  pitchSign: number;
+  rollMax: number;
+  pitchMax: number;
+  drop: number;
+  y0: number;
+  baseRx: number;
+  baseRz: number;
+  foamT: number;
 }
+
+/** Havuzlu drop görseli: kameraya dönük rozet + ışıma (billboard) ve yatay dönen halka. */
+interface PickupSlot {
+  badge: Mesh;
+  glow: Mesh;
+  ring: Mesh;
+  /** son senkron karesi (görünmeyen drop'u serbest bırakmak için) */
+  stamp: number;
+  t0: number;
+}
+
+/** Namlu ışığı havuz öğesi: istasyonun uçak merkezine göre x ofseti, geçen süre */
+interface MuzzleFlash {
+  mesh: Mesh;
+  off: number;
+  t: number;
+}
+
+interface KindInfo {
+  radius: number;
+  sea: boolean;
+  boss: BossKind;
+}
+
+// ---- ayarlanabilir sabitler (vuruş / ölüm hissi)
+/** deniz katmanı gemilerinin görsel ölçeği */
+const SEA_SCALE = 1.6;
+/** isabet "punch": süre (sn) ve ölçek artışı (hava / gemi / boss) */
+const PUNCH_T = 0.08;
+const PUNCH_AIR = 0.07;
+const PUNCH_SEA = 0.025;
+const PUNCH_BOSS = 0.012;
+/** taret dönüş hızı (rad/sn) */
+const TURRET_RATE = 2.5;
+/** batış süresi: r=1.5 -> 1.5 sn, r=5.2 -> ~5 sn */
+const SINK_MIN = 1.5;
+const SINK_PER_R = 0.946;
+/** boss zinciri: süre (sn) ve patlama sayısı */
+const BOSS_CHAIN: Record<'mini' | 'final', { dur: number; count: number }> = {
+  mini: { dur: 2.5, count: 6 },
+  final: { dur: 3.0, count: 10 },
+};
+/** boss ölümü boyunca sürekli sarsıntı seviyesi (addShake tavanı 1.2) */
+const BOSS_SHAKE: Record<'mini' | 'final', number> = { mini: 0.3, final: 0.4 };
+const FOAM = new Color3(0.85, 0.95, 1);
+const WARM = new Color3(1, 0.78, 0.45);
+const FLASH_WHITE = new Color3(1, 1, 1);
+const FLASH_WARM = new Color3(1, 0.72, 0.4);
+
+/** namlu ışığı ve drop havuz boyları */
+const MUZZLE_POOL = 8;
+const PICKUP_POOL = 4;
+/** drop rozet düzlemi kenarı (dünya birimi): rozet çapı ≈ 1.7 (dokuda 232/512 px) */
+const PICKUP_PLANE = 3.75;
 
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
@@ -55,8 +160,19 @@ export class Renderer {
   private terrain!: CoastTerrain;
   private water!: Water;
   private clouds!: Clouds;
+  /** gökyüzü teması: ışıklar, güncel ön ayar, yağmur ve şimşek durumu (bkz. setTheme) */
+  private sunLight!: DirectionalLight;
+  private hemiLight!: HemisphericLight;
+  private sky: SkyPreset = skyPreset('day');
+  private rain: ParticleSystem | null = null;
+  private rainAt = new Vector3(0, 36, 0);
+  private bolt = -1;
+  private boltClock = 0;
+  private nextBolt = 5;
   fx!: Fx;
   private tx!: FxTextures;
+  private oz!: OzCrystals;
+  private rescues!: RescueMarkers;
   private shadows!: ShadowGenerator;
 
   private player: AircraftModel | null = null;
@@ -64,16 +180,32 @@ export class Renderer {
   private playerShadow!: Mesh;
   private trails: TrailMesh[] = [];
   private trailNodes: TransformNode[] = [];
-  private muzzleFlash!: Mesh;
-  private muzzleT = 1;
+  /** namlu ışığı havuzu (kanat altı istasyonları); hardpointZ uçak seçilince güncellenir */
+  private flashes: MuzzleFlash[] = [];
+  private flashIdx = 0;
+  private lastMuzzlePuff = -1;
+  private hardpointZ = 0;
+  private flashV = new Vector3();
 
   private views = new Map<number, EnemyView>();
   private pools = new Map<string, EnemyView[]>();
   private sinking: Sinking[] = [];
-  private pickupViews = new Map<number, Mesh>();
-  private pickupMats: Partial<Record<PickupKind, StandardMaterial>> = {};
+  private kinds = new Map<string, KindInfo>();
+  private playerAlive = true;
+  private lastHitPuff = 0;
+  private tmpM = Matrix.Identity();
+  private tmpV = new Vector3();
+  private tmpP = new Vector3();
+  private wakePool: WakeSource[] = Array.from({ length: MAX_WAKES }, () => ({ x: 0, z: 0, len: 0, width: 0, speed: 0 }));
+  private wakeList: WakeSource[] = [];
+  private pickupViews = new Map<number, PickupSlot>();
+  private pickupFree: PickupSlot[] = [];
+  private pickupStamp = 0;
+  private pickupMats!: Record<PickupKind, { badge: StandardMaterial; ring: StandardMaterial; glow: StandardMaterial }>;
 
   private camMode: CamMode = 'menu';
+  /** menü kamerasının uzaklık çarpanı: geniş uçak (Akıncı) vitrinde ekrana sığsın */
+  private menuZoom = 1;
   private blend = 0;
   private blendFrom: { pos: Vector3; target: Vector3; fov: number } | null = null;
   private shake = 0;
@@ -114,10 +246,13 @@ export class Renderer {
     hemi.diffuse = new Color3(0.78, 0.87, 1);
     hemi.groundColor = new Color3(0.42, 0.36, 0.3);
     hemi.specular = Color3.Black();
-    const sun = new DirectionalLight('sun', SUN_DIR, s);
+    // ışık yönü kopya: tema değişince yerinde güncellenir; SUN_DIR (uçak blob gölgesi) sabit kalır
+    const sun = new DirectionalLight('sun', SUN_DIR.clone(), s);
     sun.intensity = 1.75;
     sun.diffuse = new Color3(1, 0.94, 0.84);
     sun.position = new Vector3(40, 80, -20);
+    this.sunLight = sun;
+    this.hemiLight = hemi;
     // Gölge haritası yalnızca arazi pişirilirken kullanılır (bkz. terrain.ts): mobil WebView için 2048.
     // Uçak ve düşmanların gölgesi yere düşen yumuşak lekeler (blob).
     this.shadows = new ShadowGenerator(2048, sun);
@@ -171,17 +306,25 @@ export class Renderer {
 
     // oyuncu gölgesi ve namlu ışığı
     this.playerShadow = this.makeBlob(3.6);
-    this.muzzleFlash = MeshBuilder.CreatePlane('muzzle', { size: 0.9 }, s);
-    this.muzzleFlash.rotation.x = Math.PI / 2;
     const mm = new StandardMaterial('muzzleMat', s);
     mm.diffuseTexture = this.tx.flare;
     mm.opacityTexture = this.tx.flare;
     mm.emissiveColor = new Color3(1, 0.8, 0.4);
     mm.disableLighting = true;
-    this.muzzleFlash.material = mm;
-    this.muzzleFlash.isVisible = false;
+    for (let i = 0; i < MUZZLE_POOL; i++) {
+      const mesh = MeshBuilder.CreatePlane(`muzzle${i}`, { size: 0.9 }, s);
+      mesh.rotation.x = Math.PI / 2;
+      mesh.material = mm;
+      mesh.isPickable = false;
+      mesh.isVisible = false;
+      this.flashes.push({ mesh, off: 0, t: 1 });
+    }
+    this.initPickups();
+    this.oz = new OzCrystals(s, this.tx);
+    this.rescues = new RescueMarkers(s, this.tx);
 
     this.setAircraft('tb2');
+    this.setTheme(undefined);
     this.terrain.update(0);
     window.addEventListener('resize', () => {
       this.applyDprCap();
@@ -212,12 +355,25 @@ export class Renderer {
   setAircraft(id: string): void {
     if (this.playerId === id) return;
     this.playerId = id;
+    this.hardpointZ = aircraftById(id).stats.hardpointZ;
     for (const t of this.trails) t.dispose();
     for (const n of this.trailNodes) n.dispose();
     this.trails = [];
     this.trailNodes = [];
     if (this.player) this.player.root.dispose();
     this.player = buildAircraft(this.scene, id);
+    // oyuncu modelinde de aynı sebeple frustum culling'i kapat (bkz. acquire)
+    for (const m of this.player.root.getChildMeshes()) m.alwaysSelectAsActiveMesh = true;
+    // gölge: yuvarlak leke yerine uçağın üstten silueti
+    const sil = makeSilhouetteShadow(this.scene, `p_${id}`, this.player.root);
+    if (sil) {
+      this.playerShadow.dispose();
+      this.playerShadow = sil;
+    }
+    // 5.1 birimden (TB3) büyük uçakta kamera kısmen geri çekilir: sığar ama vitrinde de daha iri görünür
+    const { min, max } = this.player.root.getHierarchyBoundingVectors(true);
+    const size = Math.max(max.x - min.x, max.z - min.z);
+    this.menuZoom = Math.pow(Math.max(1, size / 5.1), 0.6);
     const trailMat = new StandardMaterial('trailMat', this.scene);
     trailMat.emissiveColor = new Color3(1, 1, 1);
     trailMat.diffuseColor = Color3.Black();
@@ -248,6 +404,12 @@ export class Renderer {
     this.shake = Math.min(1.2, this.shake + a);
   }
 
+  /** Üst sınırlı sarsıntı: toplam seviye cap'i aşmaz (art arda patlamalar kamerayı uçurmasın). */
+  private kick(a: number, cap: number): void {
+    const room = cap - this.shake;
+    if (room > 0) this.addShake(Math.min(a, room));
+  }
+
   private desiredCamera(): { pos: Vector3; target: Vector3; fov: number } {
     const aspect = this.engine.getRenderWidth() / Math.max(1, this.engine.getRenderHeight());
     if (this.camMode === 'game') {
@@ -266,12 +428,17 @@ export class Renderer {
     }
     const a = Math.sin(this.time * 0.09) * 0.75 + 0.35;
     const p = this.playerPos;
+    const k = this.menuZoom;
+    const side = Math.sin(a) * 7 * k;
+    const fwd = Math.cos(a) * 8 * k;
+    const ahead = 3 * k;
     return {
       // Zemin tepeden pişirildiği için (bkz. terrain.ts) alçak açıda evler/ağaçlar yassı görünür:
       // menü kamerası da yukarıdan, ~45° bakar.
-      pos: new Vector3(p.x + Math.sin(a) * 7, p.y + 8 + Math.sin(this.time * 0.13) * 0.6, p.z - Math.cos(a) * 8),
-      // hedef uçağın altında: uçak ekranda başlık ile alt panel arasında kalır
-      target: new Vector3(p.x, p.y - 2.2, p.z + 3),
+      pos: new Vector3(p.x + side, p.y + (8 + Math.sin(this.time * 0.13) * 0.6) * k, p.z - fwd),
+      // hedef uçağın altında ve önünde: uçak ekranda başlık ile alt panel arasında kalır. Hedef yatayda
+      // kamera→uçak doğrultusuna kaydırılır; yoksa yandan bakarken uçak sola kayar, geniş kanat (Akıncı) taşar.
+      target: new Vector3(p.x - (side * ahead) / fwd, p.y - 2.2 * k, p.z + ahead),
       fov: aspect < 1 ? 1.05 : 0.8,
     };
   }
@@ -329,13 +496,16 @@ export class Renderer {
     const p = world.player;
     this.playerDz = (p.z - this.playerPos.z) / Math.max(dt, 1e-4) - SCROLL_SPEED;
     this.playerPos.set(p.x, p.y, p.z);
+    this.playerAlive = p.alive;
     this.playerVx = p.vx;
     this.rollTimer = p.rollTimer;
     this.rollDir = p.rollDir;
     if (this.player) this.player.root.setEnabled(p.alive);
     this.playerShadow.isVisible = p.alive;
-    this.syncEnemies(world.enemies);
+    this.syncEnemies(world.enemies, dt);
     this.syncPickups(world.pickups);
+    this.oz.sync(world.ozDrops, this.time);
+    this.rescues.sync(world.rescues, world.scroll + VIEW_CENTER_DZ, p.x, p.z, p.alive, this.time);
     this.fx.playerBullets.sync(world.bullets);
     this.fx.enemyBullets.sync(world.enemyBullets);
     this.frame(dt);
@@ -344,28 +514,33 @@ export class Renderer {
   handleEvents(events: readonly WorldEvent[]): void {
     for (const ev of events) {
       switch (ev.type) {
-        case 'kill': {
-          const pos = new Vector3(ev.x, ev.y + 0.3, ev.z);
-          const size = ev.enemy === 'corvette' ? 6 : ev.enemy === 'gunboat' ? 4 : ev.enemy === 'jet' || ev.enemy === 'helicopter' ? 2 : 1;
-          this.fx.explode(pos, size);
-          this.addShake(size >= 4 ? 0.9 : size >= 2 ? 0.25 : 0.08);
-          const v = this.views.get(ev.uid);
-          if (v && (ev.enemy === 'gunboat' || ev.enemy === 'corvette')) {
-            for (const m of v.meshes) m.renderOverlay = false;
-            this.views.delete(ev.uid);
-            this.sinking.push({ view: v, t: 0 });
-          }
+        case 'kill':
+          this.onKill(ev);
           break;
-        }
         case 'hit':
-          this.fx.hit(new Vector3(ev.x, ev.y + 0.2, ev.z));
+          this.onHit(ev);
           break;
         case 'playerHit':
           this.addShake(0.5);
           this.fx.hit(this.playerPos.clone());
           break;
         case 'fire':
-          this.muzzleT = 0;
+          // yalnız ateşlenen ('missile') istasyonlarda namlu ışığı + duman pufu; 'glide' bırakılır, parlama yok
+          for (let k = 0; k < ev.offs.length; k++) {
+            if (ev.styles[k] !== 'missile') continue;
+            const off = ev.offs[k]!;
+            const f = this.flashes[this.flashIdx++ % this.flashes.length]!;
+            f.off = off;
+            f.t = 0;
+            f.mesh.scaling.setAll(0.55 + Math.random() * 0.5);
+            if (this.time - this.lastMuzzlePuff > 0.12) {
+              this.lastMuzzlePuff = this.time;
+              this.fx.puff(this.tmpP.set(this.playerPos.x + off, this.playerPos.y - 0.3, this.playerPos.z + this.hardpointZ - 0.2), 0.35, 2);
+            }
+          }
+          break;
+        case 'enemyFire':
+          this.onEnemyFire(ev);
           break;
         case 'barrelRoll':
           this.fx.ring(new Vector3(ev.x, ev.y, ev.z), 3.2, new Color3(0.37, 0.95, 1));
@@ -376,6 +551,9 @@ export class Renderer {
           break;
         case 'splash':
           this.fx.ring(new Vector3(ev.x, ev.y, ev.z), ev.r * 1.4, new Color3(1, 0.55, 0.2));
+          break;
+        case 'oz':
+          this.oz.glint(this.playerPos, this.time);
           break;
         case 'pickup':
           this.fx.ring(
@@ -388,21 +566,257 @@ export class Renderer {
     }
   }
 
-  private syncEnemies(enemies: readonly Enemy[]): void {
+  // ------------------------------------------------------------ vuruş / ölüm olayları
+
+  /** Dünya xz'sine en yakın düşman görüntüsü; extra: gövde yarıçapına eklenen pay (Infinity = sınırsız). */
+  private nearestView(x: number, z: number, extra: number): EnemyView | null {
+    let best: EnemyView | null = null;
+    let bd = Infinity;
+    for (const v of this.views.values()) {
+      const dx = v.x - x;
+      const dz = v.z - z;
+      const d = dx * dx + dz * dz;
+      const lim = Math.max(v.radius, v.len * 0.5) + extra;
+      if (d < bd && d <= lim * lim) {
+        bd = d;
+        best = v;
+      }
+    }
+    return best;
+  }
+
+  private onHit(ev: Extract<WorldEvent, { type: 'hit' }>): void {
+    const v = this.nearestView(ev.x, ev.z, 1.2);
+    const sea = !!v && v.sea;
+    const pos = this.tmpP.set(ev.x, ev.y + (sea && v ? v.deckY + 0.1 : 0.2), ev.z);
+    this.fx.hit(pos, sea ? 8 : 5);
+    this.fx.flare(pos, sea ? 1.2 : 0.9);
+    if (v) {
+      v.punchT = PUNCH_T;
+      if (sea && this.time - this.lastHitPuff > 0.07) {
+        this.lastHitPuff = this.time;
+        this.fx.puff(pos, 0.7, 2);
+      }
+    }
+  }
+
+  private onEnemyFire(ev: Extract<WorldEvent, { type: 'enemyFire' }>): void {
+    const v = this.nearestView(ev.x, ev.z, Infinity);
+    const sea = !!v && v.sea;
+    const y = v ? (v.sea ? v.y + v.deckY : v.y) : 0.5;
+    const pos = this.tmpP.set(ev.wx, y, ev.wz);
+    this.fx.flare(pos, sea ? 1.5 : 1);
+    this.fx.puff(pos, sea ? 0.7 : 0.45, 2);
+  }
+
+  private onKill(ev: Extract<WorldEvent, { type: 'kill' }>): void {
+    const v = this.views.get(ev.uid);
+    const info: KindInfo | undefined = v ?? this.kinds.get(ev.enemy);
+    const r = info?.radius ?? 1;
+    if (v && v.sea) {
+      this.shipDeath(ev, v);
+      return;
+    }
+    const pos = new Vector3(ev.x, ev.y + 0.3, ev.z);
+    if (r < 1) {
+      // küçük: hızlı pop + kıvılcım
+      this.fx.explode(pos, 1.2, { smoke: false, chain: false });
+      this.fx.hit(pos, 10);
+      this.kick(0.08, 0.3);
+    } else {
+      // orta: ateş topu + flaş + halka + enkaz
+      const size = Math.max(1.5, Math.min(3, r * 1.75));
+      this.fx.explode(pos, size, { chain: false });
+      this.fx.ring(pos, 3 + size * 1.3);
+      this.fx.debris(pos, size * 0.6, 10);
+      this.kick(0.25, 0.5);
+    }
+  }
+
+  /** Gemi (veya boss) yerel noktasını dünya uzayına çevirir: along/side -1..1 (boy/en yarısı oranı). */
+  private shipPoint(v: EnemyView, along: number, side: number, out: Vector3, up = 1): Vector3 {
+    const k = 1 / v.baseScale;
+    this.tmpV.set((v.cx + side * v.width * 0.5) * k, v.deckY * up * k, (v.cz + along * v.len * 0.5) * k);
+    return Vector3.TransformCoordinatesToRef(this.tmpV, v.model.root.computeWorldMatrix(true), out);
+  }
+
+  private shipDeath(ev: Extract<WorldEvent, { type: 'kill' }>, v: EnemyView): void {
+    this.views.delete(ev.uid);
+    for (const m of v.meshes) m.renderOverlay = false;
+    const root = v.model.root;
+    const r = v.radius;
+    const cfg = v.boss ? BOSS_CHAIN[v.boss] : null;
+    let dur = SINK_MIN + SINK_PER_R * Math.max(0, r - 1.5);
+    if (cfg) dur = Math.max(dur, cfg.dur + 1.4);
+    const s: Sinking = {
+      view: v,
+      t: 0,
+      dur,
+      boss: v.boss,
+      chain: cfg ? cfg.dur : 0,
+      done: false,
+      rollSign: Math.random() < 0.5 ? -1 : 1,
+      pitchSign: Math.random() < 0.5 ? -1 : 1,
+      rollMax: 0.8 + Math.random() * 0.5,
+      pitchMax: 0.3 + Math.random() * 0.25,
+      drop: 1 + r * 0.55,
+      y0: root.position.y,
+      baseRx: root.rotation.x,
+      baseRz: root.rotation.z,
+      foamT: 0,
+    };
+    this.sinking.push(s);
+
+    // ilk patlama: gemi ortası + şok halkası + enkaz + su sütunu
+    const base = this.shipPoint(v, 0, 0, new Vector3());
+    const surf = new Vector3(base.x, Math.max(0, ev.y), base.z);
+    const size = Math.min(9, r * 1.75);
+    this.fx.explode(base, size * 0.75, { chain: false });
+    this.fx.ring(base, 4 + size * 1.5);
+    this.fx.debris(base, size * 0.5, 14);
+    this.fx.splash(surf, r * 0.45);
+    this.fx.ring(surf, r * 2.2, FOAM, 0.9);
+    this.kick(0.3 + r * 0.1, 0.8);
+    // batarken kalın kara duman
+    if (!v.smoke) v.smoke = this.fx.acquireTrail(false);
+
+    // zincirleme patlamalar gemi boyunca
+    const n = cfg ? cfg.count : r >= 1.5 ? Math.min(4, 2 + Math.floor((r - 1.2) / 0.8)) : 1;
+    const span = cfg ? cfg.dur - 0.35 : dur * 0.5;
+    const blastSize = cfg ? 2.2 + r * 0.35 : 1.6 + r * 0.5;
+    const phase = Math.random();
+    for (let i = 0; i < n; i++) {
+      const at = 0.1 + (n > 1 ? i / (n - 1) : 0.3) * span + Math.random() * 0.08;
+      const along = (((i * 0.618034 + phase) % 1) * 1.7 - 0.85);
+      this.fx.later(at, () => {
+        if (s.done) return;
+        const p = this.shipPoint(v, along, (Math.random() - 0.5) * 0.8, this.tmpP);
+        this.fx.explode(p, blastSize, { chain: false });
+        this.fx.debris(p, blastSize * 0.4, 8);
+        if (i % 2 === 0) this.fx.splash(this.tmpV.set(p.x, 0.1, p.z), blastSize * 0.3);
+        this.kick(cfg ? 0.28 : 0.2, cfg ? 0.75 : 0.55);
+      });
+    }
+    if (cfg) {
+      // birkaç büyük şok halkası + sonda dev patlama
+      for (const f of [0, 0.35, 0.7]) {
+        this.fx.later(f * cfg.dur, () => {
+          if (s.done) return;
+          const p = this.shipPoint(v, 0, 0, this.tmpP);
+          this.fx.ring(this.tmpV.set(p.x, surf.y, p.z), 8 + r * 1.8, WARM, 0.85);
+        });
+      }
+      this.fx.later(cfg.dur, () => {
+        if (s.done) return;
+        const p = this.shipPoint(v, 0, 0, this.tmpP);
+        this.fx.explode(p, Math.min(10, r * 1.9), { chain: false });
+        this.fx.flash(p, 14);
+        this.fx.ring(this.tmpV.set(p.x, surf.y, p.z), r * 5.5, WARM, 0.95);
+        this.fx.debris(p, 2, 28);
+        this.fx.splash(this.tmpV.set(p.x, 0.1, p.z), r * 0.9);
+        this.kick(1, 1.15);
+      });
+    }
+  }
+
+  /** Taretleri oyuncuya çevirir: oyuncu konumu taretin PARENT yerel uzayına alınır, yaw = atan2(x, z). */
+  private aimTurrets(v: EnemyView, dt: number): void {
+    const maxStep = TURRET_RATE * dt;
+    for (const t of v.model.turrets) {
+      const par = t.parent as TransformNode | null;
+      if (!par) continue;
+      this.refreshWorld(par);
+      par.getWorldMatrix().invertToRef(this.tmpM);
+      Vector3.TransformCoordinatesToRef(this.playerPos, this.tmpM, this.tmpV);
+      // taretin kendi ekseninden bakış (pivot parent uzayında t.position'dadır)
+      const lx = this.tmpV.x - t.position.x;
+      const lz = this.tmpV.z - t.position.z;
+      if (lx * lx + lz * lz < 1e-6) continue;
+      let d = Math.atan2(lx, lz) - t.rotation.y;
+      while (d > Math.PI) d -= Math.PI * 2;
+      while (d < -Math.PI) d += Math.PI * 2;
+      t.rotation.y += Math.max(-maxStep, Math.min(maxStep, d * Math.min(1, dt * 10)));
+    }
+  }
+
+  /** Düğüm zincirinin dünya matrislerini kökten aşağı tazeler (kök bu karede yeni konumlandı). */
+  private refreshWorld(n: TransformNode): void {
+    const p = n.parent as TransformNode | null;
+    if (p) this.refreshWorld(p);
+    n.computeWorldMatrix(true);
+  }
+
+  /** Hasar durumu: gemide <0.6 gri, <0.3 kara duman + yangın; hava (r>=1) <0.5 duman izi. */
+  private updateDamage(v: EnemyView, e: Enemy): void {
+    const frac = e.maxHp > 0 ? e.hp / e.maxHp : 1;
+    let tier = 0;
+    if (v.sea) tier = frac < 0.3 ? 2 : frac < 0.6 ? 1 : 0;
+    else if (v.radius >= 1 && frac < 0.5) tier = 1;
+    if (tier === 0) {
+      this.dropTrails(v);
+      return;
+    }
+    if (!v.smoke) v.smoke = this.fx.acquireTrail(false);
+    const p = this.tmpP;
+    if (v.sea) {
+      if (v.smoke) {
+        p.set(e.x + v.cx + v.side * v.width, v.y + v.deckY + 0.2, e.z + v.cz + v.along * v.len);
+        if (tier === 1) this.fx.setTrail(v.smoke, p, 7 + v.radius * 1.5, 0.35 + v.radius * 0.12, 'gray');
+        else this.fx.setTrail(v.smoke, p, 14 + v.radius * 2.5, 0.5 + v.radius * 0.2, 'black');
+      }
+      if (tier === 2) {
+        if (!v.fire) v.fire = this.fx.acquireTrail(true);
+        if (v.fire) {
+          p.set(e.x + v.cx - v.side * v.width, v.y + v.deckY + 0.1, e.z + v.cz - v.along * v.len);
+          this.fx.setTrail(v.fire, p, 8 + v.radius * 1.5, 0.4 + v.radius * 0.12);
+        }
+      } else if (v.fire) {
+        this.fx.releaseTrail(v.fire);
+        v.fire = null;
+      }
+    } else if (v.smoke) {
+      p.set(e.x - e.hx * 0.9, e.y, e.z - e.hz * 0.9);
+      this.fx.setTrail(v.smoke, p, 12, 0.45, frac < 0.25 ? 'black' : 'gray');
+    }
+  }
+
+  private dropTrails(v: EnemyView): void {
+    if (v.smoke) {
+      this.fx.releaseTrail(v.smoke);
+      v.smoke = null;
+    }
+    if (v.fire) {
+      this.fx.releaseTrail(v.fire);
+      v.fire = null;
+    }
+  }
+
+  private syncEnemies(enemies: readonly Enemy[], dt: number): void {
     const seen = new Set<number>();
     for (const e of enemies) {
       seen.add(e.uid);
       let v = this.views.get(e.uid);
       if (!v) {
-        v = this.acquire(e.def.id);
+        v = this.acquire(e.def);
         this.views.set(e.uid, v);
       }
       const r = v.model.root;
       const air = e.def.layer === 'air';
+      v.x = e.x;
+      v.y = e.y;
+      v.z = e.z;
+      v.vx = e.vx;
+      v.vz = e.vz;
       const bob = air ? Math.sin(this.time * 3.5 + e.phase) * 0.18 : 0;
-      r.position.set(e.x, e.y + bob, e.z);
+      // canlı gemi kökü su çizgisinin (y=0) altına inmez
+      r.position.set(e.x, air ? e.y + bob : Math.max(0, e.y), e.z);
       if (e.def.behavior === 'boat') {
-        r.rotation.set(Math.sin(this.time * 1.3 + e.phase) * 0.04, 0, Math.sin(this.time * 0.9 + e.phase) * 0.05);
+        // sallanma genliği gemi boyuna/eni göre sönümlenir: uzun gemide pruva/kıç suya dalmasın
+        const pa = 0.04 * Math.min(1, 2.5 / Math.max(1, v.len * 0.5));
+        const ra = 0.05 * Math.min(1, 1.2 / Math.max(0.5, v.width * 0.5));
+        // pruva gidiş yönüne bakar (sim: e.yaw); dönüşte gövde dışa doğru hafif yatar
+        const yaw = e.yaw ?? 0;
+        r.rotation.set(Math.sin(this.time * 1.3 + e.phase) * pa, yaw, Math.sin(this.time * 0.9 + e.phase) * ra - yaw * 0.12);
       } else {
         // uçtuğu yöne bakar; dönüş + yanal hıza göre yatar, ileri hıza göre burun eğer
         const yaw = Math.atan2(e.hx, e.hz);
@@ -418,12 +832,32 @@ export class Renderer {
           e.t < 0.05 ? bank : r.rotation.z + (bank - r.rotation.z) * 0.15,
         );
       }
+      // isabet "punch": kısa ölçek sıçraması (gemide yalnız yatayda: kök y'si/su çizgisi oynamaz)
+      if (v.punchT > 0) v.punchT = Math.max(0, v.punchT - dt);
+      const amp = v.boss ? PUNCH_BOSS : v.sea ? PUNCH_SEA : PUNCH_AIR;
+      const k = v.baseScale * (1 + amp * (v.punchT / PUNCH_T));
+      if (v.sea) r.scaling.set(k, v.baseScale, k);
+      else r.scaling.setAll(k);
       if (v.model.afterburner) v.model.afterburner.scaling.z = 0.85 + Math.sin(this.time * 28 + e.phase) * 0.25;
-      // pervane ve rotorlar (dron, helikopter)
-      for (let i = 0; i < v.model.spinners.length; i++) v.model.spinners[i]!.rotation.y = this.time * 28 + i;
-      const flash = e.hitFlash < 0.035;
-      for (const m of v.meshes) m.renderOverlay = flash;
-      this.placeShadow(v.shadow, e.x, e.y, e.z, e.def.layer === 'air');
+      // pervane, rotor ve radarlar (dron, helikopter, korvet); GLB düğümü ekseni ve hızı metadata'da taşır
+      for (let i = 0; i < v.model.spinners.length; i++) {
+        const s = v.model.spinners[i]!;
+        const a = this.time * ((s.metadata?.rate as number | undefined) ?? 28) + i;
+        if (s.metadata?.axis === 'x') s.rotation.x = a;
+        else s.rotation.y = a;
+      }
+      if (v.model.turrets.length > 0 && this.playerAlive) this.aimTurrets(v, dt);
+      // isabet flaşı: ilk kare beyaz, sonra sıcak ton
+      const st = e.hitFlash < 0.02 ? 1 : e.hitFlash < 0.05 ? 2 : 0;
+      if (st !== v.flashState) {
+        v.flashState = st;
+        for (const m of v.meshes) {
+          m.renderOverlay = st !== 0;
+          if (st !== 0) m.overlayColor.copyFrom(st === 1 ? FLASH_WHITE : FLASH_WARM);
+        }
+      }
+      this.updateDamage(v, e);
+      this.placeShadow(v.shadow, e.x, e.y, e.z, e.def.layer === 'air', 1, v.model.root.rotation.y);
     }
     for (const [uid, v] of this.views) {
       if (!seen.has(uid)) {
@@ -433,38 +867,75 @@ export class Renderer {
     }
   }
 
-  private acquire(kind: string): EnemyView {
+  private acquire(def: Enemy['def']): EnemyView {
+    const kind = def.id;
+    const sea = def.layer === 'sea';
+    const boss: BossKind = def.boss ?? null;
+    this.kinds.set(kind, { radius: def.radius, sea, boss });
     const pool = this.pools.get(kind);
     const v = pool?.pop();
     if (v) {
       v.model.root.setEnabled(true);
       v.shadow.isVisible = true;
+      v.punchT = 0;
+      v.flashState = 0;
+      v.along = (Math.random() - 0.5) * 0.4;
+      v.side = (Math.random() - 0.5) * 0.25;
       return v;
     }
     const model = buildEnemy(this.scene, kind);
     const meshes = model.root.getChildMeshes();
     for (const m of meshes) {
       m.overlayColor = new Color3(1, 1, 1);
-      m.overlayAlpha = 0.45;
+      m.overlayAlpha = 0.6;
+      // çok ağlı GLB'de bazı alt ağların (kanat, pervane, burun) sınır kutusu bayat kalınca frustum culling onları
+      // atıyordu: "yalnız burnu görünüyor". Düşman başına birkaç ağ var, maliyet önemsiz: hep çiz.
+      m.alwaysSelectAsActiveMesh = true;
     }
-    // gemiler büyük ve etkileyici görünsün (1000+ puanlık hedef)
-    if (kind === 'gunboat' || kind === 'corvette') model.root.scaling.setAll(1.6);
-    const shadow = this.makeBlob(kind === 'helicopter' ? 3.6 : kind === 'gunboat' ? 4.2 : kind === 'jet' ? 3.2 : 1.8);
-    return { model, shadow, meshes, kind };
+    // tüm deniz gemileri büyük ve etkileyici görünsün (1000+ puanlık hedef)
+    const baseScale = sea ? SEA_SCALE : 1;
+    model.root.scaling.setAll(baseScale);
+    // görsel boy/en/merkez/güverte: ölçek dahil, kök uzayında (kök burada orijinde, dönüşsüz)
+    model.root.computeWorldMatrix(true);
+    const { min, max } = model.root.getHierarchyBoundingVectors(true);
+    let len = max.z - min.z;
+    let width = max.x - min.x;
+    let cx = (max.x + min.x) * 0.5;
+    let cz = (max.z + min.z) * 0.5;
+    let top = max.y;
+    if (!Number.isFinite(len) || !Number.isFinite(width) || len < 0.5 || width < 0.2) {
+      len = def.radius * 2.5 * baseScale;
+      width = len * 0.35;
+      cx = 0;
+      cz = 0;
+      top = 1;
+    }
+    const deckY = sea ? Math.max(0.3, Math.min(3, top * 0.45)) : 0;
+    const shadow = (sea ? null : makeSilhouetteShadow(this.scene, `e_${kind}`, model.root)) ?? this.makeBlob(Math.max(1.8, def.radius * (sea ? 1.8 : 2.8)));
+    return {
+      model, shadow, meshes, kind, radius: def.radius, sea, boss, baseScale, len, width, cx, cz, deckY,
+      x: 0, y: 0, z: 0, vx: 0, vz: 0, punchT: 0, flashState: 0, smoke: null, fire: null,
+      along: (Math.random() - 0.5) * 0.4, side: (Math.random() - 0.5) * 0.25,
+    };
   }
 
   private release(v: EnemyView): void {
+    this.dropTrails(v);
     v.model.root.setEnabled(false);
     v.model.root.rotation.set(0, 0, 0);
+    v.model.root.scaling.setAll(v.baseScale);
+    for (const t of v.model.turrets) t.rotation.y = 0;
     if (v.model.afterburner) v.model.afterburner.scaling.z = 1;
     v.shadow.isVisible = false;
+    v.punchT = 0;
+    v.flashState = 0;
     for (const m of v.meshes) m.renderOverlay = false;
     let pool = this.pools.get(v.kind);
     if (!pool) this.pools.set(v.kind, (pool = []));
     pool.push(v);
   }
 
-  private placeShadow(shadow: Mesh, x: number, y: number, z: number, air: boolean): void {
+  private placeShadow(shadow: Mesh, x: number, y: number, z: number, air: boolean, mul = 1, yaw = 0): void {
     if (!air) {
       shadow.isVisible = false;
       return;
@@ -475,8 +946,11 @@ export class Renderer {
     const gz = z + SUN_DIR.z * t;
     const gy = Math.max(0.02, coastHeight(gx, gz) + 0.05);
     shadow.position.set(gx, gy, gz);
-    const k = Math.max(0.55, 1 - (y - gy) * 0.045);
+    const sil = shadow.name.startsWith('shadow_');
+    // siluet gölge gerçek boyutta kalır (hafif küçülür); leke gölge irtifayla belirgin küçülür
+    const k = (sil ? Math.max(0.85, 1 - (y - gy) * 0.015) : Math.max(0.55, 1 - (y - gy) * 0.045)) * mul;
     shadow.scaling.set(k, k, k);
+    if (sil) shadow.rotation.y = yaw;
   }
 
   private frame(dt: number): void {
@@ -484,8 +958,10 @@ export class Renderer {
     infection.update(this.time);
     this.terrain.update(this.anchorZ);
     this.water.update(this.anchorZ, this.time, this.camera.position, FOG, FOG_DENSITY);
-    this.clouds.update(this.anchorZ, devFlags.clouds);
+    this.clouds.update(this.anchorZ, devFlags.clouds * this.sky.cloudDensity);
+    this.updateWeather(dt);
     this.fx.update(dt);
+    this.oz.update(dt, this.playerPos);
 
     if (this.player) {
       const r = this.player.root;
@@ -509,39 +985,114 @@ export class Renderer {
       }
       const pitch = Math.max(-0.25, Math.min(0.25, -this.playerDz * 0.03));
       r.rotation.x += (pitch - r.rotation.x) * Math.min(1, dt * 8);
+      // pervane: gerçek hızında kanatlar seçilmez; bulanık disk hız hissini verir, kanat adımı sınırlı
+      // (büyük adımda göz pervaneyi geriye dönüyor sanır). İkiz motorda 'spin' -1 ters yön.
+      const propStep = Math.min(dt * PROP_RATE, PROP_MAX_STEP);
       for (const pr of this.player.props) {
-        if (pr.metadata?.axis === 'x') pr.rotation.x += dt * 55;
-        else pr.rotation.z += dt * 60;
+        const step = propStep * ((pr.metadata?.spin as number | undefined) ?? 1);
+        if (pr.metadata?.axis === 'x') pr.rotation.x += step;
+        else pr.rotation.z += step;
       }
-      this.placeShadow(this.playerShadow, this.playerPos.x, this.playerPos.y, this.playerPos.z, true);
+      this.placeShadow(this.playerShadow, this.playerPos.x, this.playerPos.y, this.playerPos.z, true, r.scaling.x);
 
-      // namlu ışığı
-      this.muzzleT += dt;
-      const on = this.muzzleT < 0.045 && this.camMode === 'game';
-      this.muzzleFlash.isVisible = on;
-      if (on) {
-        const m = this.player.muzzles[Math.random() < 0.5 ? 0 : 1]!;
-        const wp = Vector3.TransformCoordinates(m, r.computeWorldMatrix(true));
-        this.muzzleFlash.position.copyFrom(wp);
-        this.muzzleFlash.scaling.setAll(0.6 + Math.random() * 0.7);
+      // namlu ışığı: mermi çıkış noktası (off, -0.3, hardpointZ) uçak kök dönüşüyle (yatış/yunuslama) döner.
+      // Kök ölçeği (oyunda 1.35) dünya ofsetini büyütmesin diye yerel koordinat ölçeğe bölünür.
+      const rm = r.computeWorldMatrix(true);
+      const inv = 1 / Math.max(0.01, r.scaling.x);
+      const game = this.camMode === 'game' && this.playerAlive;
+      for (const f of this.flashes) {
+        f.t += dt;
+        const on = game && f.t < 0.045;
+        f.mesh.isVisible = on;
+        if (on) {
+          this.flashV.set(f.off * inv, -0.3 * inv, this.hardpointZ * inv);
+          Vector3.TransformCoordinatesToRef(this.flashV, rm, f.mesh.position);
+        }
       }
     }
     for (let i = this.sinking.length - 1; i >= 0; i--) {
       const s = this.sinking[i]!;
+      const v = s.view;
       s.t += dt;
-      const r = s.view.model.root;
-      r.rotation.z += dt * 0.35;
-      r.rotation.x -= dt * 0.12;
-      r.position.y -= dt * 0.55;
+      const f = Math.min(1, s.t / s.dur);
+      const r = v.model.root;
+      // pruva/kıç kalkar, yan yatar, yavaşça gömülür (süre gemi boyutuyla artar)
+      const tilt = Math.sin(Math.min(1, f * 1.4) * Math.PI * 0.5);
+      r.rotation.x = s.baseRx + s.pitchSign * s.pitchMax * tilt;
+      r.rotation.z = s.baseRz + s.rollSign * s.rollMax * tilt;
+      r.position.y = s.y0 - s.drop * Math.pow(f, 1.6);
       r.position.z += SCROLL_SPEED * 0.1 * dt;
-      s.view.shadow.isVisible = false;
-      if (s.t > 2.4) {
+      v.shadow.isVisible = false;
+      v.x = r.position.x;
+      v.z = r.position.z;
+      const sp = this.tmpP;
+      // duman sütunu (kalın, kara) ve ilk evrede yangın
+      if (!v.smoke) v.smoke = this.fx.acquireTrail(false);
+      if (v.smoke) {
+        sp.set(r.position.x + v.cx, r.position.y + v.deckY * (1 - f) + 0.3, r.position.z + v.cz + v.along * v.len);
+        this.fx.setTrail(v.smoke, sp, 24 * (1 - 0.5 * f), 0.7 + v.radius * 0.2, 'black');
+      }
+      if (f < 0.7) {
+        if (!v.fire) v.fire = this.fx.acquireTrail(true);
+        if (v.fire) {
+          sp.set(r.position.x + v.cx, r.position.y + v.deckY * (1 - f) + 0.2, r.position.z + v.cz - v.along * v.len);
+          this.fx.setTrail(v.fire, sp, 14 * (1 - f / 0.7), 0.5 + v.radius * 0.12);
+        }
+      } else if (v.fire) {
+        this.fx.releaseTrail(v.fire);
+        v.fire = null;
+      }
+      if (s.boss && s.t < s.chain) {
+        const want = BOSS_SHAKE[s.boss];
+        if (this.shake < want) this.addShake(want - this.shake);
+      }
+      // köpüklü halka
+      s.foamT += dt;
+      if (s.foamT >= 0.55 && f < 0.85) {
+        s.foamT = 0;
+        this.fx.ring(sp.set(r.position.x + v.cx, 0.1, r.position.z + v.cz), v.radius * (1.2 + f), FOAM, 0.8);
+      }
+      if (s.t >= s.dur) {
+        s.done = true;
+        this.fx.ring(sp.set(r.position.x + v.cx, 0.1, r.position.z + v.cz), v.radius * 2.6, FOAM, 1);
+        this.fx.splash(sp, v.radius * 0.7);
         r.rotation.set(0, 0, 0);
-        this.release(s.view);
+        this.release(v);
         this.sinking.splice(i, 1);
       }
     }
+    this.updateWakes();
     this.updateCamera(dt);
+  }
+
+  /** Dümen suyu: ekrandaki canlı deniz gemileri + batanlar (len/width/hız batış ilerledikçe 0'a iner). */
+  private updateWakes(): void {
+    const list = this.wakeList;
+    list.length = 0;
+    for (const v of this.views.values()) {
+      if (!v.sea) continue;
+      if (list.length >= MAX_WAKES) break;
+      const w = this.wakePool[list.length]!;
+      w.x = v.x + v.cx;
+      w.z = v.z + v.cz;
+      w.len = v.len;
+      w.width = v.width;
+      w.speed = Math.hypot(v.vx, v.vz);
+      list.push(w);
+    }
+    for (const s of this.sinking) {
+      if (list.length >= MAX_WAKES) break;
+      const v = s.view;
+      const k = 1 - Math.min(1, s.t / s.dur);
+      const w = this.wakePool[list.length]!;
+      w.x = v.x + v.cx;
+      w.z = v.z + v.cz;
+      w.len = v.len * k;
+      w.width = v.width * k;
+      w.speed = Math.hypot(v.vx, v.vz) * k;
+      list.push(w);
+    }
+    this.water.setWakes(list);
   }
 
   /** Dünya koordinatını sahne (CSS piksel) koordinatına çevirir. */
@@ -557,52 +1108,205 @@ export class Renderer {
     for (const v of this.views.values()) this.release(v);
     this.views.clear();
     for (const s of this.sinking) {
+      s.done = true;
       s.view.model.root.rotation.set(0, 0, 0);
       this.release(s.view);
     }
     this.sinking = [];
-    for (const m of this.pickupViews.values()) m.dispose();
+    for (const s of this.pickupViews.values()) this.releasePickup(s);
     this.pickupViews.clear();
+    this.oz.clear();
+    this.rescues.clear();
     this.fx.playerBullets.sync([]);
     this.fx.enemyBullets.sync([]);
   }
 
-  private pickupMat(kind: PickupKind): StandardMaterial {
-    let m = this.pickupMats[kind];
-    if (!m) {
-      m = new StandardMaterial(`pk_${kind}`, this.scene);
-      m.diffuseColor = Color3.Black();
-      m.specularColor = Color3.Black();
-      m.emissiveColor = kind === 'heal' ? new Color3(0.25, 0.95, 0.45) : kind === 'overdrive' ? new Color3(0.25, 0.95, 1) : new Color3(1, 0.58, 0.15);
-      m.disableLighting = true;
-      this.pickupMats[kind] = m;
+  /** Drop malzemeleri (tür başına rozet / halka / ışıma) ve ilk havuz öğeleri; sonrası kare başına yaratım yok. */
+  private initPickups(): void {
+    const s = this.scene;
+    const mats = {} as typeof this.pickupMats;
+    for (const kind of ['weapon', 'overdrive', 'heal'] as PickupKind[]) {
+      const [r, g, b] = PICKUP_STYLE[kind].rgb;
+      const mk = (name: string, tex: Texture, color: Color3, add: boolean): StandardMaterial => {
+        const m = new StandardMaterial(`pk_${name}_${kind}`, s);
+        m.diffuseTexture = tex;
+        m.useAlphaFromDiffuseTexture = true;
+        m.diffuseColor = Color3.Black();
+        m.specularColor = Color3.Black();
+        m.emissiveColor = color;
+        m.disableLighting = true;
+        m.backFaceCulling = false;
+        m.fogEnabled = false;
+        if (add) m.alphaMode = Constants.ALPHA_ADD;
+        return m;
+      };
+      mats[kind] = {
+        badge: mk('badge', this.tx.pickupBadge[kind], Color3.White(), false),
+        ring: mk('ring', this.tx.pickupRing, new Color3(r, g, b), true),
+        glow: mk('glow', this.tx.pickupGlow, new Color3(r, g, b).scale(0.7), true),
+      };
     }
-    return m;
+    this.pickupMats = mats;
+    for (let i = 0; i < PICKUP_POOL; i++) this.pickupFree.push(this.makePickupSlot());
+  }
+
+  private makePickupSlot(): PickupSlot {
+    const s = this.scene;
+    // rozet dokusu 512x512: rozet merkezi üstten 150 px; düzlem merkezine göre yukarıda, pivotu rozet merkezine al
+    const badge = MeshBuilder.CreatePlane('pkBadge', { size: PICKUP_PLANE }, s);
+    badge.bakeTransformIntoVertices(Matrix.Translation(0, -PICKUP_PLANE * ((256 - 150) / 512), 0));
+    const glow = MeshBuilder.CreatePlane('pkGlow', { size: 3.6 }, s);
+    const ring = MeshBuilder.CreatePlane('pkRing', { size: 2.7 }, s);
+    badge.billboardMode = TransformNode.BILLBOARDMODE_ALL;
+    glow.billboardMode = TransformNode.BILLBOARDMODE_ALL;
+    ring.rotation.x = Math.PI / 2;
+    // saydam çizim sırası: ışıma < halka < rozet
+    glow.alphaIndex = 1000;
+    ring.alphaIndex = 1001;
+    badge.alphaIndex = 1002;
+    for (const m of [badge, glow, ring]) {
+      m.isPickable = false;
+      m.isVisible = false;
+    }
+    return { badge, glow, ring, stamp: 0, t0: 0 };
+  }
+
+  private releasePickup(p: PickupSlot): void {
+    p.badge.isVisible = false;
+    p.glow.isVisible = false;
+    p.ring.isVisible = false;
+    this.pickupFree.push(p);
   }
 
   private syncPickups(pickups: readonly Pickup[]): void {
-    const seen = new Set<number>();
+    const stamp = ++this.pickupStamp;
     for (const pk of pickups) {
-      seen.add(pk.uid);
-      let m = this.pickupViews.get(pk.uid);
-      if (!m) {
-        m = MeshBuilder.CreatePolyhedron(`pk_${pk.uid}`, { type: 1, size: 0.6 }, this.scene);
-        m.material = this.pickupMat(pk.kind);
-        m.isPickable = false;
-        this.pickupViews.set(pk.uid, m);
+      let p = this.pickupViews.get(pk.uid);
+      if (!p) {
+        p = this.pickupFree.pop() ?? this.makePickupSlot();
+        const mats = this.pickupMats[pk.kind];
+        p.badge.material = mats.badge;
+        p.ring.material = mats.ring;
+        p.glow.material = mats.glow;
+        p.badge.isVisible = true;
+        p.glow.isVisible = true;
+        p.ring.isVisible = true;
+        p.t0 = this.time;
+        this.pickupViews.set(pk.uid, p);
       }
-      m.position.set(pk.x, pk.y + Math.sin(this.time * 5 + pk.uid) * 0.25, pk.z);
-      m.rotation.set(0.35, this.time * 2.6 + pk.uid, 0);
+      p.stamp = stamp;
+      // yumuşak belirme + hafif nabız; hafif süzülme
+      const age = Math.min(1, (this.time - p.t0) / 0.25);
+      const pulse = (0.55 + 0.45 * age) * (1 + 0.06 * Math.sin(this.time * 5 + pk.uid));
+      const y = pk.y + Math.sin(this.time * 3 + pk.uid) * 0.2;
+      p.badge.position.set(pk.x, y, pk.z);
+      p.badge.scaling.setAll(pulse);
+      p.glow.position.set(pk.x, y, pk.z);
+      p.glow.scaling.setAll(pulse * (1 + 0.1 * Math.sin(this.time * 5 + pk.uid + 1.5)));
+      p.ring.position.set(pk.x, y - 0.05, pk.z);
+      p.ring.rotation.y = this.time * 1.4 + pk.uid;
+      p.ring.scaling.setAll(pulse);
     }
-    for (const [uid, m] of this.pickupViews) {
-      if (!seen.has(uid)) {
-        m.dispose();
+    for (const [uid, p] of this.pickupViews) {
+      if (p.stamp !== stamp) {
+        this.releasePickup(p);
         this.pickupViews.delete(uid);
       }
     }
   }
 
-  /** Harita değişince araziyi baştan kur, düşman görüntülerini temizle. */
+  /**
+   * Harita temasını uygular (görev başında, resetWorld'den önce): gökyüzü (ışık, sis, arka plan, deniz paleti,
+   * bulut, yağmur/şimşek) ve arazi (kıyı profili, dekor yoğunluğu, zemin tonu). Kıyı profili/dekor/gökyüzü
+   * bir öncekiyle aynıysa arazi yeniden kurulmaz; değiştiyse parçalar baştan kurulup pişirilir
+   * (geçiş takılması görev giriş animasyonunun arkasında kalır). Tema yoksa varsayılan gün ışığı.
+   */
+  setTheme(theme: MapTheme | undefined): void {
+    const p = skyPreset(theme?.sky);
+    this.sky = p;
+    const dir = new Vector3(p.sunDir[0], p.sunDir[1], p.sunDir[2]).normalize();
+    this.sunLight.direction = dir;
+    this.sunLight.intensity = p.sunIntensity;
+    this.sunLight.diffuse = new Color3(p.sunColor[0], p.sunColor[1], p.sunColor[2]);
+    this.hemiLight.intensity = p.hemiIntensity;
+    this.hemiLight.diffuse = new Color3(p.hemiDiffuse[0], p.hemiDiffuse[1], p.hemiDiffuse[2]);
+    this.hemiLight.groundColor = new Color3(p.hemiGround[0], p.hemiGround[1], p.hemiGround[2]);
+    const s = this.scene;
+    s.ambientColor = new Color3(p.ambient[0], p.ambient[1], p.ambient[2]);
+    FOG.copyFrom(Color3.FromHexString(p.fog));
+    FOG_DENSITY = p.fogDensity;
+    s.fogDensity = p.fogDensity;
+    s.clearColor = new Color4(FOG.r, FOG.g, FOG.b, 1);
+    this.pipeline.imageProcessing.exposure = p.exposure;
+    this.water.setLook(p.water);
+    this.water.setSunDir(dir);
+    this.clouds.setTint(p.cloudTint);
+    this.setRain(p.rain);
+    this.bolt = -1;
+    this.boltClock = 0;
+    this.nextBolt = 3 + Math.random() * 3;
+
+    const profile = resolveTerrainProfile(theme?.coast);
+    this.water.setCoast(profile);
+    this.terrain.setTheme({ profile, decor: theme?.decor, grade: p.groundGrade }, theme?.sky ?? 'day');
+  }
+
+  /** Yağmur: tek hafif partikül sistemi (gerilmiş çizgiler), kamera önünde dünya uzayında düşer. */
+  private setRain(on: boolean): void {
+    if (on && !this.rain) {
+      const r = new ParticleSystem('rain', 420, this.scene);
+      r.particleTexture = this.tx.spark;
+      r.blendMode = ParticleSystem.BLENDMODE_STANDARD;
+      r.billboardMode = ParticleSystem.BILLBOARDMODE_STRETCHED;
+      r.emitter = this.rainAt;
+      r.createBoxEmitter(new Vector3(0.18, -1, 0.04), new Vector3(0.32, -1, 0.1), new Vector3(-20, 0, -32), new Vector3(20, 3, 32));
+      r.color1 = new Color4(0.8, 0.87, 0.96, 0.42);
+      r.color2 = new Color4(0.66, 0.76, 0.9, 0.3);
+      r.colorDead = new Color4(0.6, 0.7, 0.85, 0);
+      r.minLifeTime = 0.55;
+      r.maxLifeTime = 0.8;
+      r.minEmitPower = 48;
+      r.maxEmitPower = 62;
+      r.minSize = 0.05;
+      r.maxSize = 0.09;
+      r.minScaleY = 9;
+      r.maxScaleY = 15;
+      r.emitRate = 380;
+      r.updateSpeed = 1 / 60;
+      r.isLocal = false;
+      this.rain = r;
+    }
+    if (!this.rain) return;
+    if (on) this.rain.start();
+    else this.rain.stop();
+  }
+
+  /** Fırtına: yağmur emitörünü kameraya bağlar, ara sıra şimşek (pozlama sıçraması) çıkarır. */
+  private updateWeather(dt: number): void {
+    const p = this.sky;
+    if (this.rain && p.rain) this.rainAt.set(this.camera.position.x - 3, 36, this.anchorZ + 14);
+    if (!p.lightning) return;
+    const ip = this.pipeline.imageProcessing;
+    if (this.bolt < 0) {
+      this.boltClock += dt;
+      if (this.boltClock < this.nextBolt) return;
+      this.bolt = 0;
+    }
+    this.bolt += dt;
+    const t = this.bolt;
+    // çift vuruş: ani parlama + kısa aralıkla ikinci, daha zayıf parlama
+    const f = Math.exp(-t / 0.06) + (t > 0.14 ? 0.7 * Math.exp(-(t - 0.14) / 0.1) : 0);
+    if (t > 0.9) {
+      this.bolt = -1;
+      this.boltClock = 0;
+      this.nextBolt = 4 + Math.random() * 7;
+      ip.exposure = p.exposure;
+      return;
+    }
+    ip.exposure = p.exposure * (1 + 1.1 * f);
+  }
+
+  /** Harita değişince düşman görüntülerini temizle (arazi yalnız tema değiştiyse setTheme'de yeniden kurulur). */
   resetWorld(): void {
     this.clearEnemies();
     this.rollTimer = 0;
