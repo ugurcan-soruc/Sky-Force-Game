@@ -408,10 +408,10 @@ export class World {
         x = clamp(x, -F.halfW, F.halfW);
         z = z0 + i * SWARM_GAP;
       } else if (def.behavior === 'pass') {
-        // jetler ekranın yanlarından çapraz girer, oyuncunun o anki konumuna doğru düz uçar
-        const side = ev.count === 1 ? ((ev.x ?? 0) >= 0 ? 1 : -1) : i % 2 === 0 ? -1 : 1;
-        x = side * (F.halfW + 8);
-        z = this.scroll + F.spawnDz * 0.7 + Math.floor(i / 2) * JET_GAP + (i % 2) * JET_GAP * 0.5;
+        // jetler ekranın üstünden (karşıdan) girer, oyuncunun bölgesine doğru hafif açıyla kavisli dalış yapar
+        const spreadX = ev.count === 1 ? cx : cx + (f - 0.5) * w;
+        x = clamp(spreadX, -F.halfW * 0.85, F.halfW * 0.85);
+        z = z0 + i * JET_GAP;
         // hedef: oyuncunun biraz önü, yanlara serpiştirilmiş
         const tx = clamp(p.x + (this.rng.next() - 0.5) * 6, -F.halfW * 0.7, F.halfW * 0.7);
         const tz = p.z + 2;
