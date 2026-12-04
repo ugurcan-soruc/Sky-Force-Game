@@ -6,14 +6,20 @@ import {
   ENEMIES,
   FIELD,
   MAPS,
+  UPGRADES,
   World,
+  aircraftById,
+  buyUpgrade,
   coastX,
   createProfile,
+  effectiveCombatStats,
   enemyById,
   mapById,
   migrateProfile,
   unlockAircraft,
   unlockBlocker,
+  upgradeCost,
+  upgradeLevel,
   type InputFrame,
   type MapDef,
 } from '../src';
@@ -250,6 +256,254 @@ describe('düşman davranışı', () => {
         for (const e of w.enemies) if (e.def.layer === 'sea') expect(e.x + e.def.radius).toBeLessThanOrEqual(coastX(e.z) + 0.15);
       }
     }
+  });
+
+  it('jet ve sürü dronu zemine göre ileri uçar (vz < 0) ve jet kavisli dalış yapar', () => {
+    const wDrone = new World(only('swarm_drone'), 'tb2', { god: true });
+    let droneForward = false;
+    for (let i = 0; i < 60 * 5; i++) {
+      wDrone.step(idle);
+      const d = wDrone.enemies[0];
+      if (d) {
+        d.hp = 1e9;
+        if (d.vz < 0) droneForward = true;
+      }
+    }
+    expect(droneForward).toBe(true);
+
+    const wJet = new World(only('jet'), 'tb2', { god: true });
+    let jetForward = false;
+    const hxs: number[] = [];
+    for (let i = 0; i < 60 * 5; i++) {
+      wJet.step(idle);
+      const j = wJet.enemies[0];
+      if (j) {
+        j.hp = 1e9;
+        if (j.vz < 0) jetForward = true;
+        expect(Math.hypot(j.hx, j.hz)).toBeCloseTo(1, 5);
+        expect(j.hz).toBeLessThanOrEqual(-0.25);
+        hxs.push(j.hx);
+      }
+    }
+    expect(jetForward).toBe(true);
+    expect(Math.max(...hxs) - Math.min(...hxs)).toBeGreaterThan(0.05);
+  });
+});
+
+describe('özel yetenek: TB2 fıçı tonosu', () => {
+  it('TB2 ability: true ile fıçı tonosu başlatır ve bekleme süresindeyken tekrar tetiklemez', () => {
+    const w = new World(mapById('1-1'), 'tb2');
+    expect(w.player.rollTimer).toBe(0);
+    expect(w.player.abilityCd).toBe(0);
+
+    w.step({ ...idle, ability: true });
+    expect(w.player.rollTimer).toBeGreaterThan(0);
+    expect(w.player.abilityCd).toBeGreaterThan(0);
+    expect(w.events.some((e) => e.type === 'barrelRoll')).toBe(true);
+
+    const cdAfterStart = w.player.abilityCd;
+    // bekleme süresindeyken tekrar tetiklenemez
+    for (let i = 0; i < 50; i++) w.step(idle);
+    expect(w.player.rollTimer).toBe(0);
+    w.step({ ...idle, ability: true });
+    expect(w.player.rollTimer).toBe(0);
+    expect(w.player.abilityCd).toBeLessThan(cdAfterStart);
+  });
+
+  it('fıçı tonosu sırasında yakındaki düşman mermilerini savuşturur ve hasar almaz', () => {
+    const w = new World(mapById('1-1'), 'tb2');
+    w.step({ ...idle, ability: true });
+    expect(w.player.rollTimer).toBeGreaterThan(0);
+
+    w.enemyBullets.push({
+      x: w.player.x + 1.0,
+      y: w.player.y,
+      z: w.player.z + 1.0,
+      vx: 0,
+      vz: 0,
+      dmg: 25,
+      life: 2,
+    });
+    w.step(idle);
+
+    expect(w.events.some((e) => e.type === 'deflect')).toBe(true);
+    expect(w.enemyBullets.length).toBe(0);
+    expect(w.player.hp).toBe(w.player.maxHp);
+
+    // hava düşmanı gövde çarpışması da fıçı tonosu sırasında hasar vermez
+    w.enemies.push({
+      uid: 9999,
+      def: enemyById('swarm_drone'),
+      x: w.player.x,
+      y: w.player.y,
+      z: w.player.z,
+      hp: 10,
+      t: 0,
+      baseX: w.player.x,
+      phase: 0,
+      vx: 0,
+      vz: 0,
+      hx: 0,
+      hz: -1,
+      fireCd: 10,
+      pattern: 'line',
+      hitFlash: 1,
+      aim: Math.PI,
+    });
+    w.step(idle);
+    expect(w.player.hp).toBe(w.player.maxHp);
+  });
+
+  it('TB2 dışındaki uçaklar (tb3) fıçı tonosunu tetiklemez', () => {
+    const w = new World(mapById('1-1'), 'tb3');
+    w.step({ ...idle, ability: true });
+    expect(w.player.rollTimer).toBe(0);
+    expect(w.player.abilityCd).toBe(0);
+    expect(w.events.some((e) => e.type === 'barrelRoll')).toBe(false);
+  });
+
+  it('fıçı tonosu yerinde dönmek yerine sola veya sağa doğru yer değiştirir', () => {
+    // 1) Sola doğru giderken tetiklenince sola (rollDir = 1) süpürür
+    const wLeft = new World(mapById('1-1'), 'tb2');
+    const startXLeft = wLeft.player.x;
+    wLeft.step({ ...idle, axisX: -1, ability: true });
+    expect(wLeft.player.rollDir).toBe(1);
+    for (let i = 0; i < 45; i++) wLeft.step(idle);
+    expect(wLeft.player.x - startXLeft).toBeLessThan(-4);
+
+    // 2) Merkezde sabitken sağa (rollDir = -1), sağ tarafta sabitken içe/sola (rollDir = 1) süpürür
+    const wCenter = new World(mapById('1-1'), 'tb2', { startX: 0 });
+    wCenter.step({ ...idle, ability: true });
+    expect(wCenter.player.rollDir).toBe(-1);
+    for (let i = 0; i < 45; i++) wCenter.step(idle);
+    expect(wCenter.player.x).toBeGreaterThan(4);
+
+    const wRight = new World(mapById('1-1'), 'tb2', { startX: 4 });
+    wRight.step({ ...idle, ability: true });
+    expect(wRight.player.rollDir).toBe(1);
+    for (let i = 0; i < 45; i++) wRight.step(idle);
+    expect(wRight.player.x).toBeLessThan(0);
+  });
+
+  it('TB2 roketleri Sv 0 da burundan değil bir sol bir sağ kanat altından sırayla ateşler', () => {
+    const w = new World(mapById('1-1'), 'tb2');
+    // 1. atış: sol kanat altı
+    for (let i = 0; i < 10 && w.bullets.length < 1; i++) w.step(idle);
+    expect(w.bullets.length).toBe(1);
+    const first = w.bullets[0]!;
+    expect(first.x - w.player.x).toBeLessThanOrEqual(-0.9);
+    expect(first.z - w.player.z).toBeLessThan(1.0);
+    expect(first.y).toBeLessThan(w.player.y);
+
+    // 2. atış (~0.36s sonra): sağ kanat altı
+    for (let i = 0; i < 30 && w.bullets.length < 2; i++) w.step(idle);
+    expect(w.bullets.length).toBe(2);
+    const second = w.bullets[1]!;
+    expect(second.x - w.player.x).toBeGreaterThanOrEqual(0.9);
+  });
+
+  it('salvo: 3 yükseltmesi 4lü kanat salvosu, mam_l güdüm ve mam_t alan hasarı uygular', () => {
+    const wQuad = new World(mapById('1-1'), 'tb2', { upgrades: { salvo: 3 } });
+    for (let i = 0; i < 10 && wQuad.bullets.length === 0; i++) wQuad.step(idle);
+    expect(wQuad.bullets.length).toBe(4);
+
+    // mam_l güdüm: öndeki düşmana doğru x yönünde yönelir, arkadakine dönmez
+    const wHom = new World(mapById('1-1'), 'tb2', { upgrades: { munition: 1 } });
+    wHom.enemies.push(
+      { uid: 800, def: enemyById('swarm_drone'), x: -8, y: wHom.player.y, z: wHom.player.z - 2, hp: 50, t: 0, baseX: -8, phase: 0, vx: 0, vz: 0, hx: 0, hz: -1, fireCd: 10, pattern: 'line', hitFlash: 1, aim: Math.PI },
+      { uid: 801, def: enemyById('swarm_drone'), x: 5, y: wHom.player.y, z: wHom.player.z + 14, hp: 50, t: 0, baseX: 5, phase: 0, vx: 0, vz: 0, hx: 0, hz: -1, fireCd: 10, pattern: 'line', hitFlash: 1, aim: Math.PI },
+    );
+    wHom.bullets.push({ x: 0, y: wHom.player.y, z: wHom.player.z + 2, vx: 0, vz: 42, dmg: 2, life: 1, kind: 'mam_l' });
+    wHom.step(idle);
+    expect(wHom.bullets[0]!.vx).toBeGreaterThan(0);
+
+    // mam_t alan hasarı: birincil hedefe vurunca yakındaki canlı düşman %50 alan hasarı alır, ölü düşman tekrar vurulmaz
+    const wSpl = new World(mapById('1-1'), 'tb2', { upgrades: { munition: 2 } });
+    wSpl.enemies.push(
+      { uid: 802, def: enemyById('swarm_drone'), x: 0, y: wSpl.player.y, z: 20, hp: 10, t: 0, baseX: 0, phase: 0, vx: 0, vz: 0, hx: 0, hz: -1, fireCd: 10, pattern: 'line', hitFlash: 1, aim: Math.PI },
+      { uid: 803, def: enemyById('swarm_drone'), x: 2, y: wSpl.player.y, z: 20, hp: 10, t: 0, baseX: 2, phase: 0, vx: 0, vz: 0, hx: 0, hz: -1, fireCd: 10, pattern: 'line', hitFlash: 1, aim: Math.PI },
+      { uid: 804, def: enemyById('swarm_drone'), x: 1, y: wSpl.player.y, z: 20, hp: 0, t: 0, baseX: 1, phase: 0, vx: 0, vz: 0, hx: 0, hz: -1, fireCd: 10, pattern: 'line', hitFlash: 1, aim: Math.PI },
+    );
+    wSpl.bullets.push({ x: 0, y: wSpl.player.y, z: 20, vx: 0, vz: 42, dmg: 4, life: 1, kind: 'mam_t' });
+    wSpl.step(idle);
+    expect(wSpl.events.some((e) => e.type === 'splash')).toBe(true);
+    expect(wSpl.enemies.find((e) => e.uid === 802)!.hp).toBe(6);
+    expect(wSpl.enemies.find((e) => e.uid === 803)!.hp).toBe(8);
+    expect(wSpl.kills).toBe(0);
+  });
+});
+
+describe('oyun içi drop sistemi', () => {
+  it('weapon drop salvo seviyesini artırır, maks salvoda tempRateBoost verir', () => {
+    const w = new World(mapById('1-1'), 'tb2');
+    w.pickups.push({ uid: 1, kind: 'weapon', x: w.player.x, y: w.player.y, z: w.player.z });
+    w.step(idle);
+    expect(w.player.tempSalvo).toBe(1);
+    expect(w.pickups.length).toBe(0);
+    expect(w.events.some((e) => e.type === 'pickup' && e.kind === 'weapon')).toBe(true);
+
+    // zaten Sv 3 salvo varken weapon drop alınınca tempRateBoost artar
+    const wMax = new World(mapById('1-1'), 'tb2', { upgrades: { salvo: 3 } });
+    wMax.pickups.push({ uid: 2, kind: 'weapon', x: wMax.player.x, y: wMax.player.y, z: wMax.player.z });
+    wMax.step(idle);
+    expect(wMax.player.tempSalvo).toBe(0);
+    expect(wMax.player.tempRateBoost).toBe(1);
+  });
+
+  it('overdrive drop 10 sn güdümlü roket verir, heal drop +30 Gövde yeniler ve maxHp ile sınırlanır', () => {
+    const w = new World(mapById('1-1'), 'tb2');
+    w.player.hp = 60;
+    w.pickups.push(
+      { uid: 3, kind: 'overdrive', x: w.player.x, y: w.player.y, z: w.player.z },
+      { uid: 4, kind: 'heal', x: w.player.x, y: w.player.y, z: w.player.z },
+    );
+    w.step(idle);
+    expect(w.player.overdriveTimer).toBeCloseTo(10, 1);
+    expect(w.player.hp).toBe(90);
+
+    // full HP sınırını aşmaz
+    w.pickups.push({ uid: 5, kind: 'heal', x: w.player.x, y: w.player.y, z: w.player.z });
+    w.step(idle);
+    expect(w.player.hp).toBe(w.player.maxHp);
+  });
+});
+
+describe('hangar yükseltmeleri', () => {
+  it('Öz yeterliyse yükseltme alır, yetersiz Öz veya maks seviyede reddeder', () => {
+    const p = createProfile('u1', 0);
+    p.oz = 1000;
+    expect(UPGRADES.length).toBe(3);
+    expect(upgradeLevel(p, 'tb2', 'fireRate')).toBe(0);
+    expect(upgradeCost('fireRate', 0)).toBe(500);
+
+    expect(buyUpgrade(p, 'tb2', 'fireRate')).toBe(true);
+    expect(p.oz).toBe(500);
+    expect(upgradeLevel(p, 'tb2', 'fireRate')).toBe(1);
+
+    // sonraki seviye 1200 Öz -> yetersiz
+    expect(buyUpgrade(p, 'tb2', 'fireRate')).toBe(false);
+    expect(p.oz).toBe(500);
+    expect(upgradeLevel(p, 'tb2', 'fireRate')).toBe(1);
+
+    // maks seviyede satın alma reddedilir
+    p.oz = 100_000;
+    p.upgrades.tb2 = { ...p.upgrades.tb2, munition: 2 };
+    expect(upgradeCost('munition', 2)).toBeNull();
+    expect(buyUpgrade(p, 'tb2', 'munition')).toBe(false);
+    expect(p.oz).toBe(100_000);
+  });
+
+  it('effectiveCombatStats atış aralığı, salvo ve mühimmat tipini hesaplar', () => {
+    const base = aircraftById('tb2').stats;
+    const lv0 = effectiveCombatStats(base);
+    expect(lv0.fireInterval).toBeCloseTo(base.fireInterval, 6);
+    expect(lv0.salvo).toBe(0);
+    expect(lv0.munition).toBe('mam_c');
+
+    const lvMax = effectiveCombatStats(base, { fireRate: 2, salvo: 3, munition: 2 });
+    expect(lvMax.fireInterval).toBeCloseTo(base.fireInterval * 0.85 * 0.85, 6);
+    expect(lvMax.salvo).toBe(3);
+    expect(lvMax.munition).toBe('mam_t');
   });
 });
 

@@ -1,23 +1,19 @@
-import {
-  BaseTexture,
-  Color3,
-  Color4,
-  LoadAssetContainerAsync,
-  Mesh,
-  MeshBuilder,
-  PBRMaterial,
-  StandardMaterial,
-  Texture,
-  TransformNode,
-  Vector3,
-  VertexBuffer,
-  VertexData,
-  type AbstractMesh,
-  type Material,
-  type AssetContainer,
-  type Scene,
-} from '@babylonjs/core';
-import '@babylonjs/loaders/glTF';
+import type { AssetContainer } from '@babylonjs/core/assetContainer';
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
+import { LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader';
+import type { Material } from '@babylonjs/core/Materials/material';
+import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
+import { Texture } from '@babylonjs/core/Materials/Textures/texture';
+import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
+import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import type { Scene } from '@babylonjs/core/scene';
 
 /**
  * Modeller. `public/models/manifest.json` içinde kaydı olan model GLB'den yüklenir,
@@ -257,14 +253,104 @@ const SPECS: Record<string, AircraftSpec> = {
   kizilelma: { body: '#6f7a86', dark: '#2c333b', span: 3.2, chord: 1.4, wingZ: -0.3, length: 3.3, radius: 0.3, booms: false, pusher: false, tractorEngines: false, jet: true, missiles: 0 },
 };
 
+/** TB2 GLB tek parça geldiği için gövdedeki arka pervane üçgenlerini ayırıp kendi ekseni etrafında döndürülebilir alt ağa çevirir. */
+function extractTb2Propeller(root: TransformNode, scene: Scene): AbstractMesh | null {
+  const mesh = root.getChildMeshes().find((m) => m.getIndices()?.length && m.getVerticesData(VertexBuffer.PositionKind));
+  if (!mesh) return null;
+  const pos = mesh.getVerticesData(VertexBuffer.PositionKind);
+  const norm = mesh.getVerticesData(VertexBuffer.NormalKind);
+  const uv = mesh.getVerticesData(VertexBuffer.UVKind);
+  const idx = mesh.getIndices();
+  if (!pos || !idx) return null;
+
+  const bodyIdx: number[] = [];
+  const propIdx: number[] = [];
+  for (let i = 0; i < idx.length; i += 3) {
+    const a = idx[i]!;
+    const b = idx[i + 1]!;
+    const c = idx[i + 2]!;
+    const cx = (pos[a * 3]! + pos[b * 3]! + pos[c * 3]!) / 3;
+    const cz = (pos[a * 3 + 2]! + pos[b * 3 + 2]! + pos[c * 3 + 2]!) / 3;
+    if (cx >= 0.185 && cx <= 0.3 && Math.abs(cz) <= 0.16) propIdx.push(a, b, c);
+    else bodyIdx.push(a, b, c);
+  }
+  if (propIdx.length === 0) return null;
+
+  mesh.setIndices(bodyIdx, null);
+
+  const pivotX = 0.21;
+  const pivotY = -0.034;
+  const pivotZ = 0;
+  const remap = new Map<number, number>();
+  const pPos: number[] = [];
+  const pNorm: number[] = [];
+  const pUv: number[] = [];
+  const pIdx: number[] = [];
+
+  for (const oldI of propIdx) {
+    let newI = remap.get(oldI);
+    if (newI === undefined) {
+      newI = pPos.length / 3;
+      remap.set(oldI, newI);
+      pPos.push(pos[oldI * 3]! - pivotX, pos[oldI * 3 + 1]! - pivotY, pos[oldI * 3 + 2]! - pivotZ);
+      if (norm) pNorm.push(norm[oldI * 3]!, norm[oldI * 3 + 1]!, norm[oldI * 3 + 2]!);
+      if (uv) pUv.push(uv[oldI * 2]!, uv[oldI * 2 + 1]!);
+    }
+    pIdx.push(newI);
+  }
+
+  const prop = new Mesh('tb2_prop', scene);
+  const vd = new VertexData();
+  vd.positions = pPos;
+  if (norm) vd.normals = pNorm;
+  if (uv) vd.uvs = pUv;
+  vd.indices = pIdx;
+  vd.applyToMesh(prop);
+  prop.material = mesh.material;
+  prop.parent = mesh;
+  prop.position.set(pivotX, pivotY, pivotZ);
+  prop.metadata = { axis: 'x' };
+  return prop;
+}
+
 export function buildAircraft(scene: Scene, id: string): AircraftModel {
   const root = new TransformNode(`ac_${id}`, scene);
   const sp = SPECS[id] ?? SPECS.tb2!;
   const half = sp.span / 2;
-  const muzzles = [new Vector3(-0.25, -0.1, sp.length / 2), new Vector3(0.25, -0.1, sp.length / 2)];
+  const muzzles =
+    id === 'tb2'
+      ? [new Vector3(-1.05, -0.22, sp.wingZ + 0.1), new Vector3(1.05, -0.22, sp.wingZ + 0.1)]
+      : [new Vector3(-0.25, -0.1, sp.length / 2), new Vector3(0.25, -0.1, sp.length / 2)];
   const trailPoints = [new Vector3(-half, 0.1, sp.wingZ - sp.chord / 2), new Vector3(half, 0.1, sp.wingZ - sp.chord / 2)];
   const props: AbstractMesh[] = [];
-  if (instantiateGlb(id, root)) return { root, props, trailPoints, muzzles };
+  if (instantiateGlb(id, root)) {
+    if (id === 'tb2') {
+      const prop = extractTb2Propeller(root, scene);
+      if (prop) props.push(prop);
+    }
+    return { root, props, trailPoints, muzzles };
+  }
+
+  const propMat = vertexColorMat(scene, 0.1);
+  const mkProp = (pos: Vector3, size: number) => {
+    const hub = new TransformNode('prop', scene);
+    hub.parent = root;
+    hub.position.copyFrom(pos);
+    const blades = paint(bake(box('blade', scene, size, 0.03, 0.06)), sp.dark);
+    const spinner = paint(MeshBuilder.CreateSphere('spinner', { diameter: 0.12, segments: 8 }, scene), sp.dark);
+    const disc = paint(MeshBuilder.CreateDisc('disc', { radius: size / 2, tessellation: 20 }, scene), new Color4(0.1, 0.1, 0.12, 1));
+    const discMat = new StandardMaterial('propdisc', scene);
+    discMat.diffuseColor = new Color3(0.2, 0.22, 0.25);
+    discMat.alpha = 0.22;
+    discMat.backFaceCulling = false;
+    disc.material = discMat;
+    blades.material = propMat;
+    spinner.material = propMat;
+    blades.parent = hub;
+    spinner.parent = hub;
+    disc.parent = hub;
+    props.push(blades);
+  };
 
   const L = sp.length / 2;
   const parts: Mesh[] = [];
@@ -319,22 +405,6 @@ export function buildAircraft(scene: Scene, id: string): AircraftModel {
   body.parent = root;
 
   // pervaneler
-  const propMat = vertexColorMat(scene, 0.1);
-  const mkProp = (pos: Vector3, size: number) => {
-    const hub = new TransformNode('prop', scene);
-    hub.parent = root;
-    hub.position.copyFrom(pos);
-    const blades = paint(bake(box('blade', scene, size, 0.03, 0.06)), sp.dark);
-    const disc = paint(MeshBuilder.CreateDisc('disc', { radius: size / 2, tessellation: 20 }, scene), new Color4(0.1, 0.1, 0.12, 1));
-    const discMat = new StandardMaterial('propdisc', scene);
-    discMat.diffuseColor = new Color3(0.15, 0.15, 0.17);
-    discMat.alpha = 0.18;
-    disc.material = discMat;
-    blades.material = propMat;
-    blades.parent = hub;
-    disc.parent = hub;
-    props.push(blades);
-  };
   if (sp.pusher) mkProp(new Vector3(0, 0, -L - 0.02), 0.85);
   if (sp.tractorEngines) {
     for (const s of [-1, 1]) {
@@ -371,6 +441,7 @@ const GROUND_IDS = new Set(['tank', 'aa_gun', 'bunker', 'radar', 'depot']);
 export interface EnemyModel {
   root: TransformNode;
   spinners: AbstractMesh[];
+  afterburner?: AbstractMesh;
   /** dönen taret (kara hedefleri): nişan açısıyla döndürülür */
   turret?: TransformNode;
 }
@@ -509,6 +580,7 @@ function buildRescueHeli(scene: Scene, root: TransformNode, spinners: AbstractMe
 export function buildEnemy(scene: Scene, id: string): EnemyModel {
   const root = new TransformNode(`en_${id}`, scene);
   const spinners: AbstractMesh[] = [];
+  let afterburner: AbstractMesh | undefined;
   if (instantiateGlb(id, root)) return { root, spinners };
   if (id === 'rescue_heli') {
     buildRescueHeli(scene, root, spinners);
@@ -553,6 +625,11 @@ export function buildEnemy(scene: Scene, id: string): EnemyModel {
     for (const s of [-1, 1]) add(bake(box('v', scene, 0.9, 0.03, 0.06), [s * 0.6, 0.05, -0.35], [0, s * 0.55, 0]), veins);
     add(bake(MeshBuilder.CreateCylinder('eng', { height: 0.1, diameter: 0.3, tessellation: 10 }, scene), [0, 0, -1.32], [Math.PI / 2, 0, 0]), core);
     add(bake(box('cockpit', scene, 0.18, 0.1, 0.5), [0, 0.2, 0.55]), veins);
+    afterburner = add(
+      bake(MeshBuilder.CreateCylinder('afterburner', { diameterTop: 0.28, diameterBottom: 0, height: 1.1, tessellation: 8 }, scene), [0, 0, -0.55], [Math.PI / 2, 0, 0]),
+      emissiveMat(scene, 'jet_ab', new Color3(1, 0.55, 0.18), 2.2),
+    );
+    afterburner.position.set(0, 0, -1.32);
   } else if (id === 'helicopter') {
     // saldırı helikopteri: ince gövde, kuyruk, yan silah kanatçıkları; üstte ana rotor
     const parts: Mesh[] = [
@@ -616,7 +693,7 @@ export function buildEnemy(scene: Scene, id: string): EnemyModel {
     add(bake(box('v2', scene, 0.04, 0.04, 2.2), [-0.55, 0.42, -0.2]), veins);
     add(bake(MeshBuilder.CreateSphere('eye', { diameter: 0.28, segments: 8 }, scene), [0, 0.95, -0.5]), core);
   }
-  return { root, spinners };
+  return { root, spinners, afterburner };
 }
 
 // ---------------------------------------------------------------- dekor (thin instance tabanları)
@@ -749,23 +826,36 @@ const srgbToLin = (v: number) => {
   return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
 };
 
-/** Dokunun (alfa kesilen pikseller hariç) ortalama doğrusal parlaklığı. Okunamazsa null. */
+let lumCanvas: HTMLCanvasElement | null = null;
+let lumCtx: CanvasRenderingContext2D | null = null;
+
+/** GPU->CPU readPixels takılması olmadan 16×16 2B tuval üzerinden doğrusal parlaklık ölçer; okunamazsa 0.26 (sRGB 0.55) döner. */
 async function textureLuminance(tex: BaseTexture): Promise<number | null> {
   try {
     await new Promise<void>((r) => BaseTexture.WhenAllReady([tex], r));
-    const px = (await tex.readPixels()) as Uint8Array | null;
-    if (!px || !(px instanceof Uint8Array)) return null;
+    const it = tex.getInternalTexture() as { _workingCanvas?: CanvasImageSource; _source?: CanvasImageSource } | null;
+    const src = it?._workingCanvas ?? it?._source;
+    if (!src || typeof document === 'undefined') return 0.26;
+    if (!lumCanvas) {
+      lumCanvas = document.createElement('canvas');
+      lumCanvas.width = 16;
+      lumCanvas.height = 16;
+      lumCtx = lumCanvas.getContext('2d', { willReadFrequently: true });
+    }
+    if (!lumCtx) return 0.26;
+    lumCtx.clearRect(0, 0, 16, 16);
+    lumCtx.drawImage(src, 0, 0, 16, 16);
+    const px = lumCtx.getImageData(0, 0, 16, 16).data;
     let sum = 0;
     let n = 0;
-    // 512² dokuda ~37 bin örnek yeterli
-    for (let i = 0; i < px.length; i += 4 * 7) {
+    for (let i = 0; i < px.length; i += 4) {
       if (px[i + 3]! < 128) continue;
       sum += 0.2126 * srgbToLin(px[i]!) + 0.7152 * srgbToLin(px[i + 1]!) + 0.0722 * srgbToLin(px[i + 2]!);
       n++;
     }
-    return n ? sum / n : null;
+    return n ? sum / n : 0.26;
   } catch {
-    return null;
+    return 0.26;
   }
 }
 
@@ -859,51 +949,55 @@ export async function loadDecorVariants(scene: Scene, lod?: readonly DecorKind[]
         ? custom.map((d) => ({ url: `models/${lod ? d.file.replace(/^decor\//, 'decor/lod/') : d.file}`, name: d.file, keepPbr: true, light: d.light ?? 1 }))
         : (NATURE[kind]?.files ?? []).map((f) => ({ url: `models/nature/${f}.gltf`, name: f, keepPbr: false, light: 1 }));
       const fit = DECOR_FIT[kind];
-      const variants: DecorVariant[] = [];
-      for (const src of sources) {
-        try {
-          const c = await LoadAssetContainerAsync(src.url, scene);
-          c.addAllToScene();
-          const meshes = c.meshes.filter((m): m is Mesh => m instanceof Mesh && m.getTotalVertices() > 0);
-          // glTF kök düğümünün (sağ el → sol el) dönüşümü dahil dünya dönüşümünü köşelere pişir
-          for (const m of meshes) {
-            m.computeWorldMatrix(true);
-            m.setParent(null);
-            m.bakeCurrentTransformIntoVertices();
-          }
-          for (const n of c.transformNodes) n.dispose();
-          for (const m of c.meshes) if (!meshes.includes(m as Mesh)) m.dispose();
-          // boyutla ve tabana oturt
-          let min = new Vector3(Infinity, Infinity, Infinity);
-          let max = new Vector3(-Infinity, -Infinity, -Infinity);
-          for (const m of meshes) {
-            m.refreshBoundingInfo();
-            const bb = m.getBoundingInfo().boundingBox;
-            min = Vector3.Minimize(min, bb.minimumWorld);
-            max = Vector3.Maximize(max, bb.maximumWorld);
-          }
-          const k = fit.height
-            ? fit.height / Math.max(0.001, max.y - min.y)
-            : (fit.length ?? 1) / Math.max(0.001, max.x - min.x, max.z - min.z);
-          const cx = (min.x + max.x) / 2;
-          const cz = (min.z + max.z) / 2;
-          for (const m of meshes) {
-            m.position.set(-cx * k, -min.y * k, -cz * k);
-            m.scaling.setAll(k);
-            m.bakeCurrentTransformIntoVertices();
-            m.isVisible = false;
-            m.isPickable = false;
-            m.name = `${src.name}_${m.name}`;
-            // Meshy/Hunyuan GLB'leri kendi PBR malzemesiyle (oyuncu uçağı gibi); doğa paketi StandardMaterial'a çevrilir
-            if (m.material && !src.keepPbr) m.material = natureMaterial(scene, m.material);
-          }
-          if (src.keepPbr) await brightenDecorVariant(meshes, src.light, !!lod);
-          if (meshes.length) variants.push(meshes);
-        } catch (e) {
-          if (lod) continue; // LOD üretilmemiş: o varyant canlı çizilmez
-          console.warn(`Dekor modeli yüklenemedi: ${src.url}`, e);
-        }
-      }
+      const variants = (
+        await Promise.all(
+          sources.map(async (src) => {
+            try {
+              const c = await LoadAssetContainerAsync(src.url, scene);
+              c.addAllToScene();
+              const meshes = c.meshes.filter((m): m is Mesh => m instanceof Mesh && m.getTotalVertices() > 0);
+              // glTF kök düğümünün (sağ el → sol el) dönüşümü dahil dünya dönüşümünü köşelere pişir
+              for (const m of meshes) {
+                m.computeWorldMatrix(true);
+                m.setParent(null);
+                m.bakeCurrentTransformIntoVertices();
+              }
+              for (const n of c.transformNodes) n.dispose();
+              for (const m of c.meshes) if (!meshes.includes(m as Mesh)) m.dispose();
+              // boyutla ve tabana oturt
+              let min = new Vector3(Infinity, Infinity, Infinity);
+              let max = new Vector3(-Infinity, -Infinity, -Infinity);
+              for (const m of meshes) {
+                m.refreshBoundingInfo();
+                const bb = m.getBoundingInfo().boundingBox;
+                min = Vector3.Minimize(min, bb.minimumWorld);
+                max = Vector3.Maximize(max, bb.maximumWorld);
+              }
+              const k = fit.height
+                ? fit.height / Math.max(0.001, max.y - min.y)
+                : (fit.length ?? 1) / Math.max(0.001, max.x - min.x, max.z - min.z);
+              const cx = (min.x + max.x) / 2;
+              const cz = (min.z + max.z) / 2;
+              for (const m of meshes) {
+                m.position.set(-cx * k, -min.y * k, -cz * k);
+                m.scaling.setAll(k);
+                m.bakeCurrentTransformIntoVertices();
+                m.isVisible = false;
+                m.isPickable = false;
+                m.name = `${src.name}_${m.name}`;
+                // Meshy/Hunyuan GLB'leri kendi PBR malzemesiyle (oyuncu uçağı gibi); doğa paketi StandardMaterial'a çevrilir
+                if (m.material && !src.keepPbr) m.material = natureMaterial(scene, m.material);
+              }
+              if (src.keepPbr) await brightenDecorVariant(meshes, src.light, !!lod);
+              return meshes.length ? meshes : null;
+            } catch (e) {
+              if (lod) return null; // LOD üretilmemiş: o varyant canlı çizilmez
+              console.warn(`Dekor modeli yüklenemedi: ${src.url}`, e);
+              return null;
+            }
+          }),
+        )
+      ).filter((v): v is DecorVariant => v !== null);
       if (variants.length) out[kind] = variants;
     }),
   );

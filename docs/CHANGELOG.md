@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## main birleştirmesi (2026-12-04)
+
+main'deki fıçı tonosu, TB2 roketleri, Öz geliştirmeleri/ödüller, düşman uçuş dinamikleri ve performans işleri dev'e alındı. Çakışmalarda main öncelikli tutuldu; dev'in M2 özellikleri (irtifa, bomba, bölgeler, kara hedefleri, görevler, dikey harita) korundu.
+- **Tuşlar:** Boşluk → fıçı tonosu (main), Shift → irtifa (eskiden Boşluk/Shift ikisi de irtifaydı). HUD ve 1-1 ipuçları "Shift" diyor. Dokunmatikte çift dokunma fıçı tonosu, ikinci parmak irtifa.
+- **TB2:** main'in roket ayarı (aralık 0,36, hasar 2,2) alındı; bugünkü hız 10,5 duruyor. Roketler de alçaktan atılınca kara/deniz hedeflerini vurur ve ekranda dimdik gitme düzeltmesini alır.
+- **Dron ve jet hızı:** main'in değerleri (dron 7,5, jet 10,5); dron canı dev'deki 0,5.
+- **HUD:** yetenek düğmesi bomba/irtifa düğmelerinin üstünde (dar ekranda yan yana sığmıyordu).
+- GlowLayer main'de kaldırıldığı için bölge halkalarını parlamadan hariç tutan satır silindi.
+
 ## M2.4: 1-1 dikey ekrana uyarlandı (2026-12-04)
 
 - **Kıyı çizgisi artık hep ekranda:** 1-1'in arazisi yatay ekranın ±21 birimlik alanına göre çizilmişti; dikeyde (zeminde ±12,7–17 birim görünür) açık denizde kara, kasabada deniz tamamen ekran dışında kalıyordu. Kıyı kaymaları dikeye göre yeniden ayarlandı:

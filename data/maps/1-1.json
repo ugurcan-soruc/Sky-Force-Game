@@ -26,7 +26,7 @@
   },
   "sections": [
     {"at": 0, "name": "Açık deniz"},
-    {"at": 66, "name": "Düşman gemileri", "hint": "alçal (Boşluk) ve vur"},
+    {"at": 66, "name": "Düşman gemileri", "hint": "alçal (Shift) ve vur"},
     {"at": 132, "name": "Sahil"},
     {"at": 176, "name": "Siviller", "hint": "alçal ve sivil alanında bekle"},
     {"at": 192, "name": "Kara hedefleri", "hint": "alçal, bomba için B"},

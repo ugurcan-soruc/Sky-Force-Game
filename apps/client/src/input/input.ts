@@ -32,6 +32,10 @@ export class Input {
   /** tek seferlik komutlar: bir sonraki adımda tüketilir */
   private altPending = false;
   private bombPending = false;
+  private abilityQueued = false;
+  private tapStart = { x: 0, y: 0, t: 0 };
+  private tapMaxDist = 0;
+  private lastTapAt = 0;
   enabled = false;
   sensitivity = 1.15;
   /** joystick (dokunmatik): taban merkezi ve -1..1 eksen */
@@ -58,6 +62,8 @@ export class Input {
       }
       this.pointerId = e.pointerId;
       this.last = { x: e.clientX, y: e.clientY };
+      this.tapStart = { x: e.clientX, y: e.clientY, t: performance.now() };
+      this.tapMaxDist = 0;
       this.joy = { base: { x: e.clientX, y: e.clientY }, ax: 0, az: 0 };
       this.showJoy();
       try {
@@ -69,11 +75,24 @@ export class Input {
     el.addEventListener('pointermove', (e) => {
       if (e.pointerId !== this.pointerId) return;
       if (this.joy) this.moveJoy(e.clientX, e.clientY);
+      this.tapMaxDist = Math.max(this.tapMaxDist, Math.hypot(e.clientX - this.tapStart.x, e.clientY - this.tapStart.y));
     });
     const up = (e: PointerEvent) => {
-      if (e.pointerId === this.pointerId) {
-        this.pointerId = null;
-        this.endJoy();
+      if (e.pointerId !== this.pointerId) return;
+      this.pointerId = null;
+      this.endJoy();
+      if (!this.enabled || e.type !== 'pointerup') return;
+      const now = performance.now();
+      const dist = Math.max(this.tapMaxDist, Math.hypot(e.clientX - this.tapStart.x, e.clientY - this.tapStart.y));
+      if (dist < 14 && now - this.tapStart.t < 240) {
+        if (this.lastTapAt > 0 && now - this.lastTapAt <= 260) {
+          this.triggerAbility();
+          this.lastTapAt = 0;
+        } else {
+          this.lastTapAt = now;
+        }
+      } else {
+        this.lastTapAt = 0;
       }
     };
     el.addEventListener('pointerup', up);
@@ -81,7 +100,12 @@ export class Input {
     window.addEventListener('keydown', (e) => {
       this.keys.add(e.code);
       if (!this.enabled || e.repeat) return;
-      if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+      // Boşluk: özel yetenek (fıçı tonosu); Shift: irtifa
+      if (e.code === 'Space') {
+        this.triggerAbility();
+        e.preventDefault();
+      }
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
         this.altPending = true;
         e.preventDefault();
       }
@@ -125,11 +149,16 @@ export class Input {
     this.joyEl.style.display = 'none';
   }
 
+  /** Özel yeteneği bir sonraki simülasyon karesi için sıraya alır. */
+  triggerAbility(): void {
+    if (this.enabled) this.abilityQueued = true;
+  }
+
   private axis(neg: string[], pos: string[]): number {
     return (pos.some((k) => this.keys.has(k)) ? 1 : 0) - (neg.some((k) => this.keys.has(k)) ? 1 : 0);
   }
 
-  /** Bu adımın girişi. Sürükleme birikimi tüketilir. */
+  /** Bu adımın girişi. Sürükleme birikimi ve yetenek tetiklemesi tüketilir. */
   frame(): InputFrame {
     const f: InputFrame = {
       dragX: this.dragX,
@@ -138,11 +167,13 @@ export class Input {
       axisZ: clamp1(this.axis(['KeyS', 'ArrowDown'], ['KeyW', 'ArrowUp']) + (this.joy?.az ?? 0)),
       altToggle: this.altPending,
       bomb: this.bombPending,
+      ability: this.abilityQueued,
     };
     this.dragX = 0;
     this.dragZ = 0;
     this.altPending = false;
     this.bombPending = false;
+    this.abilityQueued = false;
     return f;
   }
 
@@ -161,6 +192,8 @@ export class Input {
     this.pointerId = null;
     this.endJoy();
     this.altPending = this.bombPending = false;
+    this.abilityQueued = false;
+    this.lastTapAt = 0;
     this.keys.clear();
   }
 }

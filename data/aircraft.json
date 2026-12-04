@@ -4,8 +4,8 @@
     "name": "Bayraktar TB2",
     "role": "Dengeli",
     "unlock": { "pilotLevel": 1, "cost": 0 },
-    "stats": { "hp": 100, "speed": 10.5, "fireInterval": 0.15, "bulletDamage": 1, "barrels": 2, "barrelSpread": 0.5 },
-    "ability": { "id": "hassas_vurus", "name": "Hassas Vuruş", "desc": "En güçlü 3 hedefe MAM-L" },
+    "stats": { "hp": 100, "speed": 10.5, "fireInterval": 0.36, "bulletDamage": 2.2, "barrels": 2, "barrelSpread": 2.1 },
+    "ability": { "id": "fici_tonosu", "name": "Fıçı Tonosu", "desc": "360° kaçınma: kısa süre dokunulmazlık ve yakın mermileri savuşturma" },
     "model": "tb2"
   },
   {

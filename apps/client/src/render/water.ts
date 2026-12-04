@@ -1,5 +1,11 @@
 import { terrainIslands, terrainKeys, terrainVersion } from '@gokpence/shared';
-import { Color3, Effect, MeshBuilder, ShaderMaterial, Vector3, type Mesh, type Scene } from '@babylonjs/core';
+import { Effect } from '@babylonjs/core/Materials/effect';
+import { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial';
+import type { Color3 } from '@babylonjs/core/Maths/math.color';
+import type { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import type { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
+import type { Scene } from '@babylonjs/core/scene';
 
 /**
  * Stilize Ege denizi: kıyıya yaklaştıkça turkuaz, kıyıda köpük ve dalga çizgileri,
@@ -69,9 +75,8 @@ float noise(vec2 p) {
 }
 float waves(vec2 p) {
   float t = time;
-  return noise(p * 0.35 + vec2(t * 0.12, t * 0.22)) * 0.55
-       + noise(p * 0.95 - vec2(t * 0.28, t * 0.08)) * 0.3
-       + noise(p * 2.4 + vec2(-t * 0.35, t * 0.5)) * 0.15;
+  return noise(p * 0.4 + vec2(t * 0.12, t * 0.22)) * 0.65
+       + noise(p * 1.15 - vec2(t * 0.28, t * 0.08)) * 0.35;
 }
 
 void main() {
@@ -99,9 +104,9 @@ void main() {
   float spec = pow(max(dot(reflect(-L, n), V), 0.0), 90.0);
   col += vec3(1.0, 0.95, 0.85) * spec * 1.6;
 
-  // kıyı köpüğü + kıyıya koşan dalga çizgileri
-  float shore = smoothstep(1.1, 0.0, d) * (0.55 + 0.45 * noise(p * 1.6 + time * 0.3));
-  float band = smoothstep(0.82, 0.98, sin(d * 2.1 - time * 1.7) * 0.5 + 0.5) * smoothstep(4.5, 0.6, d) * noise(p * 0.9 + time * 0.15);
+  // kıyı köpüğü + kıyıya koşan dalga çizgileri (mevcut h gürültüsünü yeniden kullan)
+  float shore = smoothstep(1.1, 0.0, d) * (0.55 + 0.45 * h);
+  float band = smoothstep(0.82, 0.98, sin(d * 2.1 - time * 1.7) * 0.5 + 0.5) * smoothstep(4.5, 0.6, d) * (0.4 + 0.6 * h);
   float caps = smoothstep(0.8, 0.92, h) * 0.35 * smoothstep(3.0, 10.0, d);
   float foam = clamp(shore + band * 0.8 + caps, 0.0, 1.0);
   col = mix(col, vec3(0.97, 0.99, 1.0), foam);
@@ -120,7 +125,7 @@ export class Water {
   private mat: ShaderMaterial;
 
   constructor(scene: Scene, sunDir: Vector3) {
-    this.mesh = MeshBuilder.CreateGround('water', { width: 220, height: 280, subdivisions: 1 }, scene);
+    this.mesh = MeshBuilder.CreateGround('water', { width: 110, height: 180, subdivisions: 1 }, scene);
     this.mesh.isPickable = false;
     this.mat = new ShaderMaterial('waterMat', scene, { vertex: 'gkWater', fragment: 'gkWater' }, {
       attributes: ['position'],

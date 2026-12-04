@@ -13,7 +13,8 @@ export default defineConfig({
   server: { port: 5176, fs: { strict: true, allow: [ROOT] } },
   // Hepsi baştan paketlensin: sonradan yeniden paketleme Windows'ta dosya kilidine takılabiliyor
   optimizeDeps: {
-    include: ['@babylonjs/core', '@babylonjs/loaders/glTF', '@babylonjs/inspector', 'react', 'react-dom', 'react-dom/client', 'react/jsx-runtime', 'react/jsx-dev-runtime', 'motion', 'motion/react'],
+    noDiscovery: true,
+    include: ['react', 'react-dom', 'react-dom/client', 'react/jsx-runtime', 'react/jsx-dev-runtime', 'motion', 'motion/react'],
   },
   build: { target: 'es2022', chunkSizeWarningLimit: 8000 },
 });

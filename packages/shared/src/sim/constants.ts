@@ -111,3 +111,11 @@ export const RESCUE_SPEED = 26;
 export const RESCUE_ESCORT_SPEED = 14;
 export const RESCUE_HOVER = 1;
 export const RESCUE_ESCORT = 5;
+/** TB2 fıçı tonosu süresi, bekleme süresi (sn) ve mermi savuşturma yarıçapı */
+export const BARREL_ROLL_DURATION = 0.65;
+export const BARREL_ROLL_COOLDOWN = 6;
+export const BARREL_ROLL_DEFLECT_R = 3.5;
+export const BARREL_ROLL_DIST = 6.0;
+/** TB2 roket alan hasarı yarıçapı (MAM-T) ve güdümlü dönüş hızı çarpanı (MAM-L) */
+export const ROCKET_SPLASH_R = 3.2;
+export const ROCKET_HOMING_TURN = 3.4;

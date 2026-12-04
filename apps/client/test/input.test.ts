@@ -93,6 +93,49 @@ describe('Input (mobil dokunmatik joystick)', () => {
     expect(f.axisX).toBeCloseTo(0, 5);
     expect(f.axisZ).toBeCloseTo(1, 5);
   });
+
+  it('triggerAbility() ve Space tuşu tek karelik ability: true üretir', () => {
+    const { input } = createHarness();
+    input.triggerAbility();
+    expect(input.frame().ability).toBe(true);
+    expect(input.frame().ability).toBe(false);
+
+    const key = new Event('keydown') as Event & { code: string; repeat: boolean };
+    key.code = 'Space';
+    key.repeat = false;
+    window.dispatchEvent(key);
+    expect(input.frame().ability).toBe(true);
+    expect(input.frame().ability).toBe(false);
+  });
+
+  it('kısa çift dokunma ability: true üretir, sürükleme sonrası dokunma üretmez', () => {
+    const { el, input } = createHarness();
+    // 1. kısa dokunuş
+    el.dispatchEvent(pointerEvent('pointerdown', 1, 100, 200));
+    el.dispatchEvent(pointerEvent('pointerup', 1, 104, 202));
+    expect(input.frame().ability).toBe(false);
+
+    // 2. kısa dokunuş -> çift dokunma tetiklenir
+    el.dispatchEvent(pointerEvent('pointerdown', 1, 105, 203));
+    el.dispatchEvent(pointerEvent('pointerup', 1, 106, 204));
+    expect(input.frame().ability).toBe(true);
+
+    // sürükleme (> 20px) + ardından tek dokunuş çift dokunma sayılmaz
+    el.dispatchEvent(pointerEvent('pointerdown', 2, 100, 200));
+    el.dispatchEvent(pointerEvent('pointerup', 2, 140, 200));
+    el.dispatchEvent(pointerEvent('pointerdown', 2, 140, 200));
+    el.dispatchEvent(pointerEvent('pointerup', 2, 142, 201));
+    expect(input.frame().ability).toBe(false);
+
+    // gidip geri dönen hızlı sürükleme (başlangıç noktasına dönse bile) çift dokunma sayılmaz
+    el.dispatchEvent(pointerEvent('pointerdown', 4, 100, 200));
+    el.dispatchEvent(pointerEvent('pointermove', 4, 130, 200));
+    el.dispatchEvent(pointerEvent('pointermove', 4, 101, 200));
+    el.dispatchEvent(pointerEvent('pointerup', 4, 101, 200));
+    el.dispatchEvent(pointerEvent('pointerdown', 4, 101, 200));
+    el.dispatchEvent(pointerEvent('pointerup', 4, 102, 201));
+    expect(input.frame().ability).toBe(false);
+  });
 });
 
 describe('bindWebViewPause (WebView arka plan koruması)', () => {

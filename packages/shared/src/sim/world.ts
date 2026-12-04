@@ -2,6 +2,7 @@ import { aircraftById, enemyById, SCORING } from '../data';
 import { evaluateMissions, missionTargetIds, type MissionResult, type MissionStats } from '../missions';
 import { Rng } from '../rng';
 import type { AircraftStats, EnemyDef, MapDef, SpawnEvent, ZoneEvent, ZoneType } from '../types';
+import { effectiveCombatStats, type MunitionKind, type UpgradeKey } from '../upgrades';
 import {
   AA_MUL_HIGH,
   AA_MUL_LOW,
@@ -13,6 +14,10 @@ import {
   BOMB_FALL,
   BOMB_LEAD,
   BOMB_RADIUS,
+  BARREL_ROLL_COOLDOWN,
+  BARREL_ROLL_DEFLECT_R,
+  BARREL_ROLL_DIST,
+  BARREL_ROLL_DURATION,
   BULLET_RANGE,
   BULLET_SPEED,
   CIVILIAN_HOLD,
@@ -29,6 +34,8 @@ import {
   RESCUE_HOVER,
   RESCUE_HP,
   RESCUE_SPEED,
+  ROCKET_HOMING_TURN,
+  ROCKET_SPLASH_R,
   SCROLL_SPEED,
   ZONE_RADIUS,
   screenSpread,
@@ -72,6 +79,13 @@ export interface PlayerState {
   kvz: number;
   fireCd: number;
   invuln: number;
+  rollTimer: number;
+  rollDir: -1 | 1;
+  abilityCd: number;
+  abilityMaxCd: number;
+  tempSalvo: number;
+  tempRateBoost: number;
+  overdriveTimer: number;
   alive: boolean;
   /** hedef irtifa */
   alt: Altitude;
@@ -115,6 +129,7 @@ export interface Bullet {
   low?: boolean;
   /** düşman mermisi uçaksavardan: hasarı irtifaya göre değişir */
   aa?: boolean;
+  kind?: MunitionKind;
 }
 
 export interface Bomb {
@@ -157,9 +172,21 @@ export interface RescueHeli {
   hitFlash: number;
 }
 
+export type PickupKind = 'weapon' | 'overdrive' | 'heal';
+
+export interface Pickup {
+  uid: number;
+  kind: PickupKind;
+  x: number;
+  y: number;
+  z: number;
+}
+
 export type WorldEvent =
   | { type: 'kill'; uid: number; x: number; y: number; z: number; enemy: string; points: number; mult: number; big: boolean }
   | { type: 'hit'; x: number; y: number; z: number }
+  | { type: 'splash'; x: number; y: number; z: number; r: number }
+  | { type: 'pickup'; kind: PickupKind; x: number; y: number; z: number }
   | { type: 'playerHit'; dmg: number }
   | { type: 'fire' }
   | { type: 'enemyFire'; x: number; z: number }
@@ -169,7 +196,9 @@ export type WorldEvent =
   | { type: 'zone'; kind: 'marked' | 'rescued' | 'heliLost' | 'missed'; x: number; y: number; z: number; points: number }
   | { type: 'section'; name: string; hint?: string }
   /** görev hedefi türü ilk kez doğdu (ör. radar) */
-  | { type: 'missionTarget'; enemy: string; name: string };
+  | { type: 'missionTarget'; enemy: string; name: string }
+  | { type: 'barrelRoll'; x: number; y: number; z: number; dir: -1 | 1 }
+  | { type: 'deflect'; x: number; y: number; z: number };
 
 /** Oyuncu girişi: sürükleme (dünya birimi cinsinden yer değiştirme) ve/veya yön tuşları (-1..1). */
 export interface InputFrame {
@@ -181,6 +210,7 @@ export interface InputFrame {
   altToggle?: boolean;
   /** bu adımda bomba bırak (tek seferlik) */
   bomb?: boolean;
+  ability?: boolean;
 }
 
 export interface RunResult {
@@ -204,11 +234,15 @@ export interface WorldOptions {
   origin?: number;
   /** oyuncunun başlangıç x konumu */
   startX?: number;
+  /** hangardan gelen kalıcı uçak yükseltmeleri */
+  upgrades?: Partial<Record<UpgradeKey, number>>;
 }
 
 export class World {
   readonly map: MapDef;
   readonly stats: AircraftStats;
+  readonly abilityId: string;
+  readonly baseCombat: ReturnType<typeof effectiveCombatStats>;
   readonly rng: Rng;
   readonly field: FieldDef = FIELD;
   /** çapanın mutlak z konumu */
@@ -222,6 +256,7 @@ export class World {
   bombs: Bomb[] = [];
   zones: Zone[] = [];
   rescues: RescueHeli[] = [];
+  pickups: Pickup[] = [];
   events: WorldEvent[] = [];
   score = 0;
   killScore = 0;
@@ -264,10 +299,14 @@ export class World {
   private nextSection = 0;
   private readonly zoneEvents: ZoneEvent[];
   private uid = 1;
+  private shotIndex = 0;
 
   constructor(map: MapDef, aircraftId: string, readonly opts: WorldOptions = {}) {
     this.map = map;
-    this.stats = aircraftById(aircraftId).stats;
+    const ac = aircraftById(aircraftId);
+    this.stats = ac.stats;
+    this.abilityId = ac.ability.id;
+    this.baseCombat = effectiveCombatStats(ac.stats, opts.upgrades);
     this.rng = new Rng(map.seed);
     this.origin = opts.origin ?? 0;
     this.scroll = this.origin;
@@ -292,6 +331,13 @@ export class World {
       kvz: 0,
       fireCd: 0,
       invuln: 0,
+      rollTimer: 0,
+      rollDir: 1,
+      abilityCd: 0,
+      abilityMaxCd: this.abilityId === 'fici_tonosu' ? BARREL_ROLL_COOLDOWN : 0,
+      tempSalvo: 0,
+      tempRateBoost: 0,
+      overdriveTimer: 0,
       alive: true,
       alt: 'high',
       altT: 0,
@@ -329,6 +375,7 @@ export class World {
     this.spawnDue();
     this.spawnZones();
     this.announceSections();
+    this.tickAbility(input, dt);
     this.movePlayer(input, dt);
     this.firePlayer(dt);
     this.dropBomb(input, dt);
@@ -338,6 +385,7 @@ export class World {
     this.updateZones(dt);
     this.updateRescues(dt);
     this.collide();
+    this.stepPickups(dt);
     this.tickChain(dt);
     this.checkEnd();
   }
@@ -414,6 +462,31 @@ export class World {
 
   // ---- oyuncu ----
 
+  private tickAbility(input: InputFrame, dt: number): void {
+    const p = this.player;
+    p.rollTimer = Math.max(0, p.rollTimer - dt);
+    p.overdriveTimer = Math.max(0, p.overdriveTimer - dt);
+    p.abilityCd = Math.max(0, p.abilityCd - dt);
+    if (
+      input.ability &&
+      this.abilityId === 'fici_tonosu' &&
+      p.alive &&
+      p.abilityCd <= 0 &&
+      p.rollTimer <= 0
+    ) {
+      p.rollTimer = BARREL_ROLL_DURATION;
+      p.abilityCd = BARREL_ROLL_COOLDOWN;
+      if (p.vx < -0.5 || input.axisX < -0.1 || input.dragX < -0.02) {
+        p.rollDir = 1; // sola yatış ve sola (-x) süpürme
+      } else if (p.vx > 0.5 || input.axisX > 0.1 || input.dragX > 0.02) {
+        p.rollDir = -1; // sağa yatış ve sağa (+x) süpürme
+      } else {
+        p.rollDir = p.x > 0 ? 1 : -1; // durgunken merkeze doğru
+      }
+      this.events.push({ type: 'barrelRoll', x: p.x, y: p.y, z: p.z, dir: p.rollDir });
+    }
+  }
+
   private movePlayer(input: InputFrame, dt: number): void {
     const p = this.player;
     if (!p.alive) return;
@@ -441,6 +514,11 @@ export class World {
     }
     dx += p.kvx * dt;
     dz += p.kvz * dt;
+    if (p.rollTimer > 0) {
+      const progress = 1 - Math.max(0, Math.min(1, p.rollTimer / BARREL_ROLL_DURATION));
+      const lateralDir = -p.rollDir;
+      dx += lateralDir * BARREL_ROLL_DIST * (Math.PI / (2 * BARREL_ROLL_DURATION)) * Math.sin(Math.PI * progress) * dt;
+    }
     const oldX = p.x;
     // çapa ile birlikte ileri kayar
     p.z += this.scrollSpeed * dt + dz;
@@ -470,16 +548,55 @@ export class World {
     if (!p.alive) return;
     p.fireCd -= dt;
     if (p.fireCd > 0) return;
-    p.fireCd += this.stats.fireInterval;
-    const n = this.stats.barrels;
+    const rateMul = (p.tempRateBoost > 0 ? 0.85 ** p.tempRateBoost : 1) * (p.overdriveTimer > 0 ? 0.75 : 1);
+    p.fireCd += this.baseCombat.fireInterval * rateMul;
+    const munition: MunitionKind = p.overdriveTimer > 0 && this.baseCombat.munition === 'mam_c' ? 'mam_l' : this.baseCombat.munition;
+
     const low = this.isLow;
-    for (let i = 0; i < n; i++) {
-      const off = n === 1 ? 0 : (i / (n - 1) - 0.5) * this.stats.barrelSpread * (n - 1);
-      const x = p.x + off;
-      const z = p.z + 1.2;
-      // perspektif: mermi ekranda dimdik gitsin (kenarlarda ortaya doğru eğilmesin, ekranın üst köşelerine de ulaşsın)
-      const persp = x * screenSpread(z - this.scroll, p.y) * (BULLET_SPEED - this.scrollSpeed);
-      this.bullets.push({ x, y: p.y, z, vx: off * 0.6 + persp, vz: BULLET_SPEED, dmg: this.stats.bulletDamage, life: BULLET_RANGE / BULLET_SPEED, low });
+    // perspektif: mermi ekranda dimdik gitsin (kenarlarda ortaya doğru eğilmesin, ekranın üst köşelerine de ulaşsın)
+    const persp = (x: number, y: number, z: number) => x * screenSpread(z - this.scroll, y) * (BULLET_SPEED - this.scrollSpeed);
+    if (this.abilityId === 'fici_tonosu') {
+      const salvo = Math.min(3, this.baseCombat.salvo + p.tempSalvo);
+      const offsets =
+        salvo === 0
+          ? [this.shotIndex++ % 2 === 0 ? -1.05 : 1.05]
+          : salvo === 1
+            ? [-1.05, 1.05]
+            : salvo === 2
+              ? [-1.15, 0, 1.15]
+              : [-1.45, -0.75, 0.75, 1.45];
+      const guide = salvo <= 1 ? -0.45 : salvo === 2 ? -0.35 : -0.25;
+      for (const off of offsets) {
+        this.bullets.push({
+          x: p.x + off,
+          y: p.y - 0.3,
+          z: p.z + 0.15,
+          vx: off * guide + persp(p.x + off, p.y - 0.3, p.z + 0.15),
+          vz: BULLET_SPEED,
+          dmg: this.stats.bulletDamage,
+          life: BULLET_RANGE / BULLET_SPEED,
+          kind: munition,
+          low,
+        });
+      }
+    } else {
+      const bonus = Math.min(3, this.baseCombat.salvo + p.tempSalvo);
+      const n = this.stats.barrels + bonus;
+      const spread = Math.min(0.95, this.stats.barrelSpread);
+      for (let i = 0; i < n; i++) {
+        const off = n === 1 ? 0 : (i / (n - 1) - 0.5) * spread * (n - 1);
+        this.bullets.push({
+          x: p.x + off,
+          y: p.y,
+          z: p.z + 1.2,
+          vx: off * 0.45 + persp(p.x + off, p.y, p.z + 1.2),
+          vz: BULLET_SPEED,
+          dmg: this.stats.bulletDamage,
+          life: BULLET_RANGE / BULLET_SPEED,
+          kind: munition,
+          low,
+        });
+      }
     }
     this.events.push({ type: 'fire' });
   }
@@ -649,11 +766,20 @@ export class World {
           e.vz = e.hz * e.def.speed + this.scrollSpeed;
           break;
         }
-        case 'pass':
-          // ekrana göre sabit hızla düz çapraz uçuş
+        case 'pass': {
+          // ekrana göre kavisli dalışla çapraz uçuş
+          let cur = Math.atan2(e.hx, e.hz);
+          cur += Math.sin(e.t * 2.2 + e.phase) * 0.45 * dt;
+          const nhx = Math.sin(cur);
+          const nhz = Math.cos(cur);
+          if (nhz <= -0.3) {
+            e.hx = nhx;
+            e.hz = nhz;
+          }
           e.x += e.hx * e.def.speed * dt;
           e.vz = e.hz * e.def.speed + this.scrollSpeed;
           break;
+        }
         case 'hover': {
           const rel = e.z - this.scroll;
           if (e.t < HELI_STAY) {
@@ -742,7 +868,26 @@ export class World {
   }
 
   private moveBullets(dt: number): void {
+    const maxTurn = BULLET_SPEED * ROCKET_HOMING_TURN * dt;
     for (const b of this.bullets) {
+      if (b.kind === 'mam_l') {
+        let best: Enemy | null = null;
+        let bestD2 = 36 * 36;
+        for (const e of this.enemies) {
+          if (e.hp <= 0 || e.z <= b.z) continue;
+          const d2 = (e.x - b.x) ** 2 + (e.z - b.z) ** 2;
+          if (d2 < bestD2) {
+            bestD2 = d2;
+            best = e;
+          }
+        }
+        if (best) {
+          const dx = best.x - b.x;
+          const dz = Math.max(1, best.z - b.z);
+          const desiredVx = clamp((dx / dz) * b.vz, -BULLET_SPEED * 0.65, BULLET_SPEED * 0.65);
+          b.vx += clamp(desiredVx - b.vx, -maxTurn, maxTurn);
+        }
+      }
       b.x += b.vx * dt;
       b.z += b.vz * dt;
       b.life -= dt;
@@ -909,10 +1054,23 @@ export class World {
         if (Math.abs(b.x - e.x) > r || Math.abs(b.z - e.z) > r) continue;
         if ((b.x - e.x) ** 2 + (b.z - e.z) ** 2 > r * r) continue;
         b.life = 0;
-        e.hp -= this.opts.oneShot ? 1e9 : b.dmg;
+        const dmg = this.opts.oneShot ? 1e9 : b.dmg;
+        e.hp -= dmg;
         e.hitFlash = 0;
         this.events.push({ type: 'hit', x: b.x, y: e.y, z: b.z });
         if (e.hp <= 0) this.kill(e);
+        if (b.kind === 'mam_t') {
+          this.events.push({ type: 'splash', x: b.x, y: e.y, z: b.z, r: ROCKET_SPLASH_R });
+          const sr2 = ROCKET_SPLASH_R * ROCKET_SPLASH_R;
+          for (const other of this.enemies) {
+            if (other === e || other.hp <= 0) continue;
+            if ((other.x - b.x) ** 2 + (other.z - b.z) ** 2 <= sr2) {
+              other.hp -= dmg * 0.5;
+              other.hitFlash = 0;
+              if (other.hp <= 0) this.kill(other);
+            }
+          }
+        }
         break;
       }
     }
@@ -940,6 +1098,17 @@ export class World {
 
     const p = this.player;
     if (!p.alive) return;
+    if (p.rollTimer > 0) {
+      const deflectR2 = BARREL_ROLL_DEFLECT_R * BARREL_ROLL_DEFLECT_R;
+      for (const b of this.enemyBullets) {
+        if ((b.x - p.x) ** 2 + (b.z - p.z) ** 2 <= deflectR2) {
+          b.life = 0;
+          this.events.push({ type: 'deflect', x: b.x, y: b.y, z: b.z });
+        }
+      }
+      this.enemyBullets = this.enemyBullets.filter((b) => b.life > 0);
+      return;
+    }
     for (const b of this.enemyBullets) {
       if (b.life <= 0) continue;
       if ((b.x - p.x) ** 2 + (b.z - p.z) ** 2 < (PLAYER_RADIUS + 0.2) ** 2) {
@@ -973,12 +1142,57 @@ export class World {
     else this.kills++;
     (this.byEnemy[e.def.id] ??= [0, 0])[0]++;
     this.events.push({ type: 'kill', uid: e.uid, x: e.x, y: e.y, z: e.z, enemy: e.def.id, points: pts, mult: this.multiplier, big: e.def.score >= 1000 });
+    const chance = e.def.score >= 400 ? 0.65 : 0.1;
+    if (this.rng.next() < chance) {
+      const r = this.rng.next();
+      const kind: PickupKind = r < 0.45 ? 'weapon' : r < 0.78 ? 'overdrive' : 'heal';
+      this.pickups.push({
+        uid: this.uid++,
+        kind,
+        x: clamp(e.x, -this.field.halfW + 1, this.field.halfW - 1),
+        y: ALT_HIGH,
+        z: e.z,
+      });
+    }
+  }
+
+  private stepPickups(dt: number): void {
+    const p = this.player;
+    const minZ = this.scroll + this.field.despawnDz;
+    const kept: Pickup[] = [];
+    for (const pk of this.pickups) {
+      pk.z += (SCROLL_SPEED - 4.5) * dt;
+      if (p.alive) {
+        const dx = p.x - pk.x;
+        const dz = p.z - pk.z;
+        const d2 = dx * dx + dz * dz;
+        if (d2 <= 2.4 * 2.4) {
+          if (pk.kind === 'weapon') {
+            if (this.baseCombat.salvo + p.tempSalvo < 3) p.tempSalvo++;
+            else p.tempRateBoost = Math.min(3, p.tempRateBoost + 1);
+          } else if (pk.kind === 'overdrive') {
+            p.overdriveTimer = 10;
+          } else {
+            p.hp = Math.min(p.maxHp, p.hp + 30);
+          }
+          this.events.push({ type: 'pickup', kind: pk.kind, x: pk.x, y: pk.y, z: pk.z });
+          continue;
+        }
+        if (d2 <= 4.5 * 4.5) {
+          const k = Math.min(1, dt * 8);
+          pk.x += dx * k;
+          pk.z += dz * k;
+        }
+      }
+      if (pk.z > minZ) kept.push(pk);
+    }
+    this.pickups = kept;
   }
 
   private damagePlayer(dmg: number): void {
     const p = this.player;
-    // irtifa geçişinde kısa dokunulmazlık
-    if (p.invuln > 0 || this.opts.god || this.switching) return;
+    // irtifa geçişinde ve fıçı tonosunda kısa dokunulmazlık
+    if (p.invuln > 0 || p.rollTimer > 0 || this.opts.god || this.switching) return;
     p.hp = Math.max(0, p.hp - dmg);
     p.invuln = HIT_INVULN;
     this.damageTaken += dmg;

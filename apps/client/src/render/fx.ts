@@ -1,20 +1,69 @@
-import {
-  Color3,
-  Color4,
-  Matrix,
-  MeshBuilder,
-  ParticleSystem,
-  PointLight,
-  StandardMaterial,
-  Vector3,
-  type Mesh,
-  type Scene,
-} from '@babylonjs/core';
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
+import { PointLight } from '@babylonjs/core/Lights/pointLight';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
+import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
+import { ParticleSystem } from '@babylonjs/core/Particles/particleSystem';
+import type { Scene } from '@babylonjs/core/scene';
 import type { Bullet } from '@gokpence/shared';
 import { emissiveMat } from './models';
 import type { FxTextures } from './textures';
 
 /** Mermiler (thin instance), patlamalar, kıvılcımlar, şok halkası, anlık ışık. */
+
+function colorMesh(m: Mesh, r: number, g: number, b: number): Mesh {
+  const n = m.getTotalVertices();
+  const cols = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) {
+    cols[i * 4] = r;
+    cols[i * 4 + 1] = g;
+    cols[i * 4 + 2] = b;
+    cols[i * 4 + 3] = 1;
+  }
+  m.setVerticesData(VertexBuffer.ColorKind, cols);
+  return m;
+}
+
+function buildRocketMesh(scene: Scene): Mesh {
+  const parts: Mesh[] = [];
+  const body = MeshBuilder.CreateCylinder('rBody', { diameter: 0.16, height: 0.9, tessellation: 8 }, scene);
+  body.rotation.x = Math.PI / 2;
+  body.bakeCurrentTransformIntoVertices();
+  parts.push(colorMesh(body, 0.92, 0.94, 0.97));
+
+  const nose = MeshBuilder.CreateCylinder('rNose', { diameterTop: 0, diameterBottom: 0.16, height: 0.34, tessellation: 8 }, scene);
+  nose.rotation.x = Math.PI / 2;
+  nose.position.z = 0.62;
+  nose.bakeCurrentTransformIntoVertices();
+  parts.push(colorMesh(nose, 0.22, 0.26, 0.32));
+
+  const finH = MeshBuilder.CreateBox('rFinH', { width: 0.34, height: 0.04, depth: 0.22 }, scene);
+  finH.position.z = -0.35;
+  finH.bakeCurrentTransformIntoVertices();
+  parts.push(colorMesh(finH, 0.22, 0.26, 0.32));
+
+  const finV = MeshBuilder.CreateBox('rFinV', { width: 0.04, height: 0.34, depth: 0.22 }, scene);
+  finV.position.z = -0.35;
+  finV.bakeCurrentTransformIntoVertices();
+  parts.push(colorMesh(finV, 0.22, 0.26, 0.32));
+
+  const flame = MeshBuilder.CreateCylinder('rFlame', { diameterTop: 0.16, diameterBottom: 0, height: 0.55, tessellation: 8 }, scene);
+  flame.rotation.x = Math.PI / 2;
+  flame.position.z = -0.72;
+  flame.bakeCurrentTransformIntoVertices();
+  parts.push(colorMesh(flame, 1, 0.62, 0.15));
+
+  const merged = Mesh.MergeMeshes(parts, true, true)!;
+  merged.name = 'pRocket';
+  const mat = new StandardMaterial('pRocketMat', scene);
+  mat.diffuseColor = Color3.White();
+  mat.emissiveColor = new Color3(0.55, 0.48, 0.38);
+  mat.disableLighting = true;
+  merged.material = mat;
+  return merged;
+}
 
 class InstancedBullets {
   private buf = new Float32Array(16 * 64);
@@ -80,8 +129,7 @@ export class Fx {
   private time = 0;
 
   constructor(private scene: Scene, private tx: FxTextures) {
-    const pb = MeshBuilder.CreateBox('pBullet', { width: 0.26, height: 0.18, depth: 1.7 }, scene);
-    pb.material = emissiveMat(scene, 'pBullet', new Color3(1, 0.82, 0.4), 3);
+    const pb = buildRocketMesh(scene);
     this.playerBullets = new InstancedBullets(pb, true);
     const eb = MeshBuilder.CreateSphere('eBullet', { diameter: 0.5, segments: 8 }, scene);
     eb.material = emissiveMat(scene, 'eBullet', new Color3(1, 0.25, 0.85), 2.5);
@@ -232,7 +280,7 @@ export class Fx {
     l.t = 0;
   }
 
-  ring(pos: Vector3, size: number): void {
+  ring(pos: Vector3, size: number, color = new Color3(1, 0.85, 0.6)): void {
     const mesh = MeshBuilder.CreatePlane('ring', { size: 1 }, this.scene);
     mesh.rotation.x = Math.PI / 2;
     mesh.position.copyFrom(pos);
@@ -240,7 +288,7 @@ export class Fx {
     const m = new StandardMaterial('ringMat', this.scene);
     m.diffuseTexture = this.tx.ring;
     m.opacityTexture = this.tx.ring;
-    m.emissiveColor = new Color3(1, 0.85, 0.6);
+    m.emissiveColor = color;
     m.disableLighting = true;
     m.backFaceCulling = false;
     mesh.material = m;

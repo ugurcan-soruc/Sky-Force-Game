@@ -1,26 +1,22 @@
-import {
-  Color3,
-  Color4,
-  ColorCurves,
-  DefaultRenderingPipeline,
-  DirectionalLight,
-  Engine,
-  FreeCamera,
-  GlowLayer,
-  HemisphericLight,
-  ImageProcessingConfiguration,
-  Matrix,
-  MeshBuilder,
-  Scene,
-  ShadowGenerator,
-  StandardMaterial,
-  TrailMesh,
-  TransformNode,
-  Vector3,
-  type AbstractMesh,
-  type Mesh,
-} from '@babylonjs/core';
-import { ALT_HIGH, BOMB_FALL, VIEW_CENTER_DZ, SCROLL_SPEED, VIEW_ZOOM, ZONE_RADIUS, coastHeight, coastX, type Bomb, type Enemy, type RescueHeli, type World, type WorldEvent, type Zone } from '@gokpence/shared';
+import './babylonSideEffects';
+import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
+import { Engine } from '@babylonjs/core/Engines/engine';
+import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
+import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
+import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator';
+import { ColorCurves } from '@babylonjs/core/Materials/colorCurves';
+import { ImageProcessingConfiguration } from '@babylonjs/core/Materials/imageProcessingConfiguration';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
+import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
+import type { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
+import { TrailMesh } from '@babylonjs/core/Meshes/trailMesh';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline';
+import { Scene } from '@babylonjs/core/scene';
+import { ALT_HIGH, BARREL_ROLL_DURATION, BOMB_FALL, VIEW_CENTER_DZ, SCROLL_SPEED, VIEW_ZOOM, ZONE_RADIUS, coastHeight, coastX, type Bomb, type Enemy, type Pickup, type PickupKind, type RescueHeli, type World, type WorldEvent, type Zone } from '@gokpence/shared';
 import { devFlags } from '../dev/dev';
 import { VISIBLE_WIDTH } from '../game/layout';
 import { Clouds } from './clouds';
@@ -69,7 +65,6 @@ export class Renderer {
   readonly scene: Scene;
   readonly camera: FreeCamera;
   private pipeline!: DefaultRenderingPipeline;
-  private glow!: GlowLayer;
   private terrain!: CoastTerrain;
   private water!: Water;
   private clouds!: Clouds;
@@ -93,6 +88,8 @@ export class Renderer {
   private bombViews = new Map<number, Mesh>();
   private bombPool: Mesh[] = [];
   private playerAltT = 0;
+  private pickupViews = new Map<number, Mesh>();
+  private pickupMats: Partial<Record<PickupKind, StandardMaterial>> = {};
 
   private camMode: CamMode = 'menu';
   private blend = 0;
@@ -105,6 +102,9 @@ export class Renderer {
   playerPos = new Vector3(0, ALT_HIGH, 2);
   private playerVx = 0;
   private playerDz = 0;
+  private rollTimer = 0;
+  private rollDir: -1 | 1 = 1;
+  private wasRolling = false;
 
   constructor(readonly canvas: HTMLCanvasElement) {
     this.engine = new Engine(canvas, true, { stencil: true, preserveDrawingBuffer: false, antialias: true }, true);
@@ -149,15 +149,11 @@ export class Renderer {
 
     this.tx = createFxTextures(s);
     await loadModelManifest(s);
-    this.terrain = new CoastTerrain(s, { sun, hemi, shadows: this.shadows }, (m) => this.glow?.addExcludedMesh(m), this.tx.blob);
+    this.terrain = new CoastTerrain(s, { sun, hemi, shadows: this.shadows }, () => {}, this.tx.blob);
     await this.terrain.loadAssets();
     this.water = new Water(s, SUN_DIR);
     this.clouds = new Clouds(s);
     this.fx = new Fx(s, this.tx);
-
-    this.glow = new GlowLayer('glow', s, { mainTextureSamples: 1, blurKernelSize: 24 });
-    this.glow.intensity = 0.85;
-    this.glow.addExcludedMesh(this.water.mesh);
 
     this.pipeline = new DefaultRenderingPipeline('pipe', true, s, [this.camera]);
     const p = this.pipeline;
@@ -252,7 +248,6 @@ export class Renderer {
       node.position.copyFrom(p);
       const t = new TrailMesh('trail', node, this.scene, 0.035, 14, true);
       t.material = trailMat;
-      this.glow.addExcludedMesh(t);
       this.trails.push(t);
       this.trailNodes.push(node);
     }
@@ -327,6 +322,7 @@ export class Renderer {
 
   /** Menü: oyun dünyası yokken uçak kıyı boyunca süzülür. */
   showcase(dt: number): void {
+    this.rollTimer = 0;
     this.showcaseZ += SCROLL_SPEED * 0.9 * dt;
     this.anchorZ = this.showcaseZ;
     const t = this.time;
@@ -354,6 +350,8 @@ export class Renderer {
     this.playerPos.set(p.x, p.y, p.z);
     this.playerVx = p.vx;
     this.playerAltT = p.altT;
+    this.rollTimer = p.rollTimer;
+    this.rollDir = p.rollDir;
     if (this.player) this.player.root.setEnabled(p.alive);
     this.playerShadow.isVisible = p.alive;
     this.missionTargets = world.missionTargets;
@@ -361,6 +359,7 @@ export class Renderer {
     this.syncZones(world.zones);
     this.syncRescues(world.rescues);
     this.syncBombs(world.bombs);
+    this.syncPickups(world.pickups);
     this.fx.playerBullets.sync(world.bullets);
     this.fx.enemyBullets.sync(world.enemyBullets);
     this.frame(dt);
@@ -405,6 +404,23 @@ export class Renderer {
             this.addShake(0.4);
           }
           break;
+        case 'barrelRoll':
+          this.fx.ring(new Vector3(ev.x, ev.y, ev.z), 3.2, new Color3(0.37, 0.95, 1));
+          this.addShake(0.12);
+          break;
+        case 'deflect':
+          this.fx.hit(new Vector3(ev.x, ev.y + 0.2, ev.z));
+          break;
+        case 'splash':
+          this.fx.ring(new Vector3(ev.x, ev.y, ev.z), ev.r * 1.4, new Color3(1, 0.55, 0.2));
+          break;
+        case 'pickup':
+          this.fx.ring(
+            new Vector3(ev.x, ev.y, ev.z),
+            2.2,
+            ev.kind === 'heal' ? new Color3(0.3, 1, 0.5) : ev.kind === 'overdrive' ? new Color3(0.37, 0.95, 1) : new Color3(1, 0.65, 0.2),
+          );
+          break;
       }
     }
   }
@@ -448,7 +464,9 @@ export class Renderer {
         fresh = true;
       }
       const r = v.model.root;
-      r.position.set(e.x, e.y, e.z);
+      const air = e.def.layer === 'air';
+      const bob = air ? Math.sin(this.time * 3.5 + e.phase) * 0.18 : 0;
+      r.position.set(e.x, e.y + bob, e.z);
       if (e.def.behavior === 'boat') {
         r.rotation.set(Math.sin(this.time * 1.3 + e.phase) * 0.04, 0, Math.sin(this.time * 0.9 + e.phase) * 0.05);
       } else if (e.def.layer === 'ground') {
@@ -457,21 +475,21 @@ export class Renderer {
         r.rotation.set(0, yaw, 0);
         if (v.model.turret) v.model.turret.rotation.y = e.def.id === 'radar' ? this.time * 1.6 + e.phase : e.aim - yaw;
       } else {
-        // uçtuğu yöne bakar; dönüşte yatar. Jetler düz uçtuğu için burun her karede tam uçuş yönündedir;
-        // dönen dronlarda yumuşatma kare süresine bağlı (kare atlasa da aynı hızda döner).
+        // uçtuğu yöne bakar; dönüş + yanal hıza göre yatar, ileri hıza göre burun eğer
         const yaw = Math.atan2(e.hx, e.hz);
-        if (fresh || e.def.behavior === 'pass') {
-          r.rotation.set(0.12, yaw, 0);
-        } else {
-          const prev = r.rotation.y;
-          let d = yaw - prev;
-          while (d > Math.PI) d -= Math.PI * 2;
-          while (d < -Math.PI) d += Math.PI * 2;
-          const k = 1 - Math.exp(-dt * 9);
-          const bank = Math.max(-0.6, Math.min(0.6, (-d * 0.2) / Math.max(dt, 1e-3)));
-          r.rotation.set(0.12, prev + d * k, r.rotation.z + (bank - r.rotation.z) * (1 - Math.exp(-dt * 5)));
-        }
+        const prev = r.rotation.y;
+        let d = yaw - prev;
+        while (d > Math.PI) d -= Math.PI * 2;
+        while (d < -Math.PI) d += Math.PI * 2;
+        const bank = Math.max(-0.75, Math.min(0.75, -d * 5 - e.vx * Math.cos(yaw) * 0.06));
+        const pitch = e.def.behavior === 'hover' ? Math.max(-0.18, Math.min(0.24, (SCROLL_SPEED - e.vz) * 0.04)) : 0.22;
+        r.rotation.set(
+          e.t < 0.05 ? pitch : r.rotation.x + (pitch - r.rotation.x) * 0.15,
+          e.t < 0.05 ? yaw : prev + d * 0.25,
+          e.t < 0.05 ? bank : r.rotation.z + (bank - r.rotation.z) * 0.15,
+        );
       }
+      if (v.model.afterburner) v.model.afterburner.scaling.z = 0.85 + Math.sin(this.time * 28 + e.phase) * 0.25;
       // pervane ve rotorlar (dron, helikopter)
       for (let i = 0; i < v.model.spinners.length; i++) v.model.spinners[i]!.rotation.y = this.time * 28 + i;
       const flash = e.hitFlash < 0.035;
@@ -521,6 +539,8 @@ export class Renderer {
 
   private release(v: EnemyView): void {
     v.model.root.setEnabled(false);
+    v.model.root.rotation.set(0, 0, 0);
+    if (v.model.afterburner) v.model.afterburner.scaling.z = 1;
     v.shadow.isVisible = false;
     v.marker?.setEnabled(false);
     for (const m of v.meshes) m.renderOverlay = false;
@@ -614,10 +634,7 @@ export class Renderer {
         m.parent = root;
       }
     }
-    for (const m of root.getChildMeshes()) {
-      m.isPickable = false;
-      this.glow.addExcludedMesh(m as Mesh);
-    }
+    for (const m of root.getChildMeshes()) m.isPickable = false;
     return { root, ring, fill, mat, fillMat };
   }
 
@@ -716,10 +733,26 @@ export class Renderer {
       const sc = (this.camMode === 'game' ? 1.35 : 1) * (1 - 0.2 * this.playerAltT);
       r.scaling.setAll(r.scaling.x + (sc - r.scaling.x) * Math.min(1, dt * 3));
       const bank = Math.max(-0.75, Math.min(0.75, -this.playerVx * 0.07));
-      r.rotation.z += (bank - r.rotation.z) * Math.min(1, dt * 10);
+      if (this.rollTimer > 0) {
+        const progress = 1 - Math.max(0, Math.min(1, this.rollTimer / BARREL_ROLL_DURATION));
+        const rollAngle = ease(progress) * Math.PI * 2 * this.rollDir;
+        r.position.y += 1.2 * Math.sin(Math.PI * progress);
+        r.rotation.z = rollAngle + bank * (1 - Math.sin(Math.PI * progress));
+        this.wasRolling = true;
+      } else {
+        if (this.wasRolling) {
+          while (r.rotation.z > Math.PI) r.rotation.z -= Math.PI * 2;
+          while (r.rotation.z < -Math.PI) r.rotation.z += Math.PI * 2;
+          this.wasRolling = false;
+        }
+        r.rotation.z += (bank - r.rotation.z) * Math.min(1, dt * 10);
+      }
       const pitch = Math.max(-0.25, Math.min(0.25, -this.playerDz * 0.03));
       r.rotation.x += (pitch - r.rotation.x) * Math.min(1, dt * 8);
-      for (const pr of this.player.props) pr.rotation.z += dt * 60;
+      for (const pr of this.player.props) {
+        if (pr.metadata?.axis === 'x') pr.rotation.x += dt * 55;
+        else pr.rotation.z += dt * 60;
+      }
       this.placeShadow(this.playerShadow, this.playerPos.x, this.playerPos.y, this.playerPos.z, true);
 
       // namlu ışığı
@@ -759,7 +792,7 @@ export class Renderer {
     return { x: v.x, y: v.y };
   }
 
-  /** Düşman görüntülerini (ve batan gemileri) havuza geri koyar; mermileri gizler. */
+  /** Düşman görüntülerini (ve batan gemileri) havuza geri koyar; mermileri ve dropları gizler. */
   clearEnemies(): void {
     for (const v of this.views.values()) this.release(v);
     this.views.clear();
@@ -771,13 +804,53 @@ export class Renderer {
     this.syncZones([]);
     this.syncRescues([]);
     this.syncBombs([]);
+    for (const m of this.pickupViews.values()) m.dispose();
+    this.pickupViews.clear();
     this.fx.playerBullets.sync([]);
     this.fx.enemyBullets.sync([]);
+  }
+
+  private pickupMat(kind: PickupKind): StandardMaterial {
+    let m = this.pickupMats[kind];
+    if (!m) {
+      m = new StandardMaterial(`pk_${kind}`, this.scene);
+      m.diffuseColor = Color3.Black();
+      m.specularColor = Color3.Black();
+      m.emissiveColor = kind === 'heal' ? new Color3(0.25, 0.95, 0.45) : kind === 'overdrive' ? new Color3(0.25, 0.95, 1) : new Color3(1, 0.58, 0.15);
+      m.disableLighting = true;
+      this.pickupMats[kind] = m;
+    }
+    return m;
+  }
+
+  private syncPickups(pickups: readonly Pickup[]): void {
+    const seen = new Set<number>();
+    for (const pk of pickups) {
+      seen.add(pk.uid);
+      let m = this.pickupViews.get(pk.uid);
+      if (!m) {
+        m = MeshBuilder.CreatePolyhedron(`pk_${pk.uid}`, { type: 1, size: 0.6 }, this.scene);
+        m.material = this.pickupMat(pk.kind);
+        m.isPickable = false;
+        this.pickupViews.set(pk.uid, m);
+      }
+      m.position.set(pk.x, pk.y + Math.sin(this.time * 5 + pk.uid) * 0.25, pk.z);
+      m.rotation.set(0.35, this.time * 2.6 + pk.uid, 0);
+    }
+    for (const [uid, m] of this.pickupViews) {
+      if (!seen.has(uid)) {
+        m.dispose();
+        this.pickupViews.delete(uid);
+      }
+    }
   }
 
   /** Harita değişince araziyi baştan kur, düşman görüntülerini temizle. */
   resetWorld(): void {
     this.clearEnemies();
+    this.rollTimer = 0;
+    this.wasRolling = false;
+    this.player?.root.rotation.set(0, 0, 0);
     // Arazi sıfırlanmaz: parçalar yalnızca indekse bağlı (deterministik) ve çapa kesintisiz ilerliyor.
     // Eskiden burada tüm parçalar silinip bir sonraki karede hepsi birden pişiriliyordu (görev başı takılması).
     for (const t of this.trails) t.reset();
@@ -788,6 +861,7 @@ export class Renderer {
   }
 
   async showInspector(): Promise<void> {
+    if (!import.meta.env.DEV && import.meta.env.VITE_ALLOW_DEV !== '1') return;
     await import('@babylonjs/inspector');
     await this.scene.debugLayer.show({ embedMode: true, overlay: true });
   }

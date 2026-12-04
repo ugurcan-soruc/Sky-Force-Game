@@ -1,11 +1,11 @@
-import { BOMB_COOLDOWN, SIM_DT, World, setTerrain, aircraftById, mapById, unlockAircraft, unlockBlocker, type RunResult, type WorldEvent } from '@gokpence/shared';
+import { BOMB_COOLDOWN, SIM_DT, World, setTerrain, aircraftById, buyUpgrade as purchaseUpgrade, mapById, unlockAircraft, unlockBlocker, type RunResult, type UpgradeKey, type WorldEvent } from '@gokpence/shared';
 import { DEV_AVAILABLE, devBus, devFlags, gameSpeed, isUnlockAll, type DevCommand } from '../dev/dev';
 import { Input, bindWebViewPause } from '../input/input';
 import type { Renderer } from '../render/renderer';
 import { store } from '../state';
 import { Floaters } from '../ui/floaters';
 import { VISIBLE_WIDTH, field } from './layout';
-import { ui } from './uiStore';
+import { ui, type UiState } from './uiStore';
 
 /**
  * Oyun akışı: menü → giriş (kamera uçuşu + bant) → oyun → çıkış (ağır çekim) → sonuç → menü.
@@ -101,6 +101,13 @@ export class Controller {
     return true;
   }
 
+  buyUpgrade(aircraftId: string, key: UpgradeKey): boolean {
+    if (!purchaseUpgrade(store.profile, aircraftId, key)) return false;
+    store.save();
+    ui.set({ profileRev: ui.get().profileRev + 1 });
+    return true;
+  }
+
   startMission(mapId = '1-1'): void {
     if (this.phase !== 'menu') return;
     const map = mapById(mapId);
@@ -112,7 +119,9 @@ export class Controller {
       oneShot: DEV_AVAILABLE && devFlags.oneShot,
       origin: this.r.anchorZ,
       startX: Math.max(-field.halfW, Math.min(field.halfW, this.r.playerPos.x)),
+      upgrades: store.profile.upgrades[id],
     });
+    const ac = aircraftById(id);
     this.acc = 0;
     this.timeScale = 1;
     this.setPhase('intro');
@@ -120,8 +129,8 @@ export class Controller {
     ui.set({
       screen: 'intro',
       result: null,
-      banner: { title: `${map.id} · ${map.name.toLocaleUpperCase('tr')}`, sub: `${aircraftById(id).name} · Bölüm ${map.chapter}: Kıyı`, tone: 'info' },
-      hud: { score: 0, multiplier: 1, chain: 0, hp: this.world.player.hp, maxHp: this.world.player.maxHp, progress: 0, low: false, altT: 0, bombCd: 0 },
+      banner: { title: `${map.id} · ${map.name.toLocaleUpperCase('tr')}`, sub: `${ac.name} · Bölüm ${map.chapter}: Kıyı`, tone: 'info' },
+      hud: this.hudSnapshot(this.world),
       toast: null,
     });
   }
@@ -177,6 +186,10 @@ export class Controller {
     if (this.phase === 'playing') this.setPaused(!ui.get().paused);
   }
 
+  triggerAbility(): void {
+    if (this.phase === 'playing' && !ui.get().paused) this.input.triggerAbility();
+  }
+
   setPaused(p: boolean): void {
     ui.set({ paused: p, missions: p && this.world ? this.world.liveMissions() : ui.get().missions });
     this.input.reset();
@@ -219,7 +232,7 @@ export class Controller {
           this.input.enabled = true;
           this.input.reset();
           ui.set({ screen: 'game', banner: null });
-          this.toast('SPACE / SHIFT: alçal · kara ve deniz hedefleri yalnızca alçaktan vurulur · B: bomba');
+          this.toast('SHIFT: alçal · kara ve deniz hedefleri yalnızca alçaktan vurulur · B: bomba');
         }
         break;
       case 'playing':
@@ -254,9 +267,11 @@ export class Controller {
       if (!w.finished) {
         w.step(input);
       } else {
-        // bittikten sonra da sahne akmaya devam eder
+        // bittikten sonra da sahne akmaya devam eder; yarım kalan fıçı tonosu ve overdrive tamamlanır
         w.scroll += 6 * SIM_DT;
         if (w.player.alive) w.player.z += 6 * SIM_DT * (1 + this.phaseT * 3);
+        w.player.rollTimer = Math.max(0, w.player.rollTimer - SIM_DT);
+        w.player.overdriveTimer = Math.max(0, w.player.overdriveTimer - SIM_DT);
         w.events.length = 0;
       }
       this.handleEvents(w);
@@ -267,26 +282,39 @@ export class Controller {
     this.hudT -= dt;
     if (this.hudT <= 0 || w.finished) {
       this.hudT = 1 / 30;
-      ui.set({
-        hud: {
-          score: w.score,
-          multiplier: w.multiplier,
-          chain: Math.max(0, w.chainTimer / 2),
-          hp: w.player.hp,
-          maxHp: w.player.maxHp,
-          progress: w.progress,
-          low: w.player.alt === 'low',
-          altT: w.player.altT,
-          bombCd: w.player.bombCd / BOMB_COOLDOWN,
-        },
-      });
+      ui.set({ hud: this.hudSnapshot(w) });
     }
+  }
+
+  private hudSnapshot(w: World): UiState['hud'] {
+    const p = w.player;
+    const ac = aircraftById(ui.get().aircraft);
+    return {
+      score: w.score,
+      multiplier: w.multiplier,
+      chain: Math.max(0, w.chainTimer / 2),
+      hp: p.hp,
+      maxHp: p.maxHp,
+      progress: w.progress,
+      abilityName: w.abilityId === 'fici_tonosu' ? ac.ability.name : null,
+      abilityReady: p.abilityCd <= 0 && p.rollTimer <= 0,
+      abilityCdFrac: p.abilityMaxCd > 0 ? Math.max(0, Math.min(1, p.abilityCd / p.abilityMaxCd)) : 0,
+      abilityActive: p.rollTimer > 0,
+      overdriveFrac: Math.max(0, Math.min(1, p.overdriveTimer / 10)),
+      low: p.alt === 'low',
+      altT: p.altT,
+      bombCd: p.bombCd / BOMB_COOLDOWN,
+    };
   }
 
   private handleEvents(w: World): void {
     this.r.handleEvents(w.events);
     for (const ev of w.events) {
       if (ev.type === 'kill' && ev.points > 0) this.floaters.add(ev.x, ev.y + 1, ev.z, ev.points, ev.mult, ev.big);
+      if (ev.type === 'pickup') {
+        const label = ev.kind === 'weapon' ? 'SİLAH +1' : ev.kind === 'overdrive' ? 'GÜDÜMLÜ 10s' : '+30 GÖVDE';
+        this.floaters.addText(ev.x, ev.y + 1.2, ev.z, label);
+      }
       if (ev.type === 'playerHit') ui.set({ hitPulse: ui.get().hitPulse + 1 });
       if (ev.type === 'zone') this.zoneEvent(ev);
       if (ev.type === 'missionTarget') this.toast(`◆ GÖREV HEDEFİ: ${ev.name.toLocaleUpperCase('tr')} · sarı işaretli`, 'win');
@@ -322,6 +350,7 @@ export class Controller {
       this.r.fx.explode(this.r.playerPos.clone(), 3);
       this.r.addShake(1);
       p.alive = false;
+      p.overdriveTimer = 0;
     }
     ui.set({
       screen: 'outro',

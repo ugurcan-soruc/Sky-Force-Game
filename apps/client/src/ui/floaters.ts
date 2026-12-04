@@ -22,6 +22,10 @@ export class Floaters {
     this.pending.push({ x, y, z, text: `+${fmt.format(points)}`, cls });
   }
 
+  addText(x: number, y: number, z: number, text: string, cls = 'floater hot'): void {
+    this.pending.push({ x, y, z, text, cls });
+  }
+
   update(_dt: number, project: (x: number, y: number, z: number) => { x: number; y: number }): void {
     for (const p of this.pending) {
       const s = project(p.x, p.y, p.z);

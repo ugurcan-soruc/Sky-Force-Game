@@ -1,6 +1,6 @@
 [
-  {"id": "swarm_drone", "name": "Sürü dronu", "layer": "air", "hp": 0.5, "radius": 0.7, "speed": 4.4, "score": 50, "behavior": "swarm", "fire": null},
-  {"id": "jet", "name": "Avcı jet", "layer": "air", "hp": 4, "radius": 1.1, "speed": 4.7, "score": 150, "behavior": "pass", "fire": {"interval": 0.9, "speed": 10, "damage": 8}},
+  {"id": "swarm_drone", "name": "Sürü dronu", "layer": "air", "hp": 0.5, "radius": 0.7, "speed": 7.5, "score": 50, "behavior": "swarm", "fire": null},
+  {"id": "jet", "name": "Avcı jet", "layer": "air", "hp": 4, "radius": 1.1, "speed": 10.5, "score": 150, "behavior": "pass", "fire": {"interval": 0.9, "speed": 10, "damage": 8}},
   {"id": "gunboat", "name": "Hücumbot", "layer": "sea", "hp": 24, "radius": 2.3, "speed": 1.5, "score": 1000, "behavior": "boat", "fire": {"interval": 1.4, "speed": 7.5, "damage": 10}},
   {"id": "helicopter", "name": "Saldırı helikopteri", "layer": "air", "hp": 18, "radius": 1.3, "speed": 3, "score": 400, "behavior": "hover", "fire": {"interval": 1.9, "speed": 7, "damage": 8, "shots": 3, "spread": 0.28}},
   {"id": "corvette", "name": "Korvet", "layer": "sea", "hp": 70, "radius": 3.4, "speed": 1.2, "score": 3000, "behavior": "boat", "fire": {"interval": 1.7, "speed": 7, "damage": 10, "shots": 3, "spread": 0.3}},
