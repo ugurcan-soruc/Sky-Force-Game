@@ -541,7 +541,16 @@ export function buildAircraft(scene: Scene, id: string): AircraftModel {
 
 // ---------------------------------------------------------------- düşmanlar
 
-const GROUND_IDS = new Set(['tank', 'aa_gun', 'bunker', 'radar', 'depot']);
+const GROUND_IDS = new Set(['tank', 'aa_gun', 'bunker', 'radar', 'depot', 'civilian']);
+
+/** Manifestteki bir GLB'yi süs nesnesi olarak örnekler (ör. sivil bölgesindeki el sallayan sivil). Model yoksa null. */
+export function buildProp(scene: Scene, id: string, parent: TransformNode): TransformNode | null {
+  const root = new TransformNode(`prop_${id}`, scene);
+  root.parent = parent;
+  if (instantiateGlb(id, root)) return root;
+  root.dispose();
+  return null;
+}
 
 export interface EnemyModel {
   root: TransformNode;

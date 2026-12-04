@@ -1,4 +1,4 @@
-import type { MissionResult, RunResult } from '@gokpence/shared';
+import type { MissionResult, RunResult, RunRewards } from '@gokpence/shared';
 import { useSyncExternalStore } from 'react';
 
 /** Oyun denetleyicisi ile React arayüzü arasındaki küçük durum deposu. */
@@ -21,6 +21,8 @@ export interface HudState {
   overdriveFrac: number;
   /** bomba bekleme oranı (0 = hazır, 1 = yeni atıldı) */
   bombCd: number;
+  /** bu görevde toplanan Öz */
+  oz: number;
 }
 
 /** Oyun içi kısa bildirim (bölge işaretlendi, kurtarma, helikopter düştü...) */
@@ -39,6 +41,8 @@ export interface UiState {
   /** giriş/çıkış bandı */
   banner: { title: string; sub: string; tone: 'info' | 'win' | 'lose' } | null;
   result: RunResult | null;
+  /** görev sonu ödülleri (Öz, XP, seviye) */
+  rewards: RunRewards | null;
   toast: Toast | null;
   /** duraklatma ekranında görevlerin anlık durumu */
   missions: MissionResult[];
@@ -62,6 +66,7 @@ let state: UiState = {
     maxHp: 100,
     progress: 0,
     bombCd: 0,
+    oz: 0,
     abilityName: null,
     abilityReady: false,
     abilityCdFrac: 0,
@@ -71,6 +76,7 @@ let state: UiState = {
   hitPulse: 0,
   banner: null,
   result: null,
+  rewards: null,
   toast: null,
   missions: [],
   bestScore: 0,

@@ -1,4 +1,5 @@
-import { aircraftById, enemyById, SCORING } from '../data';
+import { aircraftById, ECONOMY, enemyById, SCORING } from '../data';
+import { ozDropValue } from '../economy';
 import { evaluateMissions, missionTargetIds, type MissionResult, type MissionStats } from '../missions';
 import { Rng } from '../rng';
 import type { AircraftStats, EnemyDef, MapDef, SpawnEvent, ZoneEvent, ZoneType } from '../types';
@@ -170,11 +171,25 @@ export interface Pickup {
   z: number;
 }
 
+/** Öz kristali: düşmandan saçılır, yerde durur (ekranla aşağı kayar), mıknatısla toplanır. */
+export interface OzCrystal {
+  uid: number;
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vz: number;
+  value: number;
+  /** mıknatısa yakalandı (oyuncuya uçuyor) */
+  pulled?: boolean;
+}
+
 export type WorldEvent =
   | { type: 'kill'; uid: number; x: number; y: number; z: number; enemy: string; points: number; mult: number; big: boolean }
   | { type: 'hit'; x: number; y: number; z: number }
   | { type: 'splash'; x: number; y: number; z: number; r: number }
   | { type: 'pickup'; kind: PickupKind; x: number; y: number; z: number }
+  | { type: 'oz'; value: number; x: number; y: number; z: number }
   | { type: 'playerHit'; dmg: number }
   | { type: 'fire' }
   | { type: 'enemyFire'; x: number; z: number }
@@ -210,6 +225,10 @@ export interface RunResult {
   /** puan kalemleri (sonuç ekranında tek tek sayılır) */
   breakdown: { label: string; points: number }[];
   medals: MissionResult[];
+  /** toplanan Öz */
+  oz: number;
+  /** ekrandan kaçan Öz */
+  ozMissed: number;
 }
 
 export interface WorldOptions {
@@ -242,6 +261,10 @@ export class World {
   zones: Zone[] = [];
   rescues: RescueHeli[] = [];
   pickups: Pickup[] = [];
+  crystals: OzCrystal[] = [];
+  /** bu görevde toplanan / kaçırılan Öz */
+  ozCollected = 0;
+  ozMissed = 0;
   events: WorldEvent[] = [];
   score = 0;
   killScore = 0;
@@ -284,6 +307,8 @@ export class World {
   private readonly zoneEvents: ZoneEvent[];
   private uid = 1;
   private shotIndex = 0;
+  /** kristal saçılımı için ayrı üreteç: ana akışın (doğum, düşüş) rastgele dizisini değiştirmez */
+  private readonly ozRng: Rng;
 
   constructor(map: MapDef, aircraftId: string, readonly opts: WorldOptions = {}) {
     this.map = map;
@@ -292,6 +317,7 @@ export class World {
     this.abilityId = ac.ability.id;
     this.baseCombat = effectiveCombatStats(ac.stats, opts.upgrades);
     this.rng = new Rng(map.seed);
+    this.ozRng = new Rng((map.seed ^ 0x5a17) >>> 0);
     this.origin = opts.origin ?? 0;
     this.scroll = this.origin;
     this.zoneEvents = [...(map.zones ?? [])].sort((a, b) => a.at - b.at);
@@ -308,8 +334,8 @@ export class World {
       x: opts.startX ?? 0,
       z: this.origin + 2,
       y: ALT_HIGH,
-      hp: this.stats.hp,
-      maxHp: this.stats.hp,
+      hp: Math.round(this.stats.hp * this.baseCombat.hpMul),
+      maxHp: Math.round(this.stats.hp * this.baseCombat.hpMul),
       vx: 0,
       kvx: 0,
       kvz: 0,
@@ -318,7 +344,7 @@ export class World {
       rollTimer: 0,
       rollDir: 1,
       abilityCd: 0,
-      abilityMaxCd: this.abilityId === 'fici_tonosu' ? BARREL_ROLL_COOLDOWN : 0,
+      abilityMaxCd: this.abilityId === 'fici_tonosu' ? BARREL_ROLL_COOLDOWN * this.baseCombat.abilityCdMul : 0,
       tempSalvo: 0,
       tempRateBoost: 0,
       overdriveTimer: 0,
@@ -357,6 +383,7 @@ export class World {
     this.updateRescues(dt);
     this.collide();
     this.stepPickups(dt);
+    this.stepCrystals(dt);
     this.tickChain(dt);
     this.checkEnd();
   }
@@ -445,7 +472,7 @@ export class World {
       p.rollTimer <= 0
     ) {
       p.rollTimer = BARREL_ROLL_DURATION;
-      p.abilityCd = BARREL_ROLL_COOLDOWN;
+      p.abilityCd = p.abilityMaxCd;
       if (p.vx < -0.5 || input.axisX < -0.1 || input.dragX < -0.02) {
         p.rollDir = 1; // sola yatış ve sola (-x) süpürme
       } else if (p.vx > 0.5 || input.axisX > 0.1 || input.dragX > 0.02) {
@@ -1099,10 +1126,12 @@ export class World {
     else this.kills++;
     (this.byEnemy[e.def.id] ??= [0, 0])[0]++;
     this.events.push({ type: 'kill', uid: e.uid, x: e.x, y: e.y, z: e.z, enemy: e.def.id, points: pts, mult: this.multiplier, big: e.def.score >= 1000 });
+    this.dropOz(e);
     const chance = e.def.score >= 400 ? 0.65 : 0.1;
     if (this.rng.next() < chance) {
       const r = this.rng.next();
-      const kind: PickupKind = r < 0.45 ? 'weapon' : r < 0.78 ? 'overdrive' : 'heal';
+      // güdümlü (overdrive) seyrek: %15
+      const kind: PickupKind = r < 0.5 ? 'weapon' : r < 0.65 ? 'overdrive' : 'heal';
       this.pickups.push({
         uid: this.uid++,
         kind,
@@ -1111,6 +1140,68 @@ export class World {
         z: e.z,
       });
     }
+  }
+
+  /**
+   * Öz kristallerini düşmanın yerine saçar. Ortalama değer puanla orantılı (haritayla artar) ama her ölümde oynar:
+   * küçük düşmanlar çoğu zaman hiç bırakmaz. Kristaller her yöne dağılır.
+   */
+  private dropOz(e: Enemy): void {
+    const mean = ozDropValue(e.def.score, this.map.id);
+    const total = Math.round(mean * (1 + (this.ozRng.next() * 2 - 1) * ECONOMY.dropSpread) * (e.def.score < 100 ? this.ozRng.next() * 2 : 1));
+    if (total <= 0) return;
+    const n = Math.min(ECONOMY.maxCrystalsPerKill, total);
+    const x0 = clamp(e.x, -this.field.halfW + 1, this.field.halfW - 1);
+    let left = total;
+    for (let i = 0; i < n; i++) {
+      const v = i === n - 1 ? left : Math.floor(total / n);
+      left -= v;
+      const a = this.ozRng.next() * Math.PI * 2;
+      const sp = ECONOMY.scatterSpeed * (0.35 + this.ozRng.next() * 0.65);
+      this.crystals.push({ uid: this.uid++, x: x0, y: ALT_HIGH, z: e.z, vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, value: v });
+    }
+  }
+
+  /**
+   * Kristaller saçılıp durur ve dünyada sabit kalır (ekranla aşağı kayar). Kısa mıknatıs: uçak epey yaklaşınca
+   * (magnetRadius) kristal ona uçar ve toplanır; ekranın altından çıkan kaçmış sayılır.
+   */
+  private stepCrystals(dt: number): void {
+    const p = this.player;
+    const minZ = this.scroll + this.field.despawnDz;
+    const collect2 = ECONOMY.collectRadius ** 2;
+    const magnet2 = (ECONOMY.magnetRadius * this.baseCombat.magnetMul) ** 2;
+    const damp = Math.exp(-2.5 * dt);
+    const kept: OzCrystal[] = [];
+    for (const c of this.crystals) {
+      c.x += c.vx * dt;
+      c.z += c.vz * dt;
+      c.vx *= damp;
+      c.vz *= damp;
+      if (p.alive) {
+        const dx = p.x - c.x;
+        const dz = p.z - c.z;
+        const d2 = dx * dx + dz * dz;
+        if (d2 <= collect2) {
+          this.ozCollected += c.value;
+          this.events.push({ type: 'oz', value: c.value, x: c.x, y: c.y, z: c.z });
+          continue;
+        }
+        if (c.pulled || d2 <= magnet2) {
+          c.pulled = true;
+          // yakalanan kristal hızlanarak oyuncuya uçar (kaçamaz)
+          const d = Math.sqrt(d2) || 1;
+          const step = Math.min(d, (12 + this.scrollSpeed) * dt);
+          c.x += (dx / d) * step;
+          c.z += (dz / d) * step;
+          c.vx = 0;
+          c.vz = 0;
+        }
+      }
+      if (c.z > minZ) kept.push(c);
+      else this.ozMissed += c.value;
+    }
+    this.crystals = kept;
   }
 
   private stepPickups(dt: number): void {
@@ -1203,6 +1294,8 @@ export class World {
       bestMultiplier: this.bestMultiplier,
       breakdown,
       medals,
+      oz: this.ozCollected,
+      ozMissed: this.ozMissed,
     };
   }
 }

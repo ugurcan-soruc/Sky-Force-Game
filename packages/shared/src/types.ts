@@ -117,6 +117,33 @@ export interface ChapterDef {
   maps: string[];
 }
 
+/** Öz ekonomisi ve pilot XP'si (data/economy.json) */
+export interface EconomyConfig {
+  /** düşman puanı başına düşen Öz (1. harita) */
+  ozPerPoint: number;
+  /** her harita taban Öz gelirine bu kadar ekler (doğrusal; 50. harita ~×2,5) */
+  dropGrowthPerMap: number;
+  /** bir düşmandan saçılan en fazla kristal */
+  maxCrystalsPerKill: number;
+  /** düşen Öz miktarının oynaklığı: değer ×(1 ± dropSpread); düşük çıkarsa hiç düşmeyebilir */
+  dropSpread: number;
+  /** kristallerin düşmandan saçılma hızı üst sınırı (dünya birimi/sn): büyüdükçe daha dağınık */
+  scatterSpeed: number;
+  /** kısa mıknatıs: bu yarıçapa giren kristal oyuncuya çekilir (yine epey yaklaşmak gerekir) */
+  magnetRadius: number;
+  /** toplama yarıçapı */
+  collectRadius: number;
+  /** ilk kez kazanılan madalya başına tek seferlik Öz */
+  medalOz: number;
+  /** puan başına pilot XP'si */
+  xpPerPoint: number;
+  /** ilk kez kazanılan madalya başına XP */
+  medalXp: number;
+  /** 1 → 2. seviye için gereken XP; sonraki her seviye xpGrowth katı */
+  xpBase: number;
+  xpGrowth: number;
+}
+
 export interface ScoringConfig {
   chainWindow: number;
   chainPerStep: number;

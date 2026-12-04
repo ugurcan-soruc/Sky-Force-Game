@@ -28,6 +28,7 @@ export function Hud({ c }: { c: Controller }) {
         <div className="score-wrap">
           <div className="label">Puan</div>
           <div className="score mono">{fmt.format(shown).padStart(7, " ")}</div>
+          <div className="hud-oz mono">◆ {fmt.format(hud.oz)}</div>
           <AnimatePresence>
             {hud.multiplier > 1 && (
               <motion.div

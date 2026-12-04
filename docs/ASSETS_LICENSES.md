@@ -42,6 +42,8 @@ Oyuna eklenen her dış asset için bir satır eklenir. Atıf gerektirenler, ör
 | rock_1 | small_rock.glb |
 | rescue_heli | rescue_heli.glb (2026-12-04, kullanıcının ürettiği model) |
 | tank | tank.glb (eski adı enemy_tank.glb; 2026-12-04, kullanıcının ürettiği model) |
+| corvette | corvette.glb (2026-12-04, kaynak kullanıcıdan sorulacak; 10,9 MB → 9 bin üçgen) |
+| civilian | civilian.glb (2026-12-04): "people freepack" (rig-gltf) paketinden `casual_Male_G` + `greeting_waving` el sallama animasyonu birleştirildi. Kaynak/lisans kullanıcıdan sorulacak. Paketin geri kalanı, `survival_character.blend` (Blender yok, çevrilemedi) ve `collection_of_people` silindi. |
 | house_5 | low_poly_portuguese_village_house_1.glb — [Low Poly Portuguese Village House 1](https://sketchfab.com/3d-models/28262619cb304134830b4ebeafdf090b), lexferreira89, CC BY 4.0 |
 | house_6 | low_poly_portuguese_village_house_3.glb — [Low Poly Portuguese Village House 3](https://sketchfab.com/3d-models/994e1e752ac04d02a8918763fbaf3651), lexferreira89, CC BY 4.0 |
 | house_7 | white_bungalow_low_poly_cities_collection.glb — [White Bungalow (Low Poly Cities Collection)](https://sketchfab.com/3d-models/674edaf209334105bd99c79ce415cdf3), Unknown Canadian, CC BY 4.0 |

@@ -1,5 +1,23 @@
 # Değişiklikler
 
+## M3: Öz ekonomisi (2026-12-04)
+
+- **Öz kristalleri:** Ölen düşman Öz saçar; ortalama `puan × ozPerPoint × (1 + harita sırası × 0,03)`, her ölümde ±%60 oynar. Küçük düşmanlar çoğu zaman hiç bırakmaz.
+  - Kristaller küçük, sarı-turuncu (mor düşman mermileriyle karışmasın) ve her yöne dağılır; yerde durup ekranla aşağı kayar.
+  - **Kısa mıknatıs:** 2,2 birime yaklaşınca kristal uçağa uçar (önce 5'ti, sonra hiç yoktu: tam üstünden geçmek çok zordu). Ekrandan kaçan Öz kaybolur (sonuçta `ozMissed`).
+  - Saçılım ayrı bir rastgele üreteçle yapılır: doğum ve düşüş dizisi değişmez.
+  - Mor parlayan kristaller tek ağda thin instance olarak çizilir.
+- **Görev sonu ödülleri** (`applyRunRewards`): toplanan Öz + yeni madalya başına 25 Öz; XP = puan × 0,05 + yeni madalya başına 300. Seviye eşiği `3000 × 1,07^(sv-1)`. Önceden alınan madalya tekrar ödül vermez.
+- **HUD:** puanın altında Öz sayacı. **Sonuç ekranı:** Öz, pilot XP, seviye (atladıysa `1 → 2`).
+- **5 geliştirme kategorisi:** Ana Silah (atış hızı, roket sayısı), Gövde (+%20 can), Mühimmat, Destek (Öz mıknatısı: çekme menzili +%25), Yetenek (bekleme −%15). Hangar'da kategori başlıklarıyla.
+- **Denge raporu:** `npm run balance` botla her haritayı oynatır, gelir ve maliyetleri `docs/DENGE_RAPORU.md`'ye yazar.
+  - Kullanıcı isteğiyle Öz kazanımı yavaşlatıldı (ilk görevden sonra güdüm hemen alınabiliyordu): `ozPerPoint` 0,012, madalya 25 Öz, mıknatıs kaldırıldı.
+  - Bot artık düşen Özün ~%40'ını topluyor: 1-1 tekrarı ≈ 100 Öz (hepsini toplayan ≈ 250). MAM-L (1.500 Öz) ~15 görev.
+- **Güdümlü (overdrive) düşme sıklığı azaldı:** düşen eşyaların %33'ünden %15'ine indi; silah %50, gövde %35.
+- **Korvet modeli:** `corvette.glb` eklendi (9 bin üçgen, boy 7, isabet alanına uygun).
+- **Sivil bölgesinde tek sivil:** 6 kapsül insan yerine el sallayan tek low-poly sivil (`civilian.glb`, 1,5 bin üçgen, iskeletli animasyon). Tepeden bakan kamerada görünsün diye büyük (4 birim) ve kameraya doğru geriye yatık duruyor. Model yoksa eski kapsüller çizilir.
+- Ayarlar `data/economy.json`'da. Testler: `packages/shared/test/m3.test.ts`.
+
 ## Tek irtifa, kurtarma helikopteri modeli (2026-12-04)
 
 - **Yüksek/alçak irtifa kaldırıldı.** Uçak hep aynı yükseklikte uçar; mermiler hava, kara ve deniz hedeflerinin hepsini vurur.

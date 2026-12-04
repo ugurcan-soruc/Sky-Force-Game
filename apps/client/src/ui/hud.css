@@ -26,6 +26,12 @@
   text-shadow: 0 0 12px rgba(95, 242, 255, 0.7), 0 2px 0 #062633;
   letter-spacing: 0.04em;
 }
+.hud-oz {
+  margin-top: 2px;
+  font-size: clamp(14px, 4cqw, 20px);
+  color: #ffd56a;
+  text-shadow: 0 0 8px rgba(255, 170, 40, 0.95);
+}
 .mult {
   margin-top: 4px;
   display: flex;

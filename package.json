@@ -23,7 +23,8 @@
     "kontrol": "node tools/kontrol/yerel.mjs",
     "doku": "node tools/assets/doku.mjs",
     "aydinlat": "node tools/assets/aydinlat.mjs",
-    "varliklar": "node tools/assets/yeniden.mjs"
+    "varliklar": "node tools/assets/yeniden.mjs",
+    "balance": "node tools/balans/rapor.mjs"
   },
   "devDependencies": {
     "@gltf-transform/cli": "^4.5.1",

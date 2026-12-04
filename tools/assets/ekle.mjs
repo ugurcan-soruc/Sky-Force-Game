@@ -1,7 +1,7 @@
 // Yapay zekâ ile üretilen GLB modeli oyuna ekler:
 //   node tools/assets/ekle.mjs <model-adı> <dosya.glb> [boy] [dönüş-derece] [y-kaydırma]
 // Örnek: node tools/assets/ekle.mjs tb2 assets/raw/tb2.glb 4.4 270
-// Model adları: tb2, tb3, akinci, kizilelma, swarm_drone, jet, gunboat, helicopter, rescue_heli, tank
+// Model adları: tb2, tb3, akinci, kizilelma, swarm_drone, jet, gunboat, helicopter, rescue_heli, tank, corvette, civilian
 // Zemin dekoru (pişirilir; aynı türden birden çok varyant olabilir, sonuna _1, _2... ekleyin):
 //   olive (yuvarlak ağaç), cypress (servi/çam), palm, bush, rock, cliff (kayalık), house, houseDome,
 //   mosque (cami), tower (kule/değirmen), pier, fishingBoat, wreck (kıyıda batık tekne)
@@ -25,7 +25,7 @@ const TMP_ROOT = join(ROOT, '.cache/tmp');
 mkdirSync(TMP_ROOT, { recursive: true });
 const tmpdir = () => TMP_ROOT;
 
-const DEFAULT_SIZE = { tb2: 4.4, tb3: 3.9, akinci: 5.6, kizilelma: 3.4, swarm_drone: 1.8, jet: 2.8, gunboat: 3.6, helicopter: 3.8, rescue_heli: 3.8, tank: 2.7, corvette: 6 };
+const DEFAULT_SIZE = { tb2: 4.4, tb3: 3.9, akinci: 5.6, kizilelma: 3.4, swarm_drone: 1.8, jet: 2.8, gunboat: 3.6, helicopter: 3.8, rescue_heli: 3.8, tank: 2.7, corvette: 7, civilian: 4 };
 /** üçgen bütçesi: oyuncu uçağı ekranda büyük, sürü dronu küçük ve kalabalık */
 const BUDGET = { tb2: 15000, swarm_drone: 8000, jet: 15000, gunboat: 20000, helicopter: 12000, rescue_heli: 12000, tank: 10000, corvette: 25000 };
 /** dekor: tepeden pişirilir, oyunda hiç canlı çizilmez; bütçe yalnızca yükleme ve pişirme süresi için */
