@@ -1,10 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BOAT_MAX_YAW,
+  BOAT_SAIL,
+  BOAT_YAW_CLAMP,
+  BOAT_YAW_DOWN,
   FIELD,
+  MAPS,
+  SCROLL_SPEED,
   SEA_DECOR_REACH,
   World,
+  botInput,
   coastX,
   enemyById,
+  hullHalfLen,
+  hullHalfWid,
   mapById,
   type Enemy,
   type EnemyDef,
@@ -18,10 +27,13 @@ import {
 const idle: InputFrame = { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
 const NEUTRAL: MapTuning = { hp: 1, fireInterval: 1, bulletSpeed: 1, easeIn: 1, easeLen: 1 };
 const SHIPS = ['patrol_boat', 'gunboat', 'corvette', 'frigate', 'destroyer'];
-const TAN = Math.tan(0.45);
+const TAN = Math.tan(BOAT_MAX_YAW);
+/** gemi yanal hız sınırı: ekran hızına (en az kaydırma hızı) göre, sim ile aynı kural */
+const latLimit = (e: Enemy, w: World) => Math.max(SCROLL_SPEED, Math.abs(e.vz - w.scrollSpeed), SCROLL_SPEED + e.def.speed * BOAT_SAIL) * TAN;
 
-const halfLen = (d: EnemyDef) => d.radius * 0.9;
-const halfWid = (d: EnemyDef) => d.radius * 0.24;
+/** gövde ölçüsü: sim ile aynı kaynak (def.hull varsa o, yoksa radius'tan türer) */
+const halfLen = (d: EnemyDef) => hullHalfLen(d);
+const halfWid = (d: EnemyDef) => hullHalfWid(d);
 /** gövde boyunca (9 örnek) en yakın kıyı */
 const hullCoast = (z: number, d: EnemyDef) => {
   let c = Infinity;
@@ -68,7 +80,8 @@ describe('gemi şeridi ve seyri', () => {
       }
     }
     expect(checked).toBeGreaterThan(10000);
-  });
+    // 4 sınıf x 4 origin x 70 sn sim: tek başına ~3 sn, paralel yük altında 5 sn sınırını aşıyordu
+  }, 20000);
 
   it('1-1 pasif god koşusunda hiçbir karede iki canlı gemi gövdesi örtüşmez', () => {
     const w = new World(mapById('1-1'), 'tb2', { god: true });
@@ -93,7 +106,7 @@ describe('gemi şeridi ve seyri', () => {
     expect(w.finished).toBe(true);
   });
 
-  it('yanal hız ileri hızla sınırlı, pruva (yaw) yanal hızın yönüne bakar', () => {
+  it('yanal hız ekran hızıyla sınırlı, pruva oyuncuya (düz aşağı) bakar ve yanal hızın yönüne hafif yatar', () => {
     let seen = 0;
     for (const id of SHIPS) {
       for (const origin of [0, 1000]) {
@@ -110,13 +123,16 @@ describe('gemi şeridi ve seyri', () => {
             const sg = Math.sign(e.vx);
             if (!st || st.s !== sg) sign.set(e.uid, { s: sg, since: w.time });
             const stable = st !== undefined && st.s === sg && w.time - st.since > 0.8;
-            const lim = Math.max(1, e.vz) * TAN;
-            // tek gruptaki gemiler ayrışma kaymasıyla (en çok 1.2 birim/sn) sınırı biraz aşabilir
-            expect(Math.abs(e.vx)).toBeLessThanOrEqual(lim + 1.2 + 1e-6);
+            const lim = latLimit(e, w);
+            // tek gruptaki gemiler ayrışma kaymasıyla (en çok 1.2 birim/sn) ve şerit/sert yerleştirme düzeltmeleriyle (0.3) sınırı biraz aşabilir
+            expect(Math.abs(e.vx), `${id} origin=${origin} t=${w.time.toFixed(1)}`).toBeLessThanOrEqual(lim + 1.2 + 0.3 + (e.def.boss ? 1.2 : 0) + 1e-6); // boss içeren çiftte ayrışma hızı BOAT_SEP_BOSS_SPEED (x2) katıdır (3 fırkateynlik filo, bekleme süresine göre faz değişir)
             if (b.length === 1) expect(Math.abs(e.vx)).toBeLessThanOrEqual(lim + 1e-6);
-            expect(Math.abs(e.yaw ?? 0)).toBeLessThanOrEqual(0.5 + 1e-9);
+            // pruva düz aşağıdan (−z) en çok BOAT_YAW_CLAMP sapar; pruva her zaman oyuncu tarafına bakar
+            expect(Math.abs((e.yaw ?? 0) - BOAT_YAW_DOWN)).toBeLessThanOrEqual(BOAT_YAW_CLAMP + 1e-9);
+            expect(Math.cos(e.yaw ?? 0)).toBeLessThan(0);
             if (stable && Math.abs(e.vx) > 0.35) {
-              expect(Math.sign(e.yaw!)).toBe(Math.sign(e.vx));
+              // pruva gidilen yanal yöne yatar: yaw = PI − sapma (pruva = (sin yaw, cos yaw))
+              expect(Math.sign(Math.sin(e.yaw!))).toBe(Math.sign(e.vx));
               seen++;
             }
           }
@@ -134,7 +150,7 @@ describe('gemi şeridi ve seyri', () => {
       for (let i = 0; i < 60 * 40; i++) {
         w.step(idle);
         immortal(w);
-        for (const e of boats(w)) expect(Math.abs(e.vx)).toBeLessThanOrEqual(Math.max(1, e.vz) * TAN + 1e-6);
+        for (const e of boats(w)) expect(Math.abs(e.vx)).toBeLessThanOrEqual(latLimit(e, w) + 1e-6);
       }
       expect(def.radius).toBeGreaterThan(0);
     }
@@ -147,7 +163,7 @@ describe('gemi şeridi ve seyri', () => {
     w.step(idle);
     expect(w.enemies.length).toBe(3);
     const zs = w.enemies.map((e) => e.z).sort((a, b) => a - b);
-    for (let i = 1; i < zs.length; i++) expect(zs[i]! - zs[i - 1]!).toBeGreaterThanOrEqual(def.radius * 1.8 + 2 - 1e-9);
+    for (let i = 1; i < zs.length; i++) expect(zs[i]! - zs[i - 1]!).toBeGreaterThanOrEqual(halfLen(def) * 2 + 2 - 1e-9);
   });
 
   it('ayrışma: üst üste doğan iki gemiden küçük olan öbüründen uzağa kayar (dx ~ 0 ise açık denize)', () => {
@@ -178,6 +194,150 @@ describe('gemi şeridi ve seyri', () => {
   });
 });
 
+/** gemi örtüşme (gövde dikdörtgeni) ve titreme (x hızı / yaw yön değişimi sıklığı, 1 sn penceresi) gözlemcisi */
+function watcher() {
+  const over = new Map<string, number>(); // çift -> ardışık örtüşme kare sayısı
+  let worstFrames = 0;
+  let worstDepth = 0;
+  let deepLong = 0; // 0.2 birimden derin ya da 0.3 sn'den uzun örtüşme sayısı
+  const track = new Map<number, { sx: number; sy: number; py: number; fx: number[]; fy: number[] }>();
+  let maxFlipX = 0;
+  let maxFlipYaw = 0;
+  const depthOf = new Map<string, number>();
+  return {
+    sample(w: World) {
+      const b = boats(w);
+      const seen = new Set<string>();
+      for (let a = 0; a < b.length; a++) {
+        for (let c = a + 1; c < b.length; c++) {
+          const A = b[a]!;
+          const B = b[c]!;
+          const depth = Math.min(halfLen(A.def) + halfLen(B.def) - Math.abs(A.z - B.z), halfWid(A.def) + halfWid(B.def) - Math.abs(A.x - B.x));
+          if (depth <= 0) continue;
+          const k = `${A.uid}-${B.uid}`;
+          seen.add(k);
+          const n = (over.get(k) ?? 0) + 1;
+          over.set(k, n);
+          const d = Math.max(depthOf.get(k) ?? 0, depth);
+          depthOf.set(k, d);
+          worstFrames = Math.max(worstFrames, n);
+          worstDepth = Math.max(worstDepth, d);
+        }
+      }
+      for (const [k, n] of over) {
+        if (seen.has(k)) continue;
+        if (depthOf.get(k)! > 0.2 || n / 60 > 0.3) deepLong++;
+        over.delete(k);
+        depthOf.delete(k);
+      }
+      for (const e of b) {
+        let t = track.get(e.uid);
+        if (!t) track.set(e.uid, (t = { sx: 0, sy: 0, py: e.yaw ?? BOAT_YAW_DOWN, fx: [], fy: [] }));
+        // yön değişimi yaw ölü bölgesinin (0,1) üstündeki x hızında sayılır: kıyıya yaslanan geminin
+        // ±0,07'lik (konumda 0,01 birim) kıpırtısı görünmez, titreme sayılmaz
+        const s = Math.abs(e.vx) > 0.1 ? Math.sign(e.vx) : 0;
+        const fx = s !== 0 && t.sx !== 0 && s !== t.sx ? 1 : 0;
+        if (s !== 0) t.sx = s;
+        const dy = (e.yaw ?? BOAT_YAW_DOWN) - t.py;
+        t.py = e.yaw ?? BOAT_YAW_DOWN;
+        const sy = Math.abs(dy) > 1e-4 ? Math.sign(dy) : 0;
+        const fy = sy !== 0 && t.sy !== 0 && sy !== t.sy ? 1 : 0;
+        if (sy !== 0) t.sy = sy;
+        t.fx.push(fx);
+        t.fy.push(fy);
+        if (t.fx.length > 60) {
+          t.fx.shift();
+          t.fy.shift();
+        }
+        maxFlipX = Math.max(maxFlipX, t.fx.reduce((p, q) => p + q, 0));
+        maxFlipYaw = Math.max(maxFlipYaw, t.fy.reduce((p, q) => p + q, 0));
+      }
+    },
+    result: () => ({ deepLong: deepLong + [...over.keys()].filter((k) => depthOf.get(k)! > 0.2 || over.get(k)! / 60 > 0.3).length, worstFrames, worstDepth, maxFlipX, maxFlipYaw }),
+  };
+}
+
+describe('gemi örtüşmesi ve titreme', () => {
+  const FLIP_MAX = 4; // 1 sn'de en çok bu kadar yön değişimi
+
+  it('tüm haritalarda botla (ölümsüz gemi, en sıkı durum) gövdeler örtüşmez, titreme yok', () => {
+    for (const map of MAPS) {
+      const w = new World(map, 'tb2', { god: true });
+      const wt = watcher();
+      for (let i = 0; i < 60 * 600 && !w.finished; i++) {
+        w.step(botInput(w));
+        immortal(w);
+        wt.sample(w);
+      }
+      const r = wt.result();
+      expect(r.deepLong, `${map.id} derin/uzun örtüşme`).toBe(0);
+      expect(r.maxFlipX, `${map.id} x titreme`).toBeLessThanOrEqual(FLIP_MAX);
+      expect(r.maxFlipYaw, `${map.id} yaw titreme`).toBeLessThanOrEqual(FLIP_MAX);
+    }
+  });
+
+  it('tüm haritalarda botla (gemiler vurulabilir) örtüşme ve titreme yok', () => {
+    for (const map of MAPS) {
+      const w = new World(map, 'tb2', { god: true });
+      const wt = watcher();
+      for (let i = 0; i < 60 * 600 && !w.finished; i++) {
+        w.step(botInput(w));
+        wt.sample(w);
+      }
+      const r = wt.result();
+      expect(r.deepLong, `${map.id}`).toBe(0);
+      expect(r.maxFlipX, `${map.id}`).toBeLessThanOrEqual(FLIP_MAX);
+      expect(r.maxFlipYaw, `${map.id}`).toBeLessThanOrEqual(FLIP_MAX);
+    }
+  });
+
+  it('yapay: aynı şeritte birden çok gemi kıyı sınırına sıkışsa da örtüşme/titreme olmaz', () => {
+    const mix = ['patrol_boat', 'gunboat', 'corvette', 'patrol_boat', 'frigate', 'patrol_boat'];
+    for (const origin of [0, 400, 1500]) {
+      const def = enemyById('patrol_boat');
+      const map: MapDef = { ...mapById('1-1'), length: 5000, tuning: NEUTRAL, spawns: [] };
+      const w = new World(map, 'tb2', { god: true, origin });
+      const wt = watcher();
+      // hepsi kıyı sınırının ötesinden ve birbirinden çok yakın z'de doğar (sim x'i şerit sınırına çeker)
+      let zc = w.scroll + 38;
+      mix.forEach((id, k) => {
+        const d = enemyById(id);
+        zc += halfLen(d) + (k > 0 ? halfLen(enemyById(mix[k - 1]!)) + 0.3 : 0); // başlangıçta gövdeler z'de örtüşmez
+        w.enemies.push({
+          uid: 500 + k,
+          def: d,
+          aim: Math.PI,
+          x: 9 - k * 0.3,
+          y: 0,
+          z: zc,
+          hp: 1e9,
+          maxHp: 1e9,
+          t: 0,
+          baseX: 0,
+          phase: k * 0.7,
+          vx: 0,
+          vz: 0,
+          hx: 0,
+          hz: -1,
+          fireCd: 0,
+          pattern: 'sea',
+          hitFlash: 1,
+          yaw: BOAT_YAW_DOWN,
+        });
+      });
+      for (let i = 0; i < 60 * 30; i++) {
+        w.step(idle);
+        wt.sample(w);
+      }
+      const r = wt.result();
+      expect(r.deepLong, `origin ${origin}`).toBe(0);
+      expect(r.maxFlipX, `origin ${origin}`).toBeLessThanOrEqual(FLIP_MAX);
+      expect(r.maxFlipYaw, `origin ${origin}`).toBeLessThanOrEqual(FLIP_MAX);
+      expect(def.radius).toBeGreaterThan(0);
+    }
+  });
+});
+
 /** boş haritada iki elle yerleştirilmiş gemi (aynı z) */
 function pair(da: EnemyDef, db: EnemyDef, xa: number, xb: number) {
   const map: MapDef = { ...mapById('1-1'), length: 5000, tuning: NEUTRAL, spawns: [] };
@@ -201,7 +361,7 @@ function pair(da: EnemyDef, db: EnemyDef, xa: number, xb: number) {
     fireCd: 0,
     pattern: 'sea',
     hitFlash: 1,
-    yaw: 0,
+    yaw: BOAT_YAW_DOWN,
   });
   const a = mk(da, 1, xa);
   const b = mk(db, 2, xb);
@@ -258,6 +418,14 @@ describe('namlu yaw ile döner', () => {
       expect(ev.wx - ev.x).toBeCloseTo(2 * Math.cos(yaw) + 3 * Math.sin(yaw), 6);
       expect(ev.wz - ev.z).toBeCloseTo(-2 * Math.sin(yaw) + 3 * Math.cos(yaw), 6);
     }
+  });
+
+  it('pruva oyuncuya bakarken (yaw = PI) pruvadaki top oyuncu tarafından (−z) çıkar, yan top yanal aynalanır', () => {
+    const ev = fire(BOAT_YAW_DOWN, [2, 3]);
+    expect(ev.wz - ev.z).toBeCloseTo(-3, 6); // +dz (pruva) -> dünyada −z
+    expect(ev.wx - ev.x).toBeCloseTo(-2, 6); // yerel +x -> dünyada −x (gemi yarım tur döndü)
+    const bow = fire(BOAT_YAW_DOWN + 0.2, [0, 3]);
+    expect(bow.wz - bow.z).toBeLessThan(-2.9);
   });
 
   it('yaw yoksa ofset ham kalır', () => {

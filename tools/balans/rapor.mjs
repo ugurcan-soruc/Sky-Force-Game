@@ -9,33 +9,7 @@ const ROOT = resolve(import.meta.dirname, '../..');
 // TypeScript kaynağını derlemeden yüklemek için vite'ın SSR yükleyicisi kullanılır
 const vite = await createServer({ root: ROOT, configFile: false, logLevel: 'error', server: { middlewareMode: true }, appType: 'custom', optimizeDeps: { noDiscovery: true } });
 const S = await vite.ssrLoadModule('/packages/shared/src/index.ts');
-const { World, MAPS, AIRCRAFT, UPGRADES, ECONOMY, createProfile, applyRunRewards, xpToNext } = S;
-
-/** Bot: ekrandaki en yakın düşmanın hizasına gider; düşman yoksa en yakın Öz kristaline. Ateş otomatik. */
-function botInput(w) {
-  const p = w.player;
-  let tx = null;
-  let best = Infinity;
-  for (const e of w.enemies) {
-    if (e.hp <= 0 || e.z < p.z) continue;
-    const d = e.z - p.z;
-    if (d < best) {
-      best = d;
-      tx = e.x;
-    }
-  }
-  if (tx === null) {
-    for (const c of w.crystals) {
-      const d = Math.abs(c.z - p.z) + Math.abs(c.x - p.x);
-      if (d < best) {
-        best = d;
-        tx = c.x;
-      }
-    }
-  }
-  const dx = tx === null ? -p.x : tx - p.x;
-  return { dragX: 0, dragZ: 0, axisX: Math.max(-1, Math.min(1, dx * 0.8)), axisZ: 0 };
-}
+const { World, botInput, MAPS, AIRCRAFT, UPGRADES, ECONOMY, createProfile, applyRunRewards, xpToNext } = S;
 
 function play(map, aircraft, upgrades) {
   const w = new World(map, aircraft, { god: true, upgrades });
@@ -54,15 +28,28 @@ for (const map of MAPS) {
   }
 }
 
-// ekonomi projeksiyonu: 1-1 tekrar tekrar oynanır (yükseltmesiz bot geliri), madalyalar yalnız ilk seferde
-const base = rows.find((x) => x.map === MAPS[0].id && x.label === 'yükseltmesiz');
-const repeatOz = base.r.oz;
-const repeatXp = Math.round(base.r.score * ECONOMY.xpPerPoint);
+// ekonomi projeksiyonu (kampanya): önce her harita sırayla bir kez oynanır (ilk geçişte madalya ödülleriyle),
+// sonra haritaların yükseltmesiz ortalamasıyla tekrar edilir. Bot ölümsüz olduğu için gerçek oyuncu biraz daha az kazanır.
+const firsts = MAPS.map((m) => rows.find((x) => x.map === m.id && x.label === 'yükseltmesiz'));
+const repeatOz = firsts.reduce((n, x) => n + x.r.oz, 0) / firsts.length;
+const repeatXp = firsts.reduce((n, x) => n + Math.round(x.r.score * ECONOMY.xpPerPoint), 0) / firsts.length;
+const runOz = (i) => (i < firsts.length ? firsts[i].rw.oz + firsts[i].rw.medalOz : repeatOz);
+const runXp = (i) => (i < firsts.length ? firsts[i].rw.xp : repeatXp);
 const upgradeTotal = UPGRADES.reduce((n, u) => n + u.costs.reduce((a, b) => a + b, 0), 0);
-const runsFor = (oz) => (repeatOz > 0 ? Math.ceil(Math.max(0, oz - base.rw.oz - base.rw.medalOz) / repeatOz) + 1 : Infinity);
+/** `share` gelirin bu maliyete ayrılan payı (1 = her şey buna) */
+function runsFor(oz, share = 1) {
+  if (oz <= 0) return 1;
+  let sum = 0;
+  for (let n = 1; n < 100000; n++) {
+    sum += runOz(n - 1) * share;
+    if (sum >= oz) return n;
+  }
+  return Infinity;
+}
 function levelAfterRuns(n) {
   let lv = 1;
-  let xp = base.rw.xp + repeatXp * (n - 1);
+  let xp = 0;
+  for (let i = 0; i < n; i++) xp += runXp(i);
   while (xp >= xpToNext(lv)) {
     xp -= xpToNext(lv);
     lv++;
@@ -84,8 +71,8 @@ for (const { map, label, r, rw } of rows) {
   const ozPct = r.oz + r.ozMissed > 0 ? Math.round((r.oz / (r.oz + r.ozMissed)) * 100) : 0;
   L.push(`| ${map} | ${label} | ${fmt(r.score)} | %${Math.round(r.killPct * 100)} | ${fmt(r.oz)} (%${ozPct}) | ${fmt(r.ozMissed)} | ${rw.newMedals}/${r.medals.length} (+${fmt(rw.medalOz)} Öz) | ${fmt(rw.xp)} |`);
 }
-L.push('', '## Yükseltme maliyetleri (1-1 tekrarıyla)', '');
-L.push(`İlk görev: ${fmt(base.rw.oz + base.rw.medalOz)} Öz (madalyalar dahil), sonraki her tekrar ≈ ${fmt(repeatOz)} Öz, ${fmt(repeatXp)} XP.`, '');
+L.push('', '## Yükseltme maliyetleri (kampanya ortalamasıyla)', '');
+L.push(`İlk geçiş (${firsts.map((x) => x.map).join(', ')}, madalyalar dahil): ${firsts.map((x) => fmt(x.rw.oz + x.rw.medalOz)).join(' / ')} Öz. Sonraki her görev ≈ ${fmt(repeatOz)} Öz, ${fmt(repeatXp)} XP (haritaların ortalaması).`, '');
 L.push('| Yükseltme | Seviye | Maliyet | Toplam | Gereken görev |', '|---|---:|---:|---:|---:|');
 let cumulative = 0;
 for (const u of UPGRADES) {
@@ -98,9 +85,10 @@ for (const u of UPGRADES) {
 }
 L.push(`| **Hepsi** | | | ${fmt(upgradeTotal)} | ${runsFor(cumulative)} |`);
 L.push('', '## Uçak açma', '');
-L.push('| Uçak | Pilot seviyesi | Seviyeye görev | Öz | Öze görev |', '|---|---:|---:|---:|---:|');
+L.push('Pilot seviyesi asıl kapıdır. "Yarı gelirle": oyuncu gelirinin yarısını yükseltmelere, yarısını uçağa ayırırsa.', '');
+L.push('| Uçak | Pilot seviyesi | Seviyeye görev | Öz | Öze görev (tüm gelir) | Öze görev (yarı gelirle) |', '|---|---:|---:|---:|---:|---:|');
 for (const ac of AIRCRAFT) {
-  L.push(`| ${ac.name} | ${ac.unlock.pilotLevel} | ${runsForLevel(ac.unlock.pilotLevel)} | ${fmt(ac.unlock.cost)} | ${runsFor(ac.unlock.cost)} |`);
+  L.push(`| ${ac.name} | ${ac.unlock.pilotLevel} | ${runsForLevel(ac.unlock.pilotLevel)} | ${fmt(ac.unlock.cost)} | ${runsFor(ac.unlock.cost)} | ${runsFor(ac.unlock.cost, 0.5)} |`);
 }
 L.push('', '## Ayarlar (data/economy.json)', '', '```json', JSON.stringify(ECONOMY, null, 2), '```', '');
 

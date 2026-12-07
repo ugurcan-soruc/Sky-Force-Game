@@ -162,62 +162,90 @@ function enemyShotMat(scene: Scene, name: string, level: number): StandardMateri
   return mat;
 }
 
+/** Düşman mermi paleti: beyaz-sıcak çekirdek + doygun magenta-pembe hale (oyuncu mermisinin sarı/turuncusundan ayrışır). */
+const HALO_RING: [number, number, number] = [1.7, 0.12, 0.75];
+const HALO_UNDER: [number, number, number] = [0.42, 0.0, 0.2];
+const HOT: [number, number, number] = [2.2, 2.0, 1.9];
+
+/** nabız: ~3 Hz, emissive ±%16 (tek materyal; mermi başına maliyet yok) */
+const PULSE_HZ = 3;
+const PULSE_AMP = 0.16;
+const shotMats: StandardMaterial[] = [];
+
 function finishShot(parts: Mesh[], name: string, scene: Scene, level: number): Mesh {
   const merged = Mesh.MergeMeshes(parts, true, true)!;
   merged.name = name;
-  merged.material = enemyShotMat(scene, `${name}Mat`, level);
+  const mat = enemyShotMat(scene, `${name}Mat`, level);
+  merged.material = mat;
+  shotMats.push(mat);
   return merged;
 }
 
-/** Makineli top izli mermisi: ince, uzun, sarı-turuncu sıcak çekirdek (boy ~1.1, çap ~0.14). */
+/**
+ * Tepeden görünen düz hale (XZ düzleminde, +z'ye uzar): koyu alt disk (açık zeminde kontrast) + ince parlak halka.
+ * Çekirdeğin altında (y<0) durur: z-fighting yok. d = hale çapı, zs = z uzatma.
+ */
+function flatHalo(scene: Scene, d: number, zs: number, zc = 0): Mesh[] {
+  const under = MeshBuilder.CreateCylinder('eHu', { diameter: d * 1.12, height: 0.02, tessellation: 16 }, scene);
+  under.scaling.z = zs;
+  under.position.set(0, -0.14, zc);
+  under.bakeCurrentTransformIntoVertices();
+  const ring = MeshBuilder.CreateTorus('eHr', { diameter: d, thickness: d * 0.13, tessellation: 20 }, scene);
+  ring.scaling.z = zs;
+  ring.position.set(0, -0.09, zc);
+  ring.bakeCurrentTransformIntoVertices();
+  return [colorMesh(under, ...HALO_UNDER), colorMesh(ring, ...HALO_RING)];
+}
+
+/** Makineli top izli mermisi: beyaz-sıcak çekirdek (çap 0.22, boy ~1.5) + magenta hale (0.62 x 1.7). */
 function buildTracerMesh(scene: Scene): Mesh {
-  const parts: Mesh[] = [];
-  parts.push(colorMesh(axial(scene, 0, 0.16, 0.2, 0.4), 1.4, 1.3, 0.8));
-  parts.push(colorMesh(axial(scene, 0.16, 0.16, 0.4, 0.1), 1.3, 0.85, 0.2));
-  parts.push(gradMesh(axial(scene, 0.16, 0, 0.5, -0.35), [0.9, 0.18, 0.04], [1.2, 0.55, 0.1]));
+  const parts: Mesh[] = flatHalo(scene, 0.62, 2.7, -0.05);
+  parts.push(colorMesh(axial(scene, 0, 0.22, 0.28, 0.58), ...HOT));
+  parts.push(colorMesh(axial(scene, 0.22, 0.22, 0.55, 0.16), 2.0, 1.6, 1.4));
+  parts.push(gradMesh(axial(scene, 0.22, 0, 0.7, -0.47), [1.2, 0.12, 0.5], [1.9, 1.2, 1.2]));
   return finishShot(parts, 'eTracer', scene, 1);
 }
 
-/** Gemi topu: kısa kalın akkor mermi + arkada kısa parıltı konisi (boy ~0.75, çap ~0.3). */
+/** Gemi topu: beyaz-sıcak yuvarlak çekirdek (çap 0.44) + kalın magenta hale (0.95) + kısa kuyruk. */
 function buildShellMesh(scene: Scene): Mesh {
-  const parts: Mesh[] = [];
-  parts.push(colorMesh(axial(scene, 0, 0.3, 0.18, 0.2, 10), 1.4, 1.1, 0.55));
-  parts.push(colorMesh(axial(scene, 0.3, 0.3, 0.2, 0.01, 10), 1.3, 0.5, 0.1));
-  parts.push(gradMesh(axial(scene, 0.3, 0, 0.35, -0.28, 10), [0.7, 0.08, 0.02], [1.2, 0.45, 0.08]));
+  const parts: Mesh[] = flatHalo(scene, 0.95, 1.3, -0.1);
+  parts.push(colorMesh(axial(scene, 0, 0.44, 0.26, 0.3, 12), ...HOT));
+  parts.push(colorMesh(axial(scene, 0.44, 0.44, 0.3, 0.02, 12), 2.0, 1.5, 1.4));
+  parts.push(gradMesh(axial(scene, 0.44, 0, 0.5, -0.38, 12), [1.1, 0.1, 0.45], [1.9, 1.0, 1.0]));
   return finishShot(parts, 'eShell', scene, 1);
 }
 
-/** Jet/helikopter füzesi: gri gövde, koyu burun + kırmızı bant, kanatçık, turuncu alev (boy ~1.1). */
+/** Jet/helikopter füzesi: açık gövde, beyaz-sıcak burun + kırmızı bant, kanatçık, magenta-beyaz alev, magenta hale (boy ~1.6). */
 function buildEnemyMissileMesh(scene: Scene): Mesh {
-  const parts: Mesh[] = [];
-  parts.push(colorMesh(axial(scene, 0.16, 0.16, 0.55, 0, 8), 0.5, 0.52, 0.56));
-  parts.push(colorMesh(axial(scene, 0, 0.16, 0.2, 0.375, 8), 0.12, 0.13, 0.15));
-  parts.push(colorMesh(axial(scene, 0.18, 0.18, 0.07, 0.22, 8), 1.2, 0.1, 0.06));
-  const finH = MeshBuilder.CreateBox('eFinH', { width: 0.4, height: 0.04, depth: 0.2 }, scene);
-  finH.position.z = -0.2;
+  const parts: Mesh[] = flatHalo(scene, 0.8, 2.1, -0.15);
+  parts.push(colorMesh(axial(scene, 0.22, 0.22, 0.8, 0, 8), 0.95, 0.95, 1.0));
+  parts.push(colorMesh(axial(scene, 0, 0.22, 0.3, 0.55, 8), ...HOT));
+  parts.push(colorMesh(axial(scene, 0.25, 0.25, 0.1, 0.3, 8), 1.7, 0.1, 0.35));
+  const finH = MeshBuilder.CreateBox('eFinH', { width: 0.6, height: 0.05, depth: 0.3 }, scene);
+  finH.position.z = -0.3;
   finH.bakeCurrentTransformIntoVertices();
-  parts.push(colorMesh(finH, 0.16, 0.17, 0.2));
-  const finV = MeshBuilder.CreateBox('eFinV', { width: 0.04, height: 0.4, depth: 0.2 }, scene);
-  finV.position.z = -0.2;
+  parts.push(colorMesh(finH, 0.7, 0.2, 0.45));
+  const finV = MeshBuilder.CreateBox('eFinV', { width: 0.05, height: 0.6, depth: 0.3 }, scene);
+  finV.position.z = -0.3;
   finV.bakeCurrentTransformIntoVertices();
-  parts.push(colorMesh(finV, 0.16, 0.17, 0.2));
-  parts.push(gradMesh(axial(scene, 0.15, 0, 0.42, -0.49, 8), [0.9, 0.2, 0.04], [1.3, 0.7, 0.15]));
-  return finishShot(parts, 'eMissile', scene, 0.9);
+  parts.push(colorMesh(finV, 0.7, 0.2, 0.45));
+  parts.push(gradMesh(axial(scene, 0.22, 0, 0.6, -0.7, 8), [1.3, 0.1, 0.6], [2.0, 1.5, 1.5]));
+  return finishShot(parts, 'eMissile', scene, 0.95);
 }
 
-/** Flak mayını: koyu çekirdek, parlayan turuncu-kırmızı halka ve dikenler (çap ~0.5, düşük poligon). */
+/** Flak mayını: beyaz-sıcak çekirdek küre (0.34), magenta halka (0.75) + dikenler + yassı hale; dönüşüyle ayırt edilir. */
 function buildFlakMesh(scene: Scene): Mesh {
-  const parts: Mesh[] = [];
-  const core = MeshBuilder.CreateSphere('eFlakCore', { diameter: 0.34, segments: 6 }, scene);
-  parts.push(colorMesh(core, 0.14, 0.06, 0.05));
-  const ring = MeshBuilder.CreateTorus('eFlakRing', { diameter: 0.5, thickness: 0.09, tessellation: 12 }, scene);
-  parts.push(colorMesh(ring, 1.4, 0.4, 0.06));
-  const spikeX = MeshBuilder.CreateBox('eFlakX', { width: 0.56, height: 0.07, depth: 0.07 }, scene);
-  parts.push(colorMesh(spikeX, 1.2, 0.3, 0.05));
-  const spikeZ = MeshBuilder.CreateBox('eFlakZ', { width: 0.07, height: 0.07, depth: 0.56 }, scene);
-  parts.push(colorMesh(spikeZ, 1.2, 0.3, 0.05));
-  const spikeY = MeshBuilder.CreateBox('eFlakY', { width: 0.07, height: 0.56, depth: 0.07 }, scene);
-  parts.push(colorMesh(spikeY, 1.4, 0.55, 0.1));
+  const parts: Mesh[] = flatHalo(scene, 1.0, 1, 0);
+  const core = MeshBuilder.CreateSphere('eFlakCore', { diameter: 0.36, segments: 6 }, scene);
+  parts.push(colorMesh(core, ...HOT));
+  const ring = MeshBuilder.CreateTorus('eFlakRing', { diameter: 0.74, thickness: 0.12, tessellation: 14 }, scene);
+  parts.push(colorMesh(ring, ...HALO_RING));
+  const spikeX = MeshBuilder.CreateBox('eFlakX', { width: 0.86, height: 0.1, depth: 0.1 }, scene);
+  parts.push(colorMesh(spikeX, 1.8, 0.3, 0.9));
+  const spikeZ = MeshBuilder.CreateBox('eFlakZ', { width: 0.1, height: 0.1, depth: 0.86 }, scene);
+  parts.push(colorMesh(spikeZ, 1.8, 0.3, 0.9));
+  const spikeY = MeshBuilder.CreateBox('eFlakY', { width: 0.1, height: 0.86, depth: 0.1 }, scene);
+  parts.push(colorMesh(spikeY, 2.0, 0.8, 1.2));
   return finishShot(parts, 'eFlak', scene, 1);
 }
 
@@ -301,6 +329,7 @@ class EnemyBullets {
   private t = 0;
 
   constructor(scene: Scene) {
+    shotMats.length = 0;
     this.tracer = new InstancedBullets(buildTracerMesh(scene));
     this.shell = new InstancedBullets(buildShellMesh(scene));
     this.missile = new InstancedBullets(buildEnemyMissileMesh(scene));
@@ -310,6 +339,8 @@ class EnemyBullets {
   /** flak mayını yavaşça döner */
   tick(dt: number): void {
     this.t += dt;
+    const k = 1 + PULSE_AMP * Math.sin(this.t * PULSE_HZ * Math.PI * 2);
+    for (const m of shotMats) m.emissiveColor.set(k, k, k);
   }
 
   sync(list: readonly Bullet[]): void {

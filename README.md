@@ -5,10 +5,13 @@ Dikey (9:16) ekranda, NSosyal mobil WebView'ı hedefleyen 2.5B dikey kaydırmal�
 - **Konu:** Gökyüzünde beliren uzaylı **Kovan**, insanlığın makinelerini ele geçirdi. Enfekte olmamış son Baykar filosuyla kıyıdan Kovan'ın köküne uzanan 50 haritalık kampanyada savaşırsın.
 - **Oynanış:**
   - Ateş otomatik, uçak parmağı takip eder.
-  - TB2'nin yeteneği **Fıçı Tonosu**: 0,65 sn'lik 360° yatış; bu sürede dokunulmazsın ve yakındaki (3,5 birim) düşman mermileri savrulur, bekleme 6 sn. Tetikleme: ekrana çift dokunuş, Space/Shift ya da HUD'daki sağ alt buton.
+  - TB2'nin yeteneği **Fıçı Tonosu**: 0,65 sn'lik 360° yatış; bu sürede dokunulmazsın ve yakındaki (3,5 birim) düşman mermileri savrulur, bekleme 6 sn. Tetikleme: ekrana çift dokunuş, Space ya da HUD'daki sağ alt buton.
+  - Diğer uçakların yetenekleri: TB3 **Kanat Eri** (8 sn iki kanat eri yanında uçup ateş eder, bekleme 14 sn), Akıncı **Halı Bombardımanı** (ekran genişliğinde 7 bombalık hat, bekleme 12 sn), Kızılelma **Ses Duvarı** (1 sn süpersonik hamle ve dokunulmazlık; şok dalgası yakındaki mermileri siler ve hasar verir, bekleme 9 sn). Ayrıntı: [yetenek tasarımı](docs/superpowers/specs/2026-12-05-ucak-yetenekleri-design.md).
   - Düşman düşünce **drop** düşebilir: silah (+1 roket salvosu), overdrive (10 sn güdümlü + daha seri atış), onarım (+30 gövde).
   - Her haritada 4 görev madalyası var.
-  - Hangar'da Öz ile TB2'ye üç geliştirme alınır: atış hızı, roket sayısı, mühimmat (MAM-C, MAM-L, MAM-T). Öz ve pilot XP kazanma henüz yok (görev sonunda yalnızca en iyi puan kaydedilir); bu yüzden geliştirmeler şimdilik fiilen alınamıyor.
+  - Düşmanlar **Öz** kristali saçar; çapı uçağın kanat açıklığı olan çembere giren kristal mıknatısla çekilip toplanır (Destek → Öz Mıknatısı çemberi büyütür). Görev sonunda Öz, pilot XP ve seviye verilir.
+  - Hangar'da Öz ile TB2'ye 5 kategoride geliştirme alınır: Ana Silah (atış hızı, roket sayısı), Gövde, Mühimmat (MAM-C, MAM-L, MAM-T), Destek (Öz mıknatısı), Yetenek (bekleme).
+  - Bölüm 1'in 5 haritası (1-1…1-5) oynanabilir; sırayla açılır. Tüm düşmanlar (jetler dahil) ekranın üstünden girer.
 
 Tasarım ve yol haritası: [docs/MVP_PLAN.md](docs/MVP_PLAN.md) · Değişiklikler: [docs/CHANGELOG.md](docs/CHANGELOG.md) · Asset promptları: [docs/ASSET_PROMPTS.md](docs/ASSET_PROMPTS.md) · Tasarım belgeleri ve uygulama planları: [docs/superpowers/](docs/superpowers/)
 
@@ -78,6 +81,14 @@ docs/superpowers/     specs/ (tasarım belgeleri) ve plans/ (uygulama planları)
 **Dünya düzeni** (`packages/shared/src/sim/constants.ts`):
 - `x`: yatay, `z`: ileri (kaydırma yönü), `y`: yükseklik.
 - Kıyı çizgisi `coastX(z)` hem simülasyonda hem su shader'ında aynı formülle tanımlı.
+
+## Cihazda ölçüm
+
+Gerçek telefonda ya da NSosyal WebView'ında performans ölçmek için (ayrıntı: [cihaz testi tasarımı](docs/superpowers/specs/2026-12-05-nsosyal-cihaz-testi-design.md)):
+- `?perf=1`: sağ üstte canlı panel (FPS, kare ms, render ms, draw call, üçgen, heap). Oyuncu sürümünde de açılır.
+- `?perf=1&bot=1`: ölçüm turu. 1-1'i TB2 ile, ölümsüz botla 90 sn oynar, sonra rapor gösterir. Her cihazda aynı sahne ölçülür. Kayda hiçbir şey yazmaz (Öz, XP, madalya, en iyi puan değişmez).
+- Dev sunucusu (`npm run dev`, yerel ağa açık) ya da `build:dev` + `vite preview --host` ile açıldıysa rapor PC'ye de yazılır: `.cache/perf/<tarih>-<cihaz>.json`. Telefon PC ile aynı Wi-Fi'de `http://<PC-IP>:5176/?perf=1&bot=1` adresini açar; Windows güvenlik duvarında 5176 portuna yerel ağ izni gerekir.
+- Kıyas için geliştirici panelindeki bulut, bloom ve dekor ayarları varsayılanda olmalı.
 
 ## Geliştirici modu
 

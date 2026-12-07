@@ -36,7 +36,7 @@ export function Banner() {
           <motion.div
             className="banner-title"
             variants={{
-              hidden: { opacity: 0, letterSpacing: '0.8em', filter: 'blur(10px)' },
+              hidden: { opacity: 0, letterSpacing: '0.35em', filter: 'blur(10px)' },
               show: { opacity: 1, letterSpacing: '0.1em', filter: 'blur(0px)', transition: { delay: 0.55, duration: 0.7, ease: [0.16, 1, 0.3, 1] } },
               exit: { opacity: 0, y: -16, transition: { duration: 0.25 } },
             }}
@@ -119,7 +119,7 @@ export function Result({ c }: { c: Controller }) {
           </motion.div>
         )}
 
-        <Total value={res.score} delay={totalDelay} onDone={() => setDone(true)} />
+        <Total value={res.score} delay={totalDelay} onDone={() => setDone(true)} stamp={done && newBest} />
 
         {rw && (
           <motion.div className="stats rewards" initial={{ opacity: 0 }} animate={{ opacity: done ? 1 : 0 }} transition={{ duration: 0.4 }}>
@@ -140,14 +140,6 @@ export function Result({ c }: { c: Controller }) {
             </div>
           </motion.div>
         )}
-
-        <AnimatePresence>
-          {done && newBest && (
-            <motion.div className="stamp" initial={{ scale: 3, opacity: 0, rotate: -25 }} animate={{ scale: 1, opacity: 1, rotate: -12 }} transition={{ type: 'spring', stiffness: 400, damping: 14 }}>
-              YENİ REKOR
-            </motion.div>
-          )}
-        </AnimatePresence>
 
         {nextMap && (
           <motion.button
@@ -178,11 +170,21 @@ export function Result({ c }: { c: Controller }) {
   );
 }
 
-function Total({ value, delay, onDone }: { value: number; delay: number; onDone: () => void }) {
+function Total({ value, delay, onDone, stamp }: { value: number; delay: number; onDone: () => void; stamp: boolean }) {
   const v = useCountUp(value, delay, 1.4, onDone);
   return (
     <motion.div className="total" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: delay - 0.2, duration: 0.4 }}>
       <div className="label">Toplam puan</div>
+      {/* rekor rozeti için yer baştan ayrılır: rozet çıkınca puan rakamı kaymaz */}
+      <div className="record-slot">
+        <AnimatePresence>
+          {stamp && (
+            <motion.span className="record-badge" initial={{ scale: 2.2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 16 }}>
+              ★ Yeni rekor
+            </motion.span>
+          )}
+        </AnimatePresence>
+      </div>
       <div className="total-val mono">{fmt.format(v)}</div>
     </motion.div>
   );

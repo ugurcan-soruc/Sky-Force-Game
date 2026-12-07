@@ -13,7 +13,7 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
 import type { Scene } from '@babylonjs/core/scene';
-import { Rng, SEA_DECOR_REACH, coastHeight, coastX, fbm, landDist, resolveTerrainProfile, setTerrainProfile, terrainVersion, townAt, type DecorTheme, type TerrainProfile } from '@gokpence/shared';
+import { DECOR_BIG_SCALE, GROUND_BAKE_LEAN, Rng, SEA_DECOR_REACH, chunkLayout, isVillageAt, coastHeight, coastX, fbm, landDist, resolveTerrainProfile, setTerrainProfile, terrainVersion, townAt, type Clearing, type DecorTheme, type TerrainProfile } from '@gokpence/shared';
 import { GroundAlbedo } from './groundTextures';
 import {
   BEACH_W,
@@ -26,14 +26,12 @@ import {
   buildTerrainBytes,
   buildZoneBytes,
   fieldTypeAt,
-  orchardPoints,
-  pathCircles,
   resetLayoutCaches,
   setVillageDensity,
   villageField,
   type GroundData,
 } from './groundLayout';
-import { PLACEHOLDER_KINDS, buildDecorBase, hasCustomDecor, hex, loadDecorVariants, vertexColorMat, type DecorKind, type DecorVariant } from './models';
+import { PLACEHOLDER_KINDS, buildDecorBase, hex, loadDecorVariants, vertexColorMat, type DecorKind, type DecorVariant } from './models';
 
 /**
  * Kıyı biyomu: kaydırmayla ileride üretilen, geride kalınca atılan arazi parçaları.
@@ -70,7 +68,7 @@ const COAST_SINK = 2.2;
  * Ağaç gövdeleri ve bina duvarları tam tepeden değil, çapraz yükseliyormuş gibi görünür
  * (oyun kamerasının bakış açısıyla uyumlu). Zemin UV'leri de aynı kaydırmayla eşlenir.
  */
-const BAKE_LEAN = 0.55;
+const BAKE_LEAN = GROUND_BAKE_LEAN; // shared: ağaç taç engel dairesi aynı eğikliği kullanır (landmarks.ts)
 const BAKE_CAM_Y = 120;
 /** eğiklik yüzünden yüksek zemin parçanın üst kenarını aşar: pişirme alanı z0 - ALT … z0 + CHUNK_L + ÜST */
 const BAKE_PAD_LO = 0.5;
@@ -131,7 +129,7 @@ export interface DecorOptions {
   live3d: boolean;
 }
 
-export const DECOR_DEFAULTS: DecorOptions = { shadowDarkness: 0.7, blob: true, bigScale: 1.3, grass: 0.55, sand: 0.75, pebbles: 0.45, live3d: false };
+export const DECOR_DEFAULTS: DecorOptions = { shadowDarkness: 0.7, blob: true, bigScale: DECOR_BIG_SCALE, grass: 0.55, sand: 0.75, pebbles: 0.45, live3d: false };
 
 /** boyutu `bigScale` ile büyüyen türler (uzak kamerada seçilsin diye) */
 const BIG_KINDS = new Set<DecorKind>(['olive', 'cypress', 'palm', 'house', 'houseDome', 'mosque', 'tower']);
@@ -140,49 +138,6 @@ const BLOB_KINDS = new Set<DecorKind>(['olive', 'cypress', 'palm', 'house', 'hou
 /** taban gölgesinin model ayak izine oranı ve koyuluğu */
 const BLOB_SIZE = 1.35;
 const BLOB_ALPHA = 0.75;
-
-/**
- * Yerleşim çakışma ızgarası: nesneler daire (x, z, r) olarak kaydedilir, yalnızca yakın hücrelere bakılır.
- * Eski düz liste yalnızca birkaç büyük yapı içindi; artık evler ve ağaçlar da kayıtlı.
- */
-class Occupancy {
-  private static readonly CELL = 4;
-  private cells = new Map<number, number[]>();
-  private maxR = 0;
-  private key(cx: number, cz: number): number {
-    return cx * 1_000_003 + cz;
-  }
-  free(x: number, z: number, r: number): boolean {
-    const C = Occupancy.CELL;
-    const reach = Math.ceil((r + this.maxR) / C);
-    const cx0 = Math.floor(x / C);
-    const cz0 = Math.floor(z / C);
-    for (let cx = cx0 - reach; cx <= cx0 + reach; cx++) {
-      for (let cz = cz0 - reach; cz <= cz0 + reach; cz++) {
-        const list = this.cells.get(this.key(cx, cz));
-        if (!list) continue;
-        for (let i = 0; i < list.length; i += 3) {
-          const rr = list[i + 2]! + r;
-          if ((list[i]! - x) ** 2 + (list[i + 1]! - z) ** 2 < rr * rr) return false;
-        }
-      }
-    }
-    return true;
-  }
-  add(x: number, z: number, r: number): void {
-    const k = this.key(Math.floor(x / Occupancy.CELL), Math.floor(z / Occupancy.CELL));
-    const list = this.cells.get(k);
-    if (list) list.push(x, z, r);
-    else this.cells.set(k, [x, z, r]);
-    this.maxR = Math.max(this.maxR, r);
-  }
-  /** boşsa kaydeder */
-  claim(x: number, z: number, r: number): boolean {
-    if (!this.free(x, z, r)) return false;
-    this.add(x, z, r);
-    return true;
-  }
-}
 
 /** Bir parçadaki bir ev varyantının canlı örnekleri (bkz. CoastTerrain.crushAt). */
 interface CrushGroup {
@@ -266,12 +221,6 @@ interface DecorMul {
   piers: number;
 }
 
-/** koordinata bağlı, rng tüketmeyen 0..1 sayı (yerleşim ritmini bozmadan seyreltme için) */
-function pointHash(x: number, z: number): number {
-  const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453;
-  return s - Math.floor(s);
-}
-
 export class CoastTerrain {
   private chunks = new Map<number, Chunk>();
   /** her tür için varyantlar; varsayılan: kodla çizilen tek varyant */
@@ -292,6 +241,9 @@ export class CoastTerrain {
   /** etkin harita teması (imza + çarpanlar); değişirse arazi baştan kurulup pişirilir */
   private themeKey = '';
   private mul: DecorMul = { village: 1, trees: 1, rocks: 1, piers: 1 };
+  /** ağaçsız alanlar (kara birimi şeritleri, mevziler, onarım bölgeleri; World.clearings): ağaç yerleşimi bunlardan kaçınır */
+  private clearings: readonly Clearing[] = [];
+  private clearKey = '[]';
   private grade: readonly [number, number, number, number] = [1, 1, 1, 1];
   /** canlı 3B için LOD varyantları (tür → varyant; varyant sırası `bases` ile aynı olmayabilir, yerleşim ona göre eşlenir) */
   private lods: Partial<Record<DecorKind, DecorVariant[]>> = {};
@@ -390,6 +342,19 @@ export class CoastTerrain {
     this.decorCache.clear();
     this.reset();
     return true;
+  }
+
+  /**
+   * Ağaçsız alanları uygular (görev başında World oluşturulduktan sonra; menüde boş). Değiştiyse dekor yerleşimi
+   * yeniden hesaplanır ve parçalar baştan kurulur (görev girişinde `setTerrain` zaten aynısını yaptırır); aynıysa hiçbir şey yapılmaz.
+   */
+  setClearings(c: readonly Clearing[]): void {
+    const key = JSON.stringify(c);
+    if (key === this.clearKey) return;
+    this.clearKey = key;
+    this.clearings = c;
+    this.decorCache.clear();
+    this.reset();
   }
 
   /** Hazır doğa modellerini yükler; yüklenen türler yer tutucuların yerini alır. */
@@ -959,7 +924,8 @@ export class CoastTerrain {
 
   private placeDecor(index: number): Record<DecorKind, number[][]> {
     const z0 = index * CHUNK_L;
-    const rng = new Rng(9001 + index * 7919);
+    // çalı/kaya/kayık akışı; ağaçlar shared'da (landmarks.ts placeTrees, ayrı rastgele akış)
+    const rng = new Rng(7001 + index * 7919);
     const mats = Object.fromEntries(DECOR_KINDS.map((k) => [k, this.bases[k].map(() => [] as number[])])) as Record<DecorKind, number[][]>;
     const S = this.opts.bigScale;
     const M = this.mul;
@@ -986,99 +952,29 @@ export class CoastTerrain {
     /** tür ve ölçek için çakışma yarıçapı (k < 1: kenarlar biraz üst üste gelebilir) */
     const rad = (kind: DecorKind, s: number, k: number) => this.footprint[kind] * s * (BIG_KINDS.has(kind) ? S : 1) * k;
     /**
-     * Üst üste binme kontrolü. Komşu parçanın kenara yakın nesneleri bilinmediği için sınırda
-     * nadiren çakışma olabilir; parça içinde olmaz.
+     * Yol, patika ve meydan + büyük yapılar (cami, kule, kayalık, batık) + köy evleri + AĞAÇLAR: shared/sim/landmarks.ts.
+     * Sim kara birimlerinin engeli de AYNI listedir (tanklar yapı ayak izine ve ağaç tacına girmez); üst üste binme
+     * ızgarası (`occ`, ağaçlar dahil) çalı/kaya için burada devam eder. Komşu parçanın kenara yakın nesneleri bilinmediği
+     * için sınırda nadiren çakışma olabilir; parça içinde olmaz.
      */
-    const occ = new Occupancy();
-    // Yol, patika ve meydan (zeminde groundLayout.ts ile aynı geometri) yapı ve ağaçlara kapalı
-    for (const [cx, cz, cr] of pathCircles(z0 - EDGE_MARGIN, z0 + CHUNK_L + EDGE_MARGIN)) occ.add(cx, cz, cr);
-
-    // önce büyük yapılar: her köyde en fazla bir cami, arada bir kule/değirmen; kıyıda kayalık ve batık
-    const rngBig = new Rng(4242 + index * 104729);
-    for (let z = z0 + 4; z < z0 + CHUNK_L; z += 12) {
-      const jz = z + (rngBig.next() - 0.5) * 6;
-      const cx = coastX(jz);
-      const vx = cx + 6 + rngBig.next() * 9;
-      const inVillage = villageField(vx, jz) > 0.5 && coastHeight(vx, jz) < 3;
-      const roll = rngBig.next();
-      if (inVillage && has('mosque') && roll < 0.45 && occ.free(vx, jz, rad('mosque', 1, 0.8))) {
-        push('mosque', vx, coastHeight(vx, jz) - 0.05, jz, Math.round(rngBig.next() * 4) * (Math.PI / 2), 1);
-        occ.add(vx, jz, rad('mosque', 1, 0.8));
-      } else if (has('tower') && roll < 0.75) {
-        // değirmen/kule: köy kenarında veya tepede
-        const tx = cx + 4 + rngBig.next() * 22;
-        const ts = 0.9 + rngBig.next() * 0.3;
-        if (occ.free(tx, jz, rad('tower', ts, 0.9))) {
-          push('tower', tx, coastHeight(tx, jz) - 0.05, jz, rngBig.next() * 6.28, ts);
-          occ.add(tx, jz, rad('tower', ts, 0.9));
-        }
-      }
-      // kıyı kayalıkları (su kenarı ve kara içi tepeler)
-      if (has('cliff') && rngBig.next() < Math.min(0.95, 0.6 * M.rocks)) {
-        const kx = cx + 0.4 + rngBig.next() * 1.4;
-        const ks = 0.8 + rngBig.next() * 0.6;
-        if (occ.free(kx, jz + 3, rad('cliff', ks, 0.6))) {
-          push('cliff', kx, coastHeight(kx, jz + 3) - 0.15, jz + 3, rngBig.next() * 6.28, ks);
-          occ.add(kx, jz + 3, rad('cliff', ks, 0.6));
-        }
-      }
-      // sarp kıyı (rocks > 1): kıyıda ikinci bir kayalık daha (varsayılanda rng tüketmez)
-      if (M.rocks > 1 && has('cliff') && rngBig.next() < Math.min(0.9, (M.rocks - 1) * 0.5)) {
-        const kx = cx + 0.2 + rngBig.next() * 2;
-        const kz = jz - 4 - rngBig.next() * 2;
-        const ks = 0.7 + rngBig.next() * 0.6;
-        if (occ.free(kx, kz, rad('cliff', ks, 0.6))) {
-          push('cliff', kx, coastHeight(kx, kz) - 0.15, kz, rngBig.next() * 6.28, ks);
-          occ.add(kx, kz, rad('cliff', ks, 0.6));
-        }
-      }
-      if (has('wreck') && rngBig.next() < Math.min(0.3, 0.12 * M.rocks)) {
-        const wx = cx + 1.1 + rngBig.next() * 0.8;
-        if (occ.claim(wx, jz - 3, rad('wreck', 1, 0.7))) push('wreck', wx, coastHeight(wx, jz - 3) - 0.08, jz - 3, rngBig.next() * 6.28, 1);
-      }
+    const { list: landmarks, occ, trees } = chunkLayout(index, { village: M.village, rocks: M.rocks, trees: M.trees, clearings: this.clearings }, S);
+    for (const lm of landmarks) {
+      // kubbeli ev modeli yoksa düz ev çizilir (ayak izi aynı kalır)
+      const kind: DecorKind = lm.kind === 'houseDome' && !has('houseDome') ? 'house' : lm.kind;
+      push(kind, lm.x, lm.y, lm.z, lm.rotY, lm.s);
+    }
+    // Ağaçlar (zeytinlik sıraları, sahil palmiyesi, orman) da shared listeden: sim kara birimleri için taç dairesini engel sayar.
+    // Tür shared'da seçilir; modeli yüklenmemiş tür yedeğe düşer (palmiye/servi yoksa zeytin, zeytin yoksa servi).
+    for (const t of trees) {
+      const kind: DecorKind = has(t.kind) ? t.kind : has('olive') ? 'olive' : 'cypress';
+      push(kind, t.x, t.y, t.z, t.rotY, t.s);
     }
 
     // kasaba bölümünde köyler sıklaşır, birleşir ve kıyıdan daha içeriye yayılır
-    const isVillage = (x: number, z: number, d: number, h: number) => {
-      const town = townAt(z);
-      return villageField(x, z) > 0.5 - town * 0.18 && d > BEACH_W + 0.4 && d < 16 + town * 34 && h < 3 + town * 1.5;
-    };
+    // köy maskesi sim ile ortak (tanklar köye girmez)
+    const isVillage = (x: number, z: number, d: number, h: number) => isVillageAt(x, z, undefined, d, h);
 
-    // sonra köy evleri (ağaçlardan önce: evlerin yeri ağaçlara kaptırılmasın)
-    if (has('house') || has('houseDome')) {
-      const rngV = new Rng(31337 + index * 6151);
-      const step = 2.2 * Math.max(1, S * 0.9);
-      // yerleşim yoğunluğu: ev olasılığı (varsayılan 0,55)
-      const houseP = Math.min(0.92, 0.55 * Math.pow(M.village, 0.6));
-      for (let z = z0; z < z0 + CHUNK_L; z += step) {
-        for (let x = X_MIN + 1; x < X_MAX; x += step) {
-          const jx = x + (rngV.next() - 0.5) * step * 0.8;
-          const jz = z + (rngV.next() - 0.5) * step * 0.8;
-          const d = landDist(jx, jz);
-          const h = coastHeight(jx, jz);
-          // Seyrek ve aralıklı: köyde %30, kasaba merkezinde %38. Evler büyük ve canlı 3B; sık dizilince kara tankları
-          // (sim evleri bilmez, düz aşağı iner) evlerin içinden geçiyordu. Çakışma yarıçapı da ev boyundan büyük:
-          // evlerin arasında sokak kalır.
-          if (!isVillage(jx, jz, d, h) || rngV.next() >= houseP * (0.3 + townAt(jz) * 0.08) / 0.55 || fieldTypeAt(jx, jz, 1.2)) continue;
-          const kind: DecorKind = rngV.next() < 0.6 || !has('houseDome') ? 'house' : 'houseDome';
-          const hs = 1.3 + rngV.next() * 0.4;
-          const r = rad(kind, hs, 1.15);
-          if (!occ.claim(jx, jz, r)) continue;
-          // köşesi kameraya bakar (45° + k·90°): iki cephe birden görünür, ev olduğu belli olur
-          push(kind, jx, h - 0.05, jz, Math.PI / 4 + Math.round(rngV.next() * 4) * (Math.PI / 2) + (rngV.next() - 0.5) * 0.25, hs);
-        }
-      }
-    }
-
-    // zeytinlik parselleri: ağaçlar zemindeki gölge lekeleriyle aynı ızgarada, sıra sıra
-    if (has('olive')) {
-      for (const [ox, oz] of orchardPoints(z0, z0 + CHUNK_L)) {
-        const ts = 0.8 + rng.next() * 0.3;
-        if (M.trees < 1 && pointHash(ox, oz) >= M.trees) continue;
-        if (occ.claim(ox, oz, rad('olive', ts, 0.55))) push('olive', ox, coastHeight(ox, oz) - 0.05, oz, rng.next() * 6.28, ts);
-      }
-    }
-
+    // çalı, küçük kaya, kayık: katı değil, yalnız render'da; ağaçlar ve yapılarla (occ) çakışmaz
     for (let z = z0; z < z0 + CHUNK_L; z += 2.2) {
       for (let x = X_MIN + 1; x < X_MAX; x += 2.2) {
         const jx = x + (rng.next() - 0.5) * 1.9;
@@ -1086,25 +982,13 @@ export class CoastTerrain {
         const d = landDist(jx, jz);
         const h = coastHeight(jx, jz);
         const village = isVillage(jx, jz, d, h);
-        const forest = fbm(jx * 0.08 + 3, jz * 0.08 + 7);
-        // tarlalar ekin/nadas/sürülmüş toprak: ağaç, çalı ve kaya yok (zeytinlik ağaçları yukarıda sıralandı)
+        // tarlalar ekin/nadas/sürülmüş toprak: çalı ve kaya yok
         if (!occ.free(jx, jz, 0.5) || fieldTypeAt(jx, jz, 0.3)) continue;
         if (d > BEACH_W + 0.2) {
           if (village) {
             // köy içinde arada bir çalı (evler ayrı geçişte yerleşti)
             const bs = 0.6 + rng.next() * 0.4;
             if (rng.next() < 0.08 && occ.claim(jx, jz, rad('bush', bs, 0.5))) push('bush', jx, h - 0.03, jz, rng.next() * 6.28, bs);
-          } else if (d < BEACH_W + 4 && has('palm') && rng.next() < 0.16 * M.trees) {
-            // sahil şeridinde palmiye
-            const ps = 0.8 + rng.next() * 0.4;
-            if (occ.claim(jx, jz, rad('palm', ps, 0.55))) push('palm', jx, h - 0.05, jz, rng.next() * 6.28, ps);
-          } else if (rng.next() < (0.2 + forest * forest * 0.8) * M.trees) {
-            // eski doğa paketinin çamları tepeden yıldız/çarpı gibi görünüyor: servi modeli yoksa yeni ağaçları kullan
-            const cypress = (h > 2 || rng.next() < 0.35) && (hasCustomDecor('cypress') || !hasCustomDecor('olive'));
-            const kind: DecorKind = cypress ? 'cypress' : 'olive';
-            const ts = cypress ? 0.8 + rng.next() * 0.45 : 0.75 + rng.next() * 0.45;
-            // ağaç tepeleri birbirine biraz girebilir (orman dokusu), gövdeler ve evler çakışmaz
-            if (occ.claim(jx, jz, rad(kind, ts, 0.55))) push(kind, jx, h - 0.05, jz, rng.next() * 6.28, ts);
           } else if (rng.next() < 0.02 * M.rocks) {
             if (has('rock')) push('rock', jx, h, jz, rng.next() * 6.28, 0.7 + rng.next() * 1.1);
             else push('cliff', jx, h - 0.05, jz, rng.next() * 6.28, 0.25 + rng.next() * 0.3);

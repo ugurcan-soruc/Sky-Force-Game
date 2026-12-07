@@ -82,10 +82,6 @@ function goalLabel(id: string): string {
       return 'YAPI';
     case 'destroyAll':
       return arg ? enemyById(arg).name.toLocaleUpperCase('tr') : 'HEDEF';
-    case 'rescueAll':
-      return 'SİVİL';
-    case 'heliSafe':
-      return 'HELİKOPTER';
     case 'noRepair':
       return 'TAMİRSİZ';
     case 'noBomb':
@@ -116,11 +112,12 @@ function Goals() {
 export function Hud({ c }: { c: Controller }) {
   const hud = useUi((s) => s.hud);
   const boss = useUi((s) => s.boss);
+  const outro = useUi((s) => s.screen === 'outro');
   const shown = useRolling(hud.score);
   const hpFrac = hud.maxHp ? hud.hp / hud.maxHp : 0;
   const lit = Math.ceil(hpFrac * SEGMENTS);
   return (
-    <motion.div className="hud" initial="hidden" animate="show" exit="exit">
+    <motion.div className={`hud${boss ? ' has-boss' : ''}${outro ? ' outro' : ''}`} initial="hidden" animate="show" exit="exit">
       <motion.div
         className="hud-top"
         variants={{
@@ -203,7 +200,7 @@ export function Hud({ c }: { c: Controller }) {
         <div className="hud-right">
           {hud.abilityName && (
             <button
-              className={`ability-btn panel interactive ${hud.abilityActive ? "active" : hud.abilityReady ? "ready" : "cooling"}`}
+              className={`ability-btn panel interactive ${hud.abilityActive ? "active" : hud.abilityLocked ? "locked cooling" : hud.abilityReady ? "ready" : "cooling"}`}
               onPointerDown={(e) => e.stopPropagation()}
               onClick={(e) => {
                 e.currentTarget.blur();
@@ -214,7 +211,9 @@ export function Hud({ c }: { c: Controller }) {
               <span className="ability-tag">
                 {hud.abilityActive
                   ? "AKTİF"
-                  : hud.abilityReady
+                  : hud.abilityLocked
+                    ? "ŞARJ"
+                    : hud.abilityReady
                     ? "HAZIR"
                     : "DOLUYOR"}
               </span>
@@ -237,7 +236,9 @@ export function Hud({ c }: { c: Controller }) {
                 style={{ transform: `scaleY(${1 - hud.bombCd})` }}
               />
               <span className="act-icon">●</span>
-              <small>BOMBA · B</small>
+              <small>
+                BOMBA<span className="kbd-hint"> · B</span>
+              </small>
             </button>
           </div>
         </div>
@@ -285,7 +286,7 @@ export function MissionList({
           animate={{ opacity: 1, x: 0 }}
           transition={{ delay: (final ? 0.6 : 0.1) + i * 0.12 }}
         >
-          <span className="medal">{m.done ? "★" : "☆"}</span>
+          <span className="m-star" aria-label={m.done ? "tamamlandı" : "tamamlanmadı"}>{m.done ? "★" : "☆"}</span>
           <span className="m-label">{m.label}</span>
           <span className="m-prog mono">{m.progress}</span>
         </motion.li>

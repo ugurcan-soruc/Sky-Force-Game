@@ -27,6 +27,9 @@ export interface WakeSource {
   width: number;
   /** Hız (birim/sn); yoğunluğu ölçekler. */
   speed: number;
+  /** Pruva yönü (birim vektör): (sin yaw, cos yaw). İz bunun tersine uzar. */
+  fx: number;
+  fz: number;
 }
 
 // Mesh: deniz tarafını kapsar (x: -55..14). Varsayılan kıyı en çok ~6.2'ye, tema kıyıları (offset <= 6) ~12'ye
@@ -34,6 +37,8 @@ export interface WakeSource {
 const MESH_X_MIN = -55;
 const MESH_X_MAX = 14;
 const MESH_WIDTH = MESH_X_MAX - MESH_X_MIN;
+/** kıyı anahtarı penceresi kameranın bu kadar gerisinden başlar (birim): ekranın alt kenarı pencerenin içinde kalır */
+const WATER_KEY_BACK = 30;
 
 /** Deniz görünümü (doğrusal RGB); gökyüzü ön ayarından gelir (bkz. atmosphere.ts). */
 export interface WaterLook {
@@ -139,6 +144,8 @@ export class Water {
       this.wakeA[o + 2] = w.len;
       this.wakeA[o + 3] = w.width;
       this.wakeB[o] = w.speed;
+      this.wakeB[o + 1] = w.fx;
+      this.wakeB[o + 2] = w.fz;
     }
     this.wakeCount = n;
     this.mat.setFloat('wakeCount', n);
@@ -147,11 +154,20 @@ export class Water {
   }
 
   private terrainVer = -1;
+  /** shader'a yüklenen kıyı anahtarı penceresinin ilk indeksi (-1 = henüz yüklenmedi) */
+  private profStart = -1;
 
   update(anchorZ: number, time: number, camPos: Vector3, fogColor: Color3, fogDensity: number): void {
-    if (this.terrainVer !== terrainVersion()) {
+    // Shader en çok 16 kıyı anahtarı alır; uzun haritalarda (35+ anahtar) görünen bölgeyi kapsayan kayan pencere
+    // yüklenir: pencere, kameranın gerisinde kalan son anahtardan başlar (ilk anahtardan öncesi sabit kaydırma sayılır).
+    const all = terrainKeys();
+    let start = 0;
+    while (start + 1 < all.length && all[start + 1]!.z <= anchorZ - WATER_KEY_BACK) start++;
+    start = Math.max(0, Math.min(start, all.length - 16));
+    if (this.terrainVer !== terrainVersion() || start !== this.profStart) {
       this.terrainVer = terrainVersion();
-      const keys = terrainKeys().slice(0, 16);
+      this.profStart = start;
+      const keys = all.slice(start, start + 16);
       const isl = terrainIslands().slice(0, 8);
       const prof: number[] = [];
       for (let i = 0; i < 16; i++) prof.push(keys[i]?.z ?? 0, keys[i]?.shift ?? 0);

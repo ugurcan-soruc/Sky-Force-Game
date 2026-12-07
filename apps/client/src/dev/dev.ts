@@ -93,13 +93,13 @@ function saveFlags(): void {
 }
 
 const CSS = `
-#devbtn{position:fixed;top:6px;left:6px;z-index:9999;background:#ff3d7f;color:#fff;font:bold 12px Arial;border:0;border-radius:6px;padding:5px 8px;opacity:.85;cursor:pointer}
-#devpanel{position:fixed;top:36px;left:6px;z-index:9999;width:260px;max-height:calc(100% - 50px);overflow:auto;background:#0b1424f2;color:#dfefff;font:12px Arial;border:2px solid #ff3d7f;border-radius:8px;padding:8px;display:none}
+#devbtn{position:fixed;top:42%;left:0;z-index:9999;background:#ff3d7f;color:#fff;font:bold 11px Arial;border:0;border-radius:0 6px 6px 0;padding:5px 6px;opacity:.85;cursor:pointer}
+#devpanel{position:fixed;top:calc(42% + 30px);left:6px;z-index:9999;width:260px;max-height:calc(58% - 40px);overflow:auto;background:#0b1424f2;color:#dfefff;font:12px Arial;border:2px solid #ff3d7f;border-radius:8px;padding:8px;display:none}
 #devpanel h4{margin:8px 0 4px;color:#ff9ac0;font-size:12px}
 #devpanel label{display:flex;align-items:center;gap:6px;margin:3px 0}
 #devpanel input[type=range]{flex:1}
 #devpanel button{background:#1c3656;color:#fff;border:1px solid #4aa3ff;border-radius:4px;margin:2px;padding:4px 6px;font:11px Arial;cursor:pointer}
-#fps{position:fixed;top:6px;left:56px;z-index:9999;color:#9f9;font:bold 12px monospace;background:#0008;padding:3px 6px;border-radius:4px;pointer-events:none}
+#fps{position:fixed;top:calc(42% - 24px);left:0;z-index:9999;color:#9f9;font:bold 12px monospace;background:#0008;padding:3px 6px;border-radius:4px;pointer-events:none}
 `;
 
 type BoolKey = 'showFps' | 'god' | 'oneShot' | 'unlockAll' | 'decorBlob' | 'decorHybrid';

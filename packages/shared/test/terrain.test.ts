@@ -8,6 +8,7 @@ import {
   coastHeight,
   coastX,
   enemyById,
+  hullHalfWid,
   mapById,
   resolveTerrainProfile,
   setTerrainProfile,
@@ -104,7 +105,7 @@ describe('profil World\'e bağlı', () => {
       // b kuruldu diye a'nın şeridi b'nin kıyısına kaymaz
       for (const e of a.enemies) {
         if (e.def.layer !== 'sea' || e.hp <= 0) continue;
-        const hw = enemyById(e.def.id).radius * 0.24;
+        const hw = hullHalfWid(enemyById(e.def.id));
         // alt sınıra dayanan dar deniz hariç
         if (e.x > -FIELD.halfW + 0.5 + 1e-6) expect(e.x + hw).toBeLessThanOrEqual(coastX(e.z, a.terrain) - SEA_DECOR_REACH + 1e-9);
         maxA = Math.max(maxA, e.x);

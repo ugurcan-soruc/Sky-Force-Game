@@ -9,7 +9,7 @@
     },
     "swarm_drone": {
       "file": "swarm_drone.glb",
-      "size": 1.8,
+      "size": 1.6,
       "rotY": 0,
       "y": 0,
       "source": "swarm_drone_blender.glb"
@@ -37,7 +37,7 @@
     },
     "jet": {
       "file": "jet.glb",
-      "size": 3.4,
+      "size": 3.7,
       "rotY": 0,
       "y": 0,
       "source": "jet_blender.glb"
@@ -51,9 +51,9 @@
     },
     "gunboat": {
       "file": "gunboat.glb",
-      "size": 3.6,
+      "size": 4.4,
       "rotY": 0,
-      "y": 0.449,
+      "y": 0.549,
       "source": "gunboat_blender.glb"
     },
     "corvette": {
@@ -65,45 +65,108 @@
     },
     "patrol_boat": {
       "file": "patrol_boat.glb",
-      "size": 2.4,
+      "size": 3.4,
       "rotY": 0,
-      "y": 0.307,
+      "y": 0.435,
       "source": "patrol_boat_blender.glb"
     },
     "frigate": {
       "file": "frigate.glb",
-      "size": 7.5,
+      "size": 10,
       "rotY": 0,
-      "y": 0.838,
+      "y": 1.031,
       "source": "frigate_blender.glb"
     },
     "destroyer": {
       "file": "destroyer.glb",
-      "size": 9.4,
+      "size": 13,
       "rotY": 0,
-      "y": 0.941,
+      "y": 1.524,
       "source": "destroyer_blender.glb"
-    },
-    "rescue_heli": {
-      "file": "rescue_heli.glb",
-      "size": 3.8,
-      "rotY": 4.71238898038469,
-      "y": 0,
-      "source": "rescue_heli.glb"
     },
     "tank": {
       "file": "tank.glb",
       "size": 2.7,
-      "rotY": 4.71238898038469,
+      "rotY": 0,
       "y": 0,
-      "source": "tank.glb"
+      "source": "tank_blender.glb"
     },
-    "civilian": {
-      "file": "civilian.glb",
+    "gunship": {
+      "file": "gunship.glb",
+      "size": 7.5,
+      "rotY": 0,
+      "y": 0,
+      "source": "gunship_blender.glb"
+    },
+    "bomber": {
+      "file": "bomber.glb",
+      "size": 11,
+      "rotY": 0,
+      "y": 0,
+      "source": "bomber_blender.glb"
+    },
+    "bomber_heavy": {
+      "file": "bomber.glb",
+      "size": 14,
+      "rotY": 0,
+      "y": 0,
+      "source": "bomber_blender.glb"
+    },
+    "siege_tank": {
+      "file": "siege_tank.glb",
+      "size": 6,
+      "rotY": 0,
+      "y": 0,
+      "source": "siege_tank_blender.glb"
+    },
+    "dart_drone": {
+      "file": "dart_drone.glb",
+      "size": 1.6,
+      "rotY": 0,
+      "y": 0,
+      "source": "dart_drone_blender.glb"
+    },
+    "interceptor": {
+      "file": "interceptor.glb",
+      "size": 3.7,
+      "rotY": 0,
+      "y": 0,
+      "source": "interceptor_blender.glb"
+    },
+    "tiltrotor": {
+      "file": "tiltrotor.glb",
       "size": 4,
       "rotY": 0,
       "y": 0,
-      "source": "civilian.glb"
+      "source": "tiltrotor_blender.glb"
+    },
+    "torpedo_boat": {
+      "file": "torpedo_boat.glb",
+      "size": 3.2,
+      "rotY": 0,
+      "y": 0.29,
+      "source": "torpedo_boat_blender.glb"
+    },
+    "submarine": {
+      "file": "submarine.glb",
+      "size": 4.5,
+      "rotY": 0,
+      "y": 0.261,
+      "source": "submarine_blender.glb"
+    },
+    "sam_site": {
+      "file": "sam_site.glb",
+      "size": 2.4,
+      "rotY": 0,
+      "y": 0,
+      "source": "sam_site_blender.glb"
+    },
+    "sub_boss": {
+      "file": "sub_boss.glb",
+      "size": 8.3,
+      "rotY": 0,
+      "y": 0.577,
+      "source": "sub_boss_blender.glb"
     }
   },
   "decor": {
@@ -195,22 +258,6 @@
       {
         "file": "decor/house_3.glb",
         "source": "house_3_blender.glb"
-      },
-      {
-        "file": "decor/house_5.glb",
-        "source": "house_5.glb"
-      },
-      {
-        "file": "decor/house_6.glb",
-        "source": "house_6.glb"
-      },
-      {
-        "file": "decor/house_7.glb",
-        "source": "house_7.glb"
-      },
-      {
-        "file": "decor/house_8.glb",
-        "source": "house_8.glb"
       }
     ],
     "houseDome": [
@@ -241,11 +288,6 @@
       {
         "file": "decor/tower_2.glb",
         "source": "tower_2_blender.glb"
-      },
-      {
-        "file": "decor/tower_3.glb",
-        "source": "tower_3.glb",
-        "scale": 0.6
       }
     ],
     "pier": [

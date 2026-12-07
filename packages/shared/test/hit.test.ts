@@ -164,7 +164,9 @@ describe('mühimmat: hız rampası ve stil ataması', () => {
         expect(ev.styles.length).toBe(ev.offs.length);
         const fresh = w.bullets.slice(-ev.offs.length);
         ev.offs.forEach((off, k) => {
-          const idx = ac.stats.hardpoints.indexOf(Math.abs(off));
+          // salvo ekstraları istasyon dışından atılır ve en dış istasyonun mühimmatını kullanır
+          const at = ac.stats.hardpoints.indexOf(Math.abs(off));
+          const idx = at >= 0 ? at : ac.stats.hardpoints.length - 1;
           expect(ev.styles[k]).toBe(ac.stats.munitions[idx]);
           expect(fresh[k]!.style).toBe(ac.stats.munitions[idx]);
           expect(fresh[k]!.age).toBeCloseTo(1 / 60, 9);

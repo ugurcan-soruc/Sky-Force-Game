@@ -1,5 +1,121 @@
 # Değişiklikler
 
+- 1-3 tuning hafifletildi (hp 1,06, fireInterval 1,12); 1-4/1-5 "tüm korvet" görevi "tüm yakıt deposu" oldu (harita verisi).
+
+## Ağaçlar kara birimleri için engel (2026-12-07)
+
+- **Sorun:** tanklar ev/cami/kule/kayalık üstünden geçmiyordu ama ağaçların üstünden geçiyor, kuşatma tankı ağaçların üstünde görünüyordu. Ağaçlar yalnız render'da yerleşiyordu.
+- **Ağaçlar shared'a taşındı:** `chunkLayout().trees` (zeytinlik sıraları, sahil palmiyesi, orman; kurallar eskisiyle aynı, `decor.trees` çarpanı dahil; tür seçimi shared'da). Engel dairesi TAÇ: olive 1,65 / cypress 0,66 / palm 1,08 (GLB sınır kutularından), +z'ye pişirme eğikliği (`GROUND_BAKE_LEAN` 0,55 × taç yüksekliği) kaymış. Render ağaçları bu listeden çizer; çalı/küçük kaya/kayık render'da kalır.
+- **Açıklıklar** (`clearings.ts`, harita verisinden statik; sim ve render aynı listeyi kullanır): yürüyen kara aracı = doğum noktasından yürüyüş uzunluğu (~22 birim) kadar şerit, yarı genişlik gövde yapı yarıçapı + 1,2; kuşatma tankı = bekleme konumuna kadar, ± yana süzülme (weave 2,5) payıyla; sabit mevzi = yapı yarıçapı + 2 daire; onarım bölgesi = ZONE_RADIUS + 1 daire. Doğum noktası sim'in aramasıyla (yapı/kıyı, komşu birim engeli açık ve kapalı) bulunur.
+- **Sim:** `LandmarkMap.blocked` (yapı + ağaç tacı) kara doğum araması, yürüyüş, kara boss'u yana süzülmesinde; hava/deniz etkilenmez. Ağaçlar ızgaradan sorgulanır.
+- **Testler:** `trees.test.ts` (yerleşim kuralları, deterministik, çarpan; 10 haritada her karede kara birimi ağaç tacına girmez; doğumlar açıklıkta; ağaçlı/ağaçsız yürüyüş eşit), `terrainLandmarks.test.ts` (render listesi = shared). `landmarks.test.ts` tank-yapı testi ağaçsız harita kopyasında koşar (yapı engelini yalıtmak için).
+
+## Zorluk ölçümü ve yumuşatma: 10 harita (2026-12-07)
+
+- **Ölçüm:** yeni `tools/balans/zorluk.mjs` (`npm run zorluk`): geliştirmesiz TB2 ile ölümlü, ateş eden üç bot (insan / usta / acemi), 5-9 kayma; bitiş, hasar, en düşük can, öldürme/yapı oranı, süre, boss başına dövüş süresi / öldürme / ertelenen salvo, hasar kaynağı, görev ulaşılabilirliği, geç doğan kara birimleri. Sonuçlar `docs/ZORLUK_RAPORU.md` (ekonomi raporu `DENGE_RAPORU.md` ayrı).
+- **Bulgu:** boss'lar başlangıç uçağıyla bitirilemiyordu (fırkateyn 16 hasar/sn, muhrip 13/sn gerekiyordu; uçak ~5-8), ölümler hep son boss dövüşünde (1-5, 2-4); korvet ve tilt-rotor görevleri en iyi botla bile bitmiyordu; zorluk 1-2 → 1-3 x3 sıçrıyor, 1-5 çok yüksek, 2-1 çok düşüktü.
+- **Düşman verisi:** boss can/bekleme/ateş ritmi/hasar yumuşatıldı (fırkateyn 215 → 110 can, 15 → 22 sn; muhrip 550 → 130, 55 → 40 sn; amiral bombardıman 700 → 200, 60 → 50 sn; bombardıman 300 → 170; denizaltı amirali 260 → 115, 22 → 26 sn; ağır helikopter 110 → 100; sessiz faz uzadı), helikopter 18 → 12, tilt-rotor 20 → 14, korvet 75 → 40 (ateşi seyrekleşti), hücumbotu aralığı 3 → 3,8.
+- **Haritalar:** 10 haritaya açık, monoton `tuning` (hp 1,00 → 1,31; atış aralığı 1,17 → 0,82; mermi hızı 1,00 → 1,14; eskiden 1,02 → 1,36 / 1,00 → 0,815 / 1,02 → 1,145). İçerik: 1-3 ve 1-5'te ağır atıcılar azaltıldı (1-5'in yoğunluğu dron dolgusuyla 1-4'ün üstünde tutuldu), 2-1 ve 2-3 güçlendirildi, 2-2 ve 2-4 korvetleri 6 → 3 (2-2'de eşlik korveti kaldı); Bölüm 2 ok dronu 211-251 → 149-177.
+- **Geç doğan kara birimleri düzeltildi:** 1-3 radar (+38) ve ikinci sığınak (+8): ada `at 438 x -10 r 11`, sığınak x -9 w4, radar `at 381`; 1-5 depo (+36) ve ikinci sığınak (+8): ada `at 306 x -10 r 11`, sığınak x -9 w4, depo `at 250`. Hepsi artık 0 birim gecikmeyle doğar.
+- **Görevler:** 2-1 `destroyAll tiltrotor` → `sam_site`, 2-5 `destroyAll tiltrotor` → `radar` (en iyi botla 0/9 tutuyordu); 2-3 yapı eşiği %60 → %50. Korvet görevleri (1-3, 1-4, 1-5, 2-2, 2-4) artık usta botla 3-5/5 tutuyor (eskiden 0).
+- **Sonuç (insan botu, 5 kayma):** bitiş 1-5: 2/5 → 5/5, 2-4: 1/5 → 5/5; hasar 35/33/88/71/190/56/106/73/165/134 → 5/12/54/27/76/40/62/66/66/76; 2-4 süresi 219 → 199 sn. Kalan sapmalar (1-3 ≈ 1-4, 1-5 → 2-1 düşüşü) raporda.
+- **Testler:** `tuning.test.ts` (varsayılan formül testi tuning'siz harita, `withId` tuning'siz), `maps.test.ts` ("yeniden tasarım" tehdit alt sınırı x1,10 → x0,95), `ships.test.ts` (boss ateş yoğunluğu alt sınırı PRE x0,5 → x0,15; volley "ateş >= 2 sn, sessiz >= 2 sn"; fırkateyn bekleme süresi veriden; +200 sınır testinde boss bekleme evresinde tutulur), `nav.test.ts` (boss içeren çiftte yanal hız payı +1,2). Kaçış testleri (10 harita x 5 kayma, isabet 0) aynen yeşil. `tsc` temiz.
+
+## Bölüm 1 "Kıyı": boss dağılımı, onarım noktaları, kara yerleşimi (2026-12-07)
+
+- **Boss'lar plana çekildi** (`data/maps/1-*.json`): 1-1 sonda ağır taarruz helikopteri (`gunship@618`; sondaki iki hücumbot 566/574'e alındı), 1-2 sonda kuşatma tankı (`siege_tank@488`, fırkateyn çıktı; kesit "Kuşatma tankı"), 1-3 fırkateyn (aynı), 1-4 sonda bombardıman uçağı (`bomber@556`; ortadaki fırkateyn ve sondaki ikiz fırkateyn çıktı, yerine 430'da 2 korvet; görev `destroyAll` fırkateyn → korvet), 1-5 ara fırkateyn + final muhrip (aynı). Son boss'tan sonra en çok kısa kapanış (1-2'de 6 dron).
+- **1-2 boss alanı:** harita sonunda (z 520-690) geniş, köysüz kara düzlüğü (kıyı shift -10, `town` yok); kuşatma tankı doğar, ekranda durup kaydırmayı durdurur (22 sn), sonra harita biter. Sondaki devriye botu grubu (2) çıktı (sonda deniz kalmadı).
+- **Onarım noktaları:** 1-2 `at 456`, 1-3 `at 475` (kara bölgesi genişletildi: shift -9,5 / -8,5), 1-4 `at 512` (deniz ortasında yeni onarım adası, r 9), 1-5 iki: `at 424` (kale savaşından sonra, ana kara) ve `at 576` (muhripten 36 önce, yeni ada). 1-1'de yok. Her biri "Onarım noktası" kesit başlığı alır (1-4 ve 1-5'te "Nefes" kesitinin yerine geçti). 1-4'te adanın boğazına sıkışıp titreyen devriye botları 518 → 488'e alındı.
+- **Kara yerleşimi:** 1-1 tankları köy/yapı şeridinin dışına taşındı (`at 181` x 5,5; `at 447` x -2,25; `at 534` x 2): hepsi ekranda kaldıkları sürece tam hızla yürür (eskiden 4 birim sonra yapıda takılan 3 tank vardı). 1-2 ada üssü (aa_gun/radar/sığınak/depo) 50-80 birim geç doğuyordu: ada büyüdü (r 9 → 11, x -8), `at` 324/328/332/336 ve hepsi x -8; sığınak `at 214` → 224 (x 7). Hepsi istenen yerde (<= 6) doğar.
+- **Zorluk sırası** (tehdit/uzunluk, önce → sonra): 1-1 0,280 → 0,308 · 1-2 0,461 → 0,464 · 1-3 0,535 → 0,523 (1 korvet → hücumbot, 3 dron çıktı) · 1-4 0,595 → 0,577 · 1-5 0,680 → 0,680 (değişmedi). Boss'suz yoğunluk da artan: 0,280 < 0,429 < 0,490 < 0,530 < 0,580.
+- **Testler:** `maps.test.ts` Bölüm 1 boss beklentileri (son boss türü gunship / siege_tank / frigate / bomber / destroyer, kapanış kısa); yeni `ch1_layout.test.ts`: her boss doğup hold'a geçer ve harita biter, 1-2 kuşatma tankı (kaydırma 0), onarım bölgesi sayısı (0/1/1/1/2) ve karada olması, 1-1 tankları takılmaz, kara birimleri istenen yerde doğar.
+
+## Bölüm 2 "Takımada": 5 harita (2026-12-07)
+
+- **2-1 … 2-5 yazıldı** (`data/maps/2-*.json`, `data.ts` MAPS + `chapters.json`): Sabah Adaları (700, sabah, hava ağırlıklı; boss ağır taarruz helikopteri), Gelgit Boğazı (720, gündüz, deniz konvoyu; fırkateyn + korvet eşliği), Derin Yuva (740, kapalı, denizaltı dalgaları; amiral denizaltısı), Kasırga Kanalı (760, fırtına, karma; muhrip), Kızıl Ufuk (800, gün batımı, hava filosu; bombardıman ara boss + amiral bombardıman finali). Tohum 1201-1205, biyom `islands`.
+- **Kadro ve arazi:** yalnız Bölüm 2 düşmanları (ok dronu, önleyici jet, tilt-rotor, torpidobot, denizaltı, korvet; ada üstünde SAM bataryası, sığınak, radar); kara aracı yok. Ana kara ekranın sağ kenarında (kıyı ~8-12), adalar solda; gemi şeridi adadan uzak kalsın diye ada çevresinde kıyı ~12'ye kaydırıldı. Onarım bölgeleri (2-1, 2-2: 1; 2-3 ve sonrası: 2) büyük adalara düşer; çevresinde gemi doğumu yok.
+- **Zorluk:** yoğunluk (tehdit/uzunluk) 0,58 → 0,66 (1-5: 0,68'i aşmaz); `tuning` açık, 1-5'ten küçük adımlarla: hp 1,28 → 1,36, atış aralığı 0,835 → 0,815, mermi hızı 1,125 → 1,145 (1-5 varsayılanı 1,26 / 0,84 / 1,12).
+- **Testler genellendi:** `maps.test.ts` Bölüm 1 + 2 (10 harita; bölüm bazlı boss tablosu, kadro ayrımı, kara aracı yok, tuning 10 haritada monoton, onarım bölgesi), `tuning.test.ts` yeni düşman/boss tehdit ağırlıkları ve ilk %20 kuralı (dart_drone / torpedo_boat), `ground_spacing.test.ts` planlanan kara birimi sayısı harita verisinden türetilir.
+
+## Kilitli yetenek, heybetli boss'lar, el yapımı bölümler, zorluk (2026-12-05)
+
+- **Zorluk düştü (yükseltmesiz TB2 1-5'i bitiremiyordu):** ekran mermi bütçesi (`ENEMY_BULLET_BUDGET` 20: dolunca boss olmayan düşman ateşi erteler, boss muaf); varsayılan zorluk hp 1,02 + 0,06·n (tavan 1,6), atış aralığı 1,0 − 0,04·n (taban 0,8), mermi hızı 1,02 + 0,025·n (tavan 1,2); 1-3 ve 1-5'te 4 helikopter/gemi grubu başka dalgaya kaydı (ağır atıcı 50 birimde ≤ 6). Düşman ateşi hafifledi (`enemies.json`): jet 0,9 sn/8 → 2,0 sn/4, helikopter 1,9 sn/8 → 3,8 sn/4, hücumbotu 1,4 sn/10 → 3,0 sn/5, uçaksavar 1,0 sn/6 → 2,6 sn/3 (atış aralığı/hasar); tank 2,4 → 3,0 sn/6, korvet fan hasarı 8 → 6, boss'lar da hafifledi. Aşağıdaki "Zorluk" maddesindeki eski değerlerin yerini alır.
+- **Düşmanlar dalga dalga geliyor:** 1-1…1-5 spawn'ları tekdüze ~10-14 birim aralık yerine 2-5 gruplu dalgalara (dalga içi en çok birkaç birim) ve 14+ birimlik nefes aralarına toplandı; yalnız `at`/hava `x` değişti (tür, sayı, desen, drop, boss düzeni aynı); kara/deniz grupları en çok ±6 kaydı. `maps.test.ts` dalga kümesi testi eklendi.
+- **Yetenek bölüm başında kilitli:** her uçakta yetenek `ABILITY_START_CHARGE` (15 sn × Yetenek Bekleme çarpanı) dolmadan kullanılamaz; HUD düğmesi dolarken "ŞARJ" (soluk, kesikli kenar), dolunca "HAZIR". Sim: `abilityLocked`, `abilityCdTotal` (çubuk oranı artık o anki dolumun toplamına göre).
+- **Boss'lar ritimli ateş eder, aralarından geçilir:** `EnemyDef.volley` {on, off}: fırkateyn 2,6 sn ateş / 2,0 sn sessiz, muhrip 3,4 / 2,2 (öfkede sessiz süre ×0,7; sessizde silah cd'leri donar, taretler kademeli kalır). Fan'lar komşu mermi arası ≥ uçak çapı + 1,5 birim boşluk bırakır (spread 0,38, muhrip ana fan 5 → 3 mermi), muhrip nişanlı atış 1,4 → 2,0 sn, seri mermisi hızı 11 → 10. Ateş yoğunluğu ~%35-47 azaldı.
+- **Uçak ekranın tamamında uçar:** oyuncu z sınırı artık kameranın gerçek görünen alt/üst kenarından 1,5 birim içeride (`PLAYER_MIN_DZ` / `PLAYER_MAX_DZ`, −4..20 → ~−9,9..36,3); `FIELD.minDz/maxDz` yalnız düşman/boss düzeni içindir. Boss bekleme konumundayken oyuncu önüne geçse de ateş sürer.
+- **Zorluk:** düşman canı 1,03 + 0,07·n, atış aralığı 0,98 − 0,05·n (taban 0,66), mermi hızı 1,05 + 0,03·n (tavan 1,3), harita başı seyrekliği 1,2.
+- **Boss modelleri yeniden yapıldı:** muhrip "Kovan dretnotu" (60 × 23,5 m; oyunda 20,8 × 8,1 birim, önce ~15 × 2,5): çift namlulu iki ana taret + dört kanat tareti, kubbeli dev çekirdek ve pençe kolları, dikenli zırh kanatları, katlı kule. Fırkateyn aynı dilde (16 × 6,2 birim; 1 ana + 3 küçük taret). Betikler: `dusman_muhrip.py`, `dusman_firkateyn.py`; yeni yardımcılar `gemi_ortak.py` sonunda.
+- **Boss sim uyumu:** `EnemyDef.hull` (yarı boy / yarı en) ile dikdörtgen isabet kutusu (muhrip 8,8 / 3,3; fırkateyn 7,1 / 2,5); silahlar yeni taretlere oturdu (muhrip 6 taret + halka, fırkateyn 4 taret + halka), ateş yoğunluğu ~%18-20 arttı, can 480 → 550 ve 190 → 215, bekleme konumu `hold` 8 / 7.
+- **Çekirdek nabzı ve öfke evresi:** boss çekirdeği ve damarları can azaldıkça hızlanan nabızla parlar; canın yarısının altında çekirdek yeşilden turuncu-kırmızıya döner, eşik aşılırken tek seferlik patlama + sarsıntı (`render/bossCore.ts`).
+- **Boss isabet flaşı hafifledi:** sürekli isabet alan dev gemi zamanın ~%19'unda krem rengine boyanıp modeli gizliyordu; boss'ta flaş opaklığı 0,6 → 0,22 (`BOSS_FLASH_ALPHA`), damarlar ve çekirdek flaşta da görünür.
+- **Boss can barı en üste taşındı:** bar 22cqh'de geminin ortasını (çekirdek, taretler) örtüyordu; artık Öz sayacı ile duraklat düğmesi arasında, puan bloğu boss varken barın altına iner.
+- **Bildirim boss'u örtmüyor:** boss varken oyun içi bildirim 19cqh → 46cqh (gemi ve "BÜYÜK TEHDİT" yazısının altı).
+- **+1 roket ayrık koldan:** salvo ekstraları istasyon çevriminden değil, en dış istasyonun 0,7 birim dışından atılır (her ek çift bir adım daha dışarı; tek ekstra her atışta taraf değiştirir) ve az yakınsar; TB2'de ±0,60/0,82 istasyonlarla iç içe görünüp fark edilmiyordu. Toplam roket sayısı ve hasar aynı.
+- **Bitiş bandında HUD artığı yok:** sinema şeritleri yalnız 11cqh örttüğü için hedef çipleri, ilerleme çubuğu, boss barı ve bildirim şeridin altında görünür kalıyordu; bitişte sönerler.
+- **1-2 … 1-5 el yapımı:** her haritada kıyı/ada arazisi (`terrain`), 8-9 adlı kesit, kara üsleri (uçaksavar, tank, sığınak, radar, depo), karma dalgalar, boss öncesi nefes ve bölüm sonu boss: 1-2 fırkateyn; 1-3 korvet filosu + fırkateyn; 1-4 fırkateyn + ikiz fırkateyn; 1-5 ikiz fırkateyn + muhrip. Toplam tehdit haritaya göre +%13-19.
+- **Su shader'ı uzun haritalarda doğru kıyıyı çizer:** shader 16 kıyı anahtarı alıyordu, yeni haritalarda 35-45 anahtar var; kameranın çevresini kapsayan kayan pencere yüklenir (`render/water.ts`).
+
+## Görünen boyla ganimet, evlerden kaçan tanklar, zorluk, yetenek adı (2026-12-05)
+
+- **Kanat hizasından geçen kristal toplanır:** uçak oyunda 1,35 kat büyük çiziliyor, ganimet hesabı ise küçük boyla yapılıyordu (Kızılelma: ekranda 3,98, hesapta 2,95 birim kanat). Mıknatıs çemberi ve silüet artık ekrandaki boyla (`PLAYER_VISUAL_SCALE`, `World.pickupHit`); mermi isabet şekli değişmedi.
+- **Tanklar evlerin üstünden geçmiyor:** köy evlerinin yeri ortak koda taşındı (`shared/sim/village.ts` → `houseSpots`); render aynı adaylardan çizer, sim tankları, uçaksavarları ve yapıları evlerin üstüne koymaz. Tankın önü ev, kıyı ya da başka kara birimiyle kapalıysa kenar boyunca yana kayar, iki yan da kapalıysa durur (testli: hiçbir karede evin içinde değil).
+- **Zorluk:** düşman canı 0,95 + 0,07·n (tavan 1,8; önce 0,8 + 0,06·n), atış aralığı 1,05 − 0,05·n (taban 0,7), mermi hızı 1,0 + 0,03·n (tavan 1,25), harita başı seyrekliği 1,3 (önce 1,5). 1-1'de düşman %19 daha dayanıklı, %14 daha sık ateş eder.
+- **Yetenek adı:** görev başı ipucu ve yetenek bildirimi uçağın kendi yeteneğini yazar (önce hep "fıçı tonosu"); HUD'daki ad dünyadaki uçaktan okunur. Uzun adlar ("Halı Bombardımanı") düğmede iki satıra iner, taşmaz; düğme bomba düğmesiyle aynı boyda kalır.
+
+## Kuyruğa değen kristal, Kızılelma jet alevi (2026-12-05)
+
+- **Uçağın her yerine değen kristal toplanır:** mıknatıs çemberine ek olarak tam boy silüet (gövde + ana kanat + kuyruk kanadı, `touchesAircraft`) sınanır. Kızılelma'nın boyu (4,4) kanat açıklığından (2,95) uzun olduğu için kuyruğa değen kristal çemberin dışında kalıyordu.
+- **Kızılelma art yakıcı alevi:** normal uçuşta motor alevi eskisinin ~1,6 katı uzun ve kalın, titreşimli; Ses Duvarı'nda hızla ~4 katına uzar, beyaza döner, bitince yumuşakça söner.
+
+## Her uçağa özgün yetenek (2026-12-05)
+
+- **TB3 · Kanat Eri:** 8 sn boyunca iki kanat eri (%70 ölçekli kopya) iki yanda uçar, oyuncuyla eşzamanlı %60 hasarlı roket atar, vurulmaz; bekleme 14 sn.
+- **Akıncı · Halı Bombardımanı:** önde ekran genişliğinde 7 bomba, soldan sağa 0,07 sn arayla; hasar ×1,2, hava hedeflerini de vurur; "Hiç bomba kullanma" görevine sayılmaz; bekleme 12 sn.
+- **Kızılelma · Ses Duvarı:** 1 sn dokunulmazlık ve +7 birim ileri hamle; şok dalgası (6 birim) mermileri siler, düşmana 14 (boss 7) hasar, sürü dronlarını düşürür; bekleme 9 sn.
+- Tümü HUD düğmesi, çift dokunuş ve Space ile tetiklenir; Yetenek Bekleme yükseltmesi hepsinde geçerli. Görseller: kanat eri kopyaları ve izleri, istasyon parlamaları, sonic boom konisi, şok halkası, hız çizgileri. Sim: `World.wingmen`, `player.abilityTimer`, `ability`/`shockwave` olayları; 23 yeni test.
+
+## Gemi titremesi, kanada değen kristal, HUD düğmeleri (2026-12-05)
+
+- **Gemiler iç içe geçmiyor ve titremiyor:** `separateBoat` sürekli (örtüşme derinliğiyle artan) ve ileriye bakan ayrıştırma; yol verme sırası sabit (boss → küçük gemi → uid), yol veren sıkışırsa öbürü üstlenir, ikisi de sıkışıksa z'de aralık açılır. Yaw'a ölü bölge. Önce: 1-5'te iki fırkateyn 4,5 sn üst üste, gemilerde saniyede 20–56 yön değişimi; sonra: örtüşme 0, en çok 4/sn (testli, tüm haritalar).
+- **Kanada değen kristal toplanır:** mıknatıs çemberi kanadın ortasında (`hit.wingZ`) ve kristalin gövdesi (yarıçap 0,6) çembere değince çekilir.
+- **HUD:** yetenek ve bomba düğmeleri aynı ölçüde (96×60); dokunmatikte "· B" klavye ipucu gizli; görev bandı başlığı girişte ekrandan taşmıyor. Geliştirici DEV sekmesi ve FPS sayacı sol kenarın ortasında (HUD'u örtmüyor).
+
+## Arayüz hizalama düzeltmeleri (2026-12-05)
+
+- **Madalya yıldızı kutucuktan taşmıyor:** sonuç ekranının eski `.medal` kuralı görev listesindeki yıldız hücresine de uygulanıyordu; ölü madalya CSS'i silindi, hücre `.m-star` oldu.
+- **"Yeni rekor":** başlığı ve puanı örten yamuk damga yerine "Toplam puan" ile puan arasında ortalı rozet; yeri baştan ayrılır, rakam kaymaz.
+- **Sonuç ekranı:** "Madalyalar" başlığı ayırıcıya ve listeye yapışmıyor; Öz / Pilot XP / Seviye sütunları eşit genişlikte ve ortalı, "madalya +N" Öz sütununda ortalı.
+- **Hangar/Harita:** dış katman artık kaymıyor (başlık ve GERİ ekran dışına çıkıyordu), gövde kendi içinde kayar; Hangar'da uçak listesi üstte yatay şerit.
+- **HUD:** sağ üst görev satırları aynı genişlikte, sol kenarlar hizalı; can çubuğu parçaları taşmıyor. `?perf=1` paneli sol kenara alındı, puan/Öz sayacını örtmüyor; ölçüm raporu DEV düğmesinin üstünde.
+
+## Zorluk, boss canı ve kanat açıklığı mıknatısı (2026-12-05)
+
+- **Haritalar biraz zorlaştı:** düşman ateş aralığı çarpanı 1,3 → 1,2 (tavan 0,8 → 0,75), mermi hızı 0,9 → 0,95 (tavan 1,15 → 1,2); harita sırasıyla artış aynı (`resolveTuning`). Düşman canı değişmedi. Kaçınmayan botun aldığı hasar: 1-1 aynı, 1-2 +%42, 1-3…1-5 +%5–6.
+- **Boss'lar daha dayanıklı:** Fırkateyn 150 → 190, Muhrip 300 → 480 can. Botla ölüm süresi (yükseltmesiz / tam): Fırkateyn ~10–16 → ~14–30 sn, Muhrip 23 → 29 sn / 11 → 16 sn; kaçan boss yok.
+- **Ganimet mıknatısı = kanat açıklığı:** çapı uçağın kanat açıklığı olan çemberdeki (`World.magnetRadius` = `hit.span / 2` × Öz Mıknatısı) kristaller çekilip toplanır; `economy.magnetRadius` kalktı. Drop'lar en az bu çemberde (en az eski 4,5 birim) çekilir.
+- **Toplama kolaylaştı:** kristal saçılma hızı 6 → 3,5, toplama yarıçapı 0,8 → 1,2, çekilme hızı 12 → 20, kristaller harita akışının yarısıyla ileri sürüklenir (ekranda yavaş kayar). Bot toplama oranı ort. %61 → %73.
+- **Uçak açma bedelleri** gelir artışına göre: Akıncı 5.000 → 5.500, Kızılelma 14.000 → 16.000 (TB3 2.000).
+
+## Cihaz ölçüm katmanı (2026-12-05)
+
+- **`?perf=1`:** canlı ölçüm paneli (FPS, kare ms, render ms, draw call, üçgen, aktif mesh, heap); oyuncu sürümünde de açılır. `SceneInstrumentation` yalnız bu modda ayrı parça olarak yüklenir; ana paket +10 kB.
+- **`?perf=1&bot=1`:** ölçüm turu. 1-1, TB2, yükseltmesiz, ölümsüz dünya, bot girdisi, 90 sn. Rapor: FPS ort./%1 düşük, uzun kareler, render/draw call/üçgen/heap, yükleme süreleri, 10 sn pencereler, cihaz ve GPU. Tur ödül ve kayıt yoluna hiç girmez.
+- **`POST /__perf`** (dev sunucusu ve `vite preview`): raporu `.cache/perf/<tarih>-<cihaz>.json` olarak yazar; gövde ≤ 256 KB, dosya adı sunucuda üretilir. Oyuncu paketi göndermez.
+- **Bot ortak pakette:** `botInput` (`packages/shared/src/sim/bot.ts`), denge raporu ve ölçüm turu aynı botu kullanır; denge sayıları değişmedi.
+
+## Uçak açma bedelleri dengelendi (2026-12-05)
+
+- **Öz bedelleri:** TB3 15.000 → 2.000, Akıncı 60.000 → 5.000, Kızılelma 150.000 → 14.000 (`data/aircraft.json`). Pilot seviyesi kapıları (6 / 14 / 25) aynı.
+- **Kural:** gelirinin hepsini biriktiren oyuncu, gereken pilot seviyesine ulaştığı görevde (botla ~5 / 16 / 49 görev) bedeli de karşılar; gelirinin yarısını yükseltmelere ayıran yaklaşık iki katı sürede. Eski bedeller ~100 / 400 / 1.000 görev istiyordu.
+- **Denge raporu:** projeksiyon artık yalnız 1-1 tekrarı değil, kampanya: 1-1…1-5 ilk geçiş (madalyalarla), sonra haritaların ortalaması. Uçak tablosuna "yarı gelirle" sütunu eklendi.
+
+## Sivil kurtarma kaldırıldı (2026-12-05)
+
+- **Sivil kurtarma kaldırıldı:** sivil toplanma alanı (`ZoneType 'civilians'`), kurtarma helikopteri (`World.rescues`, `RescueHeli`), `CIVILIAN_HOLD`/`RESCUE_*` sabitleri, `rescue` zone olayları, `scoring.rescueBonus` ve sonuç ekranındaki "Sivil kurtarma" satırı gitti. Tamir noktası ve "bölgede harita durur" davranışı kaldı.
+- **Görevler:** `rescueAll` ve `heliSafe` görev türleri kalktı (`MissionStats` sivil alanları dahil). 1-1'deki `rescueAll` yerine `structuresPct 0.6` kondu. Eski kayıttaki `rescueAll`/`heliSafe` madalya kimlikleri hiçbir görevle eşleşmediği için yok sayılır.
+- **Görsel:** kurtarma helikopteri ve sivil modeli (`models.ts`, `manifest.json`), sivil bölgesi işaretleri ve ilgili bildirimler kaldırıldı; 1-1'deki iki sivil bölgesi ve "Siviller" bölüm yazısı silindi. `assets/raw` dosyalarına dokunulmadı.
+
 ## PR #2 birleştirildi, kurtarma noktası kaldırıldı (2026-12-04)
 
 - **Kurtarma noktası (SOS) kaldırıldı:** `MapDef.rescues`, `RESCUE_*`, HUD "KURTAR" göstergesi, sonuç ekranı satırı ve `rescue` madalyası. Eski kayıttaki `rescue` madalyası yok sayılır.

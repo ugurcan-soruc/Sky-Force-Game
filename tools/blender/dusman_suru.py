@@ -1,6 +1,7 @@
-"""Kovan sürü dronu (swarm_drone). X düzeni quad-rotor: 4 kanallı pervane, damla gövde,
-önde yeşil çekirdek göz, sırtta ve kollarda mor damar, karında küçük harp başlığı. ~2 m.
-Ekranda küçük görüneceği için damar/göz/kollar abartılı kalın."""
+"""Kovan sürü dronu (swarm_drone). Delta/uçan kanat saldırı dronu: geriye ok açılı üçgen kanat, ince gövde,
+kanat uçlarında dikey winglet, arkada motor lülesi + mor parlama diski. Önde yeşil çekirdek göz, kanat hücum
+kenarında ve sırtta mor damar, sırtta küçük Kovan şişkinliği. Burun +f. ~2.1 m açıklık, ~1.7 m boy.
+Ekranda küçük görüneceği için damar/göz abartılı kalın."""
 import math
 
 import lib
@@ -59,10 +60,16 @@ def top_z(secs, f):
     return ss[0][2] + ss[0][4]
 
 
+# delta kanat: kök (x, hücum kenarı f, z, veter, kalınlık oranı) -> uç; arka kenar düz (f=-0.80)
+W_ROOT = (0.0, 0.80, 0.0, 1.60, 0.13)
+W_TIP = (1.05, -0.50, 0.0, 0.30, 0.11)
+
+
 def build(offset=(0, 0, 0)):
     col = lib.fresh_collection('EN_' + NAME)
     rt = lib.root(NAME, col)
     body = lib.mat('gp_kovan_govde', '#2e2a36', rough=0.45, metal=0.3)
+    wingm = lib.mat('gp_kovan_govde2', '#3b3446', rough=0.45, metal=0.3)
     dark = lib.mat('gp_kovan_koyu', '#1c1822', rough=0.5, metal=0.2)
     hive = lib.mat('gp_kovan_sisme', '#4a2a5c', rough=0.7)
     vein = lib.mat('kovan_damar', '#d940ff', rough=0.5, emit='#d940ff', strength=1.3)
@@ -70,67 +77,54 @@ def build(offset=(0, 0, 0)):
 
     parts = []
     secs = [
-        (0.66, 0, 0.0, 0, 0),
-        (0.58, 0, 0.0, 0.13, 0.12),
-        (0.35, 0, 0.02, 0.27, 0.22),
-        (0.0, 0, 0.03, 0.31, 0.25),
-        (-0.30, 0, 0.02, 0.24, 0.20),
-        (-0.55, 0, 0.0, 0.11, 0.10),
-        (-0.68, 0, 0.0, 0.0, 0.0),
+        (0.95, 0, 0.0, 0, 0),
+        (0.85, 0, 0.0, 0.07, 0.07),
+        (0.55, 0, 0.02, 0.16, 0.14),
+        (0.10, 0, 0.04, 0.20, 0.16),
+        (-0.35, 0, 0.03, 0.18, 0.14),
+        (-0.62, 0, 0.02, 0.13, 0.11),
     ]
     parts.append(lib.loft('govde', secs, body, col, rt, n=10))
+    # delta kanat (iki yarı)
+    parts.append(lib.wing('kanat', [W_ROOT, W_TIP], wingm, col, rt, lower=0.8))
+    # kanat ucu dikey yüzgeçler (winglet), hafif dışa yatık
+    parts.append(lib.wing('winglet', [
+        (1.05, -0.30, 0.0, 0.40, 0.14),
+        (1.12, -0.58, 0.46, 0.20, 0.12),
+    ], body, col, rt, lower=1.0))
+    # motor lülesi + arkada mor parlama diski (itici motor)
+    parts.append(lib.loft('lule', [
+        (-0.55, 0, 0.03, 0.15, 0.13),
+        (-0.74, 0, 0.03, 0.16, 0.14),
+        (-0.88, 0, 0.03, 0.13, 0.11),
+    ], dark, col, rt, n=10))
+    parts.append(lib.disc('parlama', (0, -0.89, 0.03), (0, -1, 0), 0.115, vein, col, rt, segs=10, offset=0.004))
 
-    # önde yeşil çekirdek göz (üstten ve önden görünür)
-    parts.append(lib.sphere('goz', (0, 0.46, 0.07), 0.15, core, col, rt, seg=8, rings=5, scale=(1, 0.8, 0.9)))
-    # sırt damarı: gövde üst çizgisini izler, hafif kabarık
-    sp = [(0, f, top_z(secs, f) + 0.012) for f in (0.30, 0.15, 0.0, -0.18, -0.36, -0.5)]
-    parts.append(tube('sirt_damar', sp, [0.05, 0.06, 0.06, 0.055, 0.045, 0.03], vein, col, rt, n=5))
+    # önde yeşil çekirdek göz (üstten görünür)
+    parts.append(lib.sphere('goz', (0, 0.55, 0.12), 0.14, core, col, rt, seg=8, rings=5, scale=(1, 1.1, 0.8)))
+    # sırt damarı: gövde üst çizgisini izler
+    sp = [(0, f, top_z(secs, f) + 0.012) for f in (0.38, 0.2, 0.0, -0.2, -0.4, -0.55)]
+    parts.append(tube('sirt_damar', sp, [0.045, 0.055, 0.055, 0.05, 0.045, 0.03], vein, col, rt, n=5))
     # sırtta Kovan şişkinliği
-    parts.append(lib.sphere('sisme_sirt', (0, -0.30, 0.17), 0.17, hive, col, rt, seg=7, rings=4, scale=(0.9, 1.5, 0.7)))
-    # karın harp başlığı
-    parts.append(lib.loft('harp', [
-        (0.42, 0, -0.22, 0, 0),
-        (0.34, 0, -0.22, 0.09, 0.09),
-        (0.0, 0, -0.22, 0.11, 0.11),
-        (-0.22, 0, -0.22, 0.09, 0.09),
-        (-0.30, 0, -0.22, 0, 0),
-    ], dark, col, rt, n=8))
-    parts.append(tube('harp_ayak', [(0, 0.05, -0.1), (0, 0.05, -0.2)], 0.05, dark, col, rt, n=5))
-    parts.append(tube('harp_ayak2', [(0, -0.12, -0.1), (0, -0.12, -0.2)], 0.05, dark, col, rt, n=5))
+    parts.append(lib.sphere('sisme_sirt', (0, -0.22, 0.17), 0.14, hive, col, rt, seg=7, rings=4, scale=(0.9, 1.6, 0.7)))
 
-    # X düzeni kollar + kanallı pervane
-    px, pf, rz = 0.66, 0.60, 0.10
-    k = 0
-    for sx in (1, -1):
-        for sf in (1, -1):
-            k += 1
-            c = Vector((px * sx, pf * sf, 0.0))
-            dirv = Vector((px * sx, pf * sf, 0)).normalized()
-            start = dirv * 0.18 + Vector((0, 0, 0.02))
-            parts.append(tube(f'kol_{k}', [start, c * 0.5 + Vector((0, 0, 0.02)), Vector((c.x, c.y, 0.0))],
-                              [0.085, 0.07, 0.06], body, col, rt, n=5))
-            # kol üstünde mor damar
-            a = start + dirv * 0.05 + Vector((0, 0, 0.09))
-            b = Vector((c.x, c.y, 0.07)) - dirv * 0.2
-            parts.append(tube(f'kol_damar_{k}', [a, (a + b) * 0.5 + Vector((0, 0, 0.005)), b],
-                              [0.03, 0.032, 0.026], vein, col, rt, n=5))
-            parts.append(lib.duct(f'kanal_{k}', (c.x, c.y, 0.06), 0.30, 0.37, 0.11, dark, col, rt, seg=12))
-            # kol bağlantısında mor şişkinlik
-            m = c * 0.55
-            parts.append(lib.sphere(f'sisme_kol_{k}', (m.x, m.y, 0.05), 0.085, hive, col, rt, seg=6, rings=3,
-                                    scale=(1, 1, 0.8)))
+    rx0, rf0, rz0, rc0, rt0 = W_ROOT
+    tx0, tf0, tz0, tc0, tt0 = W_TIP
+    for s in (1, -1):
+        # kanat hücum kenarı damarı (kökten uca)
+        def wp(t, u, lift):
+            c = rc0 + (tc0 - rc0) * t
+            th = rt0 + (tt0 - rt0) * t
+            f = rf0 + (tf0 - rf0) * t - u * c
+            return (s * (rx0 + (tx0 - rx0) * t), f, rz0 + (tz0 - rz0) * t + 0.88 * th * c * 0.5 + lift)
+        le = [wp(t, 0.12, 0.015) for t in (0.2, 0.45, 0.7, 0.92)]
+        parts.append(tube(f'le_damar_{s}', le, [0.055, 0.05, 0.045, 0.035], vein, col, rt, n=5))
+        # kanat üstünde küçük Kovan şişkinliği
+        parts.append(lib.sphere(f'sisme_kanat_{s}', (0.5 * s, -0.25, 0.09), 0.11, hive, col, rt, seg=6, rings=3,
+                                scale=(1.1, 1.6, 0.5)))
 
     gov = lib.join(parts, NAME + '_govde')
     gov.parent = rt
 
-    rotors = []
-    k = 0
-    for sx in (1, -1):
-        for sf in (1, -1):
-            k += 1
-            r = lib.rotor(f'rotor_{k}', (px * sx, pf * sf, 0.11), 0.29, 2, dark, col, rt, chord=0.12, pitch=12,
-                          hub_r=0.06)
-            rotors.append(r)
-
     rt.location = F(*offset)
-    return {'tris': lib.tris([gov] + rotors), 'dims': lib.dims(rt)}
+    return {'tris': lib.tris([gov]), 'dims': lib.dims(rt)}

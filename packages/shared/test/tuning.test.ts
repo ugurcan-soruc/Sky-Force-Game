@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ENEMY_BULLET_BUDGET,
   MAPS,
   SCROLL_SPEED,
   World,
@@ -21,22 +22,23 @@ const NEUTRAL: MapTuning = { hp: 1, fireInterval: 1, bulletSpeed: 1, easeIn: 1, 
 type FireEv = Extract<WorldEvent, { type: 'enemyFire' }>;
 
 const mapOf = (spawns: SpawnEvent[], tuning?: MapTuning, length = 5000): MapDef => ({ ...mapById('1-1'), length, spawns, tuning });
-const withId = (id: string, length = 480): MapDef => ({ ...mapById('1-1'), id, length, spawns: [] });
+const withId = (id: string, length = 480): MapDef => ({ ...mapById('1-1'), id, length, spawns: [], tuning: undefined });
 
 describe('resolveTuning', () => {
-  it('1-1 için varsayılan 1 den kolay: hp < 1, atış aralığı > 1, mermi yavaş, harita başı seyrek', () => {
-    const t = resolveTuning(mapById('1-1'));
-    expect(t.hp).toBeCloseTo(0.8, 9);
-    expect(t.hp).toBeLessThan(1);
-    expect(t.fireInterval).toBeCloseTo(1.3, 9);
-    expect(t.fireInterval).toBeGreaterThan(1);
-    expect(t.bulletSpeed).toBeCloseTo(0.9, 9);
-    expect(t.easeIn).toBe(1.5);
+  it('1-1 için varsayılan 1 e yakın: hp > 1, atış aralığı <= 1, mermi hızı > 1', () => {
+    // varsayılan formül (harita verisindeki açık tuning değil): 1-1 verisi artık açık tuning taşır (zorluk raporu)
+    const t = resolveTuning({ ...mapById('1-1'), tuning: undefined });
+    expect(t.hp).toBeCloseTo(1.02, 9);
+    expect(t.hp).toBeGreaterThan(1);
+    expect(t.fireInterval).toBeCloseTo(1.0, 9);
+    expect(t.fireInterval).toBeLessThanOrEqual(1);
+    expect(t.bulletSpeed).toBeCloseTo(1.02, 9);
+    expect(t.easeIn).toBe(1.2);
     expect(t.easeLen).toBeCloseTo(0.25 * mapById('1-1').length, 9);
   });
 
   it('harita sırası (bölüm-harita) arttıkça zorlaşır, tavan/tabanlara oturur', () => {
-    const ids = ['1-1', '1-3', '2-1', '3-1'];
+    const ids = ['1-1', '1-3', '1-5', '2-1'];
     const ts = ids.map((id) => resolveTuning(withId(id)));
     for (let i = 1; i < ts.length; i++) {
       expect(ts[i]!.hp).toBeGreaterThan(ts[i - 1]!.hp);
@@ -46,21 +48,21 @@ describe('resolveTuning', () => {
     const late = resolveTuning(withId('9-5'));
     expect(late.hp).toBe(1.6);
     expect(late.fireInterval).toBe(0.8);
-    expect(late.bulletSpeed).toBe(1.15);
+    expect(late.bulletSpeed).toBe(1.2);
   });
 
   it('map.tuning alanları varsayılanı ezer, verilmeyenler varsayılan kalır', () => {
     const t = resolveTuning({ ...withId('1-1'), tuning: { hp: 2, easeLen: 50 } });
     expect(t.hp).toBe(2);
     expect(t.easeLen).toBe(50);
-    expect(t.fireInterval).toBeCloseTo(1.3, 9);
-    expect(t.bulletSpeed).toBeCloseTo(0.9, 9);
+    expect(t.fireInterval).toBeCloseTo(1.0, 9);
+    expect(t.bulletSpeed).toBeCloseTo(1.02, 9);
   });
 
   it('World kurucuda bir kez çözer (world.tuning)', () => {
     const w = new World(mapOf([], { hp: 3 }), 'tb2');
     expect(w.tuning.hp).toBe(3);
-    expect(w.tuning.easeIn).toBe(1.5);
+    expect(w.tuning.easeIn).toBe(1.2);
   });
 });
 
@@ -79,12 +81,13 @@ describe('zorluk çarpanları dünyada', () => {
       for (let i = 0; i < 60 * 90 && w.enemies.length === 0; i++) w.step(idle);
       return w.enemies[0]!;
     };
-    // frigate: weapons[0].delay = 1, weapons[1].delay = 1.6 (doğuşta rastgele yok)
+    // frigate: tüm silahlarda sabit delay var (doğuşta rastgele yok)
+    const fw = enemyById('frigate').weapons!;
     const a = cd(NEUTRAL, 'frigate');
     const b = cd({ ...NEUTRAL, fireInterval: 2 }, 'frigate');
-    expect(a.weapons![0]!.cd).toBeCloseTo(1, 9);
-    expect(b.weapons![0]!.cd).toBeCloseTo(2, 9);
-    expect(b.weapons![1]!.cd).toBeCloseTo(3.2, 9);
+    expect(a.weapons![0]!.cd).toBeCloseTo(fw[0]!.delay!, 9);
+    expect(b.weapons![0]!.cd).toBeCloseTo(fw[0]!.delay! * 2, 9);
+    expect(b.weapons![1]!.cd).toBeCloseTo(fw[1]!.delay! * 2, 9);
     // rastgele bekleme (delay yok): aynı tohum, oran çarpan kadar
     const g1 = cd(NEUTRAL, 'gunboat');
     const g2 = cd({ ...NEUTRAL, fireInterval: 1.5 }, 'gunboat');
@@ -100,8 +103,9 @@ describe('zorluk çarpanları dünyada', () => {
     const spawnCd = (at: number) => {
       const w = new World(mapOf([{ at, enemy: 'frigate', pattern: 'sea', count: 1 }], tuning), 'tb2', { god: true });
       for (let i = 0; i < 60 * 90 && w.enemies.length === 0; i++) w.step(idle);
-      return w.enemies[0]!.weapons![0]!.cd; // delay = 1 -> doğrudan çarpan
+      return w.enemies[0]!.weapons![0]!.cd / d0; // oran = doğrudan çarpan
     };
+    const d0 = enemyById('frigate').weapons![0]!.delay!;
     expect(spawnCd(0)).toBeGreaterThan(1.95); // ~2
     expect(spawnCd(0)).toBeLessThanOrEqual(2);
     expect(spawnCd(50)).toBeGreaterThan(1.45);
@@ -111,10 +115,10 @@ describe('zorluk çarpanları dünyada', () => {
   });
 
   /** sabit gemi (hover tanımı: sim x/z yi oynatmaz); olayları ve mermileri toplar */
-  function arena(tuning: MapTuning, gun: Partial<WeaponDef> = {}) {
-    const w = new World(mapOf([], tuning), 'tb2', { god: true });
+  function arena(tuning: MapTuning, gun: Partial<WeaponDef> = {}, boss = false) {
+    const w = new World(mapOf([], tuning), 'tb2', { god: true, noEscapeCheck: true });
     const weapons: WeaponDef[] = [{ at: [0, 0], interval: 1, speed: 8, damage: 5, pattern: 'aimed', delay: 0.2, ...gun }];
-    const def: EnemyDef = { ...enemyById('gunboat'), behavior: 'hover', fire: null, hp: 1e9, weapons };
+    const def: EnemyDef = { ...enemyById('gunboat'), behavior: 'hover', fire: null, hp: 1e9, weapons, ...(boss ? { boss: 'mini' as const } : {}) };
     const e: Enemy = {
       uid: 900,
       def,
@@ -184,6 +188,56 @@ describe('zorluk çarpanları dünyada', () => {
     expect(b).toBeDefined();
     expect(Math.hypot(b!.vx, b!.vz - SCROLL_SPEED * 0.5)).toBeCloseTo(enemyById('helicopter').fire!.speed * 0.5, 5);
   });
+
+  describe('ekran mermi bütçesi (ENEMY_BULLET_BUDGET)', () => {
+    /** ekran dışı kalmayan, zararsız sahte düşman mermilerini bütçe kadar tutar */
+    const topUp = (w: World) => {
+      while (w.enemyBullets.length < ENEMY_BULLET_BUDGET) w.enemyBullets.push({ x: 9, y: 0, z: w.scroll + 30, vx: 0, vz: w.scrollSpeed, dmg: 0, life: 3, shot: 'shell', y0: 0 });
+    };
+    const fires = (w: World, frames: number, full: boolean) => {
+      let n = 0;
+      for (let f = 0; f < frames; f++) {
+        if (full) topUp(w);
+        w.step(idle);
+        n += w.events.filter((ev) => ev.type === 'enemyFire').length;
+      }
+      return n;
+    };
+
+    it('bütçe dolu iken boss olmayan düşman (weapons) ateşi erteler; bütçe boşalınca hemen ateş eder', () => {
+      const a = arena({ ...NEUTRAL }, { interval: 0.5 });
+      expect(fires(a.w, 60 * 3, true)).toBe(0);
+      a.w.enemyBullets.length = 0;
+      expect(fires(a.w, 3, false)).toBe(1); // bekleme sayacı 0 da bekliyordu
+    });
+
+    it('bütçe doluyken boss ateşe devam eder', () => {
+      const a = arena({ ...NEUTRAL }, { interval: 0.5 }, true);
+      expect(fires(a.w, 60 * 3, true)).toBeGreaterThanOrEqual(4);
+    });
+
+    it('eski fire yolu (helikopter) da bütçeye uyar', () => {
+      const heliFires = (full: boolean) => {
+        const w = new World(mapOf([{ at: 0, enemy: 'helicopter', pattern: 'line', count: 1, x: 0 }], NEUTRAL), 'tb2', { god: true });
+        let n = 0;
+        for (let f = 0; f < 60 * 20; f++) {
+          if (full) topUp(w);
+          w.step(idle);
+          for (const e of w.enemies) e.hp = 1e9;
+          n += w.events.filter((ev) => ev.type === 'enemyFire').length;
+        }
+        return n;
+      };
+      expect(heliFires(false)).toBeGreaterThanOrEqual(1); // kontrol: bütçe yokken ateş eder
+      expect(heliFires(true)).toBe(0);
+    });
+
+    it('bütçe altında ateş serbest (sınır: BUDGET - 1 mermi)', () => {
+      const a = arena({ ...NEUTRAL }, { interval: 0.5 });
+      for (let i = 0; i < ENEMY_BULLET_BUDGET - 1; i++) a.w.enemyBullets.push({ x: 9, y: 0, z: a.w.scroll + 30, vx: 0, vz: a.w.scrollSpeed, dmg: 0, life: 3, shot: 'shell', y0: 0 });
+      expect(fires(a.w, 60, false)).toBeGreaterThanOrEqual(1);
+    });
+  });
 });
 
 describe('garantili düşürme (SpawnEvent.drop)', () => {
@@ -244,7 +298,23 @@ describe('tempo kuralları (tüm haritalar)', () => {
     bunker: 1,
     radar: 1,
     depot: 1,
+    // Bölüm 2 kadrosu (karşılığının ağırlığı; denizaltı ve önleyici biraz yüksek) ve boss'lar
+    dart_drone: 1,
+    interceptor: 3,
+    tiltrotor: 4,
+    torpedo_boat: 2,
+    submarine: 6,
+    rocket_truck: 3,
+    sam_site: 3,
+    gunship: 18,
+    sub_boss: 22,
+    bomber: 30,
+    bomber_heavy: 45,
+    siege_tank: 20,
   };
+  /** bölümün sürüsü ve devriye botu (ilk %20 kuralı): Bölüm 1 swarm_drone/patrol_boat, Bölüm 2 dart_drone/torpedo_boat */
+  const SWARM = ['swarm_drone', 'dart_drone'];
+  const PATROL = ['patrol_boat', 'torpedo_boat'];
   /** 1-1 PR #2'nin tanıtım haritası: erken gemi evresi ve kara evresi var; kendi kuralları map.test.ts'te */
   const ownTempo = (id: string) => id === '1-1';
   const holdOf = (id: string) => {
@@ -262,11 +332,11 @@ describe('tempo kuralları (tüm haritalar)', () => {
         for (const s of spawns) expect(s.at).toBeLessThan(m.length);
       });
 
-      it.skipIf(ownTempo(m.id))('ilk %20: yalnız swarm_drone ve en çok bir adet tekli patrol_boat', () => {
+      it.skipIf(ownTempo(m.id))('ilk %20: yalnız sürü dronu (swarm_drone / dart_drone) ve en çok bir adet tekli devriye botu (patrol_boat / torpedo_boat)', () => {
         const early = spawns.filter((s) => s.at < m.length * 0.2);
-        const boats = early.filter((s) => s.enemy !== 'swarm_drone');
+        const boats = early.filter((s) => !SWARM.includes(s.enemy));
         for (const s of boats) {
-          expect(s.enemy).toBe('patrol_boat');
+          expect(PATROL).toContain(s.enemy);
           expect(s.count).toBe(1);
         }
         expect(boats.length).toBeLessThanOrEqual(1);

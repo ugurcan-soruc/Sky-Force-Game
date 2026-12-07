@@ -86,13 +86,26 @@ export interface EnemyDef {
   layer: Layer;
   hp: number;
   radius: number;
+  /**
+   * gemi: gövde (isabet) kutusu, yarı boy (z) ve yarı en (x), oyun birimi. Verilmezse radius'tan türer
+   * (boy radius x 0.9, en radius x 0.24; isabet dairesi radius). Verilirse mermi/bomba isabeti bu kutuyu kullanır.
+   */
+  hull?: { halfLen: number; halfWid: number };
   speed: number;
   score: number;
   behavior: EnemyBehavior;
-  /** shots: bir atıştaki mermi sayısı (varsayılan 1), spread: mermiler arası açı (radyan) */
-  fire: { interval: number; speed: number; damage: number; shots?: number; spread?: number; shot?: EnemyShotKind } | null;
+  /**
+   * shots: bir atıştaki mermi sayısı (varsayılan 1), spread: mermiler arası açı (radyan),
+   * muzzle: merminin çıkış noktası, gövde merkezinden nişan yönünde bu kadar ileride (namlu ucu; varsayılan 0)
+   */
+  fire: { interval: number; speed: number; damage: number; shots?: number; spread?: number; shot?: EnemyShotKind; muzzle?: number } | null;
   /** çok noktalı silah sistemi: varsa `fire` yerine kullanılır */
   weapons?: WeaponDef[];
+  /**
+   * ritimli ateş (sn): `on` süresince silahlar normal cd ile ateş eder; `off` süresince hiç ateş etmez ve cd'ler donar
+   * (kademeli zamanlama bozulmaz). Öfkede (en küçük `enraged` eşiğinin altında) off x0.7. Ateş edebilir hale gelince `on` ile başlar.
+   */
+  volley?: { on: number; off: number };
   /** mini: ara boss (holdTime sonunda normal akışla aşağı kayar), final: bölüm sonu (holdTime sonunda geri çekilip çıkar, puan yok) */
   boss?: 'mini' | 'final';
   /** boss: oyuncu bölgesinin (maxDz) bu kadar önünde ekranla birlikte durur */
@@ -138,7 +151,7 @@ export interface MapTuning {
 }
 
 /** Bekleme bölgesi: üstünde durulunca çalışır. */
-export type ZoneType = 'repair' | 'civilians';
+export type ZoneType = 'repair';
 
 export interface ZoneEvent {
   /** kaydırma mesafesi (birim) */
@@ -157,8 +170,6 @@ export type MissionDef =
   | { type: 'noDamage' }
   | { type: 'structuresPct'; value: number }
   | { type: 'destroyAll'; enemy: string }
-  | { type: 'rescueAll' }
-  | { type: 'heliSafe' }
   | { type: 'noRepair' }
   | { type: 'noBomb' }
   | { type: 'chain'; value: number };
@@ -232,6 +243,8 @@ export interface ChapterDef {
   name: string;
   biome: Biome;
   maps: string[];
+  /** düşman renk paleti (hex): gövde tonu, damar ve çekirdek; yoksa Bölüm 1 varsayılanı */
+  palette?: { hull: string; vein: string; core: string };
 }
 
 /** Öz ekonomisi ve pilot XP'si (data/economy.json) */
@@ -246,8 +259,6 @@ export interface EconomyConfig {
   dropSpread: number;
   /** kristallerin düşmandan saçılma hızı üst sınırı (dünya birimi/sn): büyüdükçe daha dağınık */
   scatterSpeed: number;
-  /** kısa mıknatıs: bu yarıçapa giren kristal oyuncuya çekilir (yine epey yaklaşmak gerekir) */
-  magnetRadius: number;
   /** toplama yarıçapı */
   collectRadius: number;
   /** ilk kez kazanılan madalya başına tek seferlik Öz */
@@ -269,7 +280,5 @@ export interface ScoringConfig {
   noDamageBonus: number;
   /** madalya başına puan */
   medalBonus: number;
-  /** kurtarılan sivil grubu başına puan */
-  rescueBonus: number;
 }
 

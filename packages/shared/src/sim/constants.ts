@@ -108,6 +108,28 @@ export const KEY_ACCEL = 25;
 export const DRAG_MAX_MUL = 2.3;
 /** uçuş yüksekliği (tek irtifa) */
 export const ALT_HIGH = 7;
+
+/** oyuncu uçağı ekranın alt/üst kenarına bu kadar (dünya z birimi) yaklaşabilir; uçak modeli kenarda yarı kesilmesin */
+export const PLAYER_EDGE_Z = 1.5;
+/**
+ * `y` irtifasında ekran orta çizgisi x = 0 üzerinde ekran yüksekliği `sy` (-1 alt kenar, +1 üst kenar) olan noktanın çapaya göre z'si.
+ * screenPoint'in tersi (SCREEN_ASPECT = 9/16 ekran varsayımı; daha uzun telefonlar üstte daha fazla görür, alt kenar aynı kalır).
+ */
+export function screenEdgeDz(sy: number, y: number): number {
+  const c = Math.cos(CAM_PITCH);
+  const sn = Math.sin(CAM_PITCH);
+  const tanH = VISIBLE_WIDTH / 2 / Math.hypot(CAM_Y - ALT_HIGH, VIEW_CENTER_DZ - CAM_DZ);
+  const k = tanH / SCREEN_ASPECT;
+  const ry = y - CAM_Y;
+  return (-ry * (c + sy * k * sn)) / (sn - sy * k * c) + CAM_DZ;
+}
+/** oyuncunun çapaya göre z aralığı: ekranın görünen alt/üst kenarından PLAYER_EDGE_Z içeride (x = 0, `y` irtifasında) */
+export function playerDzRange(y: number): { min: number; max: number } {
+  return { min: screenEdgeDz(-1, y) + PLAYER_EDGE_Z, max: screenEdgeDz(1, y) - PLAYER_EDGE_Z };
+}
+/** uçuş irtifasında oyuncu z aralığı (FIELD.minDz/maxDz düşman/boss/ganimet düzeni için kalır, oyuncu bunları kullanmaz) */
+export const PLAYER_MIN_DZ = playerDzRange(ALT_HIGH).min;
+export const PLAYER_MAX_DZ = playerDzRange(ALT_HIGH).max;
 /** 42 → 25: mermiler ekranda daha okunur, dronlar ekrana girer girmez ölmesin */
 export const BULLET_SPEED = 25;
 export const BULLET_RANGE = 42;
@@ -145,29 +167,86 @@ export const ZONE_RADIUS = 3.2;
  * tamir noktası: saniyede yenilenen can (azami canın oranı; boştan doluya ~3 sn)
  */
 export const REPAIR_RATE = 0.35;
-/** sivil toplanma alanını işaretlemek için bekleme süresi (sn) */
-export const CIVILIAN_HOLD = 1.2;
 /**
- * Kurtarma helikopteri: ekranın yanından gelir, sivilleri alır (RESCUE_HOVER sn), sonra oyuncunun önünde
- * RESCUE_ESCORT sn eşlik edilerek uçar (korunması gereken an), en sonda ileri çıkar.
+ * Oyuncu uçağı oyun kamerasında bu ölçekle çizilir (render). Ganimet toplama (mıknatıs çemberi, silüet)
+ * ekranda görünen boyla hesaplanır; mermi isabet şekli ölçeksiz kalır.
  */
-export const RESCUE_HP = 40;
-/** bölgeye geliş hızı: işaretleme bittiğinde bölge ekranın altına yakın, helikopter çabuk yetişmeli */
-export const RESCUE_SPEED = 26;
-/** eşlik konumuna yetişme hızı (ekrana göre) */
-export const RESCUE_ESCORT_SPEED = 14;
-export const RESCUE_HOVER = 1;
-export const RESCUE_ESCORT = 5;
+export const PLAYER_VISUAL_SCALE = 1.35;
 /** TB2 fıçı tonosu süresi, bekleme süresi (sn) ve mermi savuşturma yarıçapı */
 export const BARREL_ROLL_DURATION = 0.65;
 export const BARREL_ROLL_COOLDOWN = 6;
 export const BARREL_ROLL_DEFLECT_R = 3.5;
 export const BARREL_ROLL_DIST = 6.0;
+
+// ---- özgün yetenekler (TB3 Kanat Eri, Akıncı Halı Bombardımanı, Kızılelma Ses Duvarı) ----
+/** TB3 Kanat Eri: süre ve bekleme (sn) */
+export const KANAT_ERI_DURATION = 8;
+export const KANAT_ERI_COOLDOWN = 14;
+/** kanat erinin uçağa göre yanal (±x) ve boyuna (z; negatif = geride) ofseti */
+export const KANAT_ERI_OFF_X = 2.6;
+export const KANAT_ERI_OFF_Z = -1.2;
+/** kanat eri roketinin hasarı: oyuncu roket hasarının oranı (MAM-C, güdümsüz) */
+export const KANAT_ERI_DMG_MUL = 0.6;
+/** Akıncı Halı Bombardımanı: bırakma süresi ve bekleme (sn) */
+export const HALI_DURATION = 0.6;
+export const HALI_COOLDOWN = 12;
+/** halı bombası sayısı ve soldan sağa ardışık bırakma aralığı (sn) */
+export const HALI_COUNT = 7;
+export const HALI_INTERVAL = 0.07;
+/** halı bombası hasarı: BOMB_DAMAGE çarpanı */
+export const HALI_DAMAGE_MUL = 1.2;
+/** Kızılelma Ses Duvarı: süre ve bekleme (sn) */
+export const SES_DUVARI_DURATION = 1.0;
+export const SES_DUVARI_COOLDOWN = 9;
+/** ileri hamle (birim; alan sınırı maxDz aşılmaz) */
+export const SES_DUVARI_DASH = 7;
+/** şok dalgası yarıçapı (birim), düşmana hasarı ve boss'a hasarı */
+export const SES_DUVARI_RADIUS = 6;
+export const SES_DUVARI_DAMAGE = 14;
+export const SES_DUVARI_BOSS_DAMAGE = 7;
+/** yetenek kimliği → temel bekleme süresi (sn; abilityCdMul ile çarpılır) */
+export const ABILITY_COOLDOWN: Readonly<Record<string, number>> = {
+  fici_tonosu: BARREL_ROLL_COOLDOWN,
+  kanat_eri: KANAT_ERI_COOLDOWN,
+  hali_bombardimani: HALI_COOLDOWN,
+  ses_duvari: SES_DUVARI_COOLDOWN,
+};
+/** bölüm başında yeteneğin kilitli kaldığı başlangıç şarj süresi (sn; abilityCdMul ile çarpılır) */
+export const ABILITY_START_CHARGE = 15;
 /** TB2 roket alan hasarı yarıçapı (MAM-T) ve güdümlü dönüş hızı çarpanı (MAM-L) */
 export const ROCKET_SPLASH_R = 3.2;
 export const ROCKET_HOMING_TURN = 3.4;
 /** overdrive pickup süresi (sn) */
 export const OVERDRIVE_DURATION = 8;
+
+/**
+ * ekran mermi bütçesi: ekrandaki düşman mermisi (boss dahil) bu sayıya ulaşınca boss olmayan düşmanlar ateşi erteler
+ * (bekleme sayacı 0'da bekler, mermi üretmez); boss'lar bu sınırdan muaftır
+ */
+export const ENEMY_BULLET_BUDGET = 20;
+/** boss dahil toplam düşman mermisi üst sınırı: aşacak salvo (bekleyen seri mermileri dahil) ertelenir */
+export const ENEMY_BULLET_TOTAL_CAP = 40;
+
+// ---- kaçış garantisi (World.escapeOpen): oyuncunun yanal kaçabileceği yol her salvodan sonra açık kalır ----
+// Model sim'in kendisidir: kare kare (SIM_DT), isabet her karede hitsPlayerShape ile; ufuk bilinen her merminin (rezerve seri dahil)
+// ömrünün sonudur. Ayrıklaştırma payı yoktur (zaman ve x ızgarası yok); aşağıdaki pay yalnız oyuncu hassasiyeti içindir.
+/** tepki gecikmesi (sn): salvo kabulünde bu süre boyunca oyuncu yerinde sayılır */
+export const ESCAPE_REACT = 0.2;
+/** kaçış hızı: oyuncunun yanal klavye hızının oranı */
+export const ESCAPE_SPEED_MUL = 0.8;
+/** isabet şekline eklenen güvenlik payı (birim) */
+export const ESCAPE_MARGIN = 0.25;
+/**
+ * pay, şimdiki kareden itibaren bu sürede (sn) 0'dan ESCAPE_MARGIN'e doğrusal büyür: şimdiki konum kesin bilinir, belirsizlik
+ * zamanla artar. Pay zamanla azalmadığı için kare ilerledikçe aynı yolun istenen payı küçülür (yol geçerli kalır) ve
+ * pay bandının içindeki oyuncu (isabet almıyorsa) banttan çıkış yolu bulabilir.
+ */
+export const ESCAPE_MARGIN_RAMP = 0.2;
+/** kaçışı kapatan salvo bu süre (sn) sonra yeniden denenir */
+export const ESCAPE_RETRY = 0.3;
+/** üst üste mermi: konum farkı (birim) ve yön farkı (rad) bu değerlerin altındaki yeni mermi üretilmez */
+export const BULLET_DUP_DIST = 0.6;
+export const BULLET_DUP_ANGLE = 0.1;
 
 /** Öz kristali çiziminde aynı anda en çok örnek (render kapasitesi; sim tarafı data/economy.json) */
 export const OZ_MAX_DROPS = 160;

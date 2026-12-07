@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   BULLET_RANGE,
   PLAYER_EDGE,
+  PLAYER_EDGE_Z,
+  PLAYER_MAX_DZ,
+  PLAYER_MIN_DZ,
+  ALT_HIGH,
   onScreen,
+  screenEdgeDz,
+  screenPoint,
   screenHalfW,
   BULLET_SPEED,
   AIRCRAFT,
@@ -77,10 +83,35 @@ describe('simülasyon', () => {
     const w = new World(mapById('1-1'), 'tb2', { god: true });
     for (let i = 0; i < 600; i++) w.step({ ...idle, axisX: 1, axisZ: 1 });
     expect(w.player.x).toBeLessThanOrEqual((screenHalfW(w.player.z - w.scroll, w.player.y) - PLAYER_EDGE) + 0.05);
-    expect(w.player.z - w.scroll).toBeLessThanOrEqual(FIELD.maxDz + 1e-6);
+    expect(w.player.z - w.scroll).toBeLessThanOrEqual(PLAYER_MAX_DZ + 1e-6);
     for (let i = 0; i < 600; i++) w.step({ ...idle, axisX: -1, axisZ: -1 });
     expect(w.player.x).toBeGreaterThanOrEqual(-(screenHalfW(w.player.z - w.scroll, w.player.y) - PLAYER_EDGE) - 0.05);
-    expect(w.player.z - w.scroll).toBeGreaterThanOrEqual(FIELD.minDz - 1e-6);
+    expect(w.player.z - w.scroll).toBeGreaterThanOrEqual(PLAYER_MIN_DZ - 1e-6);
+  });
+
+  it('oyuncu z aralığı görünen ekranın alt/üst kenarına 1-2.5 birim içeride (tüm ekran)', () => {
+    // ters fonksiyon doğru: kenar tam sy = ±1
+    expect(screenPoint(0, ALT_HIGH, screenEdgeDz(-1, ALT_HIGH)).sy).toBeCloseTo(-1, 6);
+    expect(screenPoint(0, ALT_HIGH, screenEdgeDz(1, ALT_HIGH)).sy).toBeCloseTo(1, 6);
+    expect(PLAYER_MIN_DZ - screenEdgeDz(-1, ALT_HIGH)).toBeCloseTo(PLAYER_EDGE_Z, 6);
+    expect(screenEdgeDz(1, ALT_HIGH) - PLAYER_MAX_DZ).toBeCloseTo(PLAYER_EDGE_Z, 6);
+    for (const d of [PLAYER_MIN_DZ - screenEdgeDz(-1, ALT_HIGH), screenEdgeDz(1, ALT_HIGH) - PLAYER_MAX_DZ]) {
+      expect(d).toBeGreaterThanOrEqual(1);
+      expect(d).toBeLessThanOrEqual(2.5);
+    }
+    // eski dar alan (-4..20) artık ekranın tamamı
+    expect(PLAYER_MIN_DZ).toBeLessThan(FIELD.minDz);
+    expect(PLAYER_MAX_DZ).toBeGreaterThan(FIELD.maxDz + 10);
+    // simde de uçlara gidilir ve kenar noktaları ekranın içinde kalır; her z'de x sınırı ekran genişliğinden
+    const w = new World(mapById('1-1'), 'tb2', { god: true });
+    for (let i = 0; i < 600; i++) w.step({ ...idle, axisX: 1, axisZ: 1 });
+    expect(w.player.z - w.scroll).toBeCloseTo(PLAYER_MAX_DZ, 6);
+    expect(onScreen(w.player.x, ALT_HIGH, w.player.z - w.scroll)).toBe(true);
+    expect(w.player.x).toBeCloseTo(screenHalfW(PLAYER_MAX_DZ, ALT_HIGH) - PLAYER_EDGE, 1);
+    for (let i = 0; i < 600; i++) w.step({ ...idle, axisX: -1, axisZ: -1 });
+    expect(w.player.z - w.scroll).toBeCloseTo(PLAYER_MIN_DZ, 6);
+    expect(onScreen(w.player.x, ALT_HIGH, w.player.z - w.scroll)).toBe(true);
+    expect(w.player.x).toBeCloseTo(-(screenHalfW(PLAYER_MIN_DZ, ALT_HIGH) - PLAYER_EDGE), 1);
   });
 
   it('dikey ekran alanı sınırları içinde kalır ve deniz düşmanları görünür suda doğar', () => {
@@ -171,7 +202,7 @@ describe('hareket', () => {
     expect(w.player.x).toBeCloseTo(-(screenHalfW(w.player.z - w.scroll, w.player.y) - PLAYER_EDGE), 1);
     // ekranın kenarına kadar gider: eski sabit sınırın (±10) ötesine
     expect(w.player.x).toBeLessThan(-FIELD.halfW - 1);
-    expect(w.player.z - w.scroll).toBeLessThanOrEqual(FIELD.maxDz + 1e-6);
+    expect(w.player.z - w.scroll).toBeLessThanOrEqual(PLAYER_MAX_DZ + 1e-6);
   });
 
   it('düşman takip eden otomatik pilot haritada 10 bin puanı geçer', () => {
@@ -365,7 +396,7 @@ describe('özel yetenek: TB2 fıçı tonosu', () => {
   it('TB2 ability: true ile fıçı tonosu başlatır ve bekleme süresindeyken tekrar tetiklemez', () => {
     const w = new World(mapById('1-1'), 'tb2');
     expect(w.player.rollTimer).toBe(0);
-    expect(w.player.abilityCd).toBe(0);
+    w.player.abilityCd = 0; // başlangıç şarjı atlanır
 
     w.step({ ...idle, ability: true });
     expect(w.player.rollTimer).toBeGreaterThan(0);
@@ -383,6 +414,7 @@ describe('özel yetenek: TB2 fıçı tonosu', () => {
 
   it('fıçı tonosu sırasında yakındaki düşman mermilerini savuşturur ve hasar almaz', () => {
     const w = new World(mapById('1-1'), 'tb2');
+    w.player.abilityCd = 0; // başlangıç şarjı atlanır
     w.step({ ...idle, ability: true });
     expect(w.player.rollTimer).toBeGreaterThan(0);
 
@@ -428,15 +460,17 @@ describe('özel yetenek: TB2 fıçı tonosu', () => {
 
   it('TB2 dışındaki uçaklar (tb3) fıçı tonosunu tetiklemez', () => {
     const w = new World(mapById('1-1'), 'tb3');
+    w.player.abilityCd = 0; // başlangıç şarjı atlanır
     w.step({ ...idle, ability: true });
     expect(w.player.rollTimer).toBe(0);
-    expect(w.player.abilityCd).toBe(0);
+    // tb3'ün kendi yeteneği (Kanat Eri) var; fıçı tonosu değil
     expect(w.events.some((e) => e.type === 'barrelRoll')).toBe(false);
   });
 
   it('fıçı tonosu yerinde dönmek yerine sola veya sağa doğru yer değiştirir', () => {
     // 1) Sola doğru giderken tetiklenince sola (rollDir = 1) süpürür
     const wLeft = new World(mapById('1-1'), 'tb2');
+    wLeft.player.abilityCd = 0; // başlangıç şarjı atlanır
     const startXLeft = wLeft.player.x;
     wLeft.step({ ...idle, axisX: -1, ability: true });
     expect(wLeft.player.rollDir).toBe(1);
@@ -445,12 +479,14 @@ describe('özel yetenek: TB2 fıçı tonosu', () => {
 
     // 2) Merkezde sabitken sağa (rollDir = -1), sağ tarafta sabitken içe/sola (rollDir = 1) süpürür
     const wCenter = new World(mapById('1-1'), 'tb2', { startX: 0 });
+    wCenter.player.abilityCd = 0; // başlangıç şarjı atlanır
     wCenter.step({ ...idle, ability: true });
     expect(wCenter.player.rollDir).toBe(-1);
     for (let i = 0; i < 45; i++) wCenter.step(idle);
     expect(wCenter.player.x).toBeGreaterThan(4);
 
     const wRight = new World(mapById('1-1'), 'tb2', { startX: 4 });
+    wRight.player.abilityCd = 0; // başlangıç şarjı atlanır
     wRight.step({ ...idle, ability: true });
     expect(wRight.player.rollDir).toBe(1);
     for (let i = 0; i < 45; i++) wRight.step(idle);
@@ -460,6 +496,7 @@ describe('özel yetenek: TB2 fıçı tonosu', () => {
   it('TB2 roketleri Sv 0 da burundan değil sol ve sağ kanat altından birer tane ateşler', () => {
     const [h0] = aircraftById('tb2').stats.hardpoints;
     const w = new World(mapById('1-1'), 'tb2');
+    w.player.abilityCd = 0; // başlangıç şarjı atlanır
     for (let i = 0; i < 10 && w.bullets.length < 1; i++) w.step(idle);
     expect(w.bullets.length).toBe(2);
     const [left, right] = w.bullets as [typeof w.bullets[0], typeof w.bullets[0]];
@@ -482,11 +519,13 @@ describe('özel yetenek: TB2 fıçı tonosu', () => {
 
   it('salvo: 3 yükseltmesi 4lü kanat salvosu, mam_l güdüm ve mam_t alan hasarı uygular', () => {
     const wQuad = new World(mapById('1-1'), 'tb2', { upgrades: { salvo: 3 } });
+    wQuad.player.abilityCd = 0; // başlangıç şarjı atlanır
     for (let i = 0; i < 10 && wQuad.bullets.length === 0; i++) wQuad.step(idle);
     expect(wQuad.bullets.length).toBe(4);
 
     // mam_l güdüm: öndeki düşmana doğru x yönünde yönelir, arkadakine dönmez
     const wHom = new World(mapById('1-1'), 'tb2', { upgrades: { munition: 1 } });
+    wHom.player.abilityCd = 0; // başlangıç şarjı atlanır
     wHom.enemies.push(
       { uid: 800, def: enemyById('swarm_drone'), x: -8, y: wHom.player.y, z: wHom.player.z - 2, maxHp: 50, hp: 50, t: 0, baseX: -8, phase: 0, vx: 0, vz: 0, hx: 0, hz: -1, fireCd: 10, pattern: 'line', hitFlash: 1, aim: Math.PI },
       { uid: 801, def: enemyById('swarm_drone'), x: 5, y: wHom.player.y, z: wHom.player.z + 14, maxHp: 50, hp: 50, t: 0, baseX: 5, phase: 0, vx: 0, vz: 0, hx: 0, hz: -1, fireCd: 10, pattern: 'line', hitFlash: 1, aim: Math.PI },
@@ -497,6 +536,7 @@ describe('özel yetenek: TB2 fıçı tonosu', () => {
 
     // mam_t alan hasarı: birincil hedefe vurunca yakındaki canlı düşman %50 alan hasarı alır, ölü düşman tekrar vurulmaz
     const wSpl = new World(mapById('1-1'), 'tb2', { upgrades: { munition: 2 } });
+    wSpl.player.abilityCd = 0; // başlangıç şarjı atlanır
     wSpl.enemies.push(
       { uid: 802, def: enemyById('swarm_drone'), x: 0, y: wSpl.player.y, z: 20, maxHp: 10, hp: 10, t: 0, baseX: 0, phase: 0, vx: 0, vz: 0, hx: 0, hz: -1, fireCd: 10, pattern: 'line', hitFlash: 1, aim: Math.PI },
       { uid: 803, def: enemyById('swarm_drone'), x: 2, y: wSpl.player.y, z: 20, maxHp: 10, hp: 10, t: 0, baseX: 2, phase: 0, vx: 0, vz: 0, hx: 0, hz: -1, fireCd: 10, pattern: 'line', hitFlash: 1, aim: Math.PI },
@@ -514,6 +554,7 @@ describe('özel yetenek: TB2 fıçı tonosu', () => {
 describe('oyun içi drop sistemi', () => {
   it('weapon drop salvo seviyesini artırır, maks salvoda tempRateBoost verir', () => {
     const w = new World(mapById('1-1'), 'tb2');
+    w.player.abilityCd = 0; // başlangıç şarjı atlanır
     w.pickups.push({ uid: 1, kind: 'weapon', x: w.player.x, y: w.player.y, z: w.player.z });
     w.step(idle);
     expect(w.player.tempSalvo).toBe(1);
@@ -522,6 +563,7 @@ describe('oyun içi drop sistemi', () => {
 
     // zaten Sv 3 salvo varken weapon drop alınınca tempRateBoost artar
     const wMax = new World(mapById('1-1'), 'tb2', { upgrades: { salvo: 3 } });
+    wMax.player.abilityCd = 0; // başlangıç şarjı atlanır
     wMax.pickups.push({ uid: 2, kind: 'weapon', x: wMax.player.x, y: wMax.player.y, z: wMax.player.z });
     wMax.step(idle);
     expect(wMax.player.tempSalvo).toBe(0);
@@ -530,6 +572,7 @@ describe('oyun içi drop sistemi', () => {
 
   it('overdrive drop OVERDRIVE_DURATION sn güdümlü roket verir, heal drop +30 Gövde yeniler ve maxHp ile sınırlanır', () => {
     const w = new World(mapById('1-1'), 'tb2');
+    w.player.abilityCd = 0; // başlangıç şarjı atlanır
     w.player.hp = 60;
     w.pickups.push(
       { uid: 3, kind: 'overdrive', x: w.player.x, y: w.player.y, z: w.player.z },

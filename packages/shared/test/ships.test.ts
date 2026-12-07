@@ -1,12 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BOMB_RADIUS,
+  CAM_DZ,
+  CAM_Y,
   FIELD,
+  HIT_SPAN_K,
   MAPS,
   SCROLL_SPEED,
   World,
+  aircraftById,
   coastX,
   enemyById,
+  hullHalfLen,
+  hullHalfWid,
   mapById,
+  onScreen,
   type Enemy,
   type EnemyDef,
   type InputFrame,
@@ -33,7 +41,7 @@ const wrap = (a: number) => {
 /** boş harita + tek gemi; gemi her karede ekrana göre sabit noktaya sabitlenir (yalnız silah davranışı ölçülür) */
 function arena(weapons: WeaponDef[], over: Partial<Enemy> = {}, relZ = 25) {
   const map: MapDef = { ...mapById('1-1'), length: 5000, spawns: [], tuning: NEUTRAL };
-  const w = new World(map, 'tb2', { god: true });
+  const w = new World(map, 'tb2', { god: true, noEscapeCheck: true });
   // hover: sabitlenen gemi için yaw/x/z'yi sim değiştirmez (yalnız silah davranışı ölçülür)
   const def: EnemyDef = { ...enemyById('gunboat'), behavior: 'hover', fire: null, hp: 1e9, weapons };
   const e: Enemy = {
@@ -126,6 +134,155 @@ describe('gemi sınıfları (veri)', () => {
     expect(enemyById('frigate').weapons!.some((w) => w.pattern === 'ring' && w.enraged === 0.5)).toBe(true);
   });
 
+  it('boss silahları: muhrip 6+ taret + 1 halka, fırkateyn 4+ taret + 1 halka; her silahın at noktası gövde kutusunun içinde', () => {
+    for (const [id, turrets] of [
+      ['destroyer', 6],
+      ['frigate', 4],
+    ] as const) {
+      const d = enemyById(id);
+      expect(d.hull, id).toBeDefined();
+      const ws = d.weapons!;
+      expect(ws.filter((w) => w.pattern === 'ring').length, id).toBe(1);
+      expect(ws.filter((w) => w.pattern !== 'ring').length, id).toBeGreaterThanOrEqual(turrets);
+      for (const w of ws) {
+        expect(Math.abs(w.at[0]), `${id} ${w.pattern} x`).toBeLessThanOrEqual(hullHalfWid(d));
+        expect(Math.abs(w.at[1]), `${id} ${w.pattern} z`).toBeLessThanOrEqual(hullHalfLen(d));
+      }
+      // radius kaba boyut (sıralama, efekt ölçeği, kıyı testi); gövde yarı boyu ondan uzun, yarı eni kısa
+      expect(hullHalfLen(d)).toBeGreaterThan(d.radius);
+      expect(hullHalfWid(d)).toBeLessThan(d.radius);
+    }
+  });
+
+  it('boss ateş yoğunluğu (mermi x hasar / sn, ritim dahil) ritim öncesi tasarımdan %30-50 az ama tehditkâr; salvolar tek ana yığılmaz', () => {
+    // ritimli ateş (volley) öncesi tasarım: normal ve öfkeli
+    const PRE = { frigate: [37.3, 54.2], destroyer: [59.1, 85.2] } as const;
+    const density = (id: string, rage: boolean) => {
+      const d = enemyById(id);
+      const raw = d.weapons!.reduce((n, w) => {
+        const per = w.pattern === 'burst' ? (w.burst ?? 3) : w.pattern === 'aimed' ? 1 : (w.shots ?? (w.pattern === 'ring' ? 8 : 3));
+        const iv = w.interval * (rage && w.enraged !== undefined ? 0.6 : 1);
+        return n + (per * w.damage) / iv;
+      }, 0);
+      const v = d.volley!;
+      return (raw * v.on) / (v.on + v.off * (rage ? 0.7 : 1));
+    };
+    const LOW = 0.15;
+    for (const id of ['frigate', 'destroyer'] as const) {
+      expect(density(id, false), id).toBeLessThanOrEqual(PRE[id][0] * 0.7);
+      expect(density(id, false), id).toBeGreaterThanOrEqual(PRE[id][0] * LOW); // zorluk raporu (2026-12): boss ateşi yumuşatıldı, alt sınır %15 (tehditkâr kalır)
+      expect(density(id, true), id).toBeLessThanOrEqual(PRE[id][1] * 0.7);
+      expect(density(id, true), id).toBeGreaterThanOrEqual(PRE[id][1] * LOW);
+      // her silahın ilk atışı ayrı bir an: kaçış koridoru kalsın
+      const delays = enemyById(id).weapons!.map((w) => w.delay!);
+      expect(new Set(delays.map((x) => x.toFixed(2))).size, id).toBe(delays.length);
+    }
+  });
+
+  it('boss ritmi: fırkateyn ve muhrip volley tanımlı, ateş fazı >= 2 sn ve sessiz faz >= 2 sn (nefes payı)', () => {
+    for (const id of ['frigate', 'destroyer']) {
+      const v = enemyById(id).volley!;
+      expect(v, id).toBeDefined();
+      expect(v.on, id).toBeGreaterThanOrEqual(2);
+      expect(v.off, id).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it('boss fan/ring: 15 birimde komşu mermi aralığı >= oyuncu çarpışma çapı + 1.5 (kaçış boşluğu)', () => {
+    // oyuncu vuruş genişliği: kanat yarı eni = span/2 x HIT_SPAN_K (başlangıç uçağı tb2)
+    const r = (aircraftById('tb2').stats.hit.span / 2) * HIT_SPAN_K;
+    const need = 2 * r + 1.5;
+    for (const id of ['frigate', 'destroyer']) {
+      for (const w of enemyById(id).weapons!) {
+        if (w.pattern !== 'fan' && w.pattern !== 'ring') continue;
+        const n = w.shots ?? (w.pattern === 'ring' ? 8 : 3);
+        const step = w.pattern === 'ring' ? (Math.PI * 2) / n : (w.spread ?? 0.3);
+        const gap = 2 * 15 * Math.sin(step / 2);
+        expect(gap, `${id} ${w.pattern} x${n}`).toBeGreaterThanOrEqual(need);
+      }
+    }
+  });
+
+  it('boss bekleme konumunda gövdenin tamamı ve tüm taretler ekranda (sim ekran modeli)', () => {
+    for (const id of ['frigate', 'destroyer']) {
+      const d = enemyById(id);
+      const dz = FIELD.maxDz + d.hold!;
+      // görsel gövde ~ kutudan biraz uzun; taret güvertesi ~3 birim yüksekte
+      const margin = 1.5;
+      for (const w of d.weapons!) expect(onScreen(w.at[0], 3, dz + w.at[1]), `${id} ${w.pattern}`).toBe(true);
+      expect(onScreen(0, 3, dz + hullHalfLen(d) + margin), `${id} pruva`).toBe(true);
+      expect(onScreen(0, 0, dz - hullHalfLen(d) - margin), `${id} kıç`).toBe(true);
+      expect(onScreen(hullHalfWid(d) + margin, 0, dz), `${id} yan`).toBe(true);
+    }
+  });
+
+  it('gövde kutusu (hull): kanat taretinin üstüne düşen oyuncu mermisi isabet eder, gövde dışı ıska', () => {
+    const w = new World({ ...mapById('1-1'), length: 5000, spawns: [], tuning: NEUTRAL }, 'tb2', { god: true });
+    const d = enemyById('destroyer');
+    const e: Enemy = {
+      uid: 901, def: d, aim: Math.PI, x: 0, y: 0, z: w.scroll + 26, hp: 1e9, maxHp: 1e9, t: 0, baseX: 0, phase: 0,
+      vx: 0, vz: 0, hx: 0, hz: -1, fireCd: 0, pattern: 'sea', hitFlash: 1, yaw: 0,
+    };
+    w.enemies.push(e);
+    // mermiyi kamera ışığı geminin (x, z) noktasından geçecek biçimde yerleştir (izdüşüm = (x, z))
+    const shoot = (dx: number, dz: number) => {
+      const by = 6.7;
+      const camZ = w.scroll + CAM_DZ;
+      const t = (CAM_Y - e.y) / (CAM_Y - by);
+      const tx = e.x + dx;
+      const tz = e.z + dz;
+      w.bullets = [{ x: tx / t, y: by, z: camZ + (tz - camZ) / t, vx: 0, vz: 0, dmg: 1, life: 1, kind: 'mam_c' as const }];
+      const hp0 = e.hp;
+      (w as unknown as { collide(): void }).collide();
+      const hit = e.hp < hp0;
+      e.hp = hp0;
+      return hit;
+    };
+    const hw = hullHalfWid(d);
+    const hl = hullHalfLen(d);
+    // sağ/sol küçük kanat tareti ve ana taretler
+    for (const [dx, dz] of [[3.07, 2.59], [-3.07, -4.94], [0, 6.91], [0, -7.26]] as const) expect(shoot(dx, dz), `taret ${dx},${dz}`).toBe(true);
+    // eski daire (radius 7.2) bu noktaları da vururdu; kutu yan/boy sınırında keser
+    expect(shoot(hw - 0.05, 0)).toBe(true);
+    expect(shoot(hw + 0.4, 0)).toBe(false);
+    expect(shoot(0, hl - 0.05)).toBe(true);
+    expect(shoot(0, hl + 0.4)).toBe(false);
+    expect(shoot(hw + 0.4, hl + 0.4)).toBe(false); // köşe dışı (dairede kalırdı)
+    // hull yoksa eski daire: aynı gemi, kutusuz tanım
+    const plain: Enemy = { ...e, def: { ...d, hull: undefined } };
+    w.enemies = [plain];
+    e.hp = 1e9;
+    const hp0 = plain.hp;
+    const r = d.radius;
+    const t = (CAM_Y - plain.y) / (CAM_Y - 6.7);
+    const camZ = w.scroll + CAM_DZ;
+    w.bullets = [{ x: (plain.x + r * 0.7) / t, y: 6.7, z: camZ + (plain.z + r * 0.7 - camZ) / t, vx: 0, vz: 0, dmg: 1, life: 1, kind: 'mam_c' as const }];
+    (w as unknown as { collide(): void }).collide();
+    expect(plain.hp).toBeLessThan(hp0);
+  });
+
+  it('gövde kutusu: bomba yalnız gövdeye yakın patlarsa vurur', () => {
+    const w = new World({ ...mapById('1-1'), length: 5000, spawns: [], tuning: NEUTRAL }, 'tb2', { god: true });
+    const d = enemyById('destroyer');
+    const e: Enemy = {
+      uid: 902, def: d, aim: Math.PI, x: 0, y: 0, z: w.scroll + 26, hp: 1e9, maxHp: 1e9, t: 0, baseX: 0, phase: 0,
+      vx: 0, vz: 0, hx: 0, hz: -1, fireCd: 0, pattern: 'sea', hitFlash: 1, yaw: 0,
+    };
+    w.enemies.push(e);
+    const bomb = (dx: number, dz: number) => {
+      w.bombs = [{ id: 1, x0: 0, y0: 7, z0: 0, x: e.x + dx, z: e.z + dz, t: 99 }];
+      const hp0 = e.hp;
+      (w as unknown as { updateBombs(dt: number): void }).updateBombs(0);
+      const hit = e.hp < hp0;
+      e.hp = hp0;
+      return hit;
+    };
+    expect(bomb(0, hullHalfLen(d) + BOMB_RADIUS - 0.2)).toBe(true); // pruva ucundan bir bomba yarıçapı
+    expect(bomb(0, hullHalfLen(d) + BOMB_RADIUS + 0.3)).toBe(false);
+    expect(bomb(hullHalfWid(d) + BOMB_RADIUS - 0.2, 0)).toBe(true);
+    expect(bomb(hullHalfWid(d) + BOMB_RADIUS + 0.3, 0)).toBe(false);
+  });
+
   // 1-1 PR #2 sürümü (gemi sınıfları 1-2…1-5'e dağılmış): bölüm genelinde bakılır
   it('Bölüm 1 haritalarında devriye grupları, hücumbot, korvet, fırkateyn ve muhrip var; boss harita bitmeden doğar', () => {
     const all = MAPS.flatMap((m) => m.spawns);
@@ -204,6 +361,54 @@ describe('silah desenleri', () => {
     expect(gap(1e9)).toBeCloseTo(2, 1);
     expect(gap(0.4e9)).toBeCloseTo(1.2, 1);
     expect(gap(0.501e9)).toBeCloseTo(2, 1);
+  });
+
+  describe('ritimli ateş (volley)', () => {
+    const volleyDef = (weapons: WeaponDef[], volley: { on: number; off: number }): EnemyDef => ({
+      ...enemyById('gunboat'), behavior: 'hover', fire: null, hp: 1e9, weapons, volley,
+    });
+
+    it('sessiz fazda hiç mermi yok, ateş fazında var; ilk faz ateş', () => {
+      const ws = [gun({ interval: 0.2, delay: 0 })];
+      const { collect } = arena(ws, { def: volleyDef(ws, { on: 1, off: 1 }) });
+      const evs = collect(60 * 6);
+      expect(evs.length).toBeGreaterThan(10);
+      expect(evs[0]!.time).toBeLessThan(0.3); // ilk faz ateş
+      for (const { time } of evs) {
+        const ph = time % 2; // döngü: 0..1 ateş, 1..2 sessiz (kare payı 1.5 DT)
+        expect(ph <= 1 + 1.5 * DT || ph >= 2 - 1e-9, `t=${time}`).toBe(true);      }
+      // her ateş penceresinde (0-1, 2-3, 4-5) mermi var
+      for (const k of [0, 2, 4]) expect(evs.some((x) => x.time > k && x.time <= k + 1 + DT), `pencere ${k}`).toBe(true);
+    });
+
+    it('sessiz fazda cd donar: delay on-süresiyle ölçülür, off sonrası patlama yok', () => {
+      const ws = [gun({ interval: 5, delay: 0.5 })];
+      const { w, e, step, collect } = arena(ws, { def: volleyDef(ws, { on: 0.3, off: 1 }) });
+      for (let f = 0; f < 20; f++) step(); // 0.33 sn: on bitti
+      const cdAfterOn = e.weapons![0]!.cd;
+      expect(cdAfterOn).toBeGreaterThan(0.15);
+      expect(cdAfterOn).toBeLessThan(0.25);
+      for (let f = 0; f < 45; f++) step(); // ~1.08 sn: tamamen sessiz
+      expect(e.weapons![0]!.cd).toBeCloseTo(cdAfterOn, 6);
+      expect(w.enemyBullets.length).toBe(0);
+      // ikinci ateş penceresi 1.3 sn'de başlar; kalan 0.2 sn sonra (1.5 sn) atış
+      const evs = collect(60);
+      expect(evs.length).toBe(1);
+      expect(Math.abs(evs[0]!.time - 1.5)).toBeLessThan(3 * DT);
+    });
+
+    it('öfkede sessiz süre x0.7 kısalır', () => {
+      const cycle = (hp: number) => {
+        const ws = [gun({ interval: 0.1, delay: 0, enraged: 0.5 })];
+        const { collect } = arena(ws, { hp, def: volleyDef(ws, { on: 1, off: 2 }) });
+        const evs = collect(60 * 12).map((x) => x.time);
+        // her ateş fazının ilk atışı: bir öncekinden >0.5 sn sonra gelen
+        const starts = evs.filter((t, i) => i === 0 || t - evs[i - 1]! > 0.5);
+        return starts[2]! - starts[1]!;
+      };
+      expect(cycle(1e9)).toBeCloseTo(3, 0);
+      expect(cycle(0.4e9)).toBeCloseTo(2.4, 0);
+    });
   });
 
   it('çok noktalı silah: her silah kendi namlu konumundan ve indeksiyle ateş eder', () => {
@@ -298,13 +503,14 @@ describe('gemi davranışı', () => {
     expect(xRange).toBeGreaterThan(0.3); // yanlara hafif salınır
   });
 
-  it('muhrip hold süresi boyunca durur, dolunca geri çekilip çıkar ve puan vermez', () => {
+  it('muhrip hold süresi boyunca durur, dolunca ekrandan AŞAĞI çıkar (yukarı/geri çekilmez) ve puan vermez', () => {
     const w = new World(mapWith('destroyer', 60), 'tb2', { god: true });
     let holdSteps = 0;
     let sawLeave = false;
     let kills = 0;
     let leaveRelStart = 0;
-    let maxRel = 0;
+    let minRel = Infinity;
+    let prevRel = Infinity;
     for (let i = 0; i < 60 * 120 && !w.finished; i++) {
       w.step(idle);
       keepAlive(w);
@@ -314,7 +520,11 @@ describe('gemi davranışı', () => {
       if (b?.bossState === 'leave') {
         if (!sawLeave) leaveRelStart = b.z - w.scroll;
         sawLeave = true;
-        maxRel = Math.max(maxRel, b.z - w.scroll);
+        const rel = b.z - w.scroll;
+        minRel = Math.min(minRel, rel);
+        expect(rel).toBeLessThanOrEqual(prevRel + 1e-6); // çıkış boyunca ekranda hiç yukarı çıkmaz
+        expect(Math.cos(b.yaw!)).toBeLessThan(0); // pruva oyuncuya dönük
+        prevRel = rel;
         expect(w.bossTarget()).toBeNull();
       }
     }
@@ -322,7 +532,7 @@ describe('gemi davranışı', () => {
     expect(holdSteps / 60).toBeGreaterThan(holdTime - 0.5);
     expect(holdSteps / 60).toBeLessThan(holdTime + 0.5);
     expect(sawLeave).toBe(true);
-    expect(maxRel).toBeGreaterThan(leaveRelStart + 10);
+    expect(minRel).toBeLessThan(leaveRelStart - 10);
     expect(kills).toBe(0);
     expect(w.killScore).toBe(0);
     expect(w.enemies.length).toBe(0);
@@ -332,10 +542,11 @@ describe('gemi davranışı', () => {
 
   it('boss yaşarken harita bitmez (harita sonu ve +200 güvenlik sınırı dahil), ölünce biter', () => {
     const w = new World(mapWith('destroyer', 10), 'tb2', { god: true });
-    // length + 200 = 210 birim = ~52.5 sn (SCROLL_SPEED 4); boss yaklaşma + 55 sn bekleme bundan uzun sürer
+    // length + 200 = 210 birim = ~52.5 sn (SCROLL_SPEED 4); bekleme süresi bundan kısa olabilir: boss bekleme evresinde tutulur
     for (let i = 0; i < 60 * 54; i++) {
       w.step(idle);
       keepAlive(w);
+      for (const e of w.enemies) if (e.def.boss) e.holdT = 0;
     }
     expect(w.distance).toBeGreaterThan(w.map.length + 200);
     expect(w.finished).toBe(false);
@@ -346,7 +557,7 @@ describe('gemi davranışı', () => {
     expect(w.kills).toBe(1);
   });
 
-  it('fırkateyn ara boss: yavaşlayıp ~15 sn kalır, sonra normal akışla aşağı kayar', () => {
+  it('fırkateyn ara boss: yavaşlayıp holdTime kadar kalır, sonra normal akışla aşağı kayar', () => {
     const w = new World(mapWith('frigate', 5000), 'tb2', { god: true });
     let hold = 0;
     let slideStart = -1;
@@ -371,8 +582,9 @@ describe('gemi davranışı', () => {
       }
     }
     expect(mini).toBe(true);
-    expect(hold / 60).toBeGreaterThan(14.5);
-    expect(hold / 60).toBeLessThan(15.5);
+    const holdTime = enemyById('frigate').holdTime!;
+    expect(hold / 60).toBeGreaterThan(holdTime - 0.5);
+    expect(hold / 60).toBeLessThan(holdTime + 0.5);
     expect(slideStart).toBeGreaterThan(0);
     expect(relLater).toBeLessThan(relAtSlide - 5);
   });

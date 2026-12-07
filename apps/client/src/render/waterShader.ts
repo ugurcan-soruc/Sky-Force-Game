@@ -117,6 +117,7 @@ uniform mat4 viewProjection;
 uniform float time;
 uniform float wakeCount;
 uniform vec4 wakeA[${MAX_WAKES}];   // x, z, len, width (gemi merkezi ve görsel boyutu)
+uniform vec4 wakeB[${MAX_WAKES}];   // speed, pruva x, pruva z, -
 varying vec3 vBase;
 varying vec3 vPos;
 ${COMMON}
@@ -131,7 +132,9 @@ void main() {
   for (int i = 0; i < ${MAX_WAKES}; i++) {
     if (float(i) >= wakeCount) break;
     vec4 w = wakeA[i];
-    vec2 q = (wp.xz - w.xy) / vec2(w.w * 0.5 + 1.2, w.z * 0.5 + 1.8);
+    vec2 f = wakeB[i].yz;                       // pruva yönü (x, z)
+    vec2 dd = wp.xz - w.xy;
+    vec2 q = vec2(dd.x * f.y - dd.y * f.x, dot(dd, f)) / vec2(w.w * 0.5 + 1.2, w.z * 0.5 + 1.8);
     damp *= smoothstep(0.75, 1.25, length(q));
   }
   vec3 disp = vec3(0.0);
@@ -154,7 +157,7 @@ uniform vec3 fogColor;
 uniform float fogDensity;
 uniform float wakeCount;
 uniform vec4 wakeA[${MAX_WAKES}];   // x, z, len, width
-uniform vec4 wakeB[${MAX_WAKES}];   // speed, -, -, -
+uniform vec4 wakeB[${MAX_WAKES}];   // speed, pruva yönü x, pruva yönü z (birim), -
 ${COMMON}
 
 uniform vec3 uColShallow;
@@ -245,8 +248,11 @@ float wakeFoam(vec2 p, float nf, out float aer) {
     float len = max(w.z, 0.5);
     float wd = max(w.w, 0.2);
     float hw = wd * 0.5;
-    float lx = p.x - w.x;
-    float lz = p.y - w.y;        // + ileri, - gemi arkası
+    // dünya farkı pruva eksenine döndürülür: f = (sin yaw, cos yaw), sağ = (f.z, -f.x); yaw=0 iken lx=dx, lz=dz
+    vec2 f = wakeB[i].yz;
+    vec2 dd = p - w.xy;
+    float lx = dd.x * f.y - dd.y * f.x;
+    float lz = dot(dd, f);       // + pruva yönü, - gemi arkası (iz -lz'ye uzar)
     float b = -lz;               // gemi arkasına mesafe
     float bp = b + 0.35 * wd;    // pruvadan itibaren mesafe
     if (b > len * 1.05 || b < -wd * 1.6 || abs(lx) > wd * 1.2 + 0.4 * max(bp, 0.0) + 1.2) continue;

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { World, coastX, landDist, mapById, setTerrain, validateMissions, type InputFrame } from '../src';
+import { World, coastX, enemyById, landDist, mapById, setTerrain, validateMissions, type InputFrame } from '../src';
 
 const idle: InputFrame = { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
 
@@ -64,45 +64,15 @@ describe('1-1 bölüm tasarımı', () => {
     for (const s of map.spawns) want[s.enemy] = (want[s.enemy] ?? 0) + s.count;
     const got = w.missionStats().byEnemy;
     for (const [id, n] of Object.entries(want)) expect(got[id]?.[1], id).toBe(n);
-    expect(w.civilianZones).toBe(2);
     expect(both / frames).toBeLessThan(0.1);
   });
 
-  it('sivil alanında beklerken aynı hizada ateş eden kara hedefi yok; tüm siviller kurtarılabilir', () => {
-    const map = mapById('1-1');
-    const w = new World(map, 'tb2', { god: true });
-    let held = 0;
-    const bad: string[] = [];
-    while (!w.finished && w.time < 220) {
-      const p = w.player;
-      const zn = w.zones.find((z) => z.type === 'civilians' && z.state === 'idle' && z.z - w.scroll < w.field.maxDz + 2);
-      let input = pilot(w);
-      if (zn) {
-        // sivil alanına git ve bekle
-        input = {
-          ...idle,
-          axisX: Math.max(-1, Math.min(1, (zn.x - p.x) * 0.5)),
-          axisZ: Math.max(-1, Math.min(1, (zn.z - p.z) * 0.5)),
-        };
-      }
-      w.step(input);
-      if (w.holding && zn) {
-        held++;
-        for (const e of w.enemies) {
-          if (e.hp <= 0 || e.def.layer === 'air' || !e.def.fire) continue;
-          if (Math.abs(e.z - zn.z) < 12) bad.push(`${e.def.id}@zone${Math.round(w.distance)}`);
-        }
-      }
-    }
-    expect(held).toBeGreaterThan(0);
-    expect([...new Set(bad)]).toEqual([]);
-    expect(w.civiliansRescued).toBe(2);
-  });
-
   it('görev ilerlemesi baştan harita toplamlarını gösterir', () => {
-    const w = new World(mapById('1-1'), 'tb2');
+    const map = mapById('1-1');
+    const w = new World(map, 'tb2');
     const m = w.liveMissions();
-    expect(m.find((x) => x.id === 'rescueAll')!.progress).toBe('0/2');
+    const structures = map.spawns.filter((s) => enemyById(s.enemy).structure).reduce((n, s) => n + s.count, 0);
+    expect(m.find((x) => x.id === 'structuresPct:0.6')!.progress).toBe(`0/${structures}`);
     expect(m.find((x) => x.id === 'destroyAll:radar')!.progress).toBe('0/2');
     expect(w.missionTargets.has('radar')).toBe(true);
   });

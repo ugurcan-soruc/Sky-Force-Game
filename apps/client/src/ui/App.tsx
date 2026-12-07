@@ -1,6 +1,7 @@
 import { AnimatePresence } from 'motion/react';
 import type { Controller } from '../game/controller';
 import { useUi } from '../game/uiStore';
+import { PerfOverlay } from '../perf/PerfOverlay';
 import { HitFlash, Hud, PauseOverlay } from './Hud';
 import { Menu } from './Menu';
 import { Hangar, MapScreen } from './Panels';
@@ -22,6 +23,7 @@ export function App({ c }: { c: Controller }) {
       <PauseOverlay c={c} />
       <AnimatePresence>{screen === 'boot' && <Boot key="boot" />}</AnimatePresence>
       <Fps />
+      <PerfOverlay />
     </>
   );
 }

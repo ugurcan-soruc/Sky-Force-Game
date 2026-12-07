@@ -6,11 +6,13 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+  overflow: clip; /* dış katman asla kaymasın; kaydırma yalnız .sp-body içindekilerde */
   padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
   background: linear-gradient(180deg, rgba(3, 10, 20, 0.82), rgba(3, 10, 20, 0.6) 45%, rgba(3, 10, 20, 0.85));
   pointer-events: auto;
 }
 .sp-head {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -35,8 +37,9 @@
   margin-left: auto;
 }
 .sp-body {
-  flex: 1;
+  flex: 1 1 0;
   min-height: 0;
+  overflow: clip;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -53,24 +56,35 @@
   flex-direction: column;
   gap: 10px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
   padding-bottom: 12px;
 }
+/* uçak listesi: detayın üstünde yatay şerit, kaydırmadan görünür */
 .hg-list {
   flex: 0 0 auto;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   gap: 8px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
+  scrollbar-width: none;
+}
+.hg-list::-webkit-scrollbar {
+  display: none;
 }
 .hg-item {
+  flex: 0 0 auto;
+  min-width: 112px;
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 2px;
   min-height: 52px;
-  padding: 12px 16px;
+  padding: 12px 14px;
   color: var(--ink);
   text-align: left;
   cursor: pointer;
@@ -93,9 +107,8 @@
   opacity: 0.75;
 }
 .hg-lock {
-  position: absolute;
-  right: 12px;
-  top: 12px;
+  position: static;
+  white-space: nowrap;
   color: var(--amber);
   font: 13px var(--f-head);
 }
@@ -105,7 +118,7 @@
   font-size: 18px;
 }
 .hg-detail {
-  order: -1;
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -216,6 +229,7 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
   display: grid;

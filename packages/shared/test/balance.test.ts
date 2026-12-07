@@ -37,7 +37,7 @@ describe('düşman mermi türü', () => {
     expect(weaponShotKind(enemyById('gunboat').weapons![0]!)).toBe('shell');
     expect(weaponShotKind(enemyById('corvette').weapons![0]!)).toBe('shell');
     expect(weaponShotKind(enemyById('corvette').weapons![1]!)).toBe('tracer');
-    expect(weaponShotKind(enemyById('frigate').weapons![2]!)).toBe('flak');
+    expect(weaponShotKind(enemyById('frigate').weapons!.find((w) => w.pattern === 'ring')!)).toBe('flak');
   });
 
   it('dünyada: düşman mermileri türünü taşır, oyuncu mermisinde shot yok', () => {

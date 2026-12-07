@@ -1,4 +1,22 @@
-import { Rng, coastHeight, coastX, fbm } from '@gokpence/shared';
+import {
+  BEACH_W,
+  DECOR_CHUNK_L,
+  DECOR_EDGE_MARGIN,
+  MAX_LANES,
+  MAX_PLAZAS,
+  PARCEL_COLS,
+  PARCEL_IX0,
+  PARCEL_L,
+  PARCEL_ROWS,
+  Rng,
+  coastHeight,
+  coastX,
+  fbm,
+  lanesIn,
+  parcelCell,
+  plazasIn,
+  villageField,
+} from '@gokpence/shared';
 
 /**
  * Zemin yerleşimi ve CPU tarafı verisi (Babylon'dan bağımsız, saf TS).
@@ -11,262 +29,50 @@ import { Rng, coastHeight, coastX, fbm } from '@gokpence/shared';
 
 /** Ortak boyutlar (terrain.ts bunları kullanır). */
 export const GROUND_HW = 24;
-export const GROUND_CHUNK_L = 40;
-export const GROUND_MARGIN = 4;
+/** dekor parçası boyu sim ile ortak (ev yerleşimi) */
+export const GROUND_CHUNK_L = DECOR_CHUNK_L;
+export const GROUND_MARGIN = DECOR_EDGE_MARGIN;
 /** albedo düzleminin x eni ve z boyu (birim): x ∈ [-HW, HW], z ∈ [z0 - MARGIN, z0 + CHUNK_L + MARGIN] */
 export const GROUND_W = 2 * GROUND_HW;
 export const GROUND_L = GROUND_CHUNK_L + 2 * GROUND_MARGIN;
 
-/** kumsal genişliği: kıyı çizgisinden kara içine (birim). */
-export const BEACH_W = 3.6;
+/** kumsal genişliği ve köy maskesi sim ile ortak (shared/sim/village.ts) */
+export { BEACH_W, setVillageDensity, villageField } from '@gokpence/shared';
 /** yükseklik dokusunda 1.0'a karşılık gelen yükseklik */
 export const HMAX = 8;
 
-// ------------------------------------------------------------ yol, patika, meydan
-
-/** ana toprak yol: kıyıya paralel, kıvrımlı (merkezin kıyıdan uzaklığı ve yarı genişliği) */
-export const ROAD_D = 8.6;
-export const ROAD_HW = 0.5;
-export const ROAD_WOBBLE: readonly [number, number, number, number, number, number] = [1.5, 0.043, 0.7, 0.8, 0.117, 2.1];
-
-export function roadX(z: number): number {
-  const [a1, f1, p1, a2, f2, p2] = ROAD_WOBBLE;
-  return coastX(z) + ROAD_D + a1 * Math.sin(z * f1 + p1) + a2 * Math.sin(z * f2 + p2);
-}
-
-function hash32(a: number, b: number, c: number): number {
-  let h = Math.imul(a | 0, 0x27d4eb2d) ^ Math.imul(b | 0, 0x165667b1) ^ Math.imul((c | 0) + 0x9e3779b9, 0x85ebca6b);
-  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
-  h = Math.imul(h ^ (h >>> 12), 0x297a2d39);
-  h ^= h >>> 15;
-  return (h >>> 0) / 4294967296;
-}
-
-/** köy patikası: kumsal kenarından ana yola uzanan hafif dalgalı şerit */
-export interface Lane {
-  z: number;
-  x0: number;
-  x1: number;
-  hw: number;
-}
-export const LANE_DZ = 11;
-export const LANE_HW = 0.2;
-export const MAX_LANES = 6;
-/** patika ekseninin (x'e bağlı) z kayması; shader'daki ifadeyle aynı */
-export function laneZ(l: Lane, x: number): number {
-  return l.z + 0.35 * Math.sin(x * 0.5 + l.x0 * 1.7);
-}
-
-/** köy meydanı: ana yolun kıyı tarafında yuvarlak taş zemin */
-export interface Plaza {
-  x: number;
-  z: number;
-  r: number;
-}
-export const PLAZA_DZ = 26;
-export const MAX_PLAZAS = 3;
-
-/**
- * Köy yoğunluğu çarpanı (harita teması; 1 = varsayılan). Köy maskesinin eşiğini kaydırır: > 1 köy alanı genişler,
- * < 1 daralır, 0 = köy yok. Hem zemin dokusu (bölge alanı) hem dekor yerleşimi aynı maskeyi kullanır.
- */
-let villageDensity = 1;
-let villageShift = 0;
-export function setVillageDensity(m: number): void {
-  villageDensity = m;
-  villageShift = m > 0 ? Math.max(-0.45, Math.min(0.45, 0.3 * Math.log(m))) : 0;
-}
-
-/** Yerleşim önbelleklerini boşaltır (kıyı profili ya da köy yoğunluğu değişince). */
-export function resetLayoutCaches(): void {
-  laneCache.clear();
-  plazaCache.clear();
-  parcelCache.clear();
-}
-
-/** ortak köy maskesi (terrain.ts isVillage ile aynı fbm eşiği) */
-export function villageField(x: number, z: number): number {
-  const v = fbm(x * 0.045 + 50, z * 0.045);
-  if (villageDensity === 1) return v;
-  return villageDensity > 0 ? Math.max(0, Math.min(1, v + villageShift)) : 0;
-}
-
-const laneCache = new Map<number, Lane | null>();
-function laneFor(j: number): Lane | null {
-  const hit = laneCache.get(j);
-  if (hit !== undefined) return hit;
-  let lane: Lane | null = null;
-  const zc = j * LANE_DZ + 1.5 + hash32(j, 0, 21) * 8;
-  if (hash32(j, 0, 22) < 0.8) {
-    const x0 = coastX(zc) + BEACH_W + 0.5;
-    const x1 = roadX(zc);
-    const xm = (x0 + x1) / 2;
-    if (x1 - x0 > 3 && villageField(xm, zc) > 0.5 && coastHeight(xm, zc) < 3.2) lane = { z: zc, x0, x1, hw: LANE_HW };
-  }
-  if (laneCache.size > 4000) laneCache.clear();
-  laneCache.set(j, lane);
-  return lane;
-}
-
-const plazaCache = new Map<number, Plaza | null>();
-function plazaFor(j: number): Plaza | null {
-  const hit = plazaCache.get(j);
-  if (hit !== undefined) return hit;
-  let plaza: Plaza | null = null;
-  const zc = j * PLAZA_DZ + 4 + hash32(j, 0, 31) * 18;
-  const cx = roadX(zc) - 2.1;
-  if (villageField(cx, zc) > 0.54 && coastHeight(cx, zc) < 3 && cx - coastX(zc) > BEACH_W + 2) {
-    plaza = { x: cx, z: zc, r: 1.1 + hash32(j, 0, 32) * 0.5 };
-  }
-  if (plazaCache.size > 2000) plazaCache.clear();
-  plazaCache.set(j, plaza);
-  return plaza;
-}
-
-export function lanesIn(zLo: number, zHi: number): Lane[] {
-  const out: Lane[] = [];
-  for (let j = Math.floor((zLo - 1) / LANE_DZ); j <= Math.floor((zHi + 1) / LANE_DZ); j++) {
-    const l = laneFor(j);
-    if (l && l.z > zLo - 1 && l.z < zHi + 1) out.push(l);
-  }
-  return out;
-}
-
-export function plazasIn(zLo: number, zHi: number): Plaza[] {
-  const out: Plaza[] = [];
-  for (let j = Math.floor((zLo - 3) / PLAZA_DZ); j <= Math.floor((zHi + 3) / PLAZA_DZ); j++) {
-    const p = plazaFor(j);
-    if (p && p.z > zLo - 3 && p.z < zHi + 3) out.push(p);
-  }
-  return out;
-}
-
-/** Yol/patika/meydanı kaplayan daireler (x, z, r): dekor çakışma ızgarasına eklenir. */
-export function pathCircles(zLo: number, zHi: number): [number, number, number][] {
-  const out: [number, number, number][] = [];
-  for (let z = zLo; z < zHi; z += 0.8) out.push([roadX(z), z, ROAD_HW + 0.12]);
-  for (const l of lanesIn(zLo, zHi)) {
-    for (let x = l.x0; x < l.x1; x += 0.7) out.push([x, laneZ(l, x), l.hw + 0.14]);
-  }
-  for (const p of plazasIn(zLo, zHi)) out.push([p.x, p.z, p.r + 0.3]);
-  return out;
-}
-
-// ------------------------------------------------------------ tarla parselleri
-
-/** hücre ızgarası: her hücrede en çok bir dikdörtgen parsel (kenarlarda çit/sınır payı bırakılır) */
-export const PARCEL_W = 6.5;
-export const PARCEL_L = 8;
-export const PARCEL_IX0 = -4;
-export const PARCEL_COLS = 8;
-export const PARCEL_ROWS = 8;
-/** zeytinlik ağaç aralığı ve sürülmüş sıra periyodu (birim) */
-export const ORCH = 2.2;
-export const ROW_P = 0.5;
-
-/** parsel türleri: 1 buğday/arpa, 2 sürülmüş toprak, 3 yeşil ekin sırası, 4 zeytinlik, 5 nadas */
-export type ParcelType = 1 | 2 | 3 | 4 | 5;
-export interface Parcel {
-  ix: number;
-  iz: number;
-  type: ParcelType;
-  tone: number;
-  /** true: sıralar x boyunca uzanır */
-  alongX: boolean;
-  mL: number;
-  mR: number;
-  mB: number;
-  mT: number;
-}
-
-/** kenar payı bayta (0..2 birim) yuvarlanır: shader ve dekor aynı değeri görsün */
-const qm = (v: number) => (Math.round((v / 2) * 255) / 255) * 2;
-
-const parcelCache = new Map<number, Parcel | null>();
-export function parcelCell(ix: number, iz: number): Parcel | null {
-  const key = ix * 1_000_003 + iz;
-  const hit = parcelCache.get(key);
-  if (hit !== undefined) return hit;
-  const parcel = makeParcel(ix, iz);
-  if (parcelCache.size > 6000) parcelCache.clear();
-  parcelCache.set(key, parcel);
-  return parcel;
-}
-
-function makeParcel(ix: number, iz: number): Parcel | null {
-  const x0 = ix * PARCEL_W;
-  const z0 = iz * PARCEL_L;
-  const x1 = x0 + PARCEL_W;
-  const z1 = z0 + PARCEL_L;
-  // tamamen karada, kumsaldan ve yoldan biraz içeride
-  if (Math.min(x0 - coastX(z0), x0 - coastX(z1)) < BEACH_W + 1.8) return null;
-  const mx = (x0 + x1) / 2;
-  const mz = (z0 + z1) / 2;
-  if (fbm(mx * 0.035 + 300, mz * 0.035) < 0.34) return null;
-  if (hash32(ix, iz, 3) > 0.9) return null;
-  // köyün göbeğinde değil (kenarına değebilir; evler parsellere girmez) ve düz: dört köşe + merkez
-  let hMin = Infinity;
-  let hMax = -Infinity;
-  let villageCorners = 0;
-  for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]] as const) {
-    if (villageField(x, z) > 0.5) villageCorners++;
-    const h = coastHeight(x, z);
-    hMin = Math.min(hMin, h);
-    hMax = Math.max(hMax, h);
-  }
-  if (villageCorners >= 2 || villageField(mx, mz) > 0.47) return null;
-  const hc = coastHeight(mx, mz);
-  hMin = Math.min(hMin, hc);
-  hMax = Math.max(hMax, hc);
-  if (hMax - hMin > 2.8 || hMax > 4.3) return null;
-  // ana yol parselin içinden geçmesin
-  for (let k = 0; k <= 4; k++) {
-    const rx = roadX(z0 + (k / 4) * PARCEL_L);
-    if (rx > x0 - 0.8 && rx < x1 + 0.8) return null;
-  }
-  const roll = hash32(ix, iz, 1);
-  const type: ParcelType = roll < 0.28 ? 1 : roll < 0.48 ? 2 : roll < 0.64 ? 3 : roll < 0.84 ? 4 : 5;
-  return {
-    ix,
-    iz,
-    type,
-    tone: hash32(ix, iz, 2),
-    alongX: hash32(ix, iz, 5) < 0.5,
-    mL: qm(0.3 + hash32(ix, iz, 6) * 0.9),
-    mR: qm(0.3 + hash32(ix, iz, 7) * 0.9),
-    mB: qm(0.35 + hash32(ix, iz, 8) * 1.0),
-    mT: qm(0.35 + hash32(ix, iz, 9) * 1.0),
-  };
-}
-
-/** (x, z) noktasındaki parsel türü (0: yok); margin > 0 dikdörtgeni o kadar genişletir. */
-export function fieldTypeAt(x: number, z: number, margin = 0): number {
-  const ix = Math.floor(x / PARCEL_W);
-  const iz = Math.floor(z / PARCEL_L);
-  const p = parcelCell(ix, iz);
-  if (!p) return 0;
-  const u = x - ix * PARCEL_W;
-  const v = z - iz * PARCEL_L;
-  return u > p.mL - margin && u < PARCEL_W - p.mR + margin && v > p.mB - margin && v < PARCEL_L - p.mT + margin ? p.type : 0;
-}
-
-/** Zeytinlik parsellerindeki ağaç noktaları (zemin gölge lekeleriyle aynı ızgara); z ∈ [zLo, zHi). */
-export function orchardPoints(zLo: number, zHi: number): [number, number][] {
-  const out: [number, number][] = [];
-  for (let iz = Math.floor(zLo / PARCEL_L); iz <= Math.floor(zHi / PARCEL_L); iz++) {
-    for (let ix = PARCEL_IX0; ix < PARCEL_IX0 + PARCEL_COLS; ix++) {
-      const p = parcelCell(ix, iz);
-      if (!p || p.type !== 4) continue;
-      for (let u = p.mL + ORCH / 2; u < PARCEL_W - p.mR - 0.3; u += ORCH) {
-        for (let v = p.mB + ORCH / 2; v < PARCEL_L - p.mT - 0.3; v += ORCH) {
-          const z = iz * PARCEL_L + v;
-          if (z >= zLo && z < zHi) out.push([ix * PARCEL_W + u, z]);
-        }
-      }
-    }
-  }
-  return out;
-}
+// ------------------------------------------------------------ yol, patika, meydan, tarla parselleri
+// Geometri sim ile ortak (shared/sim/layout.ts): render ve sim aynı yapı listesini görsün diye oraya taşındı.
+export {
+  LANE_DZ,
+  LANE_HW,
+  MAX_LANES,
+  MAX_PLAZAS,
+  ORCH,
+  PARCEL_COLS,
+  PARCEL_IX0,
+  PARCEL_L,
+  PARCEL_ROWS,
+  PARCEL_W,
+  PLAZA_DZ,
+  ROAD_D,
+  ROAD_HW,
+  ROAD_WOBBLE,
+  ROW_P,
+  fieldTypeAt,
+  laneZ,
+  lanesIn,
+  orchardPoints,
+  parcelCell,
+  pathCircles,
+  plazasIn,
+  resetLayoutCaches,
+  roadX,
+  type Lane,
+  type Parcel,
+  type ParcelType,
+  type Plaza,
+} from '@gokpence/shared';
 
 // ------------------------------------------------------------ parça verisi (CPU → küçük dokular)
 

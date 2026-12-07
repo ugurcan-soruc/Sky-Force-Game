@@ -14,6 +14,7 @@ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
+import { DEFAULT_PALETTE, hexToRgb, hullTintAmount, tintHull, type EnemyPalette, type RGB } from './palette';
 import { propBlurTexture } from './textures';
 
 /**
@@ -61,7 +62,17 @@ export async function loadModelManifest(scene: Scene): Promise<void> {
         // Düşman modellerinde güneş parlaması kısılır: ortam yansıması (IBL) olmadan pürüzlü PBR yüzeydeki beyaz
         // parlama tepeden bakan kamerada modeli gri-soluk gösteriyordu (hücumbot). Oyuncu uçakları parlak kalır.
         if (!PLAYER_MODELS.has(name)) {
-          for (const mat of c.materials) if (mat instanceof PBRMaterial) mat.specularIntensity = ENEMY_SPECULAR;
+          for (const mat of c.materials) {
+            if (!(mat instanceof PBRMaterial)) continue;
+            mat.specularIntensity = ENEMY_SPECULAR;
+            // palet gövde tonu: damar/çekirdek (ortak malzemeyle değişir) ve kendiliğinden ışıyan parçalar hariç
+            const em = mat.emissiveColor;
+            // (gövde malzemeleri de `gp_kovan_govde` gibi "kovan_" taşır; yalnız damar ve çekirdek ayıklanır)
+            if (/kovan_(damar|cekirdek)/i.test(mat.name) || mat.emissiveTexture || em.r + em.g + em.b > 0.15) continue;
+            const h = { mat, orig: [mat.albedoColor.r, mat.albedoColor.g, mat.albedoColor.b] as RGB, textured: !!mat.albedoTexture };
+            hullMats.push(h);
+            tintHullMat(h);
+          }
         }
         containers.set(name, c);
       } catch (e) {
@@ -147,22 +158,54 @@ export function emissiveMat(scene: Scene, name: string, color: Color3, intensity
   return m;
 }
 
-/** Kovan enfeksiyonu: tüm düşmanlarda ortak, nabız gibi atan parıltı. */
+const palRgb = (h: string) => {
+  const c = hexToRgb(h);
+  return new Color3(c[0], c[1], c[2]);
+};
+
+/** Kovan enfeksiyonu: tüm düşmanlarda ortak, nabız gibi atan parıltı. Renkler bölüm paletinden (applyEnemyPalette). */
 export const infection = {
   veins: null as StandardMaterial | null,
   core: null as StandardMaterial | null,
+  /** güncel bölüm paletinin damar/çekirdek rengi (boss klonları da bunu izler) */
+  veinColor: palRgb(DEFAULT_PALETTE.vein),
+  coreColor: palRgb(DEFAULT_PALETTE.core),
   update(t: number) {
     const p = 0.65 + 0.35 * Math.sin(t * 4.2);
-    if (this.veins) this.veins.emissiveColor = new Color3(0.85, 0.25, 1).scale(0.6 + p * 0.9);
-    if (this.core) this.core.emissiveColor = new Color3(0.55, 1, 0.25).scale(0.8 + p * 1.2);
+    if (this.veins) this.veins.emissiveColor = this.veinColor.scale(0.6 + p * 0.9);
+    if (this.core) this.core.emissiveColor = this.coreColor.scale(0.8 + p * 1.2);
   },
 };
 
 function infectionMats(scene: Scene): { veins: StandardMaterial; core: StandardMaterial } {
-  if (!infection.veins) infection.veins = emissiveMat(scene, 'kovan_veins', new Color3(0.85, 0.25, 1));
-  if (!infection.core) infection.core = emissiveMat(scene, 'kovan_core', new Color3(0.55, 1, 0.25));
+  if (!infection.veins) infection.veins = emissiveMat(scene, 'kovan_veins', infection.veinColor);
+  if (!infection.core) infection.core = emissiveMat(scene, 'kovan_core', infection.coreColor);
   return { veins: infection.veins, core: infection.core! };
 }
+
+/** düşman GLB gövde malzemeleri (konteyner başına paylaşılır) ve özgün albedo'ları; palet değişince özgünden yeniden tonlanır */
+const hullMats: { mat: PBRMaterial; orig: RGB; textured: boolean }[] = [];
+let curPalette: EnemyPalette = DEFAULT_PALETTE;
+
+function tintHullMat(h: (typeof hullMats)[number]): void {
+  const t = tintHull(h.orig, hexToRgb(curPalette.hull), hullTintAmount(curPalette), h.textured);
+  h.mat.albedoColor.copyFromFloats(t[0], t[1], t[2]);
+}
+
+/**
+ * Bölüm paletini uygular (harita başında bir kez): paylaşılan damar/çekirdek rengi, GLB gövde tonu.
+ * Gövde her seferinde ÖZGÜN albedo'dan hesaplanır; oyuncu uçağı, dekor ve mermi malzemeleri kayıtlı değildir.
+ */
+export function applyEnemyPalette(p: EnemyPalette): void {
+  curPalette = p;
+  infection.veinColor = palRgb(p.vein);
+  infection.coreColor = palRgb(p.core);
+  // yeni palet hemen görünsün (update bir sonraki karede nabızla yazar)
+  infection.update(0);
+  for (const h of hullMats) tintHullMat(h);
+}
+
+export const currentEnemyPalette = (): EnemyPalette => curPalette;
 
 export function hex(h: string): Color4 {
   const c = Color3.FromHexString(h);
@@ -419,64 +462,6 @@ function extractTb2Propeller(root: TransformNode, scene: Scene): AbstractMesh | 
   return prop;
 }
 
-/**
- * Tek parça helikopter GLB'sinde ana rotoru ayırır (yerel y ekseni etrafında döner).
- * Sabit koordinat yerine modelden bulunur (yeniden üretilse de çalışsın):
- * 1. Gövdenin yanlarından taşan (|z| büyük) üst üçgenler kesin pervanedir → rotor yüksekliği ve göbek x'i.
- * 2. O yükseklik bandındaki yatay-ince üçgenlerden göbekten geçen "+" şeridinde ve kanat boyu içinde kalanlar rotordur
- *    (kuyruk dikmesi dik olduğu için, kabin üstü göbeğe yakın olduğu için dışarıda kalır).
- */
-function extractHeliRotor(root: TransformNode, scene: Scene): AbstractMesh | null {
-  const mesh = singleMesh(root);
-  if (!mesh) return null;
-  const pos = mesh.getVerticesData(VertexBuffer.PositionKind);
-  const idx = mesh.getIndices();
-  if (!pos || !idx) return null;
-  let minY = Infinity, maxY = -Infinity, zMax = 0;
-  for (let i = 0; i < pos.length; i += 3) {
-    minY = Math.min(minY, pos[i + 1]!);
-    maxY = Math.max(maxY, pos[i + 1]!);
-    zMax = Math.max(zMax, Math.abs(pos[i + 2]!));
-  }
-  const h = maxY - minY;
-  const midY = (minY + maxY) / 2;
-  const cen = (a: number, b: number, c: number, k: number) => (pos[a * 3 + k]! + pos[b * 3 + k]! + pos[c * 3 + k]!) / 3;
-  // 1) kesin pervane: gövdenin genişliğinin çok dışına taşan üst üçgenler
-  let y0 = Infinity, y1 = -Infinity, sx = 0, n = 0;
-  for (let i = 0; i < idx.length; i += 3) {
-    const a = idx[i]!, b = idx[i + 1]!, c = idx[i + 2]!;
-    if (cen(a, b, c, 1) < midY || Math.abs(cen(a, b, c, 2)) < zMax * 0.45) continue;
-    for (const v of [a, b, c]) {
-      y0 = Math.min(y0, pos[v * 3 + 1]!);
-      y1 = Math.max(y1, pos[v * 3 + 1]!);
-    }
-    sx += cen(a, b, c, 0);
-    n++;
-  }
-  if (n === 0) return null;
-  const hx = sx / n;
-  const R = zMax; // kanat boyu (yanlara taşan kanat ucundan)
-  const strip = R * 0.12;
-  const pad = h * 0.02;
-  const rotor = splitOff(
-    mesh,
-    scene,
-    'heli_rotor',
-    (a, b, c) => {
-      const cy = cen(a, b, c, 1);
-      if (cy < y0 - pad || cy > y1 + pad) return false;
-      const ys = [pos[a * 3 + 1]!, pos[b * 3 + 1]!, pos[c * 3 + 1]!];
-      if (Math.max(...ys) - Math.min(...ys) > h * 0.05) return false; // dik üçgen (kuyruk dikmesi)
-      const dx = cen(a, b, c, 0) - hx;
-      const dz = cen(a, b, c, 2);
-      const r = Math.hypot(dx, dz);
-      return r > R * 0.08 && r < R * 1.05 && Math.min(Math.abs(dx), Math.abs(dz)) < strip;
-    },
-    () => [hx, (y0 + y1) / 2, 0],
-  );
-  return rotor;
-}
-
 export function buildAircraft(scene: Scene, id: string): AircraftModel {
   const root = new TransformNode(`ac_${id}`, scene);
   const sp = SPECS[id] ?? SPECS.tb2!;
@@ -607,16 +592,7 @@ export function buildAircraft(scene: Scene, id: string): AircraftModel {
 
 // ---------------------------------------------------------------- düşmanlar
 
-const GROUND_IDS = new Set(['tank', 'aa_gun', 'bunker', 'radar', 'depot', 'civilian']);
-
-/** Manifestteki bir GLB'yi süs nesnesi olarak örnekler (ör. sivil bölgesindeki el sallayan sivil). Model yoksa null. */
-export function buildProp(scene: Scene, id: string, parent: TransformNode): TransformNode | null {
-  const root = new TransformNode(`prop_${id}`, scene);
-  root.parent = parent;
-  if (instantiateGlb(id, root)) return root;
-  root.dispose();
-  return null;
-}
+const GROUND_IDS = new Set(['tank', 'aa_gun', 'bunker', 'radar', 'depot', 'siege_tank', 'sam_site', 'rocket_truck']);
 
 export interface EnemyModel {
   root: TransformNode;
@@ -629,7 +605,7 @@ export interface EnemyModel {
 }
 
 /** jet art yakıcı alevi: kökte uzanan, titreşen turuncu koni (oyun scaling.z ile titretir) */
-function makeAfterburner(scene: Scene, root: TransformNode, at: Vector3): Mesh {
+export function makeAfterburner(scene: Scene, root: TransformNode, at: Vector3): Mesh {
   const ab = bake(
     MeshBuilder.CreateCylinder('afterburner', { diameterTop: 0.28, diameterBottom: 0, height: 1.1, tessellation: 8 }, scene),
     [0, 0, -0.55],
@@ -690,13 +666,21 @@ function setupGlbEnemy(root: TransformNode, scene: Scene): { spinners: AbstractM
     spinners.push(p);
   }
   let afterburner: AbstractMesh | undefined;
-  const noz = root.getDescendants(false).find((n) => /(^|_)nozul$/i.test(n.name)) as TransformNode | undefined;
-  if (noz) {
+  const nozzles = root.getDescendants(false).filter((n) => /(^|_)nozul$/i.test(n.name)) as TransformNode[];
+  for (const noz of nozzles) {
     // kök henüz orijinde: lülenin dünya konumu = kök uzayındaki konumu (zinciri tepeden hesapla)
     const chain: TransformNode[] = [];
     for (let a: TransformNode | null = noz; a; a = a.parent as TransformNode | null) chain.unshift(a);
     for (const c of chain) c.computeWorldMatrix(true);
-    afterburner = makeAfterburner(scene, root, noz.getAbsolutePosition().clone());
+    const at = noz.getAbsolutePosition().clone();
+    if (!afterburner) {
+      afterburner = makeAfterburner(scene, root, at);
+    } else {
+      // ikinci lüle (çift motor): ilk alevin çocuğu, titreme (scaling.z) ondan miras kalır
+      const extra = makeAfterburner(scene, root, at);
+      extra.parent = afterburner;
+      extra.position.copyFrom(at.subtract(afterburner.position));
+    }
   }
   // taret_*: Blender'da ayrı obje, orijin dikey dönme ekseninde, dinlenmede namlu geminin ileri (+z) yönünde.
   // Renderer yalnız rotation.y'yi sürer; bu yüzden kuaterniyon Euler'e çevrilip kapatılır.
@@ -812,34 +796,29 @@ function buildGround(scene: Scene, id: string, root: TransformNode): TransformNo
     parts.push(...growths([[0.65, 1.05, 0.1, 0.22], [-0.7, 1.02, -0.2, 0.18]]));
     add(merge('depot', parts, scene, 0.4));
     add(bake(MeshBuilder.CreateSphere('eye', { diameter: 0.22, segments: 8 }, scene), [-0.65, 1.05, 0.25]), core);
+  } else {
+    // GLB'si henüz olmayan kara kimliği (siege_tank, sam_site, rocket_truck...): genel zırhlı gövde + taret, görünür kalsın
+    add(
+      merge(
+        'ground_generic',
+        [
+          paint(bake(box('hull', scene, 1.6, 0.5, 2.6), [0, 0.35, 0]), '#4a4a3c'),
+          paint(bake(box('trackL', scene, 0.4, 0.45, 2.8), [0.9, 0.23, 0]), '#24241f'),
+          paint(bake(box('trackR', scene, 0.4, 0.45, 2.8), [-0.9, 0.23, 0]), '#24241f'),
+          ...growths([[0.5, 0.65, -0.9, 0.28], [-0.55, 0.62, 0.8, 0.22]]),
+        ],
+        scene,
+        0.3,
+      ),
+    );
+    turret = new TransformNode('turret', scene);
+    turret.parent = root;
+    turret.position.set(0, 0.65, 0);
+    add(merge('ground_turret', [paint(bake(MeshBuilder.CreateCylinder('t', { height: 0.4, diameter: 1.1, tessellation: 10 }, scene), [0, 0.15, 0]), '#55553f'), paint(bake(box('gun', scene, 0.16, 0.16, 1.5), [0, 0.2, 0.9]), '#2a2a22')], scene, 0.3), undefined, turret);
+    add(bake(MeshBuilder.CreateSphere('eye', { diameter: 0.28, segments: 8 }, scene), [0, 0.42, -0.2]), core, turret);
+    add(bake(box('v', scene, 0.04, 0.04, 2), [0, 0.62, 0]), veins);
   }
   return turret;
-}
-
-/** Dost kurtarma helikopteri: beyaz-kırmızı, Kovan izi yok. */
-function buildRescueHeli(scene: Scene, root: TransformNode, spinners: AbstractMesh[]): void {
-  const parts: Mesh[] = [
-    paint(fuselage('f', scene, [[1.2, 0], [0.9, 0.42], [0.1, 0.55], [-0.6, 0.45], [-0.9, 0.18], [-2.3, 0.1]]), '#eef1f4'),
-    paint(bake(box('stripe', scene, 1.14, 0.2, 0.9), [0, 0.05, 0.1]), '#d8323c'),
-    paint(bake(box('tailFin', scene, 0.06, 0.6, 0.4), [0, 0.3, -2.2]), '#d8323c'),
-    paint(bake(box('mast', scene, 0.14, 0.3, 0.14), [0, 0.58, 0]), '#2a2d33'),
-    paint(bake(box('skidL', scene, 0.06, 0.06, 1.6), [0.45, -0.5, 0.1]), '#2a2d33'),
-    paint(bake(box('skidR', scene, 0.06, 0.06, 1.6), [-0.45, -0.5, 0.1]), '#2a2d33'),
-    paint(bake(box('cross1', scene, 0.5, 0.02, 0.14), [0, 0.56, -0.6]), '#d8323c'),
-    paint(bake(box('cross2', scene, 0.14, 0.02, 0.5), [0, 0.56, -0.6]), '#d8323c'),
-  ];
-  const body = merge('rescue_body', parts, scene, 0.5);
-  body.parent = root;
-  const rotor = MeshBuilder.CreateBox('rotor', { width: 4, height: 0.02, depth: 0.16 }, scene);
-  rotor.position.set(0, 0.76, 0);
-  rotor.material = vertexColorMat(scene, 0.1);
-  paint(rotor, '#1b1d21');
-  rotor.parent = root;
-  const rotor2 = MeshBuilder.CreateBox('rotor2', { width: 0.16, height: 0.02, depth: 4 }, scene);
-  rotor2.parent = rotor;
-  rotor2.material = rotor.material;
-  paint(rotor2, '#1b1d21');
-  spinners.push(rotor);
 }
 
 export function buildEnemy(scene: Scene, id: string): EnemyModel {
@@ -847,17 +826,7 @@ export function buildEnemy(scene: Scene, id: string): EnemyModel {
   const spinners: AbstractMesh[] = [];
   let afterburner: AbstractMesh | undefined;
   if (instantiateGlb(id, root)) {
-    // tek parça kurtarma helikopteri modelinde ana rotor ayrılıp döndürülür
-    if (id === 'rescue_heli') {
-      const rotor = extractHeliRotor(root, scene);
-      if (rotor) spinners.push(rotor);
-      return { root, spinners, turrets: [] };
-    }
     return { root, ...setupGlbEnemy(root, scene) };
-  }
-  if (id === 'rescue_heli') {
-    buildRescueHeli(scene, root, spinners);
-    return { root, spinners, turrets: [] };
   }
   if (GROUND_IDS.has(id)) return { root, spinners, turrets: [], turret: buildGround(scene, id, root) };
   const { veins, core } = infectionMats(scene);

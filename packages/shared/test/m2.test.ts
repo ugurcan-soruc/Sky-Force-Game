@@ -4,9 +4,7 @@ import {
   ALT_HIGH,
   BOMB_FALL,
   BOMB_LEAD,
-  CIVILIAN_HOLD,
   MAPS,
-  RESCUE_ESCORT,
   SCORING,
   World,
   evaluateMission,
@@ -77,7 +75,7 @@ describe('bomba', () => {
 
 describe('bekleme bölgeleri', () => {
   /** oyuncuyu bölgenin üstünde tutar */
-  function hover(w: World, type: 'repair' | 'civilians', n: number) {
+  function hover(w: World, type: 'repair', n: number) {
     for (let i = 0; i < n; i++) {
       const z = w.zones.find((zz) => zz.type === type);
       if (z) {
@@ -115,45 +113,6 @@ describe('bekleme bölgeleri', () => {
     expect(w.player.hp).toBe(w.player.maxHp);
     expect(w.scrollSpeed).toBeCloseTo(SCROLL_SPEED, 5);
   });
-
-  it('sivil alanı işaretlenir, helikopter gelir, eşlik edilir ve kurtarma puanı verilir', () => {
-    const map = testMap({ zones: [{ at: 1, type: 'civilians' }] });
-    const w = new World(map, 'tb2', { god: true });
-    steps(w, lead(w) - 60);
-    for (let i = 0; i < Math.ceil(CIVILIAN_HOLD * 60) + 60 && w.rescues.length === 0; i++) hover(w, 'civilians', 1);
-    expect(w.rescues.length).toBe(1);
-    const states: string[] = [w.rescues[0]!.state];
-    let escort = 0;
-    let onScreen = 0;
-    for (let i = 0; i < 60 * 20 && w.civiliansRescued === 0; i++) {
-      w.step(idle);
-      const h = w.rescues[0];
-      if (h && states.at(-1) !== h.state) states.push(h.state);
-      if (h?.state === 'escort') {
-        escort++;
-        // eşlik ederken (yetiştikten sonra) ekranda, oyuncunun önünde kalır
-        if (h.z - w.scroll > w.field.minDz) onScreen++;
-      }
-    }
-    expect(states).toEqual(['inbound', 'hover', 'escort', 'outbound']);
-    expect(escort).toBeGreaterThanOrEqual(RESCUE_ESCORT * 60 - 2);
-    expect(onScreen).toBeGreaterThan(escort * 0.6);
-    expect(w.civiliansRescued).toBe(1);
-    expect(w.rescueScore).toBe(SCORING.rescueBonus);
-  });
-
-  it('helikopter vurulursa kurtarma başarısız olur', () => {
-    const map = testMap({ zones: [{ at: 1, type: 'civilians' }] });
-    const w = new World(map, 'tb2', { god: true });
-    steps(w, lead(w) - 60);
-    hover(w, 'civilians', Math.ceil(CIVILIAN_HOLD * 60) + 60);
-    const h = w.rescues[0]!;
-    for (let i = 0; i < 10; i++) w.enemyBullets.push({ x: h.x, y: 5, z: h.z, vx: 0, vz: 0, dmg: 10, life: 1 });
-    w.step(idle);
-    w.step(idle); // düşen helikopter bir sonraki karede temizlenir
-    expect(w.helisLost).toBe(1);
-    expect(w.rescues.length).toBe(0);
-  });
 });
 
 describe('görevler ve madalyalar', () => {
@@ -164,9 +123,6 @@ describe('görevler ve madalyalar', () => {
     structuresDestroyed: 3,
     structuresTotal: 4,
     byEnemy: { radar: [2, 3] },
-    civiliansRescued: 2,
-    civilianZones: 2,
-    helisLost: 0,
     repairUsed: true,
     bombsUsed: 0,
     bestMultiplier: 3,
@@ -177,8 +133,6 @@ describe('görevler ve madalyalar', () => {
     expect(evaluateMission({ type: 'noDamage' }, base).done).toBe(false);
     expect(evaluateMission({ type: 'structuresPct', value: 0.75 }, base).done).toBe(true);
     expect(evaluateMission({ type: 'destroyAll', enemy: 'radar' }, base).done).toBe(false);
-    expect(evaluateMission({ type: 'rescueAll' }, base).done).toBe(true);
-    expect(evaluateMission({ type: 'heliSafe' }, base).done).toBe(true);
     expect(evaluateMission({ type: 'noRepair' }, base).done).toBe(false);
     expect(evaluateMission({ type: 'noBomb' }, base).done).toBe(true);
     expect(evaluateMission({ type: 'chain', value: 4 }, base).done).toBe(false);

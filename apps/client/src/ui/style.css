@@ -53,6 +53,7 @@ body {
 #stage {
   position: relative;
   overflow: hidden;
+  overflow: clip; /* programatik kaydırma (odak/scrollIntoView) sahneyi kaydıramasın */
   overscroll-behavior: none;
   /* masaüstünde ortada 9:16 dikey çerçeve */
   aspect-ratio: 9 / 16;
@@ -245,9 +246,10 @@ body {
   text-transform: uppercase;
 }
 .fps {
+  /* geliştirici FPS sayacı: DEV sekmesinin üstünde, HUD'un dışında */
   position: absolute;
-  top: 6px;
-  left: 56px;
+  top: calc(42% - 26px);
+  left: 0;
   font: 12px var(--f-mono);
   color: var(--green);
   background: #0008;

@@ -1,0 +1,209 @@
+import { describe, expect, it } from 'vitest';
+import {
+  ENEMY_BULLET_TOTAL_CAP,
+  ESCAPE_MARGIN,
+  ESCAPE_REACT,
+  World,
+  enemyById,
+  mapById,
+  type Enemy,
+  type EnemyDef,
+  type InputFrame,
+  type MapDef,
+  type WeaponDef,
+} from '../src';
+import { checkAllMaps, dodge, SHIFTS } from './escape.helpers';
+
+/** kaçış garantisi: düşman mermileri oyuncunun kaçamayacağı duvar oluşturmaz, üst üste binmez, toplam sayı sınırlı */
+const NEUTRAL = { hp: 1, fireInterval: 1, bulletSpeed: 1, easeIn: 1, easeLen: 1 };
+const emptyMap = (): MapDef => ({ ...mapById('1-1'), length: 5000, spawns: [], tuning: NEUTRAL });
+const idle: InputFrame = { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
+/**
+ * sahne: oyuncudan eşit uzaklıkta (yay üzerinde) yan yana 3 hover gemi, hepsi aynı anda 9'lu fan ateşler (mermiler aynı anda varır);
+ * oyuncu ölümsüz değil, isabet sayılır
+ */
+function wall(noEscapeCheck: boolean) {
+  const w = new World(emptyMap(), 'tb2', { noEscapeCheck });
+  const weapons: WeaponDef[] = [{ at: [0, 0], interval: 1, speed: 8, damage: 1, pattern: 'fan', shots: 9, spread: 0.1, delay: 0.2 }];
+  const def: EnemyDef = { ...enemyById('gunboat'), behavior: 'hover', fire: null, hp: 1e9, weapons };
+  const xs = [-8, 0, 8];
+  const R = 24;
+  const ships: Enemy[] = xs.map((x, i) => ({
+    uid: 900 + i, def, aim: Math.PI, x, y: 0, z: w.player.z + Math.sqrt(R * R - x * x), hp: 1e9, maxHp: 1e9, t: 0, baseX: x, phase: 0, vx: 0, vz: 0, hx: 0, hz: -1,
+    fireCd: 0, pattern: 'sea', hitFlash: 1,
+    weapons: weapons.map((k) => ({ cd: k.delay ?? 0, burstLeft: 0, burstAngle: 0, salvo: 0 })),
+  }));
+  w.enemies.push(...ships);
+  const pin = () =>
+    ships.forEach((s, i) => {
+      s.x = xs[i]!;
+      s.z = w.player.z + Math.sqrt(R * R - xs[i]! * xs[i]!);
+    });
+  /** frames kare boyunca; her kare input üretilir. closed: kaçışın kapalı olduğu kare (tepki gecikmeli/gecikmesiz), hits: oyuncuya isabet */
+  const run = (frames: number, input: (w: World) => InputFrame, react: number) => {
+    let closed = 0;
+    let hits = 0;
+    const p = w.player;
+    for (let f = 0; f < frames; f++) {
+      pin();
+      p.hp = p.maxHp;
+      p.invuln = 0;
+      w.step(input(w));
+      if (p.hp < p.maxHp) hits++;
+      if (!w.escapeOpen([], undefined, react)) closed++;
+    }
+    return { closed, hits };
+  };
+  return { w, run };
+}
+
+describe('kaçış garantisi (World.escapeOpen)', () => {
+  it('yan yana 3 gemi aynı anda 9 mermili fan ateş eder: denetim açıkken kaçış (tepki gecikmeli) hep açık, kapalıyken kapanır', () => {
+    // oyuncu yerinde; ilk saniyede mermiler henüz uzaktadır: kapanma yalnız salvoların kendisinden gelir
+    const first = (noEscapeCheck: boolean) => {
+      const { w, run } = wall(noEscapeCheck);
+      const r = run(60, () => idle, ESCAPE_REACT);
+      return { ...r, w };
+    };
+    const on = first(false);
+    expect(on.w.fireStats.salvos).toBeGreaterThan(0); // sahne gerçekten ateş ediyor
+    expect(on.w.fireStats.deferredEscape, JSON.stringify(on.w.fireStats)).toBeGreaterThan(0); // ve denetim gerçekten salvo erteliyor
+    expect(on.closed).toBe(0);
+    const off = first(true);
+    expect(off.w.fireStats.deferredEscape).toBe(0);
+    expect(off.closed).toBeGreaterThan(0); // denetimsiz aynı sahne kaçışsız duruma düşer
+  });
+
+  it('aynı sahnede kaçan botla (escapeAim) 20 sn: isabet yok, kaçış (gecikmesiz) her karede açık', () => {
+    const { w, run } = wall(false);
+    const r = run(60 * 20, (ww) => dodge(ww, 0), 0);
+    expect(r.hits).toBe(0);
+    expect(r.closed).toBe(0);
+    expect(w.fireStats.salvos).toBeGreaterThan(10);
+  });
+
+  it('escapeOpen: oyuncunun hattını kaplayan sıkı mermi sırası kapalı, boşluklu sıra açık', () => {
+    const w = new World(emptyMap(), 'tb2', { god: true });
+    w.step(idle);
+    const p = w.player;
+    const row = (gap: number) => {
+      const out = [];
+      for (let x = -12; x <= 12; x += gap) out.push({ x, y: 0, z: p.z + 12, vx: 0, vz: w.scrollSpeed - 8, dmg: 1, life: 4 });
+      return out;
+    };
+    expect(w.escapeOpen(row(0.5))).toBe(false); // duvar: boşluk yok
+    expect(w.escapeOpen(row(8))).toBe(true); // geniş boşluklar
+    expect(w.escapeOpen([])).toBe(true);
+  });
+
+  it('üst üste mermi: aynı noktadan aynı yöne iki mermi istenince ikincisi üretilmez', () => {
+    const gun: WeaponDef = { at: [0, 0], interval: 5, speed: 8, damage: 5, pattern: 'aimed', delay: 0.1 };
+    const count = (at2: [number, number]) => {
+      const w = new World(emptyMap(), 'tb2', { god: true });
+      const weapons: WeaponDef[] = [gun, { ...gun, at: at2 }];
+      const def: EnemyDef = { ...enemyById('gunboat'), behavior: 'hover', fire: null, hp: 1e9, weapons };
+      w.enemies.push({
+        uid: 900, def, aim: Math.PI, x: -4, y: 0, z: w.scroll + 25, hp: 1e9, maxHp: 1e9, t: 0, baseX: -4, phase: 0, vx: 0, vz: 0, hx: 0, hz: -1,
+        fireCd: 0, pattern: 'sea', hitFlash: 1, weapons: weapons.map((k) => ({ cd: k.delay ?? 0, burstLeft: 0, burstAngle: 0, salvo: 0 })),
+      });
+      const e = w.enemies[0]!;
+      for (let f = 0; f < 12; f++) {
+        e.x = -4;
+        e.z = w.scroll + 25;
+        w.step(idle);
+      }
+      return { bullets: w.enemyBullets.length, deduped: w.fireStats.deduped };
+    };
+    expect(count([0, 0])).toEqual({ bullets: 1, deduped: 1 });
+    expect(count([0, 0.3])).toEqual({ bullets: 1, deduped: 1 }); // 0,6 birimin altında: yine üst üste
+    expect(count([2, 0])).toEqual({ bullets: 2, deduped: 0 }); // 2 birim yanda: ayrı mermi
+  });
+
+  it('toplam üst sınır (boss dahil): sınırı aşacak salvo ertelenir, sığan salvo atılır', () => {
+    const run = (fake: number) => {
+      const w = new World(emptyMap(), 'tb2', { god: true, noEscapeCheck: true });
+      const weapons: WeaponDef[] = [{ at: [0, 0], interval: 9, speed: 8, damage: 5, pattern: 'fan', shots: 8, spread: 0.1, delay: 0.1 }];
+      const def: EnemyDef = { ...enemyById('gunboat'), behavior: 'hover', fire: null, hp: 1e9, weapons, boss: 'mini' };
+      const e: Enemy = {
+        uid: 900, def, aim: Math.PI, x: -4, y: 0, z: w.scroll + 25, hp: 1e9, maxHp: 1e9, t: 0, baseX: -4, phase: 0, vx: 0, vz: 0, hx: 0, hz: -1,
+        fireCd: 0, pattern: 'sea', hitFlash: 1, weapons: [{ cd: 0.1, burstLeft: 0, burstAngle: 0, salvo: 0 }], bossState: 'hold', holdT: 0,
+      };
+      w.enemies.push(e);
+      for (let i = 0; i < fake; i++) w.enemyBullets.push({ x: 9 + (i % 5) * 0.01, y: 0, z: w.scroll + 40 + i, vx: 0, vz: w.scrollSpeed, dmg: 0, life: 3, shot: 'shell', y0: 0 });
+      for (let f = 0; f < 20; f++) {
+        e.z = w.scroll + 25;
+        w.step(idle);
+      }
+      return { n: w.enemyBullets.length, salvos: w.fireStats.salvos, capDefers: w.fireStats.deferredCap };
+    };
+    const fits = run(ENEMY_BULLET_TOTAL_CAP - 8);
+    expect(fits.salvos).toBe(1);
+    expect(fits.n).toBe(ENEMY_BULLET_TOTAL_CAP);
+    const over = run(ENEMY_BULLET_TOTAL_CAP - 7);
+    expect(over.salvos).toBe(0);
+    expect(over.capDefers).toBeGreaterThan(0);
+    expect(over.n).toBe(ENEMY_BULLET_TOTAL_CAP - 7);
+  });
+
+  it('seri: kabulde rezerve edilen her mermi, gemi hareket edip dönse de, rezerve adımında birebir aynı konum/hızla atılır', () => {
+    const w = new World(emptyMap(), 'tb2', { god: true });
+    const weapons: WeaponDef[] = [{ at: [0.8, 1.2], interval: 0.9, speed: 7, damage: 1, pattern: 'burst', burst: 4, burstGap: 0.07, delay: 0.1 }];
+    const def: EnemyDef = { ...enemyById('gunboat'), behavior: 'hover', fire: null, hp: 1e9, weapons };
+    const e: Enemy = {
+      uid: 900, def, aim: Math.PI, x: -3, y: 0, z: w.scroll + 22, hp: 1e9, maxHp: 1e9, t: 0, baseX: -3, phase: 0, vx: 0, vz: 0, hx: 0, hz: -1,
+      fireCd: 0, pattern: 'sea', hitFlash: 1, weapons: [{ cd: 0.1, burstLeft: 0, burstAngle: 0, salvo: 0 }],
+    };
+    w.enemies.push(e);
+    const dt = 1 / 60;
+    const snaps = new Map<object, { at: number; x: number; z: number; vx: number; vz: number; life: number }>();
+    let reserved = 0;
+    let emitted = 0;
+    const p = w.player;
+    for (let f = 0; f < 60 * 6; f++) {
+      // gemi düzensiz yanal hareket eder ve döner: öngörü (namlu x hız) gerçekle tutmaz, ama atılan mermi rezerveyle aynıdır
+      e.x = -3 + 2 * Math.sin(f * 0.11) + 0.5 * Math.sin(f * 0.37);
+      e.z = w.scroll + 22 + Math.sin(f * 0.05);
+      e.yaw = 0.4 * Math.sin(f * 0.07);
+      p.x = 3 * Math.sin(f * 0.02);
+      w.step(idle);
+      for (const b of w.enemyBullets) {
+        const s = snaps.get(b);
+        if (!s || s.at < 0) continue;
+        // atıldığı adımda bir kez ilerlemiş olmalı
+        expect(w.frame).toBe(s.at);
+        expect([b.x, b.z, b.vx, b.vz, b.life]).toEqual([s.x + s.vx * dt, s.z + s.vz * dt, s.vx, s.vz, s.life - dt]);
+        s.at = -1;
+        emitted++;
+      }
+      for (const r of w.reservedShots) {
+        if (snaps.has(r.bullet)) continue;
+        const b = r.bullet;
+        snaps.set(b, { at: r.at, x: b.x, z: b.z, vx: b.vx, vz: b.vz, life: b.life });
+        reserved++;
+        expect(r.at).toBeGreaterThan(w.frame);
+      }
+    }
+    expect(reserved).toBeGreaterThan(10);
+    // gemi hep canlı ve ekranda: rezerve edilenin tamamı (son serinin bekleyenleri hariç) atıldı
+    expect(emitted).toBe(reserved - w.reservedShots.length);
+    expect(w.fireStats.deduped).toBe(0);
+  });
+
+  it('oyuncu bir merminin pay bandının içinde ama isabet almıyorsa model banttan çıkış yolu bulur; mermi gövdedeyse kapalı', () => {
+    const w = new World(emptyMap(), 'tb2', { god: true });
+    w.step(idle);
+    const p = w.player;
+    const hit = w.stats.hit;
+    const edge = (hit.span / 2) * 0.9 + 0.15; // kanat ucunda isabet sınırı (HIT_SPAN_K, ENEMY_BULLET_HIT_R)
+    // kanat hizasında, isabet sınırının 0,1 dışında (ESCAPE_MARGIN 0,25 bandının içinde), yavaşça aşağı akan mermi
+    const at = (dx: number) => [{ x: p.x + dx, y: 0, z: p.z + hit.wingZ, vx: 0, vz: w.scrollSpeed - 1, dmg: 1, life: 3 }];
+    expect(w.escapeOpen(at(edge + 0.1), undefined, 0, ESCAPE_MARGIN)).toBe(true);
+    expect(w.escapeOpen(at(edge - 0.1), undefined, 0, 0)).toBe(false); // şimdiki karede isabet
+  });
+
+  it('tüm haritalar, hedef kayması 0: hasar yok, paysız/gecikmesiz kaçış hep açık, mermi üst sınırın altında; mermi/erteleme raporu', () => {
+    // kural: kabul payla (ESCAPE_MARGIN) ve tepki gecikmesiyle bir yol bırakır; model sim'le kare kare aynı olduğundan
+    // o yolu izleyen oyuncuda paysız/gecikmesiz kaçış asla kapanmaz. Eşik yok: 0 kare. Satırlar denge raporudur.
+    checkAllMaps([SHIFTS[2]]);
+  }, 300000);
+});

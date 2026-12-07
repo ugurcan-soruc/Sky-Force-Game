@@ -1,7 +1,8 @@
-import { BOMB_COOLDOWN, CHAPTERS, MAPS, OVERDRIVE_DURATION, SIM_DT, World, aircraftById, applyRunRewards, buyUpgrade as purchaseUpgrade, enemyById, isMapUnlocked, mapById, markCleared, setTerrain, unlockAircraft, unlockBlocker, type RunResult, type UpgradeKey, type WorldEvent } from '@gokpence/shared';
+import { BOMB_COOLDOWN, CHAPTERS, MAPS, OVERDRIVE_DURATION, SIM_DT, World, aircraftById, applyRunRewards, botInput, buyUpgrade as purchaseUpgrade, enemyById, isMapUnlocked, mapById, markCleared, setTerrain, unlockAircraft, unlockBlocker, type RunResult, type UpgradeKey, type WorldEvent } from '@gokpence/shared';
 import { sfx, type BoomSize } from '../audio/sfx';
 import { DEV_AVAILABLE, devBus, devFlags, gameSpeed, isUnlockAll, type DevCommand } from '../dev/dev';
 import { Input, bindWebViewPause } from '../input/input';
+import { BOT_MS, PERF_BOT, PERF_ON, perf } from '../perf/perf';
 import type { Renderer } from '../render/renderer';
 import { PICKUP_STYLE } from '../render/textures';
 import { store } from '../state';
@@ -19,6 +20,9 @@ const OUTRO_TIME = 2.6;
 const TOAST_TIME = 2.8;
 /** sıradaki bildirim gelmeden önce en az bu kadar gösterilir */
 const TOAST_MIN = 1.6;
+/** ölçüm turu (?perf=1&bot=1): sabit sahne, her cihazda aynı */
+const PERF_MAP = '1-1';
+const PERF_AIRCRAFT = 'tb2';
 
 type Phase = 'menu' | 'intro' | 'playing' | 'outro' | 'result';
 
@@ -53,6 +57,8 @@ export class Controller {
   private frames = 0;
   private toastT = 0;
   private toastId = 0;
+  /** ölçüm turu çalışıyor: bot girdisi, ölümsüz dünya, kayda/ödüle asla yazılmaz */
+  private perfTour = false;
   readonly input: Input;
   private floaters: Floaters;
 
@@ -90,10 +96,13 @@ export class Controller {
     const id = store.profile.selectedAircraft;
     this.r.setAircraft(id);
     // menü manzarası: sıradaki haritanın teması (kıyı, hava); görev başında değişirse arazi yeniden kurulur
-    this.r.setTheme(mapById(this.nextMapId()).theme);
+    const nextMap = mapById(this.nextMapId());
+    this.r.setTheme(nextMap.theme);
+    this.r.setChapter(nextMap.chapter);
     this.r.setCameraMode('menu', true);
     ui.set({ screen: 'menu', aircraft: id });
     this.r.engine.runRenderLoop(() => this.tick());
+    perf.mark('menuReady');
   }
 
   resume(): void {
@@ -179,20 +188,25 @@ export class Controller {
 
   startMission(mapId = this.nextMapId()): void {
     if (this.phase !== 'menu') return;
-    if (!this.isMapUnlocked(mapId)) return;
+    const tour = this.perfTour;
+    const t0 = PERF_ON ? performance.now() : 0;
+    if (!tour && !this.isMapUnlocked(mapId)) return;
     const map = mapById(mapId);
     const id = ui.get().aircraft;
-    if (!this.isUnlocked(id)) return;
+    if (!tour && !this.isUnlocked(id)) return;
     // harita teması: profil/hava değiştiyse arazi yeniden kurulur (giriş animasyonunun arkasında), aynıysa dokunulmaz
     this.r.setTheme(map.theme);
+    this.r.setChapter(map.chapter);
     this.r.resetWorld();
     this.world = new World(map, id, {
-      god: DEV_AVAILABLE && devFlags.god,
-      oneShot: DEV_AVAILABLE && devFlags.oneShot,
+      god: tour || (DEV_AVAILABLE && devFlags.god),
+      oneShot: !tour && DEV_AVAILABLE && devFlags.oneShot,
       origin: this.r.anchorZ,
-      startX: Math.max(-field.halfW, Math.min(field.halfW, this.r.playerPos.x)),
-      upgrades: store.profile.upgrades[id],
+      startX: tour ? 0 : Math.max(-field.halfW, Math.min(field.halfW, this.r.playerPos.x)),
+      upgrades: tour ? {} : store.profile.upgrades[id],
     });
+    // ağaçsız alanlar (kara birimi şeritleri, mevziler, onarım bölgeleri): render ağaçları buna göre yerleştirir
+    this.r.setClearings(this.world.clearings);
     const ac = aircraftById(id);
     this.acc = 0;
     this.resetFeedback();
@@ -207,6 +221,32 @@ export class Controller {
       hud: this.hudSnapshot(this.world),
       toast: null,
     });
+    if (PERF_ON) perf.missionStart(map.id, id, tour, t0, performance.now());
+  }
+
+  /** Ölçüm turu (yalnız ?perf=1&bot=1): 1-1, TB2, yükseltmesiz, ölümsüz dünya, bot girdisi. Kayıtlı seçim ve profil değişmez. */
+  startPerfTour(): void {
+    if (!PERF_BOT || this.phase !== 'menu') return;
+    this.perfTour = true;
+    // yalnız görünüm: store.profile.selectedAircraft'a dokunulmaz
+    ui.set({ aircraft: PERF_AIRCRAFT });
+    this.r.setAircraft(PERF_AIRCRAFT);
+    this.startMission(PERF_MAP);
+  }
+
+  /** Turu bitirir: raporu üretir, menüye döner. Ödül, XP, madalya, en iyi puan ve kayıt yazılmaz (showResult hiç çağrılmaz). */
+  private endPerfTour(why: string): void {
+    perf.end(why);
+    this.quitMission();
+  }
+
+  /** Oyun sırasında her kare: tur süresi doldu ya da harita bitti ise turu bitirir (true). Tur değilse false. */
+  private perfCheck(): boolean {
+    if (!this.perfTour) return false;
+    const finished = !!this.world?.finished;
+    if (!finished && perf.runMs() < BOT_MS) return false;
+    this.endPerfTour(finished ? 'harita bitti' : 'süre doldu');
+    return true;
   }
 
   /** Ekrandaki bomba düğmesi */
@@ -231,6 +271,7 @@ export class Controller {
     this.world = null;
     this.resetFeedback();
     setTerrain(null); // menü: düz sahil
+    this.r.setClearings([]);
     this.floaters.clear();
     this.setPhase('menu');
     this.r.setCameraMode('menu');
@@ -243,6 +284,7 @@ export class Controller {
     this.world = null;
     this.resetFeedback();
     setTerrain(null);
+    this.r.setClearings([]);
     this.input.enabled = false;
     this.floaters.clear();
     this.r.resetWorld();
@@ -251,6 +293,13 @@ export class Controller {
     this.toastT = 0;
     this.toastQueue.length = 0;
     ui.set({ screen: 'menu', banner: null, toast: null });
+    if (PERF_ON) perf.cancel();
+    if (this.perfTour) {
+      // tur görünüm için TB2'ye geçmişti: kayıtlı uçağı geri göster
+      this.perfTour = false;
+      ui.set({ aircraft: store.profile.selectedAircraft });
+      this.r.setAircraft(store.profile.selectedAircraft);
+    }
   }
 
   togglePause(): void {
@@ -288,7 +337,7 @@ export class Controller {
     const raw = override ?? Math.min(0.1, this.r.engine.getDeltaTime() / 1000);
     this.countFps(raw);
     const paused = ui.get().paused;
-    const dt = paused ? 0 : raw * gameSpeed();
+    const dt = paused ? 0 : this.perfTour ? raw : raw * gameSpeed();
     this.phaseT += raw;
     this.freezeDt = paused ? 0 : raw;
 
@@ -304,11 +353,13 @@ export class Controller {
           this.input.enabled = true;
           this.input.reset();
           ui.set({ screen: 'game', banner: null });
-          this.toast('BOŞLUK: fıçı tonosu · B: bomba');
+          this.toast(`BOŞLUK: ${aircraftById(this.world?.aircraftId ?? ui.get().aircraft).ability.name.toLocaleLowerCase('tr')} · B: bomba`);
+          if (PERF_ON) perf.playing();
         }
         break;
       case 'playing':
         this.stepWorld(dt, true);
+        if (PERF_ON && this.perfCheck()) break;
         if (this.world?.finished) this.beginOutro();
         break;
       case 'outro': {
@@ -349,7 +400,7 @@ export class Controller {
     this.acc += dt;
     let steps = 0;
     while (this.acc >= SIM_DT && steps < 8) {
-      const input = withInput ? this.input.frame() : { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
+      const input = withInput ? (this.perfTour ? botInput(w) : this.input.frame()) : { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
       if (!w.finished) {
         w.step(input);
       } else {
@@ -396,7 +447,8 @@ export class Controller {
 
   private hudSnapshot(w: World): UiState['hud'] {
     const p = w.player;
-    const ac = aircraftById(ui.get().aircraft);
+    // yetenek adı dünyadaki uçaktan (menü seçimi görev sırasında değişse de doğru kalır)
+    const ac = aircraftById(w.aircraftId);
     // görev göstergeleri: liveMissions() birkaç dizi kurar, bu yüzden ~5 Hz
     if (this.goalT <= 0 || w.finished) {
       this.goalT = 0.2;
@@ -410,10 +462,11 @@ export class Controller {
       hp: p.hp,
       maxHp: p.maxHp,
       progress: w.progress,
-      abilityName: w.abilityId === 'fici_tonosu' ? ac.ability.name : null,
-      abilityReady: p.abilityCd <= 0 && p.rollTimer <= 0,
-      abilityCdFrac: p.abilityMaxCd > 0 ? Math.max(0, Math.min(1, p.abilityCd / p.abilityMaxCd)) : 0,
-      abilityActive: p.rollTimer > 0,
+      abilityName: ac.ability.name,
+      abilityReady: p.abilityCd <= 0 && p.rollTimer <= 0 && p.abilityTimer <= 0,
+      abilityCdFrac: p.abilityCdTotal > 0 ? Math.max(0, Math.min(1, p.abilityCd / p.abilityCdTotal)) : 0,
+      abilityLocked: p.abilityLocked && p.abilityCd > 0,
+      abilityActive: p.rollTimer > 0 || p.abilityTimer > 0,
       overdriveFrac: Math.max(0, Math.min(1, p.overdriveTimer / OVERDRIVE_DURATION)),
       bombCd: p.bombCd / BOMB_COOLDOWN,
       oz: Math.floor(w.ozCollected),
@@ -431,8 +484,8 @@ export class Controller {
         ui.set({ hitPulse: ui.get().hitPulse + 1 });
         if (ev.lostPower) this.floaters.addText(w.player.x, w.player.y + 1.4, w.player.z, 'GÜÇ KAYBI', 'floater lost');
       }
-      if (ev.type === 'zone') this.zoneEvent(ev);
       if (ev.type === 'missionTarget') this.toast(`◆ GÖREV HEDEFİ: ${ev.name.toLocaleUpperCase('tr')} · sarı işaretli`, 'win');
+      if (ev.type === 'ability') this.toast(aircraftById(w.aircraftId).ability.name.toLocaleUpperCase('tr'), 'win');
       if (ev.type === 'section') this.toast(ev.hint ? `${ev.name.toLocaleUpperCase('tr')} · ${ev.hint}` : ev.name.toLocaleUpperCase('tr'));
       this.feedback(w, ev);
     }
@@ -483,26 +536,9 @@ export class Controller {
     }
   }
 
-  private zoneEvent(ev: Extract<WorldEvent, { type: 'zone' }>): void {
-    switch (ev.kind) {
-      case 'marked':
-        this.toast('Siviller işaretlendi · kurtarma helikopterini koru');
-        break;
-      case 'rescued':
-        this.floaters.add(ev.x, ev.y, ev.z, ev.points, 1, true);
-        this.toast('Siviller kurtarıldı', 'win');
-        break;
-      case 'heliLost':
-        this.toast('Kurtarma helikopteri düştü', 'lose');
-        break;
-      case 'missed':
-        this.toast('Sivil grubu geride kaldı', 'lose');
-        break;
-    }
-  }
-
   private beginOutro(): void {
     const res = this.world!.result!;
+    if (PERF_ON) perf.end(res.cleared ? 'görev temizlendi' : 'düşürüldü');
     this.input.enabled = false;
     this.setPhase('outro');
     this.timeScale = 0.2;

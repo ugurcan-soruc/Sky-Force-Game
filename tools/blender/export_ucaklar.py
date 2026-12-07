@@ -21,6 +21,18 @@ MODELS = (
     ('patrol_boat', 'dusman_devriye'),
     ('frigate', 'dusman_firkateyn'),
     ('destroyer', 'dusman_muhrip'),
+    ('gunship', 'dusman_gunship'),
+    ('bomber', 'dusman_bomber'),
+    ('siege_tank', 'dusman_kusatma_tank'),
+    ('tank', 'dusman_tank'),
+    # Bölüm 2 "Takımada"
+    ('dart_drone', 'dusman_ok'),
+    ('interceptor', 'dusman_onleyici'),
+    ('tiltrotor', 'dusman_tiltrotor'),
+    ('torpedo_boat', 'dusman_torpido'),
+    ('submarine', 'dusman_denizalti'),
+    ('sam_site', 'dusman_sam'),
+    ('sub_boss', 'dusman_amiral'),
     # zemin dekoru: 'betik:varyant' (betikte build(varyant); kök adı NAME_varyant)
     ('olive_1', 'dekor_zeytin:1'), ('olive_2', 'dekor_zeytin:2'), ('olive_3', 'dekor_zeytin:3'),
     ('cypress_1', 'dekor_servi:1'), ('cypress_2', 'dekor_servi:2'),

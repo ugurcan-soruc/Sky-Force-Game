@@ -17,6 +17,7 @@ export interface HudState {
   abilityName: string | null;
   abilityReady: boolean;
   abilityCdFrac: number;
+  abilityLocked: boolean;
   abilityActive: boolean;
   overdriveFrac: number;
   /** bomba bekleme oranı (0 = hazır, 1 = yeni atıldı) */
@@ -25,7 +26,7 @@ export interface HudState {
   oz: number;
 }
 
-/** Oyun içi kısa bildirim (bölge işaretlendi, kurtarma, helikopter düştü...) */
+/** Oyun içi kısa bildirim (görev hedefi, bölüm adı...) */
 export interface Toast {
   id: number;
   text: string;
@@ -81,6 +82,7 @@ let state: UiState = {
     abilityName: null,
     abilityReady: false,
     abilityCdFrac: 0,
+    abilityLocked: false,
     abilityActive: false,
     overdriveFrac: 0,
   },

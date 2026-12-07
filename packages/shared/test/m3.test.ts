@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ECONOMY, World, effectiveCombatStats, aircraftById, applyRunRewards, createProfile, dropMultiplier, mapById, ozDropValue, xpToNext, type InputFrame, type RunResult } from '../src';
+import { ECONOMY, PLAYER_VISUAL_SCALE, World, effectiveCombatStats, aircraftById, applyRunRewards, createProfile, dropMultiplier, mapById, ozDropValue, xpToNext, type InputFrame, type RunResult } from '../src';
 
 const idle: InputFrame = { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
 
@@ -23,13 +23,45 @@ describe('Öz kristalleri', () => {
     const w = new World(mapById('1-1'), 'tb2', { god: true });
     w.step(idle);
     // oyuncunun mıknatıs yarıçapına bir kristal koy
-    w.crystals.push({ uid: 99999, x: w.player.x + 2.5, y: w.player.y, z: w.player.z + 1, vx: 0, vz: 0, value: 7 });
+    w.crystals.push({ uid: 99999, x: w.player.x + w.magnetRadius + 1.2, y: w.player.y, z: w.player.z + 1, vx: 0, vz: 0, value: 7 });
     w.step(idle);
     expect(w.ozCollected).toBe(0);
-    expect(w.crystals.find((c) => c.uid === 99999)!.x).toBeCloseTo(w.player.x + 2.5);
-    w.crystals.push({ uid: 99997, x: w.player.x + ECONOMY.magnetRadius * 0.9, y: w.player.y, z: w.player.z, vx: 0, vz: 0, value: 7 });
+    expect(w.crystals.find((c) => c.uid === 99999)!.x).toBeCloseTo(w.player.x + w.magnetRadius + 1.2);
+    w.crystals.push({ uid: 99997, x: w.player.x + w.magnetRadius * 0.9, y: w.player.y, z: w.player.z, vx: 0, vz: 0, value: 7 });
     for (let i = 0; i < 30; i++) w.step(idle);
     expect(w.ozCollected).toBe(7);
+  });
+
+  it('mıknatıs çemberinin çapı uçağın ekranda görünen kanat açıklığı; Öz Mıknatısı yükseltmesi büyütür', () => {
+    for (const id of ['tb2', 'tb3', 'akinci', 'kizilelma']) {
+      const w = new World(mapById('1-1'), id, { god: true });
+      expect(w.magnetRadius).toBeCloseTo((aircraftById(id).stats.hit.span * PLAYER_VISUAL_SCALE) / 2, 9);
+    }
+    const up = new World(mapById('1-1'), 'tb2', { god: true, upgrades: { magnet: 2 } });
+    expect(up.magnetRadius).toBeCloseTo(((aircraftById('tb2').stats.hit.span * PLAYER_VISUAL_SCALE) / 2) * 1.5, 9);
+    // çember kanadın ortasında; kristal gövdesiyle (yarıçap ~0,6) çembere değince çekilir, uzaktaki çekilmez
+    const w = new World(mapById('1-1'), 'kizilelma', { god: true });
+    w.step(idle);
+    const r = w.magnetRadius;
+    const wz = w.player.z + aircraftById('kizilelma').stats.hit.wingZ * PLAYER_VISUAL_SCALE;
+    w.crystals.push({ uid: 99990, x: w.player.x + r + 1.2, y: w.player.y, z: wz, vx: 0, vz: 0, value: 3 });
+    w.crystals.push({ uid: 99991, x: w.player.x - (r + 0.45), y: w.player.y, z: wz, vx: 0, vz: 0, value: 4 });
+    for (let i = 0; i < 30; i++) w.step(idle);
+    expect(w.ozCollected).toBe(4);
+  });
+
+  it('uçağın gövdesine (burun, kuyruk) değen kristal çember dışında da toplanır (Kızılelma: boy > kanat açıklığı)', () => {
+    const w = new World(mapById('1-1'), 'kizilelma', { god: true });
+    w.step(idle);
+    const hit = w.pickupHit;
+    expect(hit.length).toBeGreaterThan(hit.span);
+    // kuyruk kanadının arka köşesine değen ve buruna değen kristal: ikisi de çemberin dışında
+    w.crystals.push({ uid: 99980, x: w.player.x + 1.3, y: w.player.y, z: w.player.z - hit.length / 2 - 0.45, vx: 0, vz: 0, value: 5 });
+    w.crystals.push({ uid: 99981, x: w.player.x, y: w.player.y, z: w.player.z + hit.length / 2 + 0.4, vx: 0, vz: 0, value: 6 });
+    // uçaktan uzak kristal toplanmaz
+    w.crystals.push({ uid: 99982, x: w.player.x + 4, y: w.player.y, z: w.player.z - 3, vx: 0, vz: 0, value: 100 });
+    for (let i = 0; i < 30; i++) w.step(idle);
+    expect(w.ozCollected).toBe(11);
   });
 
   it('kaçan kristal kayıp sayılır', () => {

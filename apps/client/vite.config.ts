@@ -1,12 +1,90 @@
 import react from '@vitejs/plugin-react';
+import { mkdir, writeFile } from 'node:fs/promises';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 
 /** proje kökü (gokpence/). Vite üst klasördeki bir package.json'u "workspace kökü" sanmasın. */
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 
+/** Ölçüm raporu gövdesi üst sınırı (bayt) */
+const PERF_MAX_BODY = 256 * 1024;
+
+/** Dosya adındaki cihaz parçası: UA'nın parantez içi (platform, cihaz), [a-z0-9-], en çok 24 karakter */
+function perfDeviceSlug(ua: string): string {
+  const inner = /\(([^)]*)\)/.exec(ua)?.[1] ?? ua;
+  const slug = inner.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24).replace(/-+$/g, '');
+  return slug || 'cihaz';
+}
+
+function perfStamp(d: Date): string {
+  const p = (n: number): string => String(n).padStart(2, '0');
+  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+}
+
+function sendJson(res: ServerResponse, code: number, body: unknown): void {
+  res.statusCode = code;
+  res.setHeader('Content-Type', 'application/json');
+  res.end(JSON.stringify(body));
+}
+
+/**
+ * Cihaz ölçüm toplayıcısı (yalnız dev sunucusu ve `vite preview`): `POST /__perf` gövdesini
+ * `<kök>/.cache/perf/<YYYYMMDD-HHMMSS>-<cihaz>.json` olarak yazar. Dosya adı istemciden alınmaz.
+ * Oyuncu paketi (dist) bu eklentiyi içermez; istemci tarafı da orada göndermez.
+ */
+function perfCollector(): Plugin {
+  const handler = (req: IncomingMessage, res: ServerResponse, next: () => void): void => {
+    if (req.method !== 'POST' || (req.url ?? '').split('?')[0] !== '/__perf') return next();
+    const chunks: Buffer[] = [];
+    let size = 0;
+    let aborted = false;
+    req.on('data', (c: Buffer) => {
+      if (aborted) return;
+      size += c.length;
+      if (size > PERF_MAX_BODY) {
+        aborted = true;
+        sendJson(res, 413, { ok: false, error: 'gövde çok büyük' });
+        return;
+      }
+      chunks.push(c);
+    });
+    req.on('end', () => {
+      if (aborted) return;
+      let data: unknown;
+      try {
+        data = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+      } catch {
+        return sendJson(res, 400, { ok: false, error: 'geçersiz JSON' });
+      }
+      const dir = join(ROOT, '.cache', 'perf');
+      const base = `${perfStamp(new Date())}-${perfDeviceSlug(String(req.headers['user-agent'] ?? ''))}`;
+      void (async () => {
+        await mkdir(dir, { recursive: true });
+        // aynı saniyede aynı cihazdan ikinci rapor: sonuna sayı eklenir, üzerine yazılmaz
+        for (let n = 1; n <= 20; n++) {
+          const file = `${base}${n > 1 ? `-${n}` : ''}.json`;
+          try {
+            await writeFile(join(dir, file), JSON.stringify(data, null, 2), { flag: 'wx' });
+            return sendJson(res, 200, { ok: true, file });
+          } catch (e) {
+            if ((e as { code?: string }).code !== 'EEXIST') throw e;
+          }
+        }
+        throw new Error('dosya adı çakışması');
+      })().catch(() => sendJson(res, 500, { ok: false, error: 'yazılamadı' }));
+    });
+  };
+  return {
+    name: 'perf-collector',
+    configureServer: (server) => void server.middlewares.use(handler),
+    configurePreviewServer: (server) => void server.middlewares.use(handler),
+  };
+}
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), perfCollector()],
   // Göreli yollar: derleme (dist) herhangi bir klasörden / alt adresten / iframe içinden sunulabilsin
   base: './',
   // geliştirme sunucusu yalnızca proje klasörünün içindeki dosyaları sunar

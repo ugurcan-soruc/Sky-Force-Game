@@ -3,7 +3,7 @@ import type { MapDef, MissionDef } from './types';
 
 /**
  * Görevler (madalyalar). Her haritada 4 görev: ilk ikisi sabit ("düşmanların %X'i", "hasarsız"),
- * kalan ikisi havuzdan (yıkım, kurtarma, kısıt, beceri). Madalya yalnızca harita bitirilince kazanılır.
+ * kalan ikisi havuzdan (yıkım, kısıt, beceri). Madalya yalnızca harita bitirilince kazanılır.
  */
 
 /** Görevin değerlendirildiği koşu özeti (World bunu doldurur). */
@@ -15,9 +15,6 @@ export interface MissionStats {
   structuresTotal: number;
   /** düşman kimliği → [imha, toplam] */
   byEnemy: Record<string, [number, number]>;
-  civiliansRescued: number;
-  civilianZones: number;
-  helisLost: number;
   repairUsed: boolean;
   bombsUsed: number;
   bestMultiplier: number;
@@ -57,10 +54,6 @@ export function missionLabel(m: MissionDef): string {
       return `Yapıların ${pct(m.value)}'ini yık`;
     case 'destroyAll':
       return `Tüm ${enemyById(m.enemy).name.toLocaleLowerCase('tr')} hedeflerini yok et`;
-    case 'rescueAll':
-      return 'Tüm sivil gruplarını kurtar';
-    case 'heliSafe':
-      return 'Kurtarma helikopterini kayıpsız koru';
     case 'noRepair':
       return 'Tamir noktası kullanmadan bitir';
     case 'noBomb':
@@ -96,14 +89,6 @@ export function evaluateMission(m: MissionDef, s: MissionStats): MissionResult {
       progress = `${k}/${t}`;
       break;
     }
-    case 'rescueAll':
-      ok = s.civilianZones > 0 && s.civiliansRescued >= s.civilianZones;
-      progress = `${s.civiliansRescued}/${s.civilianZones}`;
-      break;
-    case 'heliSafe':
-      ok = s.civiliansRescued > 0 && s.helisLost === 0;
-      progress = s.helisLost ? 'bozuldu' : `${s.civiliansRescued} kurtarma`;
-      break;
     case 'noRepair':
       ok = !s.repairUsed;
       progress = ok ? 'tutuyor' : 'bozuldu';
@@ -148,7 +133,6 @@ export function validateMissions(map: MapDef): string[] {
   if (new Set(ids).size !== ids.length) errs.push(`${map.id}: görevler tekrar ediyor`);
   for (const m of ms) {
     if (m.type === 'destroyAll' && !map.spawns.some((s) => s.enemy === m.enemy)) errs.push(`${map.id}: ${m.enemy} haritada yok`);
-    if ((m.type === 'rescueAll' || m.type === 'heliSafe') && !(map.zones ?? []).some((z) => z.type === 'civilians')) errs.push(`${map.id}: sivil bölgesi yok`);
     if (m.type === 'structuresPct' && !map.spawns.some((s) => enemyById(s.enemy).structure)) errs.push(`${map.id}: yapı yok`);
   }
   return errs;

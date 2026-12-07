@@ -388,3 +388,110 @@ def ciws_taret(n, at, k, m_body, m_dark):
         sph('ciws_radom', (x, f - 0.18 * k, z + 1.0 * k), 0.17 * k, m_body, seg=8, rings=5)
         barrel('ciws_namlu', x, f, f + 1.5 * k, z + 0.7 * k, 0.06 * k, m_dark, brake=False)
     return taret(n, at, b)
+
+
+# ---------------------------------------------------------------- iri formlar (boss gemileri)
+
+def poly_scale(poly, s, shift=(0.0, 0.0)):
+    """(x, f) çokgenini ağırlık merkezi etrafında s ile ölçekler, shift kadar kaydırır."""
+    cx = sum(p[0] for p in poly) / len(poly)
+    cf = sum(p[1] for p in poly) / len(poly)
+    return [(cx + (x - cx) * s + shift[0], cf + (f - cf) * s + shift[1]) for x, f in poly]
+
+
+def prism(name, poly, z0, z1, m, top_scale=1.0, top_shift=(0.0, 0.0), top=None, sharp=38):
+    """Dışbükey (x, f) çokgeninden kapalı prizma; üst yüz top_scale/top_shift ile (ya da açık `top` çokgeni) daraltılır."""
+    top = top if top is not None else poly_scale(poly, top_scale, top_shift)
+    n = len(poly)
+    verts = [F(x, f, z0) for x, f in poly] + [F(x, f, z1) for x, f in top]
+    faces = [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
+    faces.append(tuple(range(n)))
+    faces.append(tuple(range(2 * n - 1, n - 1, -1)))
+    return add(lib.mk(name, verts, faces, m, _col, _rt, sharp=sharp))
+
+
+def spike(name, at, w, l, h, lean, m):
+    """Diken: (x, f, z) tabanında w (x) x l (f) dikdörtgenden, h yüksekliğe sivrilen, lean=(dx, df) eğik prizma."""
+    x, f, z = at
+    base = [(x - w / 2, f - l / 2), (x + w / 2, f - l / 2), (x + w / 2, f + l / 2), (x - w / 2, f + l / 2)]
+    return prism(name, base, z, z + h, m, top_scale=0.1, top_shift=lean, sharp=60)
+
+
+def arc_block(name, at, r0, r1, a0, a1, z0, z1, m, n=8, taper=0.0, top_inset=0.0):
+    """Halka dilimi (zırh kolu/pençe). Açılar derece, +x'ten +f'ye doğru. taper: uçlara doğru daralma (0-1),
+    top_inset: üst yüzün her yandan içe çekilmesi (eğimli yan)."""
+    x0, f0 = at
+    rm, hw = (r0 + r1) / 2, (r1 - r0) / 2
+    verts, rings = [], []
+    for k in range(n + 1):
+        t = k / n
+        a = math.radians(lerp(a0, a1, t))
+        h = hw * max(1 - taper * abs(2 * t - 1) ** 1.5, 0.06)
+        ti = min(top_inset, h * 0.85)
+        ca, sa = math.cos(a), math.sin(a)
+        ring = []
+        for r, z in ((rm - h, z0), (rm + h, z0), (rm + h - ti, z1), (rm - h + ti, z1)):
+            ring.append(len(verts))
+            verts.append(F(x0 + r * ca, f0 + r * sa, z))
+        rings.append(ring)
+    faces = []
+    for ra, rb in zip(rings, rings[1:]):
+        for k in range(4):
+            faces.append((ra[k], ra[(k + 1) % 4], rb[(k + 1) % 4], rb[k]))
+    faces.append(tuple(rings[0]))
+    faces.append(tuple(reversed(rings[-1])))
+    return add(lib.mk(name, verts, faces, m, _col, _rt, sharp=45))
+
+
+def annulus_flat(name, at, r0, r1, z, m, seg=36, a0=0.0, a1=360.0):
+    """Düz halka (çekirdek çevresi damar halkası)."""
+    x0, f0 = at
+    polys = []
+    for i in range(seg):
+        ta, tb = math.radians(lerp(a0, a1, i / seg)), math.radians(lerp(a0, a1, (i + 1) / seg))
+        polys.append([(x0 + r0 * math.cos(ta), f0 + r0 * math.sin(ta), z), (x0 + r1 * math.cos(ta), f0 + r1 * math.sin(ta), z),
+                      (x0 + r1 * math.cos(tb), f0 + r1 * math.sin(tb), z), (x0 + r0 * math.cos(tb), f0 + r0 * math.sin(tb), z)])
+    return flat(name, polys, m)
+
+
+def hazard(name, p0, p1, width, z, m, n=8, duty=0.5, slant=0.7):
+    """Uyarı şeridi: p0->p1 boyunca eğik çizgili düz paneller. z sayı ya da z(x, f) fonksiyonu."""
+    dx, df = p1[0] - p0[0], p1[1] - p0[1]
+    L = math.hypot(dx, df) or 1.0
+    ux, uf = dx / L, df / L
+    px, pf = -uf, ux
+    zf = z if callable(z) else (lambda x, f: z)
+    polys = []
+    for i in range(n):
+        ta, tb = i / n * L, (i + duty) / n * L
+        w = width / 2
+        pts = [(p0[0] + ux * ta - px * w, p0[1] + uf * ta - pf * w), (p0[0] + ux * tb - px * w, p0[1] + uf * tb - pf * w),
+               (p0[0] + ux * tb + px * w + ux * width * slant, p0[1] + uf * tb + pf * w + uf * width * slant),
+               (p0[0] + ux * ta + px * w + ux * width * slant, p0[1] + uf * ta + pf * w + uf * width * slant)]
+        polys.append([(x, f, zf(x, f)) for x, f in pts])
+    return flat(name, polys, m)
+
+
+def heavy_taret(n, at, k, m_body, m_dark, m_accent, m_warn=None, barrels=2, blen=2.3, spacing=None):
+    """Heybetli çift namlulu taret (boss gemisi): sabit alt halka + dönen altıgen kule, zırh tavanı, siper, manşonlu namlular.
+    k: ölçek (kule yarı-eni ~1.0*k); at=(x, f, z): güverte. Namlu +f yönünde dinlenir. Düğüm: taret_<n>."""
+    x, f, z = at
+    sp = spacing if spacing is not None else 0.6 * k
+    cyl('barbet', (x, f), z - 0.6 * k, z + 0.1 * k, 1.18 * k, 1.18 * k, m_dark, n=16)
+    cyl('barbet_halka', (x, f), z + 0.06 * k, z + 0.14 * k, 1.28 * k, 1.28 * k, m_accent, n=16)
+
+    def b():
+        body = [(x - 0.95 * k, f - 0.95 * k), (x + 0.95 * k, f - 0.95 * k), (x + 1.08 * k, f - 0.05 * k),
+                (x + 0.85 * k, f + 0.9 * k), (x - 0.85 * k, f + 0.9 * k), (x - 1.08 * k, f - 0.05 * k)]
+        prism('top_govde', body, z + 0.1 * k, z + 0.62 * k, m_body, top_scale=0.86)
+        prism('top_tavan', poly_scale(body, 0.86), z + 0.6 * k, z + 0.74 * k, m_accent, top_scale=0.9)
+        if m_warn is not None:
+            flat('top_serit', [[(x - 0.13 * k, f - 0.62 * k, z + 0.75 * k), (x + 0.13 * k, f - 0.62 * k, z + 0.75 * k),
+                                (x + 0.13 * k, f + 0.5 * k, z + 0.75 * k), (x - 0.13 * k, f + 0.5 * k, z + 0.75 * k)]], m_warn)
+        hx = (barrels - 1) * sp / 2 + 0.55 * k
+        blk('top_siper', [(z + 0.14 * k, hx, f + 0.78 * k, f + 1.18 * k, x), (z + 0.62 * k, hx - 0.12 * k, f + 0.78 * k, f + 1.1 * k, x)], m_dark)
+        for i in range(barrels):
+            bx = x + (i - (barrels - 1) / 2) * sp
+            barrel(f'top_namlu{i}', bx, f + 0.5 * k, f + (0.9 + blen) * k, z + 0.38 * k, 0.16 * k, m_dark)
+            barrel(f'top_mansonu{i}', bx, f + 1.0 * k, f + 1.9 * k, z + 0.38 * k, 0.23 * k, m_body, brake=False)
+    return taret(n, at, b)
