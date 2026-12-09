@@ -1,6 +1,22 @@
 # Değişiklikler
 
+## Oynanış genişletmesi: kontrol, boss parçaları, meta döngü, sarf malzemeler (2026-12-08)
+
+- **Kontrol:** sanal çubuk kalktı; gemi parmağın 70 px üstündeki noktayı hız sınırıyla izler (`InputFrame.targetX/targetZ`). Görev gemiye ilk dokunuşta başlar (`ready` fazı, halka). Geminin yanında can yüzdesi; %15 altında kırmızı + ekran kenarı uyarısı. Ölünce toplanan Öz profile yazılır (testle kilitli).
+- **Boss parçaları:** 7 boss `parts` (parça başına can, kopma `partDestroyed`, çekirdek fazı `bossPhase:'core'` ile ×0,6 ateş). Boss hp = Σparça + çekirdek. Temas hasarı yalnız veride (`contact`: gunship, bomber, bomber_heavy). Yeni kalıplar: spiral, güdümlü füze (vurulabilir), ışın ve patlama halkası (`World.hazards`, uyarılı; kaçış denetimine dahil). Ad bandı, parça yüzde etiketi, ölümde yavaş çekim ve Öz yağmuru; harita temizlenince ekrandaki kristaller toplanır. Tasarım: notlar klasörü `asama2-mimar.md`.
+- **Meta:** etap sonu çarpanı = 1 + madalya (eski "Madalya ×N" puan satırı kalktı). Kademeler Normal/Zor/Kâbus (`difficulty.ts`): 4 madalya sonraki kademeyi açar; can/ateş/mermi hızı ölçeklenir; madalya ve en iyi puan kademe başına. Profil v2 (eski kayıt `normal`'e göç eder, anahtar aynı).
+- **Kurtarma geri geldi:** `ZoneType 'rescue'`, üstünde bekleyince halka dolar (+500), düşman ateşi kazazedeyi öldürebilir, kaçırılan bölge haritayı bekletmez (eski kaldırma nedenleri tekrarlanmadı: bekleten nokta, helikopter eşliği). Görev `saveAll` (eski `rescueAll` kimliğiyle çakışmaz); 1-2 ve 2-3'te. 10 haritada 2'şer bölge.
+- **Silah hatları:** sarf malzemeler kalkan / mega bomba / lazer (hangarda açılır, kapasite 1-3; görev başı dolu; %6 drop). Mega bomba eski sınırsız bombanın yerini aldı (B/Enter; Q kalkan, E lazer). Kanat Topları yükseltme hattı (3 seviye). HUD'da üç sayaç.
+- **Testler:** 458 → 633. Vitest `testTimeout` 20 sn (paralel yükte ağır sim testleri).
+
 - 1-3 tuning hafifletildi (hp 1,06, fireInterval 1,12); 1-4/1-5 "tüm korvet" görevi "tüm yakıt deposu" oldu (harita verisi).
+
+## Boss ölene kadar kalır; Öz kristalleri ilerlemez (2026-12-08)
+
+- **Boss:** `hold` evresi süreyle bitmez, boss ölene kadar sürer (mini ve final; gemi, hava, kara). Mini 'slide' ve final 'leave' çıkışı, `BOSS_HOLD_TIME`/`BOSS_LEAVE_*` ve `Enemy.holdT` kaldırıldı; `bossState` yalnız `approach | hold`. `holdTime` veride kalır ama sim'i etkilemez (tasarım dövüş süresi: ardışık boss aralığı testi ve zorluk ölçümü referansı). Boss bekleme boyunca volley döngüsüyle ateş eder, zorlaşma yok. Kara boss'u ölene kadar kaydırmayı durdurur (`bossHoldsScroll`); kaçış taraması bu duruşu tarama boyunca sürer varsayar. Harita yalnız boss ölünce biter.
+- **Boss doğumu:** farklı doğum olayları arasında canlı boss varken yeni boss olayı `pendingBoss`ta bekler, önceki ölünce `BOSS_SPAWN_GAP` (2,5 sn) sonra doğar (aynı olaydaki ikizler birlikte); sıradan doğumlar ve kaydırma sürer, bekleyen boss varken harita bitmez. 1-5 ve 2-5 testi `boss_kinds.test.ts`'te.
+- **Kristal:** saçılan kristal artık ekranla ileri sürüklenmez (`CRYSTAL_DRIFT` 0,5 = harita akışının yarısı kadar +z kaldırıldı): saçılma hızı sönünce dünyada sabit kalır, ekran kaydıkça aşağıda geride kalır; toplama/mıknatıs kuralı aynı. Can/silah/overdrive paketleri aynı kusuru taşımıyor, değişmedi.
+- **Testler:** boss testleri yeni kurala göre güncellendi (holdTime x3 sonra hâlâ hold/ekranda/ateşte, ölünce biter); pasif/ölümsüz koşular için `boss.helpers.ts` `reapBosses` (holdTime sonra yenilmiş say); kristal testleri m3'te. `tools/balans/zorluk.mjs`: boss dövüş süresi ölüme (ya da koşu sonuna) dek ölçülür.
 
 ## Ağaçlar kara birimleri için engel (2026-12-07)
 

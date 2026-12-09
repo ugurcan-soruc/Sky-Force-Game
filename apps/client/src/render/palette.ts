@@ -14,8 +14,9 @@ export type RGB = [number, number, number];
 /** Bölüm 1 (bugünkü görünüm): lacivert gövde, mor damar, yeşil çekirdek. Gövde tonu bu palette UYGULANMAZ (özgün renkler). */
 export const DEFAULT_PALETTE: EnemyPalette = { hull: '#2e3a5c', vein: '#d940ff', core: '#8cff40' };
 
-/** gövde tonlamasının asıl rengi ne kadar etkilediği (0..1) */
-export const HULL_TINT_AMOUNT = 0.7;
+/** gövde tonlamasının asıl rengi ne kadar etkilediği (0..1). Düşmanlar gerçekçi askerî renklere (haki, gri) geçti;
+ *  bölüm paleti artık gövdeyi boyamaz, yalnız hafif bir renk havası verir (bölüm kimliği damar/çekirdek renginde). */
+export const HULL_TINT_AMOUNT = 0.15;
 /** gövde parlaklığının palet gövde parlaklığına çekilme payı (okunurluk: koyu modeller palet renginde seçilsin) */
 const HULL_LUMA_PULL = 0.35;
 
@@ -35,6 +36,22 @@ export function hexToRgb(h: string): RGB {
 /** Gövde tonlaması bu palette etkin mi (Bölüm 1 gövde rengi özgün kalır). */
 export function hullTintAmount(p: EnemyPalette): number {
   return p.hull.toLowerCase() === DEFAULT_PALETTE.hull ? 0 : HULL_TINT_AMOUNT;
+}
+
+/** düşman mermisinin temel hale rengi (sıcak kırmızı-turuncu; emissive > 1: bloom'a girer) */
+const SHOT_BASE: RGB = [1.9, 0.42, 0.08];
+/** bölüm damar renginin hale rengine karışma payı: tehlike hep sıcak okunur, bölüm yalnız tonu kaydırır */
+const SHOT_VEIN_MIX = 0.22;
+
+/**
+ * Bölüm paletinin damar renginden düşman mermisi hale rengi. Her bölümde kırmızı kanalı baskın kalır
+ * (oyuncu mermisinin beyaz-gri/mavi tonundan ve zeminden ayrışır); bölüm yalnız hafif ton kayması verir.
+ */
+export function shotHalo(vein: RGB): RGB {
+  const peak = Math.max(0.2, vein[0], vein[1], vein[2]);
+  const out: RGB = [0, 0, 0];
+  for (let i = 0; i < 3; i++) out[i] = SHOT_BASE[i]! * (1 - SHOT_VEIN_MIX) + (vein[i]! / peak) * SHOT_BASE[0]! * SHOT_VEIN_MIX;
+  return out;
 }
 
 export const luma = (c: RGB): number => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];

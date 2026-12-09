@@ -31,7 +31,7 @@ interface Run {
   spawnedBosses: Map<string, Set<number>>;
   zones: { x: number; z: number; dd: number; blocked: boolean; dist: number }[];
   ground: GroundTrack[];
-  /** boss hold evresinde kaydırma hızı en büyüğü (kara boss'unda 0) ve o evrede boss'un geçtiği süre */
+  /** boss hold evresinde (ilk 1 sn sonrası) kaydırma hızı en büyüğü (kara boss'unda 0) */
   holdScrollMax: Map<string, number>;
 }
 
@@ -43,10 +43,11 @@ function play(id: string): Run {
   const run: Run = { finished: false, cleared: false, held: new Map(), spawnedBosses: new Map(), zones: [], ground: [], holdScrollMax: new Map() };
   const track = new Map<number, GroundTrack>();
   const zseen = new Set<number>();
-  for (let i = 0; i < 60 * 600 && !w.finished; i++) {
+  const holdFrames = new Map<number, number>(); // boss uid -> hold evresinde geçen kare
+  for (let i = 0; i < 60 * 900 && !w.finished; i++) {
     w.step(idle);
     for (const z of w.zones) {
-      if (zseen.has(z.id)) continue;
+      if (z.type !== 'repair' || zseen.has(z.id)) continue;
       zseen.add(z.id);
       run.zones.push({ x: z.x, z: z.z, dd: landDist(z.x, z.z, w.terrain), blocked: w.landmarks.hit(z.x, z.z, ZONE_RADIUS), dist: w.distance });
     }
@@ -57,9 +58,11 @@ function play(id: string): Run {
         if (e.bossState === 'hold') {
           if (!run.held.has(e.def.id)) run.held.set(e.def.id, new Set());
           run.held.get(e.def.id)!.add(e.uid);
-          run.holdScrollMax.set(e.def.id, Math.max(run.holdScrollMax.get(e.def.id) ?? 0, e.holdT! > 1 ? w.scrollSpeed : 0));
+          holdFrames.set(e.uid, (holdFrames.get(e.uid) ?? 0) + 1);
+          run.holdScrollMax.set(e.def.id, Math.max(run.holdScrollMax.get(e.def.id) ?? 0, holdFrames.get(e.uid)! > 60 ? w.scrollSpeed : 0));
         }
-        if (e.def.layer === 'ground') e.hp = e.maxHp; // kara boss'u ölmeden bekleme süresini doldursun
+        // boss süreyle çıkmaz: holdTime x2 bekledikten sonra öldürülür (harita ancak boss ölünce biter), o zamana dek ölümsüz
+        e.hp = (holdFrames.get(e.uid) ?? 0) > 2 * 60 * (e.def.holdTime ?? 15) ? 0 : e.maxHp;
       }
       if (e.def.layer !== 'ground') continue;
       let t = track.get(e.uid);
@@ -70,7 +73,7 @@ function play(id: string): Run {
       }
       t.zLast = e.z;
       t.tLast = w.time;
-      if (e.def.behavior === 'ground') e.hp = Math.max(e.hp, 1); // yürüyen birim ekrandan çıkana dek yaşar
+      if (e.def.behavior === 'ground' && !e.def.boss) e.hp = Math.max(e.hp, 1); // yürüyen birim ekrandan çıkana dek yaşar
     }
   }
   run.finished = w.finished;
@@ -121,7 +124,7 @@ describe('Bölüm 1: onarım noktaları', () => {
   for (const id of IDS) {
     it(`${id}: ${REPAIR[id]} onarım bölgesi; hepsi karada doğar (merkez kıyıdan >= 6, yapı ayak izine değmez)`, () => {
       const m = mapById(id);
-      const zones = m.zones ?? [];
+      const zones = (m.zones ?? []).filter((z) => z.type === 'repair');
       expect(zones.length, id).toBe(REPAIR[id]);
       expect(zones.every((z) => z.type === 'repair'), id).toBe(true);
       const r = play(id);
@@ -135,12 +138,12 @@ describe('Bölüm 1: onarım noktaları', () => {
     });
   }
 
-  it('1-5: ikinci onarım bölgesi muhripten hemen önce (30-60 birim), birincisi haritanın ortasında (kale savaşından sonra)', () => {
+  it('1-5: ikinci onarım bölgesi muhripten hemen önce (30-80 birim), birincisi haritanın ortasında (kale savaşından sonra)', () => {
     const m = mapById('1-5');
-    const [a, b] = (m.zones ?? []).map((z) => z.at);
+    const [a, b] = (m.zones ?? []).filter((z) => z.type === 'repair').map((z) => z.at);
     const destroyer = m.spawns.find((s) => s.enemy === 'destroyer')!.at;
     expect(destroyer - b!).toBeGreaterThanOrEqual(30);
-    expect(destroyer - b!).toBeLessThanOrEqual(60);
+    expect(destroyer - b!).toBeLessThanOrEqual(80); // boss ları arası holdTime payı (fırkateyn 40 sn) muhripi 648'e iter; kara şeridi 580 sonrası biter
     expect(a!).toBeGreaterThan(0.4 * m.length);
     expect(a!).toBeLessThan(0.65 * m.length);
     expect(b! - a!).toBeGreaterThan(100);
@@ -150,8 +153,9 @@ describe('Bölüm 1: onarım noktaları', () => {
     for (const id of ['1-2', '1-3', '1-4']) {
       const m = mapById(id);
       const lastBoss = m.spawns.filter((s) => enemyById(s.enemy).boss).at(-1)!.at;
-      expect(m.zones![0]!.at, id).toBeLessThan(lastBoss);
-      expect(lastBoss - m.zones![0]!.at, id).toBeLessThan(80);
+      const repair0 = m.zones!.find((z) => z.type === 'repair')!;
+      expect(repair0.at, id).toBeLessThan(lastBoss);
+      expect(lastBoss - repair0.at, id).toBeLessThan(80);
     }
   });
 });

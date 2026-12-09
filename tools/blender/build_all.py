@@ -3,7 +3,8 @@
 Adlar export_ucaklar.MODELS içindeki oyun adlarıdır; ad verilmezse betiği olan hepsi kurulur.
 İsteğe bağlı: --render <klasör>  her model için önizleme PNG'si (<ad>.png, yandan-üstten)
               --bottom            ayrıca alttan görünüm (<ad>_alt.png)
-              --top               ayrıca oyun kamerasına yakın tepeden görünüm (<ad>_ust.png)"""
+              --top               ayrıca oyun kamerasına yakın tepeden görünüm (<ad>_ust.png)
+              --bake              düşman modellerine doku pişir (kamuflaj, kir, gölge; pisir.py)"""
 import json
 import os
 import sys
@@ -23,7 +24,8 @@ argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 render_dir = None
 top = '--top' in argv
 bottom = '--bottom' in argv
-argv = [a for a in argv if a not in ('--top', '--bottom')]
+export_ucaklar.BAKE = '--bake' in argv
+argv = [a for a in argv if a not in ('--top', '--bottom', '--bake')]
 if '--render' in argv:
     i = argv.index('--render')
     render_dir = argv[i + 1]
@@ -39,6 +41,10 @@ if render_dir:
                 bpy.data.objects.remove(_o, do_unlink=True)
         mod = export_ucaklar.module(name)
         mod.build()
+        if export_ucaklar.BAKE:
+            import pisir
+            if pisir.wants(name):
+                pisir.bake(bpy.data.objects[mod.NAME], name)
         d = res[name]['dims']
         big = max(d['span_x'], d['len_f'])
         lib.preview_rig(target=(0, 0, d.get('center_z', 0.4)), dist=big * 1.45, elev=28, azim=-38, lens=50)

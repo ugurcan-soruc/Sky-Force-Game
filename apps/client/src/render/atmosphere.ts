@@ -18,8 +18,10 @@ export interface SkyPreset {
   /** sis rengi (aynı zamanda sahne arka planı) ve EXP2 yoğunluğu */
   fog: string;
   fogDensity: number;
-  /** ton eşleme pozlaması */
+  /** ton eşleme pozlaması (savaş havası için bir tık kısık: koyu derinlik, ateş/patlama parlak kalır) */
   exposure: number;
+  /** düşman gövdelerinin doğrudan ışık kazancı: loş gökyüzünde (kapalı/fırtına/alacakaranlık) düşman zeminden ayrışsın */
+  enemyGain: number;
   water: WaterLook;
   /** bulut yoğunluk çarpanı (geliştirici bayrağıyla çarpılır) ve rengi */
   cloudDensity: number;
@@ -40,7 +42,8 @@ const DAY: SkyPreset = {
   ambient: [0.25, 0.27, 0.3],
   fog: '#a9c8da',
   fogDensity: 0.0055,
-  exposure: 1.12,
+  exposure: 1.05,
+  enemyGain: 1,
   water: DAY_WATER_LOOK,
   cloudDensity: 1,
   cloudTint: [0.92, 0.95, 1],
@@ -62,7 +65,8 @@ export const SKY_PRESETS: Record<SkyKind, SkyPreset> = {
     ambient: [0.28, 0.27, 0.28],
     fog: '#dccfb2',
     fogDensity: 0.0078,
-    exposure: 1.1,
+    exposure: 1.04,
+    enemyGain: 1,
     water: {
       shallow: [0.3, 0.78, 0.72],
       mid: [0.1, 0.46, 0.6],
@@ -93,7 +97,8 @@ export const SKY_PRESETS: Record<SkyKind, SkyPreset> = {
     ambient: [0.28, 0.22, 0.3],
     fog: '#b8786c',
     fogDensity: 0.0068,
-    exposure: 1.0,
+    exposure: 0.97,
+    enemyGain: 1.25,
     water: {
       shallow: [0.36, 0.3, 0.56],
       mid: [0.15, 0.12, 0.38],
@@ -124,7 +129,8 @@ export const SKY_PRESETS: Record<SkyKind, SkyPreset> = {
     ambient: [0.32, 0.33, 0.35],
     fog: '#b3bbc1',
     fogDensity: 0.0072,
-    exposure: 1.12,
+    exposure: 1.02,
+    enemyGain: 1.2,
     water: {
       shallow: [0.18, 0.5, 0.52],
       mid: [0.06, 0.3, 0.42],
@@ -155,7 +161,8 @@ export const SKY_PRESETS: Record<SkyKind, SkyPreset> = {
     ambient: [0.2, 0.22, 0.25],
     fog: '#48535c',
     fogDensity: 0.0115,
-    exposure: 1.0,
+    exposure: 0.96,
+    enemyGain: 1.45,
     water: {
       shallow: [0.1, 0.3, 0.3],
       mid: [0.04, 0.19, 0.22],

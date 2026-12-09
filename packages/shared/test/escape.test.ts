@@ -126,7 +126,7 @@ describe('kaçış garantisi (World.escapeOpen)', () => {
       const def: EnemyDef = { ...enemyById('gunboat'), behavior: 'hover', fire: null, hp: 1e9, weapons, boss: 'mini' };
       const e: Enemy = {
         uid: 900, def, aim: Math.PI, x: -4, y: 0, z: w.scroll + 25, hp: 1e9, maxHp: 1e9, t: 0, baseX: -4, phase: 0, vx: 0, vz: 0, hx: 0, hz: -1,
-        fireCd: 0, pattern: 'sea', hitFlash: 1, weapons: [{ cd: 0.1, burstLeft: 0, burstAngle: 0, salvo: 0 }], bossState: 'hold', holdT: 0,
+        fireCd: 0, pattern: 'sea', hitFlash: 1, weapons: [{ cd: 0.1, burstLeft: 0, burstAngle: 0, salvo: 0 }], bossState: 'hold',
       };
       w.enemies.push(e);
       for (let i = 0; i < fake; i++) w.enemyBullets.push({ x: 9 + (i % 5) * 0.01, y: 0, z: w.scroll + 40 + i, vx: 0, vz: w.scrollSpeed, dmg: 0, life: 3, shot: 'shell', y0: 0 });

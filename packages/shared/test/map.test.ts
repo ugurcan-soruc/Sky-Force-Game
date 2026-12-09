@@ -15,7 +15,6 @@ function pilot(w: World): InputFrame {
   return {
     ...idle,
     axisX: Math.max(-1, Math.min(1, dx * 0.5)),
-    bomb: ground && !!t && Math.abs(dx) < 2,
   };
 }
 
@@ -51,7 +50,7 @@ describe('1-1 bölüm tasarımı', () => {
     const w = new World(map, 'tb2', { god: true });
     let both = 0;
     let frames = 0;
-    while (!w.finished && w.time < 200) {
+    while (!w.finished && w.time < 600) {
       w.step(pilot(w));
       const on = w.enemies.filter((e) => e.z - w.scroll < 30 && e.z - w.scroll > -6);
       const a = on.some((e) => e.def.layer === 'air');
@@ -81,7 +80,7 @@ describe('1-1 bölüm tasarımı', () => {
     const w = new World(mapById('1-1'), 'tb2', { god: true });
     const at: Record<string, number> = {};
     let radarDz: number | null = null;
-    while (!w.finished && w.time < 220) {
+    while (!w.finished && w.time < 600) {
       w.step(pilot(w));
       for (const ev of w.events) {
         if (ev.type === 'section') at[ev.name] = w.scroll;

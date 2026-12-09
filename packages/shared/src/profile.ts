@@ -1,5 +1,13 @@
 /** Kalıcı oyuncu profili. Sürüm değişince `migrateProfile` eski kaydı yükseltir. */
-export const PROFILE_VERSION = 1;
+export const PROFILE_VERSION = 2;
+
+/** Zorluk kademesi (bkz. difficulty.ts). */
+export type Tier = 'normal' | 'hard' | 'nightmare';
+export const TIER_IDS: readonly Tier[] = ['normal', 'hard', 'nightmare'];
+
+function emptyTiers<T>(): Record<Tier, Record<string, T>> {
+  return { normal: {}, hard: {}, nightmare: {} };
+}
 
 export interface Profile {
   version: number;
@@ -14,12 +22,12 @@ export interface Profile {
   unlocked: string[];
   /** uçak kimliği → geliştirme kimliği → seviye (uçaklar arası aktarılmaz) */
   upgrades: Record<string, Record<string, number>>;
-  /** harita kimliği → en iyi puan */
-  bestScore: Record<string, number>;
+  /** kademe → harita kimliği → en iyi puan */
+  bestScore: Record<Tier, Record<string, number>>;
   /** tamamlanmış (cleared) harita kimlikleri; sıradaki haritanın kilidini açar */
   cleared: string[];
-  /** harita kimliği → kazanılmış madalya kimlikleri */
-  medals: Record<string, string[]>;
+  /** kademe → harita kimliği → kazanılmış madalya kimlikleri */
+  medals: Record<Tier, Record<string, string[]>>;
   selectedAircraft: string;
   stats: { runs: number; kills: number };
 }
@@ -35,29 +43,57 @@ export function createProfile(id: string, now: number): Profile {
     pilotXp: 0,
     unlocked: ['tb2'],
     upgrades: {},
-    bestScore: {},
+    bestScore: emptyTiers<number>(),
     cleared: [],
-    medals: {},
+    medals: emptyTiers<string[]>(),
     selectedAircraft: 'tb2',
     stats: { runs: 0, kills: 0 },
   };
 }
 
-/** Bilinmeyen/eksik alanları varsayılanla doldurur; bozuk kayıtta yeni profil döner. */
+function isRec(x: unknown): x is Record<string, unknown> {
+  return !!x && typeof x === 'object' && !Array.isArray(x);
+}
+
+function cleanNums(x: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (isRec(x)) for (const [k, v] of Object.entries(x)) if (typeof v === 'number' && Number.isFinite(v)) out[k] = v;
+  return out;
+}
+
+function cleanLists(x: unknown): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  if (isRec(x)) for (const [k, v] of Object.entries(x)) if (Array.isArray(v)) out[k] = v.filter((m): m is string => typeof m === 'string');
+  return out;
+}
+
+/** v1: düz harita→değer (normal'e taşınır); v2: kademe→harita→değer. */
+function tiered<T>(raw: unknown, version: unknown, clean: (x: unknown) => Record<string, T>): Record<Tier, Record<string, T>> {
+  const out = emptyTiers<T>();
+  if (!isRec(raw)) return out;
+  if (typeof version === 'number' && version >= 2) {
+    for (const t of TIER_IDS) out[t] = clean(raw[t]);
+  } else {
+    out.normal = clean(raw);
+  }
+  return out;
+}
+
+/** Bilinmeyen/eksik alanları varsayılanla doldurur; v1 kaydı v2'ye yükseltir; bozuk kayıtta yeni profil döner. */
 export function migrateProfile(raw: unknown, id: string, now: number): Profile {
   const base = createProfile(id, now);
   if (!raw || typeof raw !== 'object') return base;
-  const r = raw as Partial<Profile>;
+  const r = raw as Partial<Profile> & { bestScore?: unknown; medals?: unknown };
   return {
     ...base,
-    ...r,
+    ...(r as Partial<Profile>),
     version: PROFILE_VERSION,
     unlocked: Array.isArray(r.unlocked) && r.unlocked.length ? [...r.unlocked] : base.unlocked,
     upgrades: { ...(r.upgrades ?? {}) },
-    bestScore: { ...(r.bestScore ?? {}) },
+    bestScore: tiered(r.bestScore, r.version, cleanNums),
     // eski kayıtta bestScore'u olan haritalar cleared sayılmaz: boş başlar
     cleared: Array.isArray(r.cleared) ? r.cleared.filter((x): x is string => typeof x === 'string') : [],
-    medals: { ...(r.medals ?? {}) },
+    medals: tiered(r.medals, r.version, cleanLists),
     stats: { ...base.stats, ...(r.stats ?? {}) },
   };
 }

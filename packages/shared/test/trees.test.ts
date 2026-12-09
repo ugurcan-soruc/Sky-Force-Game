@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { reapBosses } from './boss.helpers';
 import {
   DECOR_BIG_SCALE,
   DECOR_CHUNK_L,
@@ -54,7 +55,8 @@ describe('ağaç yerleşimi (shared): deterministik, kurallara uyar, açıklıkl
       expect(w.landmarks.trees(i)).toEqual(a);
       n += a.length;
     }
-    expect(n).toBeGreaterThan(300);
+    // decor.trees seyrek (1-2 ≈0,3): yine de 13 parçada yüzlerce ağaç
+    expect(n).toBeGreaterThan(100);
   });
 
   it('hiçbir ağaç yapı ayak izinde, yolda, tarlada, köyde ya da açıklıkta değil; tür/boyut tutarlı', () => {
@@ -105,7 +107,8 @@ describe('ağaç yerleşimi (shared): deterministik, kurallara uyar, açıklıkl
   it('açıklık verildiğinde yalnız ona değen ağaçlar kalkar (diğerleri aynı yerde)', () => {
     const map = mapById('1-2');
     const w = new World(map, 'tb2', { god: true });
-    const free = themeOf(map);
+    // açıklık kuralı yoğunluktan bağımsız: tam yoğunlukta sınanır (harita değeri seyrek olabilir)
+    const free = { ...themeOf(map), trees: 1 };
     const lane: Clearing = { shape: 'rect', x0: 2, x1: 9, z0: 200, z1: 230 };
     const key = (t: Tree) => `${t.kind}:${t.x.toFixed(3)},${t.z.toFixed(3)}`;
     let removed = 0;
@@ -181,6 +184,7 @@ describe('kara birimi ağaç tacına girmez', () => {
             }
           }
         }
+        reapBosses(w); // boss süreyle çıkmaz: holdTime bekledikten sonra yenilmiş sayılır
       }
       expect(w.finished, `${map.id} biter`).toBe(true);
       expect(unitFrames, `${map.id}: kara birimi karesi`).toBeGreaterThan(1000);
@@ -230,6 +234,7 @@ describe('kara birimi ağaç tacına girmez', () => {
               weaveMax = Math.max(weaveMax, e.x);
             }
           }
+          reapBosses(w); // boss süreyle çıkmaz: holdTime bekledikten sonra yenilmiş sayılır
         }
         return { walk: [...walk.values()], weave: weaveMax - weaveMin };
       };

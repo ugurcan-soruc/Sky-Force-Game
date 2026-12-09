@@ -1,10 +1,13 @@
 """Kovan devriye botu (oyun adı: patrol_boat). ~12 m boy, ~2.8 m en: hücumbotundan küçük, alçak, keskin V tekne.
 Pruvada tek küçük top (taret_1), kıçta makineli (taret_2), küçük kapalı köprü, direk.
-Kovan: güvertede 3 küçük mor şişkinlik, mor damar, köprüde yeşil göz. Su hattı z=0, tekne z=-0.15'e iner.
+Askerî donanım: vardavela, baba, can salı, havalandırma, baca, radar direği, su hattı şeridi; köprüde yeşil göz (çekirdek). Su hattı z=0, tekne z=-0.15'e iner.
 Koordinat (x, f, z): pruva +f."""
 import lib
-from gemi_ortak import (S, sect, deck_z, flank_x, hull, blk, cyl, barrel, flat, ribbon, vein_path, blob, cabin, sph, eye,
-                        lerp, begin, finish, taret, gun_taret)
+from askeri_ortak import (gemi_mats, gemi_vardavela, gemi_baba, gemi_mantar, gemi_salt, gemi_baca, gemi_kapak, gemi_radar,
+                          gemi_su_hatti, gemi_pruva_serit, gemi_guverte_hat)
+from gemi_ortak import (S, sect, deck_z, hull, blk, cyl, barrel, flat, ribbon, cabin, eye, begin, finish, taret, gun_taret,
+                        hazard)
+from dusman_gorunum import deniz_mats, dalga, egzoz_agzi, isik_kirmizi, top_halka
 
 NAME = 'DEVRIYE'
 
@@ -22,18 +25,20 @@ ST = [
 
 def build(offset=(0, 0, 0)):
     begin(NAME)
-    m_hull = lib.mat('gp_dsm_borda', '#3b3f47', rough=0.6, metal=0.3)
-    m_deck = lib.mat('gp_dsm_guverte', '#5b5f68', rough=0.75)
-    m_ust = lib.mat('gp_dsm_ust', '#4d515a', rough=0.55, metal=0.25)
-    m_dark = lib.mat('gp_dsm_koyu', '#1d2229', rough=0.4, metal=0.35)
-    m_blob = lib.mat('kovan_sisme', '#4a2a5c', rough=0.5)
-    m_vein = lib.mat('kovan_damar', '#d940ff', rough=0.4, emit='#d940ff', strength=2.0)
-    m_core = lib.mat('kovan_cekirdek', '#8cff40', rough=0.3, emit='#8cff40', strength=2.5)
+    M = deniz_mats()
+    m_hull, m_deck, m_ust, m_dark, m_warn = M['hull'], M['deck'], M['ust'], M['dark'], M['warn']
+    m_serit, m_salt, m_su, m_core = M['serit'], M['salt'], M['su'], M['core']
 
     def dz(x, f):
         return deck_z(ST, x, f)
 
     hull('tekne', ST, m_hull, m_deck)
+    # pruva dalgası + su hattı köpüğü (tepeden silüet: küçük botu koyu denizden ayırır)
+    dalga(ST, 5.9, -5.9, M, ext=0.45, edge=0.12)
+    # pruvada kırmızı-turuncu ok başı + güverte uyarı şeridi (düşman işareti)
+    flat('burun_ok', [[(-0.3, 4.5, dz(-0.3, 4.5) + 0.02), (0.3, 4.5, dz(0.3, 4.5) + 0.02), (0.04, 5.7, dz(0.04, 5.7) + 0.02),
+                       (-0.04, 5.7, dz(-0.04, 5.7) + 0.02)]], m_warn)
+    hazard('kopru_onu', (-0.5, 1.35), (0.5, 1.35), 0.3, lambda x, f: dz(x, f) + 0.02, m_warn, n=5, duty=0.55)
 
     for s in (1, -1):  # korkuluk dudakları
         pts = [(s * (st[1] - 0.05), st[0], st[2] - 0.02) for st in ST[:-2]] + [(s * 0.12, 5.85, 1.0)]
@@ -46,7 +51,6 @@ def build(offset=(0, 0, 0)):
     mx = (0, -1.05)
     cyl('direk', mx, zr - 0.02, zr + 1.5, 0.05, 0.04, m_dark, n=6)
     blk('direk_capraz', [(zr + 1.0, 0.42, -1.08, -1.02), (zr + 1.05, 0.42, -1.08, -1.02)], m_dark)
-    blk('direk_sensor', [(zr + 1.5, 0.25, -1.15, -0.95), (zr + 1.7, 0.2, -1.12, -0.98)], m_ust)
 
     # kıç makine kaputu
     zk = dz(0, -3.2) - 0.04
@@ -58,6 +62,7 @@ def build(offset=(0, 0, 0)):
     # taret_1: pruva topu
     gf = 3.3
     gun_taret(1, (0, gf, dz(0, gf)), 0.55, m_ust, m_dark, blen=2.4)
+    top_halka((0, gf), 0.55, dz(0, gf), M)
 
     # taret_2: kıç makinelisi
     hf = -5.0
@@ -71,29 +76,27 @@ def build(offset=(0, 0, 0)):
             barrel(f'mak_namlu_{s}', 0.08 * s, hf + 0.15, hf + 1.1, hz + 0.4, 0.04, m_dark, brake=False)
     taret(2, (0, hf, hz), mak)
 
-    # ---- Kovan
-    zf = lambda x, f: dz(x, f) - 0.02
-    for i, ((x, f), r) in enumerate((((-0.55, 2.1), 0.42), ((0.6, -3.5), 0.38), ((-0.55, -4.2), 0.3))):
-        blob(f'sisme{i}', (x, f, dz(x, f) + r * 0.05), r, m_blob, seed=71 + i, lod=0.7)
-    veins = [
-        [(-0.55, 2.1), (-0.5, 1.4), (-0.35, 0.8)],
-        [(0.6, -3.5), (0.9, -2.3), (0.7, -1.2)],
-        [(0.6, -3.5), (-0.55, -4.2)],
-        [(-0.55, -4.2), (-0.9, -5.2)],
-    ]
+    # ---- askerî donanım
+    for s in (1, -1):  # vardavela (güverte kenarı)
+        pts = [(s * (sect(ST, f)[1] - 0.1), f, dz(s * (sect(ST, f)[1] - 0.1), f)) for f in (-5.6, -3.6, -1.6, 0.4, 2.2, 3.4)]
+        gemi_vardavela(f'vardavela_{s}', pts, 0.3, m_dark, m_hull, step=0.8, rails=(0.55, 1.0))
+        for k, bf in enumerate((-5.4, -0.2, 3.9)):  # babalar
+            bx = s * (sect(ST, bf)[1] - 0.3)
+            gemi_baba(f'baba_{s}_{k}', (bx, bf), dz(bx, bf), m_dark, m_ust)
+        gemi_mantar(f'mantar_{s}', (s * 1.0, -2.9), dz(s * 1.0, -2.9), 0.13, 0.3, m_ust, m_dark)
+        gemi_salt(f'salt_{s}', (s * 0.98, 0), -3.95, -2.45, dz(s * 0.98, -3.2) + 0.15, 0.13, m_salt, m_dark)
+    gemi_baca('baca', (0, -3.1), zk + 0.28, 0.3, 0.5, 0.34, m_ust, m_dark)
+    # çift parlayan egzoz bacası (kaput arkası) + kırmızı uyarı ışıkları (direk ucu, kıç)
     for s in (1, -1):
-        veins.append([(s * 1.05, -5.3), (s * 1.2, -3.0), (s * 1.2, -0.5), (s * 1.0, 1.5), (s * 0.7, 3.0)])
-    for i, wp in enumerate(veins):
-        ribbon(f'damar{i}', vein_path(wp, zf, seg=3, amp=0.07, seed=7 + i), 0.1, 0.06, m_vein)
-    for i, (dx, df) in enumerate(((0.5, 0.1), (-0.5, 0.0), (0.0, -0.5))):
-        wp = [(0.0, 0.1), (dx * 0.5, 0.1 + df * 0.5), (dx, 0.1 + df)]
-        ribbon(f'goz_damar{i}', vein_path(wp, lambda x, f: zr + 0.0, seg=2, amp=0.03, seed=80 + i), 0.08, 0.04, m_vein)
-    for s in (1, -1):
-        pts = []
-        for j in range(4):
-            f = lerp(-3.8, -0.4, j / 3)
-            z = sect(ST, f)[2] - 0.22
-            pts.append((s * (flank_x(ST, f, z) - 0.03), f, z))
-        ribbon(f'bordadamar_{s}', pts, 0.1, 0.06, m_vein, vertical=True)
+        cyl(f'egzoz_{s}', (0.42 * s, -3.85), zk + 0.28, zk + 0.56, 0.12, 0.1, M['plate'], n=8)
+        egzoz_agzi(f'egzoz_agiz_{s}', 0.42 * s - 0.07, 0.42 * s + 0.07, -3.92, -3.78, zk + 0.575, M)
+    isik_kirmizi('uyari', [(0, -1.05, zr + 1.56), (0.0, -5.7, dz(0, -5.7) + 0.1)], 0.075, M)
+    for k, sx in enumerate((-0.5, 0.5)):
+        gemi_kapak(f'kapak_{k}', (sx, 1.9), 0.5, 0.55, dz(sx, 1.9), m_ust, m_dark)
+    gemi_radar('radar', (0, -1.05), zr + 0.9, 0.62, m_ust, m_dark, bar=0.38)
+    cyl('whip', (0.45, -1.2), zr - 0.02, zr + 1.3, 0.012, 0.008, m_dark, n=4)
+    gemi_su_hatti(ST, -5.6, 4.2, m_su)
+    gemi_pruva_serit(ST, 2.9, 5.4, 0.2, m_serit)
+    gemi_guverte_hat('hat', dz, (-5.6, 1.5, 2.6), 0.9, m_dark)
 
     return finish(offset)

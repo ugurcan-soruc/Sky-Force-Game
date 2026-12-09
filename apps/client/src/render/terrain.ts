@@ -221,7 +221,15 @@ interface DecorMul {
   piers: number;
 }
 
+/** Parça kurulup silinince haber alan dinleyici (savaş ortamı, render/warAmbience.ts). `decor`: tür → varyant → matris dizisi (16'lık adımlar), salt okunur. */
+export interface ChunkListener {
+  onChunkBuilt(index: number, decor: Readonly<Record<string, readonly (readonly number[])[] | undefined>>): void;
+  onChunkDisposed(index: number): void;
+}
+
 export class CoastTerrain {
+  /** parça kurulum/silinme kancası (isteğe bağlı) */
+  chunkListener: ChunkListener | null = null;
   private chunks = new Map<number, Chunk>();
   /** her tür için varyantlar; varsayılan: kodla çizilen tek varyant */
   private bases: Record<DecorKind, DecorVariant[]>;
@@ -569,6 +577,7 @@ export class CoastTerrain {
   }
 
   private disposeChunk(c: Chunk): void {
+    this.chunkListener?.onChunkDisposed(c.index);
     c.decor = null;
     c.shadowOnly = null;
     for (const m of c.live) m.dispose(false, false);
@@ -738,6 +747,7 @@ export class CoastTerrain {
       if (!SEA_LIVE_KINDS.has(k)) shadowOnly[k] = decor[k];
       decor[k] = decor[k].map(() => new Float32Array(0));
     }
+    this.chunkListener?.onChunkBuilt(index, own);
     return { index, ground, sides, skirts, prep, data, decor, shadowOnly, live, crushable, tex: null, mat: null, baked: false };
   }
 

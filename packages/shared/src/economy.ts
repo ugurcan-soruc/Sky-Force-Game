@@ -36,7 +36,7 @@ export interface RunRewards {
 
 /**
  * Görev ödüllerini profile işler: toplanan Öz, yeni madalyaların Öz'ü, puan ve madalyalardan XP, seviye atlama.
- * `prevMedals`: bu haritada görevden önce kazanılmış madalyalar (madalya Öz'ü/XP'si yalnızca ilk kez verilir).
+ * `prevMedals`: bu haritada ve bu kademede (profile.medals[tier][mapId]) görevden önce kazanılmış madalyalar (madalya Öz'ü/XP'si yalnızca ilk kez verilir).
  */
 export function applyRunRewards(p: Profile, res: RunResult, prevMedals: readonly string[]): RunRewards {
   const had = new Set(prevMedals);

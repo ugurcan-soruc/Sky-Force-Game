@@ -21,7 +21,8 @@ export function botInput(w: World): BotInput {
     const d = e.z - p.z;
     if (d < best) {
       best = d;
-      tx = e.x;
+      // parçalı boss'un gövdesi mermiyi yutmaz: canlı parçanın x'ine hizalanır (parçasızda e.x)
+      tx = e.parts ? w.bossAimX(e) : e.x;
     }
   }
   if (tx === null) {

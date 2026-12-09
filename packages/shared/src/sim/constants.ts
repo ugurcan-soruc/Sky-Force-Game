@@ -150,7 +150,7 @@ export const HIT_INVULN = 1.0;
 
 // ---- M2: bomba, bekleme bölgeleri ----
 /** bomba: bekleme (sn), düşüş süresi (sn), ileri kayma (birim), etki yarıçapı ve hasarı */
-export const BOMB_COOLDOWN = 2.5;
+export const BOMB_COOLDOWN = 10;
 export const BOMB_FALL = 0.8;
 /**
  * bomba uçağın bu kadar önüne düşer (dünya birimi; düşüş sırasında harita SCROLL_SPEED × BOMB_FALL kadar akar).

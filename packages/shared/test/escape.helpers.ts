@@ -51,7 +51,8 @@ export function runMap(map: MapDef, shift: number): MapRun {
   let f = 0;
   const failures: string[] = [];
   const tag = `${map.id}/kayma=${shift}`;
-  for (; f < 60 * 600 && !w.finished; f++) {
+  // üst sınır: siege hp x20 stresi oyuncu hasarı düşünce ~650 sn sürer
+  for (; f < 60 * 900 && !w.finished; f++) {
     const b = botInput(w);
     p.hp = p.maxHp;
     p.invuln = 0;

@@ -1,10 +1,20 @@
-import type { MissionResult, RunResult, RunRewards } from '@gokpence/shared';
+import type { ConsumableKind, MissionResult, RunResult, RunRewards, Tier } from '@gokpence/shared';
 import { useSyncExternalStore } from 'react';
 
 /** Oyun denetleyicisi ile React arayüzü arasındaki küçük durum deposu. */
 
 /** hangar ve harita menünün üstünde açılan ekranlar (oyun evresi yine 'menu') */
 export type Screen = 'boot' | 'menu' | 'hangar' | 'map' | 'intro' | 'game' | 'outro' | 'result';
+
+/** Bir sarf malzemesinin HUD durumu */
+export interface ConsumableHud {
+  /** kalan adet */
+  count: number;
+  /** görev başı kapasite (0 = kilitli) */
+  cap: number;
+  /** etkin kalan süre oranı (0 = kapalı, 1 = yeni açıldı) */
+  active: number;
+}
 
 export interface HudState {
   score: number;
@@ -20,8 +30,10 @@ export interface HudState {
   abilityLocked: boolean;
   abilityActive: boolean;
   overdriveFrac: number;
+  /** sarf sayaçları (kalkan) */
   /** bomba bekleme oranı (0 = hazır, 1 = yeni atıldı) */
   bombCd: number;
+  consumables: Record<ConsumableKind, ConsumableHud>;
   /** bu görevde toplanan Öz */
   oz: number;
 }
@@ -41,9 +53,27 @@ export interface BossState {
   kind: 'mini' | 'final';
   /** kalan can oranı (0..1) */
   frac: number;
+  /** çekirdek fazı: tüm parçalar koptu */
+  core: boolean;
+  /** boss evresi 1..3 (can %100-66 / %66-33 / %33-0) */
+  stage: 1 | 2 | 3;
+  /** evre geçişi dokunulmazlığı sürüyor (kalkan) */
+  invuln: boolean;
+  /** parça durumları (parçasız boss'ta boş) */
+  parts: { id: string; frac: number; alive: boolean }[];
+}
+
+/** Boss girişinde kısa ad bandı */
+export interface BossBand {
+  id: number;
+  name: string;
+  sub: string;
+  kind: 'mini' | 'final';
 }
 
 export interface UiState {
+  /** boss ad bandı (~2 sn; oyunu durdurmaz) */
+  bossBand: BossBand | null;
   screen: Screen;
   paused: boolean;
   hud: HudState;
@@ -62,6 +92,8 @@ export interface UiState {
   newBest: boolean;
   /** menüde seçili uçak (görünüm) */
   aircraft: string;
+  /** seçili zorluk kademesi */
+  tier: Tier;
   /** her profil değişiminde artar (Öz, açılan uçaklar: arayüz yenilensin) */
   profileRev: number;
   fps: number;
@@ -78,6 +110,7 @@ let state: UiState = {
     maxHp: 100,
     progress: 0,
     bombCd: 0,
+    consumables: { shield: { count: 0, cap: 0, active: 0 } },
     oz: 0,
     abilityName: null,
     abilityReady: false,
@@ -87,6 +120,7 @@ let state: UiState = {
     overdriveFrac: 0,
   },
   boss: null,
+  bossBand: null,
   hitPulse: 0,
   banner: null,
   result: null,
@@ -96,6 +130,7 @@ let state: UiState = {
   bestScore: 0,
   newBest: false,
   aircraft: 'tb2',
+  tier: 'normal',
   profileRev: 0,
   fps: 0,
 };

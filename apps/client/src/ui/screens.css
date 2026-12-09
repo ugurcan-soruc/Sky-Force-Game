@@ -77,9 +77,16 @@
 }
 .result-card {
   position: relative;
+  box-sizing: border-box;
   width: min(92%, 400px);
-  max-height: 90dvh;
+  /* sahne (#stage) yüksekliğine göre: 100dvh pencere yüksekliği, sahne ondan küçük olabilir */
+  max-height: min(90dvh, 94cqh);
+  min-height: 0;
+  /* yalnız dikey kaydırma; yatay taşma (hover parıltısı, animasyon ölçeği) asla çubuk açmaz */
+  overflow-x: hidden;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
   touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
   padding: 18px 18px 16px;
@@ -87,7 +94,18 @@
   flex-direction: column;
   gap: 10px;
 }
+/* kısa sahne (~600 px ve altı): boşlukları sık, toplam puan küçük */
+@container (max-height: 640px) {
+  .result-card {
+    gap: 6px;
+    padding: 12px 14px 12px;
+  }
+  .total-val {
+    font-size: clamp(30px, 9cqw, 44px);
+  }
+}
 .result-title {
+  overflow-wrap: anywhere;
   font-family: var(--f-head);
   font-weight: 700;
   font-size: clamp(20px, 6.4cqw, 32px);
@@ -111,6 +129,8 @@
 .row {
   display: flex;
   justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
   font-size: clamp(15px, 4.2cqw, 21px);
   font-weight: 600;
 }

@@ -341,3 +341,117 @@ def bitir(ad, rt, parts, merkez=True):
         for p in parts:
             p.data.transform(Matrix.Translation(Vector((-(lo.x + hi.x) / 2, -(lo.y + hi.y) / 2, 0.0))))
     return finish(ad, rt, parts)
+
+
+# ---------------------------------------------------------------- savaş bölgesi yapı yardımcıları (kışla, hangar, kule, radar)
+
+def cubuk(name, a, b, w, m, col, parent, h=None):
+    """a→b arası kare kesitli çubuk (kiriş, boru, kafes elemanı, halat). Kesit w x h (h varsayılan w)."""
+    a, b = Vector(a), Vector(b)
+    t = (b - a).normalized()
+    ref = Vector((0, 0, 1)) if abs(t.z) < 0.95 else Vector((1, 0, 0))
+    u = t.cross(ref).normalized()
+    v = t.cross(u).normalized()
+    h = h or w
+
+    def ring(p):
+        return [p + u * w / 2 + v * h / 2, p - u * w / 2 + v * h / 2, p - u * w / 2 - v * h / 2, p + u * w / 2 - v * h / 2]
+    verts = ring(a) + ring(b)
+    faces = [(3, 2, 1, 0), (4, 5, 6, 7)] + [(i, (i + 1) % 4, 4 + (i + 1) % 4, 4 + i) for i in range(4)]
+    return lib.mk(name, verts, faces, m, col, parent, sharp=30)
+
+
+def levha(name, p, kalin, m, col, parent, mi=(0, 0)):
+    """Eğimli levha: p = üst yüzün 4 köşesi (düzlemsel, dönüşlü), kalınlık z'de aşağı. mi=(yan, üst/alt)."""
+    top = [Vector(q) for q in p]
+    verts = [q - Vector((0, 0, kalin)) for q in top] + top
+    faces = [(3, 2, 1, 0), (4, 5, 6, 7)] + [(i, (i + 1) % 4, 4 + (i + 1) % 4, 4 + i) for i in range(4)]
+    fm = [mi[1], mi[1]] + [mi[0]] * 4
+    return indeksle(lib.mk(name, verts, faces, m, col, parent, sharp=30), fm)
+
+
+def kesik(name, c, h0, h1, z0, z1, m, col, parent, mi=(0, 0)):
+    """Kesik piramit (eğimli beton duvar): merkez c=(x, y); alt yarı boyut h0=(hx, hy) z0'da, üst h1 z1'de."""
+    verts = [(c[0] + sx * h[0], c[1] + sy * h[1], z) for h, z in ((h0, z0), (h1, z1))
+             for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    faces = [(3, 2, 1, 0), (4, 5, 6, 7)] + [(i, (i + 1) % 4, 4 + (i + 1) % 4, 4 + i) for i in range(4)]
+    fm = [mi[1], mi[1]] + [mi[0]] * 4
+    return indeksle(lib.mk(name, verts, faces, m, col, parent, sharp=30), fm)
+
+
+def torbalar(P, ad, a, b, kat, m, col, parent, z0=0.0, w=0.62, d=0.38, h=0.24):
+    """Kum torbası sırası: a→b (x, y) doğrusu boyunca kat sayısı kadar üst üste, her kat yarım torba kayık.
+    m: tek malzeme ya da iki tonlu liste."""
+    ms = m if isinstance(m, (list, tuple)) else [m]
+    ln = math.hypot(b[0] - a[0], b[1] - a[1])
+    yaw = math.atan2(b[1] - a[1], b[0] - a[0])
+    ux, uy = (b[0] - a[0]) / ln, (b[1] - a[1]) / ln
+    n = max(1, int(ln / w))
+    for k in range(kat):
+        for i in range(n - (k % 2)):
+            s = (i + 0.5 + 0.5 * (k % 2)) * ln / n
+            P.append(kutu(f'{ad}_{k}_{i}', (a[0] + ux * s, a[1] + uy * s, z0 + k * h * 0.92),
+                          (w * 0.94, d, h), ms[(i + k) % len(ms)], col, parent, yaw=yaw))
+
+
+def varil(name, c, r, h, mats, col, parent, n=10):
+    """Yağ varili: c=(x, y, z0); mats=[gövde, kapak]. Orta kısım ve iki uç bileziği."""
+    prof = [(r * 0.92, 0), (r, h * 0.07), (r, h * 0.93), (r * 0.92, h)]
+    return donel(name, prof, n, mats, col, parent, c=c, mi=[0, 0, 0], kapak=(0, 1), sharp=40)
+
+
+def tunel(name, c, rx, y0, y1, H, n, mats, col, parent):
+    """Yarım eliptik oluklu tünel (hangar): x'te yarıçap rx, yükseklik H, y0..y1 boyunca. mats=[a, b, koyu_ağız];
+    dilimler a/b dönüşümlü (oluk çizgisi), y0 ucu koyu ağız, y1 ucu kapalı, alt kapalı."""
+    verts = []
+    for y in (y0, y1):
+        for k in range(n + 1):
+            th = math.pi * k / n
+            verts.append((c[0] + rx * math.cos(th), y, c[2] + H * math.sin(th)))
+    m1 = n + 1
+    faces, fm = [], []
+    for k in range(n):
+        faces.append((k, k + 1, m1 + k + 1, m1 + k))
+        fm.append(k % 2)
+    faces.append(tuple(range(n, -1, -1)))  # y0 ucu: koyu ağız
+    fm.append(2)
+    faces.append(tuple(m1 + k for k in range(n + 1)))  # y1 ucu: kapalı
+    fm.append(0)
+    faces.append((0, m1, m1 + n, n))  # taban
+    fm.append(1)
+    return indeksle(lib.mk(name, verts, faces, mats, col, parent, sharp=70), fm)
+
+
+def kafes(P, ad, c, z0, z1, r0, r1, kat, w, m, col, parent, n=4, capraz=True):
+    """Kafes direk/kule: n ayak, alt yarı genişlik r0 (z0), üst r1 (z1), kat bölümü; yatay halka + çapraz.
+    n=4 iken r yarı kenar; n=3 iken çevre yarıçapı. c=(x, y)."""
+    def pt(i, j):
+        t = j / kat
+        r = r0 + (r1 - r0) * t
+        if n == 4:
+            sx, sy = ((-1, -1), (1, -1), (1, 1), (-1, 1))[i]
+            return Vector((c[0] + sx * r, c[1] + sy * r, z0 + (z1 - z0) * t))
+        a = math.pi / 2 + 2 * math.pi * i / n
+        return Vector((c[0] + r * math.cos(a), c[1] + r * math.sin(a), z0 + (z1 - z0) * t))
+    for i in range(n):
+        P.append(cubuk(f'{ad}_ayak{i}', pt(i, 0), pt(i, kat), w, m, col, parent))
+    for j in range(1, kat + 1):
+        for i in range(n):
+            P.append(cubuk(f'{ad}_halka{j}_{i}', pt(i, j), pt((i + 1) % n, j), w * 0.7, m, col, parent))
+    if capraz:
+        for j in range(kat):
+            for i in range(n):
+                a = pt(i, j)
+                b = pt((i + 1) % n, j + 1) if (i + j) % 2 == 0 else pt((i - 1) % n, j + 1)
+                P.append(cubuk(f'{ad}_capraz{j}_{i}', a, b, w * 0.6, m, col, parent))
+
+
+def canak(name, c, r, mats, col, parent, tilt=(0.0, 0.0, 0.0), derin=None, n=14):
+    """Çanak anten: açıklık +z'ye bakar; once origin'de kurulur, tilt (Euler XYZ) uygulanıp c'ye konur.
+    mats=[ön yüz, arka yüz]."""
+    d = derin if derin is not None else r * 0.28
+    prof = [(0, 0), (0.25 * r, d * 0.0625), (0.5 * r, d * 0.25), (0.75 * r, d * 0.5625), (r, d), (r * 0.93, d - 0.07),
+            (0.45 * r, d * 0.2 - 0.1), (0, -0.14)]
+    ob = donel(name, prof, n, mats, col, parent, mi=[0, 0, 0, 0, 1, 1, 1], sharp=60)
+    don([ob], tilt, c)
+    return ob

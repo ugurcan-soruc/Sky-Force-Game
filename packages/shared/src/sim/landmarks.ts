@@ -52,6 +52,9 @@ export interface Landmark {
   r: number;
 }
 
+/** değirmen/kule zarı eşiği (eskiden 0,75): seyrek yerleşim için ~%55 az kule */
+const TOWER_ROLL = 0.4;
+
 /** boyu bigScale ile büyüyen türler (render `BIG_KINDS` ile aynı) */
 const BIG: ReadonlySet<LandmarkKind> = new Set<LandmarkKind>(['house', 'houseDome', 'mosque', 'tower']);
 
@@ -275,9 +278,10 @@ export function chunkLayout(index: number, mul: LandmarkTheme, S = DECOR_BIG_SCA
       occ.add(vx, jz, rad('mosque', 1, 0.8));
     } else if (roll < 0.75) {
       // değirmen/kule: köy kenarında veya tepede
+      // rastgele akış korunsun diye tx/ts her durumda çekilir; yalnız zarın TOWER_ROLL altındaki kısmı kule koyar (seyrek yerleşim)
       const tx = cx + 4 + rngBig.next() * 22;
       const ts = 0.9 + rngBig.next() * 0.3;
-      if (occ.free(tx, jz, rad('tower', ts, 0.9))) {
+      if (roll < TOWER_ROLL && occ.free(tx, jz, rad('tower', ts, 0.9))) {
         put('tower', tx, coastHeight(tx, jz) - 0.05, jz, rngBig.next() * 6.28, ts);
         occ.add(tx, jz, rad('tower', ts, 0.9));
       }

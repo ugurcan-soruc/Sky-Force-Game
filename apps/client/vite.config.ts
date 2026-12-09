@@ -1,15 +1,13 @@
 import react from '@vitejs/plugin-react';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, stat, writeFile } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
+import { PERF_MAX_BODY, checkPerfQuota, checkPerfRequest } from './src/perf/perfGuard';
 
 /** proje kökü (gokpence/). Vite üst klasördeki bir package.json'u "workspace kökü" sanmasın. */
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
-
-/** Ölçüm raporu gövdesi üst sınırı (bayt) */
-const PERF_MAX_BODY = 256 * 1024;
 
 /** Dosya adındaki cihaz parçası: UA'nın parantez içi (platform, cihaz), [a-z0-9-], en çok 24 karakter */
 function perfDeviceSlug(ua: string): string {
@@ -33,10 +31,19 @@ function sendJson(res: ServerResponse, code: number, body: unknown): void {
  * Cihaz ölçüm toplayıcısı (yalnız dev sunucusu ve `vite preview`): `POST /__perf` gövdesini
  * `<kök>/.cache/perf/<YYYYMMDD-HHMMSS>-<cihaz>.json` olarak yazar. Dosya adı istemciden alınmaz.
  * Oyuncu paketi (dist) bu eklentiyi içermez; istemci tarafı da orada göndermez.
+ * Güvenlik (src/perf/perfGuard.ts): Origin==Host ya da Sec-Fetch-Site: same-origin (yoksa 403), Content-Type JSON (yoksa 415),
+ * gövde ve klasör kotası (413/429; eski dosyalar silinmez). `vite preview`e yalnız GOKPENCE_PERF=1 iken bağlanır.
  */
 function perfCollector(): Plugin {
+  let queue: Promise<unknown> = Promise.resolve();
   const handler = (req: IncomingMessage, res: ServerResponse, next: () => void): void => {
-    if (req.method !== 'POST' || (req.url ?? '').split('?')[0] !== '/__perf') return next();
+    if ((req.url ?? '').split('?')[0] !== '/__perf') return next();
+    if (req.method !== 'POST') return sendJson(res, 405, { ok: false, error: 'yalnız POST' });
+    const verdict = checkPerfRequest(req);
+    if (!verdict.ok) {
+      req.resume();
+      return sendJson(res, verdict.status, { ok: false, error: verdict.error });
+    }
     const chunks: Buffer[] = [];
     let size = 0;
     let aborted = false;
@@ -46,6 +53,7 @@ function perfCollector(): Plugin {
       if (size > PERF_MAX_BODY) {
         aborted = true;
         sendJson(res, 413, { ok: false, error: 'gövde çok büyük' });
+        req.destroy();
         return;
       }
       chunks.push(c);
@@ -60,26 +68,36 @@ function perfCollector(): Plugin {
       }
       const dir = join(ROOT, '.cache', 'perf');
       const base = `${perfStamp(new Date())}-${perfDeviceSlug(String(req.headers['user-agent'] ?? ''))}`;
-      void (async () => {
+      const body = JSON.stringify(data, null, 2);
+      const run = async (): Promise<void> => {
         await mkdir(dir, { recursive: true });
+        const names = (await readdir(dir)).filter((f) => f.endsWith('.json'));
+        const sizes = await Promise.all(names.map(async (f) => (await stat(join(dir, f))).size));
+        const quota = checkPerfQuota(sizes, Buffer.byteLength(body));
+        if (!quota.ok) return sendJson(res, quota.status, { ok: false, error: quota.error });
         // aynı saniyede aynı cihazdan ikinci rapor: sonuna sayı eklenir, üzerine yazılmaz
         for (let n = 1; n <= 20; n++) {
           const file = `${base}${n > 1 ? `-${n}` : ''}.json`;
           try {
-            await writeFile(join(dir, file), JSON.stringify(data, null, 2), { flag: 'wx' });
+            await writeFile(join(dir, file), body, { flag: 'wx' });
             return sendJson(res, 200, { ok: true, file });
           } catch (e) {
             if ((e as { code?: string }).code !== 'EEXIST') throw e;
           }
         }
         throw new Error('dosya adı çakışması');
-      })().catch(() => sendJson(res, 500, { ok: false, error: 'yazılamadı' }));
+      };
+      // kota denetimi + yazma sırayla: eşzamanlı istekler kotayı birlikte aşamasın
+      queue = queue.then(run).catch(() => sendJson(res, 500, { ok: false, error: 'yazılamadı' }));
     });
   };
   return {
     name: 'perf-collector',
     configureServer: (server) => void server.middlewares.use(handler),
-    configurePreviewServer: (server) => void server.middlewares.use(handler),
+    // preview'a yalnız açıkça istenirse (GOKPENCE_PERF=1); varsayılan kapalı
+    configurePreviewServer: (server) => {
+      if (process.env.GOKPENCE_PERF === '1') server.middlewares.use(handler);
+    },
   };
 }
 

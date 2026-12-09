@@ -50,8 +50,8 @@ describe('yandan/üstten gelen düşmanlar ekranda yeterince kalır', () => {
       for (const j of jets) {
         expect(j.inField, `jet inField ${j.inField.toFixed(2)}`).toBeGreaterThanOrEqual(MIN_SEC);
         expect(j.visible, `jet visible ${j.visible.toFixed(2)}`).toBeGreaterThanOrEqual(MIN_SEC);
-        // doğuş (PR #2): ekranın üstünde, alanın içinde (yandan değil)
-        expect(Math.abs(j.firstX)).toBeLessThanOrEqual(FIELD.halfW);
+        // doğuş: ekranın üstünde; drop girişinde alanın içinde, arc girişinde (üst köşeden yay) alan kenarının en çok 4,5 birim dışında
+        expect(Math.abs(j.firstX)).toBeLessThanOrEqual(FIELD.halfW + 4.5);
         expect(j.firstDz).toBeGreaterThan(VISIBLE_TOP_DZ);
       }
     });

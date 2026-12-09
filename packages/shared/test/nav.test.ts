@@ -28,6 +28,8 @@ const idle: InputFrame = { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
 const NEUTRAL: MapTuning = { hp: 1, fireInterval: 1, bulletSpeed: 1, easeIn: 1, easeLen: 1 };
 const SHIPS = ['patrol_boat', 'gunboat', 'corvette', 'frigate', 'destroyer'];
 const TAN = Math.tan(BOAT_MAX_YAW);
+/** boss gemisi bekleme evresinde yana kayma/dönüş manevrasıyla sıradan gemi hız sınırını aşabilir: en büyük ek yanal hız (birim/sn; smoothstep tepesi x öfke tempo) */
+const BOSS_MOVE_VX = 7.5;
 /** gemi yanal hız sınırı: ekran hızına (en az kaydırma hızı) göre, sim ile aynı kural */
 const latLimit = (e: Enemy, w: World) => Math.max(SCROLL_SPEED, Math.abs(e.vz - w.scrollSpeed), SCROLL_SPEED + e.def.speed * BOAT_SAIL) * TAN;
 
@@ -52,8 +54,24 @@ function fleet(id: string, origin: number, gap = 40, groups = 6): World {
   };
   return new World(map, 'tb2', { god: true, origin });
 }
+const bossHeld = new WeakMap<Enemy, number>();
+/**
+ * gemiler ölümsüz; boss süreyle çıkmadığı için holdTime kadar bekledikten sonra (oyuncunun sonunda öldürdüğü varsayımı) boss düşer:
+ * aksi halde ardışık boss'lar aynı bekleme çizgisinde üst üste yığılırdı
+ */
 const immortal = (w: World) => {
-  for (const e of w.enemies) if (e.def.behavior === 'boat') e.hp = e.maxHp;
+  for (const e of w.enemies) {
+    if (e.def.behavior !== 'boat') continue;
+    if (e.def.boss && e.bossState === 'hold') {
+      const n = (bossHeld.get(e) ?? 0) + 1;
+      bossHeld.set(e, n);
+      if (n > 60 * (e.def.holdTime ?? 15)) {
+        e.hp = 0;
+        continue;
+      }
+    }
+    e.hp = e.maxHp;
+  }
 };
 const boats = (w: World) => w.enemies.filter((e) => e.def.behavior === 'boat' && e.hp > 0);
 
@@ -86,7 +104,7 @@ describe('gemi şeridi ve seyri', () => {
   it('1-1 pasif god koşusunda hiçbir karede iki canlı gemi gövdesi örtüşmez', () => {
     const w = new World(mapById('1-1'), 'tb2', { god: true });
     let maxLive = 0;
-    for (let i = 0; i < 60 * 300 && !w.finished; i++) {
+    for (let i = 0; i < 60 * 700 && !w.finished; i++) {
       w.step(idle);
       immortal(w);
       const b = boats(w);
@@ -125,12 +143,14 @@ describe('gemi şeridi ve seyri', () => {
             const stable = st !== undefined && st.s === sg && w.time - st.since > 0.8;
             const lim = latLimit(e, w);
             // tek gruptaki gemiler ayrışma kaymasıyla (en çok 1.2 birim/sn) ve şerit/sert yerleştirme düzeltmeleriyle (0.3) sınırı biraz aşabilir
-            expect(Math.abs(e.vx), `${id} origin=${origin} t=${w.time.toFixed(1)}`).toBeLessThanOrEqual(lim + 1.2 + 0.3 + (e.def.boss ? 1.2 : 0) + 1e-6); // boss içeren çiftte ayrışma hızı BOAT_SEP_BOSS_SPEED (x2) katıdır (3 fırkateynlik filo, bekleme süresine göre faz değişir)
-            if (b.length === 1) expect(Math.abs(e.vx)).toBeLessThanOrEqual(lim + 1e-6);
+            expect(Math.abs(e.vx), `${id} origin=${origin} t=${w.time.toFixed(1)}`).toBeLessThanOrEqual(lim + 1.2 + 0.3 + (e.def.boss ? 1.2 + BOSS_MOVE_VX : 0) + 1e-6); // boss içeren çiftte ayrışma hızı BOAT_SEP_BOSS_SPEED (x2) katıdır (3 fırkateynlik filo, bekleme süresine göre faz değişir)
+            // tek gemi: sınırın üstüne yalnız şerit/kıyı düzeltmesi (boss ertelenmiş doğumla başka kıyı konumunda gelebilir) kadar pay (ölçülen en çok 0,03; beklemede tek başına kalan boss artık mümkün)
+            if (b.length === 1) expect(Math.abs(e.vx)).toBeLessThanOrEqual(lim + (e.def.boss ? 0.05 + BOSS_MOVE_VX : 0) + 1e-6);
             // pruva düz aşağıdan (−z) en çok BOAT_YAW_CLAMP sapar; pruva her zaman oyuncu tarafına bakar
-            expect(Math.abs((e.yaw ?? 0) - BOAT_YAW_DOWN)).toBeLessThanOrEqual(BOAT_YAW_CLAMP + 1e-9);
+            expect(Math.abs((e.yaw ?? 0) - BOAT_YAW_DOWN)).toBeLessThanOrEqual(BOAT_YAW_CLAMP + (e.bossState === 'hold' ? (e.def.maneuver?.yaw ?? 0) + 0.12 : 0) + 1e-9);
             expect(Math.cos(e.yaw ?? 0)).toBeLessThan(0);
-            if (stable && Math.abs(e.vx) > 0.35) {
+            // (boss bekleme evresinde pruva manevradan yatar: yön/hız eşleşmesi aranmaz)
+            if (stable && Math.abs(e.vx) > 0.35 && !(e.def.boss && e.bossState === 'hold')) {
               // pruva gidilen yanal yöne yatar: yaw = PI − sapma (pruva = (sin yaw, cos yaw))
               expect(Math.sign(Math.sin(e.yaw!))).toBe(Math.sign(e.vx));
               seen++;
@@ -150,7 +170,7 @@ describe('gemi şeridi ve seyri', () => {
       for (let i = 0; i < 60 * 40; i++) {
         w.step(idle);
         immortal(w);
-        for (const e of boats(w)) expect(Math.abs(e.vx)).toBeLessThanOrEqual(latLimit(e, w) + 1e-6);
+        for (const e of boats(w)) expect(Math.abs(e.vx)).toBeLessThanOrEqual(latLimit(e, w) + (e.def.boss ? BOSS_MOVE_VX : 0) + 1e-6);
       }
       expect(def.radius).toBeGreaterThan(0);
     }
@@ -179,11 +199,10 @@ describe('gemi şeridi ve seyri', () => {
   });
 
   it('ayrışma: boss yalnız başka boss a yol verir (boss olmayan daha büyük yarıçaplı da olsa)', () => {
-    const boss: EnemyDef = { ...enemyById('corvette'), boss: 'mini' };
+    const boss: EnemyDef = { ...enemyById('corvette'), boss: 'mini', weave: undefined }; // zikzaksız: yalnız ayrışma kayması ölçülür
     const civil: EnemyDef = { ...enemyById('frigate'), boss: undefined };
     const { w, a, b } = pair(boss, civil, -6, -6);
-    a.bossState = 'slide';
-    const xa = a.x;
+    const xa = a.x; // boss durum makinesi dışında (bossState yok): normal gemi akışıyla seyreder
     const xb = b.x;
     for (let i = 0; i < 60 * 3; i++) {
       w.step(idle);
@@ -240,7 +259,8 @@ function watcher() {
         if (s !== 0) t.sx = s;
         const dy = (e.yaw ?? BOAT_YAW_DOWN) - t.py;
         t.py = e.yaw ?? BOAT_YAW_DOWN;
-        const sy = Math.abs(dy) > 1e-4 ? Math.sign(dy) : 0;
+        // yaw ölü bandı 5e-4 rad/kare (0,03°): boss gemisinin yaklaşırken kıyı şeridine yaslanıp yaptığı görünmez kıpırtı titreme sayılmaz
+        const sy = Math.abs(dy) > 5e-4 ? Math.sign(dy) : 0;
         const fy = sy !== 0 && t.sy !== 0 && sy !== t.sy ? 1 : 0;
         if (sy !== 0) t.sy = sy;
         t.fx.push(fx);

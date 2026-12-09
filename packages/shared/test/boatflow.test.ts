@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { reapBosses } from './boss.helpers';
 import { BOAT_HULL_PAD, BOAT_YAW_DOWN, MAPS, World, botInput, enemyById, hullHalfLen, hullHalfWid, type Enemy } from '../src';
 
 /** gemiler oyuncuya doğru (ekranda yukarıdan aşağıya) seyreder, pruva oyuncuya dönüktür, birbirine binmez */
@@ -17,14 +18,17 @@ describe('gemi akışı: pruva oyuncuya, yukarıdan aşağıya, üst üste binme
         w.step(botInput(w));
         // ölümsüz gemi: en sıkı durum (her gemi tüm yolunu kat eder)
         for (const e of w.enemies) if (e.def.behavior === 'boat') e.hp = e.maxHp;
+        reapBosses(w); // boss süreyle çıkmaz: holdTime bekledikten sonra yenilmiş sayılır
         const b = boatsOf(w);
         if (b.length >= 2) multi++;
         const seen = new Set<number>();
         for (const e of b) {
           seen.add(e.uid);
           // (a) pruva düz aşağıdan (oyuncu tarafı) en çok MAX_DEV sapar
+          // (boss bekleme evresinde dönüşlü manevra: velocity yatışına ek en çok maneuver.yaw)
           const dev = Math.abs((e.yaw ?? 0) - BOAT_YAW_DOWN);
-          if (dev > MAX_DEV) throw new Error(`${map.id} ${e.def.id} t=${w.time.toFixed(2)}: pruva sapması ${dev.toFixed(3)} > ${MAX_DEV}`);
+          const maxDev = MAX_DEV + (e.bossState === 'hold' ? (e.def.maneuver?.yaw ?? 0) + 0.12 : 0);
+          if (dev > maxDev) throw new Error(`${map.id} ${e.def.id} t=${w.time.toFixed(2)}: pruva sapması ${dev.toFixed(3)} > ${maxDev}`);
           // (b) ekrana göre z (z - scroll) bekleme (hold) dışında hiçbir karede artmaz
           const rel = e.z - w.scroll;
           const hold = e.bossState === 'hold';
@@ -45,7 +49,7 @@ describe('gemi akışı: pruva oyuncuya, yukarıdan aşağıya, üst üste binme
             const needX = hullHalfWid(A.def) + hullHalfWid(B.def) + BOAT_HULL_PAD;
             const needZ = hullHalfLen(A.def) + hullHalfLen(B.def) + BOAT_HULL_PAD;
             if (dx < needX - EPS && dz < needZ - EPS) {
-              throw new Error(`${map.id} ${A.def.id}/${B.def.id} t=${w.time.toFixed(2)}: kutular kesişiyor dx=${dx.toFixed(2)}/${needX.toFixed(2)} dz=${dz.toFixed(2)}/${needZ.toFixed(2)}`);
+              throw new Error(`${map.id} ${A.def.id}/${B.def.id} t=${w.time.toFixed(2)}: kutular kesişiyor dx=${dx.toFixed(5)}/${needX.toFixed(2)} dz=${dz.toFixed(2)}/${needZ.toFixed(2)}`);
             }
           }
         }

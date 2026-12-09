@@ -137,3 +137,16 @@ killPct eşiği (%60/%70) tüm botların ortalamasının altında kalır (insan 
 - **1-3:** `tuning` hp 1,08 → 1,06, fireInterval 1,09 → 1,12, bulletSpeed 1,02 sabit (maps.test sırası: hp artan, fireInterval azalan, bulletSpeed artan; 1-2 = 1,13/1,01 ile 1-4 = 1,04/1,05 arasında kalmak zorunda, bu yüzden fireInterval en çok 1,12 olabildi). Gemi/hücumbot seyreltmek tehdit-yoğunluğu testini kırdığı için harita içeriği değişmedi.
 - **Ölçüm (insan, `--focus`, 9 kayma, alınan hasar):** önce 1-3 ≈ 54 (3 kayma) / 1-4 39-52; sonra 1-2 15 · 1-3 50 · 1-4 52 · 1-5 87. Sıra doğru ama 1-3/1-4 farkı gürültü içinde (±8); daha net ayrım için 1-2 ile 1-4 tuning aralığı yetmiyor, içerik tehdit testi tarafından kilitli.
 - **Görev:** 1-4 ve 1-5'te "tüm korvet" → "tüm yakıt deposu" (`destroyAll depot`; korvet adedi aynı). Sonuç (insan, 9 kayma): 1-4 depot 9/9, 1-5 depot 8/9 (1-3 korvet 9/9 yeni ölçümde).
+
+## Ek: boss kalıpları (P2: sarmal, güdümlü füze, ışın, patlama; 2026-12)
+
+`node tools/balans/zorluk.mjs --maps 1-3,1-5,2-4,2-5 --bots insan --shifts -3,-1.5,0,1.5,3` (insan botu artık uyarıdaki/etkin ışın ve patlamayı engel sayar; `--focus` parçalı boss'ta `bossAimX`e gider). P1 (parçalı, yeni kalıpsız) → P2:
+
+| Harita | Hasar ort / en çok | En düşük can | Süre sn | Boss dövüş sn (hepsi 5/5 öldü) |
+|---|---|---|---|---|
+| 1-3 | 45 / 58 → 45 / 58 | %64 → %64 | 159 → 159 | frigate 21 → 21 |
+| 1-5 | 21 / 37 → 23 / 45 | %79 → %79 | 199 → 199 | destroyer 14 → 12 |
+| 2-4 | 46 / 75 → 43 / 75 | %71 → %76 | 196 → 198 | destroyer 21 → 25 |
+| 2-5 | 41 / 58 → 45 / 60 | %70 → %70 | 251 → 245 | bomber 46 → 41; bomber_heavy 50 → 50 |
+
+Sonuç: kalıplar insan botu için zorluğu anlamlı değiştirmedi (hasar farkı ±4, ölüm yok, ertelenen salvo %0-5). Kaçış garantisi testle doğrulanır (dodge botu, 20 sn, isabet 0). Ölçüm siege_tank beam aralığı 8 sn iken alındı (sonra 12 sn yapıldı; insan botu siege içermeyen haritalarda etkilenmez). Siege tank hp x20 / kayma -3 koşusu 582 sn → 592 sn (ışın sırasında süzülme donuyor; 600 sn sınırına 8 sn kala biter).

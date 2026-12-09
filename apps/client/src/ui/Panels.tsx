@@ -1,4 +1,4 @@
-import { AIRCRAFT, CHAPTERS, MAPS, UPGRADES, UPGRADE_CATEGORY_NAMES, aircraftById, missionId, missionLabel, upgradeCost, upgradeLevel, type AircraftDef } from '@gokpence/shared';
+import { AIRCRAFT, CHAPTERS, MAPS, UPGRADES, TIERS, TIER_NAMES, UPGRADE_CATEGORY_NAMES, previousTier, aircraftById, missionId, missionLabel, upgradeCost, upgradeLevel, type AircraftDef } from '@gokpence/shared';
 import { motion } from 'motion/react';
 import { Fragment, type ReactNode } from 'react';
 import type { Controller } from '../game/controller';
@@ -96,7 +96,11 @@ export function Hangar({ c }: { c: Controller }) {
               {UPGRADES.map((u, i) => {
                 const firstOfCat = i === 0 || UPGRADES[i - 1]!.category !== u.category;
                 const lv = upgradeLevel(store.profile, ac.id, u.key);
+                const isCons = u.category === 'consumable';
+                // sarf: pip = kapasite
                 const max = u.costs.length;
+                const shown = lv;
+                const locked = isCons && shown === 0;
                 const cost = upgradeCost(u.key, lv);
                 const canBuy = cost !== null && store.profile.oz >= cost;
                 return (
@@ -105,16 +109,17 @@ export function Hangar({ c }: { c: Controller }) {
                     <div className="hg-up-row">
                     <div className="hg-up-info">
                       <div className="hg-up-head">
-                        <span>{u.name}</span>
+                        <span>{u.name}{locked && <span className="dim"> (kilitli)</span>}</span>
                         <span className="hg-pips">
                           {Array.from({ length: max }, (_, i) => (
-                            <i key={i} className={i < lv ? 'on' : ''} />
+                            <i key={i} className={i < shown ? 'on' : ''} />
                           ))}
                         </span>
                       </div>
                       <div className="hg-up-desc">{u.desc}</div>
                     </div>
                     <button className="btn hg-up-btn" disabled={!canBuy} onClick={() => c.buyUpgrade(ac.id, u.key)}>
+                      {isCons && cost !== null && <span>{locked ? 'Aç' : 'Kapasite +1'} </span>}
                       <span className="mono">{cost === null ? 'MAKS' : `${fmt.format(cost)} Öz`}</span>
                     </button>
                     </div>
@@ -146,11 +151,19 @@ export function MapScreen({ c }: { c: Controller }) {
   const aircraft = useUi((s) => s.aircraft);
   const canFly = c.isUnlocked(aircraft);
   useUi((s) => s.profileRev);
-  const best = store.profile.bestScore;
+  const tier = useUi((s) => s.tier);
+  const best = store.profile.bestScore[tier];
   const cleared = store.profile.cleared;
-  const medals = store.profile.medals;
+  const medals = store.profile.medals[tier];
   return (
     <Shell c={c} title="HARİTA" kicker="10 bölüm">
+      <div className="tier-pick" role="tablist">
+        {TIERS.map((t) => (
+          <button key={t} role="tab" aria-selected={t === tier} className={`tier-btn${t === tier ? ' on' : ''}`} onClick={() => c.setTier(t)}>
+            {TIER_NAMES[t]}
+          </button>
+        ))}
+      </div>
       <div className="map-grid">
         {CHAPTERS.map((ch) => {
           const built = ch.maps.filter((id) => MAPS.some((m) => m.id === id));
@@ -164,19 +177,24 @@ export function MapScreen({ c }: { c: Controller }) {
                 <div className="map-nodes">
                   {ch.maps.map((id) => {
                     const map = MAPS.find((m) => m.id === id);
-                    const open = !!map && c.isMapUnlocked(id);
+                    const mapOpen = !!map && c.isMapUnlocked(id);
+                    const open = mapOpen && c.isTierUnlocked(id, tier);
+                    const prevTier = previousTier(tier);
+                    const tierReason = map && prevTier ? `${TIER_NAMES[prevTier]}'de ${map.missions.length} madalya gerekli` : '';
+                    const lockReason = !mapOpen ? 'Önceki haritayı bitir' : tierReason;
                     const done = cleared.includes(id);
-                    const sub = !map ? 'yakında' : !open ? 'önceki haritayı bitir' : best[id] ? fmt.format(best[id]) : map.name;
+                    const sub = !map ? 'yakında' : !open ? (mapOpen ? 'kilitli' : 'önceki haritayı bitir') : best[id] ? fmt.format(best[id]) : map.name;
                     return (
                       <button
                         key={id}
                         className={`map-node${map && !open ? ' locked' : ''}${done ? ' cleared' : ''}`}
                         disabled={!open || !canFly}
-                        onClick={() => c.startMission(id)}
-                        title={!map ? 'Yakında' : open ? map.name : 'Önceki haritayı bitir'}
+                        onClick={() => c.startMission(id, tier)}
+                        title={!map ? 'Yakında' : open ? map.name : lockReason}
                       >
                         <span className="mono">
                           {done ? '✓ ' : ''}
+                          {map && mapOpen && !open ? '🔒 ' : ''}
                           {id}
                         </span>
                         <small>{sub}</small>

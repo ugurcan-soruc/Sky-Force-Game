@@ -106,11 +106,11 @@
       "source": "bomber_blender.glb"
     },
     "bomber_heavy": {
-      "file": "bomber.glb",
+      "file": "bomber_heavy.glb",
       "size": 14,
       "rotY": 0,
       "y": 0,
-      "source": "bomber_blender.glb"
+      "source": "bomber_heavy_blender.glb"
     },
     "siege_tank": {
       "file": "siege_tank.glb",
@@ -167,6 +167,41 @@
       "rotY": 0,
       "y": 0.577,
       "source": "sub_boss_blender.glb"
+    },
+    "rocket_truck": {
+      "file": "rocket_truck.glb",
+      "size": 2.7,
+      "rotY": 0,
+      "y": 0,
+      "source": "rocket_truck_blender.glb"
+    },
+    "aa_gun": {
+      "file": "aa_gun.glb",
+      "size": 2.4,
+      "rotY": 0,
+      "y": 0,
+      "source": "aa_gun_blender.glb"
+    },
+    "bunker": {
+      "file": "bunker.glb",
+      "size": 3.3,
+      "rotY": 0,
+      "y": 0,
+      "source": "bunker_blender.glb"
+    },
+    "radar": {
+      "file": "radar.glb",
+      "size": 2.7,
+      "rotY": 0,
+      "y": 0,
+      "source": "radar_blender.glb"
+    },
+    "depot": {
+      "file": "depot.glb",
+      "size": 2.9,
+      "rotY": 0,
+      "y": 0,
+      "source": "depot_blender.glb"
     }
   },
   "decor": {

@@ -1,0 +1,91 @@
+import { describe, expect, it } from 'vitest';
+import { applyRunRewards, applyTier, createProfile, ECONOMY, isTierUnlocked, mapById, migrateProfile, missionId, PROFILE_VERSION, stageTotal, tierScale, TIERS, type RunResult } from '../src';
+
+const order = ['1-1', '1-2', '1-3'];
+const ids = (mapId: string) => mapById(mapId).missions.map(missionId);
+
+describe('kademe çarpanları', () => {
+  it('sıra ve değerler', () => {
+    expect(TIERS).toEqual(['normal', 'hard', 'nightmare']);
+    expect(tierScale('normal')).toEqual({ hp: 1, fireInterval: 1, bulletSpeed: 1 });
+    expect(tierScale('hard')).toEqual({ hp: 1.35, fireInterval: 0.85, bulletSpeed: 1.12 });
+    expect(tierScale('nightmare')).toEqual({ hp: 1.8, fireInterval: 0.72, bulletSpeed: 1.25 });
+  });
+  it('applyTier saf; easeIn/easeLen değişmez', () => {
+    const t = { hp: 2, fireInterval: 1, bulletSpeed: 1.5, easeIn: 1.3, easeLen: 400 };
+    const o = applyTier(t, 'nightmare');
+    expect(o.hp).toBeCloseTo(3.6);
+    expect(o.fireInterval).toBeCloseTo(0.72);
+    expect(o.bulletSpeed).toBeCloseTo(1.875);
+    expect(o.easeIn).toBe(1.3);
+    expect(t.hp).toBe(2);
+    expect(applyTier(t, 'normal')).toEqual(t);
+  });
+});
+
+describe('kademe kilidi', () => {
+  it('normal = harita kilidi', () => {
+    const p = createProfile('a', 0);
+    expect(isTierUnlocked(p, '1-1', 'normal', order)).toBe(true);
+    expect(isTierUnlocked(p, '1-2', 'normal', order)).toBe(false);
+  });
+  it('zor: 3/4 kapalı, 4/4 açık; kâbus zor 4/4 ister; kademeler karışmaz', () => {
+    const p = createProfile('a', 0);
+    const all = ids('1-1');
+    expect(all.length).toBeGreaterThan(0);
+    p.medals.normal['1-1'] = all.slice(0, -1);
+    expect(isTierUnlocked(p, '1-1', 'hard', order)).toBe(false);
+    p.medals.normal['1-1'] = [...all];
+    expect(isTierUnlocked(p, '1-1', 'hard', order)).toBe(true);
+    expect(isTierUnlocked(p, '1-1', 'nightmare', order)).toBe(false);
+    p.medals.hard['1-1'] = [...all];
+    expect(isTierUnlocked(p, '1-1', 'nightmare', order)).toBe(true);
+    // normal 4/4 başka haritayı açmaz; kilitli harita kademesi de kapalı
+    expect(isTierUnlocked(p, '1-2', 'hard', order)).toBe(false);
+    p.medals.hard['1-1'] = [];
+    p.medals.nightmare['1-1'] = [...all];
+    expect(isTierUnlocked(p, '1-1', 'nightmare', order)).toBe(false);
+  });
+});
+
+describe('profil v2 göçü', () => {
+  it('v1 düz medals/bestScore normal altına taşınır', () => {
+    const p = migrateProfile({ version: 1, medals: { '1-1': ['a'] }, bestScore: { '1-1': 500 }, oz: 7 }, 'x', 1);
+    expect(p.version).toBe(PROFILE_VERSION);
+    expect(p.medals).toEqual({ normal: { '1-1': ['a'] }, hard: {}, nightmare: {} });
+    expect(p.bestScore).toEqual({ normal: { '1-1': 500 }, hard: {}, nightmare: {} });
+    expect(p.oz).toBe(7);
+  });
+  it('v2 korunur; gidiş-dönüş JSON', () => {
+    const p = createProfile('a', 0);
+    p.medals.hard['1-1'] = ['m'];
+    p.bestScore.nightmare['1-2'] = 9;
+    const q = migrateProfile(JSON.parse(JSON.stringify(p)), 'a', 1);
+    expect(q).toEqual(p);
+  });
+  it('bozuk alanlar boş kademelerle dolar', () => {
+    const p = migrateProfile({ version: 2, medals: 'x', bestScore: { normal: [1], hard: { a: 'z', b: 3 } } }, 'a', 1);
+    expect(p.medals).toEqual({ normal: {}, hard: {}, nightmare: {} });
+    expect(p.bestScore.normal).toEqual({});
+    expect(p.bestScore.hard).toEqual({ b: 3 });
+    expect(migrateProfile(null, 'a', 1).medals.nightmare).toEqual({});
+  });
+});
+
+describe('etap çarpanı', () => {
+  it('stageTotal', () => {
+    const b = [{ label: 'a', points: 100 }, { label: 'b', points: 50 }];
+    expect(stageTotal(b, 0)).toEqual({ subtotal: 150, multiplier: 1, total: 150 });
+    expect(stageTotal(b, 4)).toEqual({ subtotal: 150, multiplier: 5, total: 750 });
+  });
+});
+
+describe('kademe başına ilk madalya ödülü', () => {
+  it('her kademede madalya Öz bir kez verilir', () => {
+    const res = { mapId: '1-1', score: 0, oz: 0, ozMissed: 0, medals: [{ id: 'a', done: true }] } as unknown as RunResult;
+    const p = createProfile('a', 0);
+    const normalPrev = ['a'];
+    expect(applyRunRewards(p, res, normalPrev).medalOz).toBe(0);
+    expect(applyRunRewards(p, res, p.medals.hard['1-1'] ?? []).medalOz).toBe(ECONOMY.medalOz);
+  });
+});

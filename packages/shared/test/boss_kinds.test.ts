@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { refill } from './boss.helpers';
 import { runMap } from './escape.helpers';
 import {
   DECOR_CHUNK_L,
@@ -10,6 +11,7 @@ import {
   LANDMARK_SPILL,
   SCROLL_SPEED,
   World,
+  botInput,
   chunkLandmarks,
   enemyById,
   groundBodyRadius,
@@ -71,28 +73,26 @@ interface Obs {
   /** hold sırasındaki ateş olayları ve namlu ofseti yönü ihlalleri (|at.z| >= 2 olan silahta namlu, gövdenin oyuncu/uzak tarafında değil) */
   fireHold: number;
   muzzleBad: string[];
-  /** leave başladıktan 0.7 sn sonra gelen ateş olayları (final: 0 beklenir) */
-  fireAfterLeave: number;
-  /** leave/slide sırasında bossTarget (leave'de null beklenir) ve ekrana göre z'nin yukarı çıktığı kare */
-  targetInLeave: number;
-  upFrames: number;
-  sawLeave: boolean;
-  sawSlide: boolean;
+  /** holdTime'ın son üçte biri (2x..3x) boyunca gelen ateş olayları: sonsuz beklemede de ateş sürer */
+  fireLate: number;
+  /** son karede bossState ve bossTarget (hold + boss türü beklenir) */
+  endState: string | undefined;
+  endTarget: string | undefined;
   kills: number;
   killScore: number;
   /** boss yaşarken harita bitti mi (olmamalı) ve boss yaşarken ulaşılan en büyük mesafe */
   finishedWhileAlive: boolean;
   maxDistAlive: number;
-  finished: boolean;
-  cleared: boolean;
-  /** kaydırma: hold başladıktan 25 kare sonra ve bitiminden 1 kare önce hız; hold boyunca mesafe artışı; hold bitiminden 60 kare sonra hız */
+  /** kaydırma: hold başladıktan 25 kare sonra en büyük hız; hold boyunca mesafe artışı */
   ssHoldMax: number;
   distDuringHold: number;
-  ssAfter: number;
 }
 
+/** god koşuda boss, holdTime'ın bu katı kadar hold'da gözlenir (süre dolunca çıkmamalı) */
+const HOLD_MUL = 3;
+
 const cache = new Map<string, Obs>();
-/** boss'u ölümsüz tutup tek koşuda gözlemler (leave/slide ve harita sonuna dek) */
+/** boss'u ölümsüz tutup tek koşuda holdTime x HOLD_MUL süre hold'da gözlemler */
 function observe(id: BossId): Obs {
   const hit = cache.get(id);
   if (hit) return hit;
@@ -100,19 +100,17 @@ function observe(id: BossId): Obs {
   const w = new World(mapWith(id), 'tb2', { god: true });
   const o: Obs = {
     def, holdFrames: 0, relMin: Infinity, relMax: -Infinity, offscreen: 0, edgeMax: 0, hzMax: -Infinity, yawDevMax: 0, xLo: Infinity, xHi: -Infinity,
-    noTarget: 0, fireHold: 0, muzzleBad: [], fireAfterLeave: 0, targetInLeave: 0, upFrames: 0, sawLeave: false, sawSlide: false, kills: 0, killScore: 0,
-    finishedWhileAlive: false, maxDistAlive: 0, finished: false, cleared: false, ssHoldMax: 0, distDuringHold: 0, ssAfter: -1,
+    noTarget: 0, fireHold: 0, muzzleBad: [], fireLate: 0, endState: undefined, endTarget: undefined, kills: 0, killScore: 0,
+    finishedWhileAlive: false, maxDistAlive: 0, ssHoldMax: 0, distDuringHold: 0,
   };
   const ground = def.behavior === 'ground';
+  const goal = Math.round((HOLD_MUL * def.holdTime!) / DT);
   let holdStart = -1;
   let distHold0 = 0;
-  let leaveAt = -1;
-  let prevRel = Infinity;
-  let afterFrames = -1;
-  for (let i = 0; i < 60 * 240 && !w.finished; i++) {
+  for (let i = 0; i < 60 * 60 + goal + 600 && o.holdFrames < goal; i++) {
     w.step(idle);
     const b = w.enemies.find((e) => e.def.id === id);
-    if (b) b.hp = b.maxHp;
+    if (b) refill(b);
     if (b && w.finished) o.finishedWhileAlive = true;
     for (const ev of w.events) if (ev.type === 'kill') o.kills++;
     if (!b) continue;
@@ -146,30 +144,33 @@ function observe(id: BossId): Obs {
       for (const ev of w.events) {
         if (ev.type !== 'enemyFire') continue;
         o.fireHold++;
+        if (o.holdFrames > 2 * (goal / HOLD_MUL)) o.fireLate++;
         const at = def.weapons![ev.weapon]!.at;
         // namlu, gövdeye göre -at[1] yönündedir (pruva = -z, oyuncu tarafı): |at[1]| >= 2 olan silahlarda işaret sınanır
         if (Math.abs(at[1]) >= 2 && Math.sign(ev.wz - ev.z) !== -Math.sign(at[1])) o.muzzleBad.push(`${ev.weapon} at.z=${at[1]} wz-z=${(ev.wz - ev.z).toFixed(2)}`);
       }
       distHold0 = distHold0 === -1 ? w.distance : distHold0;
       o.distDuringHold = w.distance - distHold0;
-    } else if (b.bossState === 'leave' || b.bossState === 'slide') {
-      if (leaveAt < 0) leaveAt = i;
-      if (b.bossState === 'leave') {
-        o.sawLeave = true;
-        if (w.bossTarget() !== null) o.targetInLeave++;
-        if (i - leaveAt > 42) for (const ev of w.events) if (ev.type === 'enemyFire') o.fireAfterLeave++;
-      } else o.sawSlide = true;
-      if (rel > prevRel + TOL) o.upFrames++;
-      if (afterFrames < 0) afterFrames = 0;
     }
-    if (afterFrames >= 0 && ++afterFrames === 60) o.ssAfter = w.scrollSpeed;
-    prevRel = rel;
+    o.endState = b.bossState;
+    o.endTarget = w.bossTarget()?.boss;
   }
   o.killScore = w.killScore;
-  o.finished = w.finished;
-  o.cleared = w.result?.cleared ?? false;
   cache.set(id, o);
   return o;
+}
+
+/** boss'u ölümsüz tutarak `frames` kare hold'da bekletilmiş dünya (boss ölmemiş, harita bitmemiş) */
+function holdWorld(id: BossId, length: number, frames: number): World {
+  const w = new World(mapWith(id, length), 'tb2', { god: true });
+  let held = 0;
+  for (let i = 0; i < 60 * 60 + frames && held < frames; i++) {
+    w.step(idle);
+    const b = w.enemies.find((e) => e.def.id === id);
+    if (b) refill(b);
+    if (b?.bossState === 'hold') held++;
+  }
+  return w;
 }
 
 describe('hava ve kara boss tanımları (veri)', () => {
@@ -193,18 +194,20 @@ describe('gemi dışı boss: bekleme, yön, ateş, çıkış', () => {
     const def = enemyById(id);
     const ground = def.behavior === 'ground';
 
-    it(`${id}: ekrana girer, holdTime boyunca bekleme çizgisinde ekranda ve alan sınırları içinde kalır, yana süzülür`, () => {
+    it(`${id}: ekrana girer, holdTime x${HOLD_MUL} boyunca bekleme çizgisinde ekranda ve alan sınırları içinde kalır, yana süzülür`, () => {
       const o = observe(id);
-      expect(o.holdFrames * DT).toBeGreaterThan(def.holdTime! - 0.3);
-      expect(o.holdFrames * DT).toBeLessThan(def.holdTime! + 0.3);
+      expect(o.holdFrames * DT).toBeGreaterThan(def.holdTime! * HOLD_MUL - 0.1);
       const want = FIELD.maxDz + def.hold!;
+      // boss hareketi (atılma/dalış): bekleme çizgisinden oyuncuya doğru en çok maneuver.dz, öncesinde en çok 1 birim geri çekilme (windup)
+      const dzMax = def.maneuver?.dz ?? 0;
       if (ground) {
-        // kaydırma durmadan önceki yavaşlama payı: bekleme çizgisinin biraz altı (<= 0.6), yukarısı değil
-        expect(o.relMax).toBeLessThanOrEqual(want + 0.25);
-        expect(o.relMin).toBeGreaterThan(want - 0.8);
+        // kaydırma durmadan önceki yavaşlama payı: bekleme çizgisinin biraz altı (<= 0.6)
+        expect(o.relMax).toBeLessThanOrEqual(want + 1 + 0.25);
+        expect(o.relMin).toBeGreaterThan(want - dzMax - 0.8);
       } else {
-        expect(o.relMin).toBeCloseTo(want, 6);
-        expect(o.relMax).toBeCloseTo(want, 6);
+        expect(o.relMin).toBeGreaterThanOrEqual(want - dzMax - 1e-6);
+        expect(o.relMax).toBeLessThanOrEqual(want + 1 + 1e-6);
+        expect(o.relMax).toBeGreaterThanOrEqual(want - 1e-6);
       }
       expect(o.offscreen).toBe(0);
       expect(o.edgeMax).toBeLessThanOrEqual(FIELD.halfW + TOL);
@@ -219,49 +222,35 @@ describe('gemi dışı boss: bekleme, yön, ateş, çıkış', () => {
       expect(o.muzzleBad).toEqual([]);
     });
 
-    it(`${id}: bekleme süresince ateş eder${def.boss === 'final' ? ', çıkarken (leave) ateş etmez ve bossTarget vermez' : ', bekleme sonrası aşağı kayar'}`, () => {
+    it(`${id}: holdTime x${HOLD_MUL} sonra da hold'da, ekranda, ateş ediyor, bossTarget veriyor; harita bitmedi, puan yok`, () => {
       const o = observe(id);
+      expect(o.holdFrames * DT).toBeGreaterThanOrEqual(def.holdTime! * HOLD_MUL - 0.1);
+      expect(o.endState).toBe('hold');
+      expect(o.endTarget).toBe(def.boss);
+      expect(o.offscreen).toBe(0);
       expect(o.fireHold).toBeGreaterThan(8);
-      if (def.boss === 'final') {
-        expect(o.sawLeave).toBe(true);
-        expect(o.fireAfterLeave).toBe(0);
-        expect(o.targetInLeave).toBe(0);
-      } else {
-        expect(o.sawSlide).toBe(true);
-      }
-      expect(o.upFrames).toBe(0); // çıkış evresinde ekranda hiç yukarı çıkmaz
-    });
-
-    it(`${id}: boss yaşarken harita bitmez; çıkınca (ölmeden) biter ve puan yok`, () => {
-      const o = observe(id);
+      expect(o.fireLate, 'son üçte birde de ateş sürer').toBeGreaterThan(8);
       expect(o.finishedWhileAlive).toBe(false);
-      expect(o.finished).toBe(true);
-      expect(o.cleared).toBe(true);
+      expect(o.maxDistAlive).toBeGreaterThan(0);
       expect(o.kills).toBe(0);
       expect(o.killScore).toBe(0);
-      if (!ground && def.boss === 'final') expect(o.maxDistAlive).toBeGreaterThan(10 + 200); // +200 güvenlik sınırı da boss'u kesmez
     });
 
-    it(`${id}: ${def.boss === 'mini' ? 'mini ölünce (bekleme ve çıkış evresinde) puan verir' : 'final ölünce puan verir; bekleme süresince bossTarget final'}`, () => {
-      for (const when of def.boss === 'mini' ? (['hold', 'slide'] as const) : (['hold'] as const)) {
-        const w = new World(mapWith(id), 'tb2', { god: true });
-        let b = w.enemies.find((e) => e.def.id === id);
-        for (let i = 0; i < 60 * 240 && !(b && b.bossState === when && (b.holdT ?? 0) > (when === 'hold' ? 3 : def.holdTime! + 1)); i++) {
-          w.step(idle);
-          b = w.enemies.find((e) => e.def.id === id);
-          if (b) b.hp = b.maxHp;
-        }
-        expect(b?.bossState, `${id} ${when}`).toBe(when);
-        if (when === 'hold') expect(w.bossTarget()?.boss).toBe(def.boss);
-        const score0 = w.killScore;
-        w.devKillAll();
-        w.step(idle);
-        expect(w.kills, `${id} ${when}`).toBe(1);
-        expect(w.killScore - score0, `${id} ${when}`).toBeGreaterThanOrEqual(def.score);
-        expect(w.bossTarget()).toBeNull();
-        for (let i = 0; i < 5; i++) w.step(idle);
-        expect(w.finished, `${id} ${when}`).toBe(true);
-      }
+    it(`${id}: ${def.boss === 'mini' ? 'mini' : 'final'} ölünce (süre dolduktan çok sonra bile) puan verir, harita biter`, () => {
+      const w = holdWorld(id, 10, Math.round((HOLD_MUL * def.holdTime!) / DT));
+      const b = w.enemies.find((e) => e.def.id === id);
+      expect(b?.bossState).toBe('hold');
+      expect(w.finished).toBe(false);
+      expect(w.bossTarget()?.boss).toBe(def.boss);
+      const score0 = w.killScore;
+      w.devKillAll();
+      w.step(idle);
+      expect(w.kills).toBe(1);
+      expect(w.killScore - score0).toBeGreaterThanOrEqual(def.score);
+      expect(w.bossTarget()).toBeNull();
+      for (let i = 0; i < 5; i++) w.step(idle);
+      expect(w.finished).toBe(true);
+      expect(w.result?.cleared).toBe(true);
     });
   }
 });
@@ -269,21 +258,14 @@ describe('gemi dışı boss: bekleme, yön, ateş, çıkış', () => {
 describe('kara boss: kaydırma duruşu ve kara kuralları', () => {
   const id: BossId = 'siege_tank';
 
-  it('bekleme süresince kaydırma hızı 0 (mesafe ilerlemez), sonra eski hızına döner', () => {
+  it('bekleme süresince (holdTime x3 sonra da) kaydırma hızı 0, mesafe ilerlemez', () => {
     const o = observe(id);
     expect(o.ssHoldMax).toBe(0);
     expect(o.distDuringHold).toBeLessThan(1e-9);
-    expect(o.ssAfter).toBe(SCROLL_SPEED);
   });
 
-  it('boss ölünce kaydırma hemen yeniden başlar (süre dolmasını beklemez)', () => {
-    const w = new World(mapWith(id, 5000), 'tb2', { god: true });
-    let b = w.enemies.find((e) => e.def.id === id);
-    for (let i = 0; i < 60 * 60 && !(b && b.bossState === 'hold' && (b.holdT ?? 0) > 3); i++) {
-      w.step(idle);
-      b = w.enemies.find((e) => e.def.id === id);
-      if (b) b.hp = b.maxHp;
-    }
+  it('boss ölünce kaydırma hemen yeniden başlar; ölene dek süre dolsa da durur', () => {
+    const w = holdWorld(id, 5000, 60 * (enemyById(id).holdTime! + 5));
     expect(w.scrollSpeed).toBe(0);
     w.devKillAll();
     for (let i = 0; i < 60; i++) w.step(idle);
@@ -291,31 +273,30 @@ describe('kara boss: kaydırma duruşu ve kara kuralları', () => {
   });
 
   it('tamir bölgesi (holding) ile birlikte doğru çalışır: ikisinden biri tutuyorsa hız 0, ikisi de bırakınca döner', () => {
-    const w = new World(mapWith(id, 5000), 'tb2', { god: true });
-    let b = w.enemies.find((e) => e.def.id === id);
-    for (let i = 0; i < 60 * 60 && !(b && b.bossState === 'hold' && (b.holdT ?? 0) > 3); i++) {
-      w.step(idle);
-      b = w.enemies.find((e) => e.def.id === id);
-      if (b) b.hp = b.maxHp;
-    }
+    const w = holdWorld(id, 5000, 180);
     expect(w.holding).toBe(false);
     expect(w.scrollSpeed).toBe(0);
     // oyuncu hasarlı ve tamir bölgesinin içinde: bölge de kaydırmayı tutar
     const p = w.player;
     w.zones.push({ id: 9001, type: 'repair', x: p.x, y: 0, z: p.z, active: false });
-    b!.holdT = enemyById(id).holdTime! - 0.05; // süre dolmak üzere
-    let slideAt = -1;
+    for (let i = 0; i < 60; i++) {
+      p.hp = p.maxHp * 0.5;
+      w.step(idle);
+      for (const e of w.enemies) e.hp = e.maxHp;
+    }
+    expect(w.holding).toBe(true);
+    w.devKillAll(); // boss öldü: yalnız bölge tutar
+    let killedAt = -1;
     for (let i = 0; i < 60 * 3; i++) {
       p.hp = p.maxHp * 0.5;
       w.step(idle);
-      if (b) b.hp = b.maxHp;
-      if (slideAt < 0 && b!.bossState === 'slide') slideAt = i;
-      if (slideAt >= 0) {
+      if (killedAt < 0 && w.kills > 0) killedAt = i;
+      if (killedAt >= 0) {
         expect(w.holding).toBe(true);
         expect(w.scrollSpeed).toBe(0); // boss bıraktı, bölge tutuyor
       }
     }
-    expect(slideAt).toBeGreaterThanOrEqual(0);
+    expect(killedAt).toBeGreaterThanOrEqual(0);
     w.zones = [];
     for (let i = 0; i < 60; i++) w.step(idle);
     expect(w.holding).toBe(false);
@@ -331,7 +312,7 @@ describe('kara boss: kaydırma duruşu ve kara kuralları', () => {
       const lists = (i: number) => lmCache.get(i) ?? (lmCache.set(i, chunkLandmarks(i, mul)), lmCache.get(i)!);
       const bad: string[] = [];
       let seenBoss = 0;
-      for (let i = 0; i < 60 * 200 && !w.finished; i++) {
+      for (let i = 0; i < 60 * 80 && !w.finished; i++) {
         w.step(idle);
         const g = w.enemies.filter((e) => e.def.layer === 'ground');
         for (const e of g) {
@@ -362,14 +343,17 @@ describe('kara boss: kaydırma duruşu ve kara kuralları', () => {
       }
       expect(seenBoss, `${mapId}: boss doğdu`).toBeGreaterThan(60 * 20);
       expect(bad.slice(0, 3), mapId).toEqual([]);
-      expect(w.finished, `${mapId} biter`).toBe(true);
+      expect(w.finished, `${mapId} boss yaşarken bitmez`).toBe(false);
+      w.devKillAll();
+      for (let i = 0; i < 60 * 30 && !w.finished; i++) w.step(idle);
+      expect(w.finished, `${mapId} boss ölünce biter`).toBe(true);
     }
   });
 });
 
 describe('kara boss: kaçış modeli kaydırma duruşunu doğru öngörür (isabet 0)', () => {
-  // hp çarpanı: 1 = bot boss'u bekleme ortasında öldürür, 6 = bekleme sonuna yakın, 60 = süre dolana dek yaşar
-  for (const hp of [1, 2, 3, 6, 60]) {
+  // hp çarpanı: 1 = bot boss'u görece çabuk öldürür (çok evreli boss ~2 dk), büyük çarpan = boss uzun yaşar (kaydırma uzun durur; bekleme süresiz, kaçış her salvoda geçerli)
+  for (const hp of [1, 2, 3, 6]) {
     for (const shift of [-3, -1.5, 0, 1.5, 3]) {
       it(`siege_tank hp x${hp}, hedef kayması ${shift}: kaçan bot hiç isabet almaz, kaçış hiç kapanmaz`, () => {
         const map = { ...mapWith('siege_tank', 10), tuning: { ...NEUTRAL, hp } };
@@ -395,4 +379,61 @@ describe('boss olmayan helikopter ve tank davranışı değişmedi', () => {
     }
     expect(w.enemies.some((e) => e.def.id === 'helicopter')).toBe(false); // çıktı
   });
+});
+
+describe('boss doğumu: farklı doğum olayları birbirini beklemeden üst üste binmez', () => {
+  /** canlı boss'ların doğum olayı (group) kümesi */
+  const groups = (w: World) => new Set(w.enemies.filter((e) => e.def.boss && e.hp > 0).map((e) => e.group));
+  const holdAll = (w: World) => {
+    for (const e of w.enemies) if (e.def.boss) e.hp = e.maxHp; // boss'lar hiç öldürülmez
+  };
+
+  for (const id of ['1-5', '2-5']) {
+    it(`${id}: boss'lar ölmeden hiçbir karede iki ayrı olayın boss'u birlikte canlı değil; ilki ölünce ikincisi nefes payıyla doğar, ikincisi ölünce harita biter`, () => {
+      const map = mapById(id);
+      const bossEvents = map.spawns.filter((s) => enemyById(s.enemy).boss);
+      expect(bossEvents.length).toBeGreaterThanOrEqual(2);
+      const w = new World(map, 'tb2', { god: true });
+      let firstAt = -1;
+      let maxGroups = 0;
+      // faz 1: ikinci boss olayının mesafesi çok geride kalana dek boss'lar ölümsüz
+      let heldFor = 0;
+      for (let i = 0; i < 60 * 900 && !(w.distance > bossEvents[1]!.at + 100); i++) {
+        w.step(botInput(w));
+        holdAll(w);
+        maxGroups = Math.max(maxGroups, groups(w).size);
+        if (firstAt < 0 && groups(w).size > 0) firstAt = i;
+        // deniz/kara boss'u bekleme evresinde kaydırmayı tutar: ikinci olayın mesafesine elle atlanır (boss'un canlıyken sıraya girmesi sınanır)
+        if (w.enemies.some((e) => e.def.boss && e.bossState === 'hold' && e.hp > 0)) heldFor++;
+        if (heldFor > 300 && w.distance < bossEvents[1]!.at + 100) w.scroll += bossEvents[1]!.at + 101 - w.distance;
+      }
+      expect(firstAt).toBeGreaterThanOrEqual(0);
+      expect(maxGroups).toBe(1);
+      // ikinci olayın boss'u henüz doğmadı: canlı olanlar yalnız ilk olayın tipinde ve sayısında
+      const alive = w.enemies.filter((e) => e.def.boss && e.hp > 0);
+      expect(alive.length).toBe(bossEvents.filter((s) => s.at === bossEvents[0]!.at).reduce((n, s) => n + s.count, 0));
+      expect(alive.every((e) => e.def.id === bossEvents[0]!.enemy)).toBe(true);
+      expect(w.finished).toBe(false);
+      // faz 2: ilk boss(lar) ölünce ikincisi 2,5 sn nefes payından sonra doğar
+      for (const e of alive) e.hp = 0;
+      let spawnedAfter = -1;
+      for (let i = 0; i < 60 * 10 && spawnedAfter < 0; i++) {
+        w.step(botInput(w));
+        if (w.enemies.some((e) => e.def.id === bossEvents[1]!.enemy && e.def.boss && e.hp > 0)) spawnedAfter = i;
+      }
+      expect(spawnedAfter / 60).toBeGreaterThan(2.3);
+      expect(spawnedAfter / 60).toBeLessThan(3.5);
+      // faz 3: ikinci boss ölümsüzken harita bitmez, öldürülünce biter
+      for (let i = 0; i < 60 * 20; i++) {
+        w.step(botInput(w));
+        holdAll(w);
+        maxGroups = Math.max(maxGroups, groups(w).size);
+      }
+      expect(maxGroups).toBe(1);
+      expect(w.finished).toBe(false);
+      for (const e of w.enemies) if (e.def.boss) e.hp = 0;
+      for (let i = 0; i < 60 * 90 && !w.finished; i++) w.step(botInput(w));
+      expect(w.finished).toBe(true);
+    });
+  }
 });

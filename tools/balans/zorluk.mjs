@@ -17,7 +17,7 @@ const arg = (name, def) => {
 const ROOT = resolve(import.meta.dirname, '../..');
 const vite = await createServer({ root: ROOT, configFile: false, logLevel: 'error', server: { middlewareMode: true }, appType: 'custom', optimizeDeps: { noDiscovery: true } });
 const S = await vite.ssrLoadModule('/packages/shared/src/index.ts');
-const { World, botInput, MAPS, enemyById, ESCAPE_MARGIN, onScreen } = S;
+const { World, botInput, MAPS, enemyById, ESCAPE_MARGIN, onScreen, beamHalfWidth, hitsPlayerShape } = S;
 
 const FOCUS = process.argv.includes('--focus');
 const SHIFTS = arg('shifts', '-3,0,3').split(',').map(Number);
@@ -53,7 +53,8 @@ function wantX(w, shift) {
       const d = e.z - p.z;
       if (d < bd) {
         bd = d;
-        want = e.x + shift * 0.3;
+        // parçalı boss'un gövdesi mermiyi yutmaz: canlı parçanın x'ine git (parçasızda gövde merkezi)
+        want = (e.parts ? w.bossAimX(e) : e.x) + shift * 0.3;
       }
     }
   }
@@ -90,6 +91,14 @@ function insanInput(w, st, shift) {
   if (st.f % 9 === 1 || st.target === undefined) {
     const { want, az } = wantX(w, shift);
     st.az = az;
+    // yer/ışın tehlikeleri (uyarıdakiler dahil): 1,6 sn ufkunda etkinleşecek olanlar engeldir
+    const haz = [];
+    for (const h of w.hazards) {
+      const tOn = (h.onAt - w.frame) / 60;
+      const tOff = (h.offAt - w.frame) / 60;
+      if (tOff < 0.05 || tOn > 1.6) continue;
+      haz.push([Math.max(0.05, tOn), tOff, h]);
+    }
     const arr = [];
     for (const b of w.enemyBullets) {
       if (b.life <= 0 || b.vz >= -0.01) continue;
@@ -105,6 +114,20 @@ function insanInput(w, st, shift) {
       for (const [t, bx, dmg] of arr) {
         const px = p.x + Math.sign(c - p.x) * Math.min(dist, ks * t);
         if (Math.abs(bx - px) < hw) cost += 100 + dmg * 5 + (1.6 - t) * 20;
+      }
+      for (const [tOn, tOff, h] of haz) {
+        // tehlike etkinken (başı ve sonu) oyuncunun olacağı x; ışın şeridi ya da patlama dairesi (z'de kaydırmayla öngörülen yer) içindeyse ağır ceza
+        for (const t of [tOn, tOff]) {
+          const px = p.x + Math.sign(c - p.x) * Math.min(dist, ks * t);
+          const inside =
+            h.kind === 'beam'
+              ? p.z - w.scroll < h.topRel && Math.abs(px - h.x) < beamHalfWidth(w.stats.hit, h.r) + 0.35
+              : hitsPlayerShape(h.x - px, h.z - (p.z + w.scrollSpeed * t), w.stats.hit, h.r + 0.35);
+          if (inside) {
+            cost += 150 + h.dmg * 5;
+            break;
+          }
+        }
       }
       if (cost < bestCost) {
         bestCost = cost;
@@ -159,10 +182,11 @@ function run(map, bot, shift) {
       const alive = new Set(w.enemyBullets);
       let tag = '?';
       let bd = Infinity;
+      if (w.hazards.some((h) => h.onAt <= w.frame && w.frame <= h.offAt)) tag = 'tehlike'; // etkin ışın/patlama (mermi tüketilmediyse bu kalır)
       for (const b of prevBul) {
         if (alive.has(b)) continue;
         const d = (b.x - p.x) ** 2 + (b.z - p.z) ** 2;
-        if (d < bd) {
+        if (d < bd && (d < 9 || tag === '?')) {
           bd = d;
           tag = src.get(b) ?? '?';
         }
@@ -187,7 +211,6 @@ function run(map, bot, shift) {
       let r = bosses.get(e.uid);
       if (!r) bosses.set(e.uid, (r = { id: e.def.id, kind: e.def.boss, maxHp: e.maxHp, born: w.time }));
       if (e.bossState === 'hold' && r.hold === undefined) r.hold = w.time;
-      if ((e.bossState === 'leave' || e.bossState === 'slide') && r.left === undefined) r.left = w.time;
       if (e.hp > 0) r.hp = e.hp;
     }
     for (const ev of w.events) {
@@ -200,7 +223,7 @@ function run(map, bot, shift) {
   const fs = w.fireStats;
   const boss = [...bosses.values()].map((r) => {
     const reached = r.hold !== undefined;
-    const end = r.dead ?? r.left ?? w.time;
+    const end = r.dead ?? w.time; // boss süreyle çıkmaz: dövüş ölüme (ya da koşu sonuna) dek sürer
     return { id: r.id, reached, killed: r.dead !== undefined, fight: reached ? end - r.hold : 0, hpLeft: r.dead !== undefined ? 0 : Math.max(0, r.hp) / r.maxHp, def: byBossDef(r.id) };
   });
   const bossFired = {};
@@ -241,7 +264,7 @@ const all = {};
 for (const bot of BOTS) {
   all[bot] = {};
   out.push(`\n### Bot: ${bot} (kayma ${SHIFTS.join(' / ')})\n`);
-  out.push('| Harita | Bitti | Hasar (ort / en çok) | En düşük can | Onarım | Öldürme (ort / en az) | Yapı | Süre (sn) | Boss (dövüş sn, öldü, ertelenen salvo) |');
+  out.push('| Harita | Bitti | Hasar (ort / en çok) | En düşük can | Onarım | Öldürme (ort / en az) | Yapı | Süre (sn) | Boss (dövüş sn / tasarım holdTime, öldü, ertelenen salvo) |');
   out.push('|---|---|---|---|---|---|---|---|---|');
   for (const id of MAP_IDS) {
     const map = MAPS.find((m) => m.id === id);

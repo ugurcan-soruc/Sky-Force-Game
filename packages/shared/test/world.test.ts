@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { reapBosses } from './boss.helpers';
 import {
   BULLET_RANGE,
   PLAYER_EDGE,
@@ -132,8 +133,13 @@ describe('simülasyon', () => {
   });
 
   it('ölümsüz oyuncu haritayı bitirir ve puan alır', () => {
-    // hedef gözetmeyen gezinti; 10 bin hedefi aşağıdaki düşman takip eden pilotla ölçülür
-    const w = run(mapById('1-1'), (w) => ({ ...idle, axisX: Math.sin(w.time * 0.9) }), { god: true });
+    // hedef gözetmeyen gezinti; 10 bin hedefi aşağıdaki düşman takip eden pilotla ölçülür.
+    // Boss ölmeden harita bitmez: boss'u vurmayan gezinti pilotu için holdTime sonra yenilmiş sayılır
+    const w = new World(mapById('1-1'), 'tb2', { god: true });
+    for (let i = 0; i < 60 * 300 && !w.finished; i++) {
+      w.step({ ...idle, axisX: Math.sin(w.time * 0.9) });
+      reapBosses(w);
+    }
     expect(w.finished).toBe(true);
     expect(w.result?.cleared).toBe(true);
     expect(w.result!.score).toBeGreaterThan(5_000);
@@ -213,7 +219,8 @@ describe('hareket', () => {
       const dx = t ? t.x - p.x : -p.x;
       return { ...idle, axisX: Math.max(-1, Math.min(1, dx * 0.5)) };
     };
-    const w = run(mapById('1-1'), track, { god: true });
+    // boss çok evreli ve dayanıklı (parçalar + zırhlı çekirdek): bitiş için uzun süre tanınır
+    const w = run(mapById('1-1'), track, { god: true }, 60 * 600);
     expect(w.finished).toBe(true);
     expect(w.score).toBeGreaterThan(10000);
   });
@@ -250,23 +257,24 @@ describe('hareket', () => {
 
 describe('düşman davranışı', () => {
   it('harita, son düşmanlar (yavaş gemiler dahil) gitmeden bitmez', () => {
-    const w = run(mapById('1-1'), () => idle, { god: true });
+    const w = run(mapById('1-1'), () => idle, { god: true }, 60 * 600);
     expect(w.finished).toBe(true);
     expect(w.enemies.length).toBe(0);
   });
 
-  it('tüm düşmanlar (jetler dahil) yanlardan değil karşıdan girer', () => {
+  it('tüm düşmanlar (jetler dahil) yanlardan değil ekranın üstünden girer (arc: üst köşeden yay)', () => {
     const w = new World(mapById('1-1'), 'tb2', { god: true });
     const seen = new Set<number>();
     let seenJet = false;
-    for (let i = 0; i < 60 * 300 && !w.finished; i++) {
+    for (let i = 0; i < 60 * 700 && !w.finished; i++) {
       w.step(idle);
       for (const e of w.enemies) {
         if (seen.has(e.uid)) continue;
         seen.add(e.uid);
-        expect(Math.abs(e.x)).toBeLessThanOrEqual(w.field.halfW);
-        expect(e.z).toBeGreaterThanOrEqual(w.scroll + w.field.spawnDz - 2);
-        if (e.def.id === 'jet') {
+        // arc girişi (e.path) ekranın üstünden, alan kenarının hemen dışından başlar; diğerleri alan içinden
+        expect(Math.abs(e.x)).toBeLessThanOrEqual(w.field.halfW + (e.path ? 4.5 : 0));
+        expect(e.z).toBeGreaterThanOrEqual(w.scroll + w.field.spawnDz - (e.path ? 4 : 2));
+        if (e.def.id === 'jet' && !e.path) {
           seenJet = true;
           expect(e.hz).toBeLessThan(-0.5);
         }
@@ -301,7 +309,7 @@ describe('düşman davranışı', () => {
     expect(seen.size).toBe(4);
   });
 
-  it('dronlar tek tek girer (aynı anda aynı z\'de değiller)', () => {
+  it('dronlar tek tek girer: yan yana formasyonda bile aynı z\'de değiller', () => {
     const w = new World(mapById('1-1'), 'tb2', { god: true });
     while (!w.enemies.some((e) => e.def.id === 'swarm_drone')) w.step(idle);
     const zs = w.enemies.filter((e) => e.def.id === 'swarm_drone').map((e) => e.z);
@@ -593,8 +601,8 @@ describe('hangar yükseltmeleri', () => {
   it('Öz yeterliyse yükseltme alır, yetersiz Öz veya maks seviyede reddeder', () => {
     const p = createProfile('u1', 0);
     p.oz = 1000;
-    // 5 kategori (Ana Silah, Gövde, Mühimmat, Destek, Yetenek), 6 yükseltme
-    expect(new Set(UPGRADES.map((u) => u.category)).size).toBe(5);
+    // 6 kategori (Ana Silah, Gövde, Mühimmat, Destek, Yetenek, Sarf)
+    expect(new Set(UPGRADES.map((u) => u.category)).size).toBe(6);
     expect(upgradeLevel(p, 'tb2', 'fireRate')).toBe(0);
     expect(upgradeCost('fireRate', 0)).toBe(500);
 

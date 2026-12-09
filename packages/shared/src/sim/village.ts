@@ -70,6 +70,16 @@ export interface HouseSpot {
 }
 
 /**
+ * Mahalle çarpanı: evler köy alanına düz serpilmez, küçük öbekler (mahalle) halinde toplanır; öbek aralarında seyrek
+ * tek ev kalır. Hem ev sayısını düşürür hem köy hissini okunur tutar. Ortalama ~0,5 (HOUSE_THIN × öbek payı).
+ */
+const HOUSE_THIN = 0.8;
+function hamletMul(x: number, z: number): number {
+  const t = Math.max(0, Math.min(1, (fbm(x * 0.11 + 11, z * 0.11 - 7) - 0.44) / 0.16));
+  return HOUSE_THIN * (0.12 + 0.88 * t * t * (3 - 2 * t));
+}
+
+/**
  * `index`. dekor parçasındaki köy evi adayları (deterministik: parça indeksi, köy maskesi, kasaba yoğunluğu).
  * Seyrek ve aralıklı: köyde %30, kasaba merkezinde %38 hücre.
  */
@@ -87,7 +97,7 @@ export function houseSpots(index: number, village: number, S = DECOR_BIG_SCALE):
       const jz = z + (rng.next() - 0.5) * step * 0.8;
       const d = landDist(jx, jz);
       const h = coastHeight(jx, jz);
-      if (!isVillageAt(jx, jz, undefined, d, h) || rng.next() >= (houseP * (0.3 + townAt(jz) * 0.08)) / 0.55) continue;
+      if (!isVillageAt(jx, jz, undefined, d, h) || rng.next() >= (houseP * (0.3 + townAt(jz) * 0.08) * hamletMul(jx, jz)) / 0.55) continue;
       const dome = rng.next() >= 0.6;
       const s = 1.3 + rng.next() * 0.4;
       // köşesi kameraya bakar (45° + k·90°): iki cephe birden görünür

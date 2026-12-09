@@ -14,12 +14,24 @@
   background: linear-gradient(180deg, rgba(2, 8, 16, 0.6), rgba(2, 8, 16, 0));
   height: 22cqh;
 }
+/* puan bloğu oyun sütununun tam ortasında; etiket ve rakam aynı eksende */
 .score-wrap {
   display: flex;
   flex-direction: column;
   align-items: center;
+  text-align: center;
+  margin-inline: auto;
+  min-width: 0;
+}
+/* .label'ın harf aralığı son harfin sağına da boşluk koyar: aynı pay sola eklenir, yazı optik olarak ortalı kalır */
+.score-wrap .label {
+  padding-left: 0.22em;
+  text-align: center;
 }
 .score {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-align: center;
   font-size: clamp(28px, 9cqw, 48px);
   line-height: 1;
   color: #fff;
@@ -249,7 +261,16 @@
   transition: padding-top 0.4s ease;
 }
 .hud.has-boss .hud-top {
-  padding-top: calc(max(10px, env(safe-area-inset-top)) + 38px);
+  padding-top: calc(max(10px, env(safe-area-inset-top)) + 48px);
+}
+/* boss dövüşünde puan küçülüp saydamlaşır: ekranın üstünde bekleyen boss'u örtmesin */
+.hud-top .score-wrap {
+  transform-origin: top center;
+  transition: opacity 0.4s ease, transform 0.4s ease;
+}
+.hud.has-boss .score-wrap {
+  opacity: 0.5;
+  transform: scale(0.6);
 }
 .boss-name {
   position: relative;
@@ -266,6 +287,12 @@
   color: var(--boss-c2);
   text-shadow: 0 0 10px var(--boss-c), 0 2px 0 rgba(0, 0, 0, 0.6);
   margin-bottom: 3px;
+}
+.boss-name-txt {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .boss-pct {
   flex: none;
@@ -319,6 +346,93 @@
   from { opacity: 0.85; }
   to { opacity: 0; }
 }
+/* parça sayacı: parça başına küçük kutu (içi kalan can); kopan sönük */
+.boss-parts {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 4px;
+}
+.boss-part {
+  position: relative;
+  flex: 1 1 0;
+  max-width: 28px;
+  height: 5px;
+  background: rgba(2, 8, 16, 0.72);
+  border: 1px solid var(--boss-c);
+  overflow: hidden;
+}
+.boss-part i {
+  position: absolute;
+  inset: 0;
+  background: var(--boss-c2);
+  transform-origin: left;
+  transition: transform 0.08s linear;
+}
+.boss-part.dead {
+  opacity: 0.3;
+  border-style: dashed;
+}
+.boss-core-tag {
+  margin-left: auto;
+  font-family: var(--f-head);
+  font-size: clamp(8px, 2.2cqw, 11px);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #fff;
+  animation: core-blink 0.8s ease-in-out infinite alternate;
+}
+@keyframes core-blink {
+  from { opacity: 1; }
+  to { opacity: 0.45; }
+}
+/* çekirdek fazı: çubuk rengi mora/kırmızıya döner */
+.boss.boss-core {
+  --boss-c: #ff3df0;
+  --boss-c2: #ffc4f8;
+}
+/* ad bandı: ekranın üst üçte birinde yatay şerit */
+.boss-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 22cqh;
+  padding: 10px 4cqw;
+  text-align: center;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(2, 8, 16, 0.78) 18%, rgba(2, 8, 16, 0.78) 82%, transparent);
+  border-top: 1px solid var(--amber);
+  border-bottom: 1px solid var(--amber);
+}
+.boss-band-final {
+  border-color: var(--red);
+}
+.boss-band-sub {
+  font-family: var(--f-head);
+  font-size: clamp(10px, 2.8cqw, 14px);
+  letter-spacing: 0.4em;
+  color: var(--amber);
+}
+.boss-band-final .boss-band-sub {
+  color: var(--red);
+}
+.boss-band-name {
+  font-family: var(--f-head);
+  font-weight: 800;
+  font-size: clamp(20px, 7cqw, 38px);
+  letter-spacing: 0.12em;
+  color: #fff;
+  text-shadow: 0 0 16px var(--amber), 0 2px 0 rgba(0, 0, 0, 0.7);
+  overflow-wrap: anywhere;
+}
+.hud.outro .boss-band {
+  opacity: 0 !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .boss-core-tag {
+    animation: none;
+  }
+}
 /* uyarı: yanıp söner, 2.4 sn sonra kaybolur */
 .boss-warn {
   position: absolute;
@@ -358,7 +472,7 @@
   gap: 12px;
 }
 
-/* sağ alt: yetenek düğmesi üstte, bomba altta */
+/* sağ alt: yetenek düğmesi üstte, sarf sayaçları (kalkan) altta */
 .hud-right {
   display: flex;
   flex-direction: column;
@@ -368,10 +482,10 @@
 .hud-right .ability-btn {
   margin-right: 3cqw;
 }
-/* bomba düğmesi (sağ alt) */
+/* sarf sayaç düğmeleri (sağ alt; 9:16 dikeyde yetenek düğmesinin altında tek sıra) */
 .hud-actions {
   display: flex;
-  gap: 10px;
+  gap: 6px;
   margin-right: 3cqw;
 }
 .act {
@@ -405,6 +519,10 @@
   color: var(--cyan);
   text-shadow: 0 0 8px rgba(95, 242, 255, 0.8);
 }
+/* sarf sayacı: ikon + halka, altında kalan/kapasite ve ad */
+.act.bomb {
+  align-self: flex-end;
+}
 .act.bomb .act-icon {
   color: var(--amber);
   text-shadow: 0 0 8px rgba(255, 181, 71, 0.9);
@@ -417,6 +535,72 @@
 }
 .act.bomb.cooling .act-icon {
   opacity: 0.4;
+}
+.act.sarf {
+  --sarf: var(--cyan);
+  width: 58px;
+  height: 74px;
+  padding: 4px 0 3px;
+  gap: 0;
+  box-sizing: border-box;
+}
+.act.sarf-shield { --sarf: var(--cyan); }
+.act.sarf small {
+  font-size: 8px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.sarf-ring {
+  width: 40px;
+  height: 40px;
+  overflow: visible;
+}
+.sarf-ring-bg {
+  fill: rgba(0, 0, 0, 0.35);
+  stroke: rgba(255, 255, 255, 0.18);
+  stroke-width: 2.5;
+}
+.sarf-ring-fg {
+  fill: none;
+  stroke: var(--sarf);
+  stroke-width: 3;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 3px var(--sarf));
+}
+.sarf-icon {
+  fill: none;
+  stroke: var(--sarf);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sarf-count {
+  font-size: 12px;
+  line-height: 1.2;
+  color: #fff;
+}
+.sarf-key {
+  position: absolute;
+  top: 3px;
+  right: 6px;
+  font-size: 9px;
+  opacity: 0.55;
+}
+.act.sarf.active {
+  border-color: var(--sarf);
+  box-shadow: 0 0 14px var(--sarf), inset 0 0 10px rgba(255, 255, 255, 0.12);
+}
+/* sayaç bitti: sönük; kapasite 0: kilitli (kesikli çerçeve, daha da sönük) */
+.act.sarf.empty {
+  opacity: 0.45;
+}
+.act.sarf.locked {
+  opacity: 0.3;
+  border-style: dashed;
+  cursor: not-allowed;
+}
+.act.sarf:not(.locked):not(.empty):active {
+  transform: scale(0.94);
 }
 /* klavye kısayolu ipucu dokunmatik cihazda gizli */
 @media (hover: none) and (pointer: coarse) {
@@ -652,7 +836,13 @@
   justify-content: center;
 }
 .pause-card {
-  width: min(420px, 78%);
+  box-sizing: border-box;
+  width: min(420px, 92%);
+  max-height: 92cqh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -660,28 +850,115 @@
   text-align: center;
 }
 
-/* dokunmatik joystick: parmağın değdiği yerde belirir (input.ts) */
-.joy {
+/* gemiye bağlı katman (ui/shipOverlay.ts): başlama halkası, can yüzdesi, düşük can nabzı */
+.ship-layer {
   position: absolute;
-  display: none;
-  width: 112px;
-  height: 112px;
-  margin: -56px 0 0 -56px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(10, 24, 40, 0.25) 0%, rgba(10, 24, 40, 0.45) 100%);
-  border: 2px solid rgba(120, 220, 255, 0.45);
-  box-shadow: 0 0 14px rgba(80, 200, 255, 0.25);
+  inset: 0;
   pointer-events: none;
-  z-index: 20;
+  overflow: hidden;
 }
-.joy-knob {
+.ship-ring {
   position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 52px;
-  height: 52px;
-  margin: -26px 0 0 -26px;
+  left: 0;
+  top: 0;
+  will-change: transform;
+}
+.ship-ring-pulse {
+  position: absolute;
+  left: -42px;
+  top: -42px;
+  width: 84px;
+  height: 84px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, rgba(200, 245, 255, 0.95), rgba(70, 180, 240, 0.85));
-  box-shadow: 0 0 12px rgba(90, 210, 255, 0.6);
+  border: 3px solid rgba(120, 230, 255, 0.9);
+  box-shadow: 0 0 16px rgba(80, 210, 255, 0.7), inset 0 0 14px rgba(80, 210, 255, 0.35);
+  animation: ship-ring 1.1s ease-in-out infinite;
+}
+.ship-ring-hint {
+  position: absolute;
+  left: 0;
+  top: -92px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-family: var(--f-head);
+  font-weight: 700;
+  font-size: clamp(13px, 3.6cqw, 17px);
+  letter-spacing: 0.04em;
+  color: #e6fbff;
+  text-shadow: 0 0 10px rgba(80, 210, 255, 0.9), 0 2px 2px #000;
+  animation: ship-hint 1.1s ease-in-out infinite;
+}
+@keyframes ship-ring {
+  0%, 100% { transform: scale(0.85); opacity: 0.55; }
+  50% { transform: scale(1.2); opacity: 1; }
+}
+@keyframes ship-hint {
+  0%, 100% { opacity: 0.7; }
+  50% { opacity: 1; }
+}
+.lowhp-vignette {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(ellipse at center, rgba(255, 30, 40, 0) 50%, rgba(255, 30, 40, 0.6) 100%);
+}
+.lowhp-vignette.on {
+  animation: lowhp-pulse 0.9s ease-in-out infinite;
+}
+@keyframes lowhp-pulse {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 1; }
+}
+
+/* evre göstergesi: 3 nokta + metin; çentikler %66 / %33 */
+.boss-stage {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-right: 8px;
+  font-size: clamp(8px, 2.2cqw, 11px);
+  letter-spacing: 0.1em;
+  color: color-mix(in srgb, var(--boss-c2) 80%, #fff);
+}
+.boss-stage i {
+  width: 5px;
+  height: 5px;
+  border: 1px solid var(--boss-c);
+  transform: rotate(45deg);
+}
+.boss-stage i.done {
+  background: var(--boss-c);
+  opacity: 0.5;
+}
+.boss-stage i.cur {
+  background: #fff;
+  box-shadow: 0 0 6px var(--boss-c);
+}
+.boss-notch {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.8);
+  pointer-events: none;
+}
+/* evre geçişi dokunulmazlığı: çubuk mavi nabız atar */
+.boss.boss-invuln .boss-track {
+  border-color: #6fd8ff;
+  animation: boss-invuln 0.45s ease-in-out infinite alternate;
+}
+.boss.boss-invuln .boss-fill {
+  filter: saturate(0.4) brightness(1.4);
+}
+@keyframes boss-invuln {
+  from { box-shadow: 0 0 6px rgba(111, 216, 255, 0.4); }
+  to { box-shadow: 0 0 16px rgba(111, 216, 255, 0.95); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .boss.boss-invuln .boss-track {
+    animation: none;
+  }
 }

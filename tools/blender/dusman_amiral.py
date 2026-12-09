@@ -1,12 +1,15 @@
-"""Kovan amiral denizaltısı (oyun adı: sub_boss, Bölüm 2 mini boss). Kısa, KALIN zırhlı gövde (8.3 m boy, 2 m en: sim
+"""Amiral denizaltı (oyun adı: sub_boss, Bölüm 2 mini boss). Kısa, KALIN zırhlı gövde (8.3 m boy, 2 m en: sim
 gövde kutusu yarı boy 6.6 / yarı en 1.6 dünya = 4.125 / 1.0 yerel), düz zırh sırtı; geniş iki katlı komuta kulesi
 (üstünde dönen top `taret_kule`, f=+0.5), kuleden çıkan iki ince periskop, geniş dalış kanatları, pruvada iki torpido
-kovanı kapağı (x=±0.375, f=+3.44), sırtta 2x3 füze silo kapağı, gövde ortasında büyük yeşil çekirdek (f=-0.94 =
-halka ateşi merkezi). Mor damar sırtta ve kule yanında. Üst üçte bir su hattı (z=0) üstünde.
+kovanı kapağı (x=±0.375, f=+3.44; çerçeveli kapak + harp ucu), sırtta 2x4 dikey fırlatma (VLS) kapak ızgarası, gövde
+ortasında büyük yeşil çekirdek (zırhlı kolar içinde; f=-0.94 = halka ateşi merkezi). Sırtta kapak, baba, serbest su
+ızgarası, panel hatları; su hattı şeridi. Üst üçte bir su hattı (z=0) üstünde.
 Koordinat (x, f, z): pruva +f; gövde f=±4.15 (bbox merkezi f=0), yerel birim = model birimi (en uzun kenar 8.3)."""
 import lib
+from askeri_ortak import gemi_mats, gemi_kapak, gemi_baba, govde_z, slats
 from boss_ortak import gun_turret, tube
-from gemi_ortak import blk, cyl, sph, eye, blob, begin, finish, add
+from gemi_ortak import blk, cyl, sph, ribbon, begin, finish, add, arc_block, flat, hazard
+from boss_gorunum import gemi_ek_mats, gemi_dalga, kirmizi_isik
 import gemi_ortak as G
 
 NAME = 'AMIRAL'
@@ -40,15 +43,30 @@ def top_z(f):
     return 0.6
 
 
+def side_x(f, z):
+    """Gövde yanal yarı genişliği (z yüksekliğinde); kesit z'yi kapsamıyorsa None."""
+    ss = SEC[::-1]
+    for (f0, r0), (f1, r1) in zip(ss, ss[1:]):
+        if f0 <= f <= f1:
+            r = r0 + (r1 - r0) * (f - f0) / (f1 - f0)
+            d = abs(z - cz(r))
+            if r < 0.1 or d >= rz(r) * 0.98:
+                return None
+            return r * (1 - (d / rz(r)) ** P) ** (1 / P)
+    return None
+
+
 def build(offset=(0, 0, 0)):
     begin(NAME)
-    m_hull = lib.mat('gp_dsm_borda', '#3b3f47', rough=0.6, metal=0.3)
-    m_deck = lib.mat('gp_dsm_guverte', '#5b5f68', rough=0.75)
-    m_ust = lib.mat('gp_dsm_ust', '#4d515a', rough=0.55, metal=0.25)
-    m_dark = lib.mat('gp_dsm_koyu', '#1d2229', rough=0.4, metal=0.35)
-    m_blob = lib.mat('kovan_sisme', '#4a2a5c', rough=0.5)
-    m_vein = lib.mat('kovan_damar', '#d940ff', rough=0.4, emit='#d940ff', strength=2.0)
+    m_hull = lib.mat('gp_dsm_borda', '#4a535b', rough=0.6, metal=0.3)
+    m_ust = lib.mat('gp_dsm_ust', '#6a737a', rough=0.55, metal=0.25)
+    m_dark = lib.mat('gp_dsm_koyu', '#15181c', rough=0.4, metal=0.35)
     m_core = lib.mat('kovan_cekirdek', '#8cff40', rough=0.3, emit='#8cff40', strength=2.5)
+    M = gemi_mats()
+    X = gemi_ek_mats()
+    m_serit, m_su = M['serit'], M['su']
+    m_warn = lib.mat('gp_dsm_uyari', '#e5521b', rough=0.55)
+    m_hot, m_red = X['hot'], X['red']
     col, rt = G._col, G._rt
 
     def T(name, pts, r, m, n=6):
@@ -56,12 +74,29 @@ def build(offset=(0, 0, 0)):
 
     # --- gövde
     secs = [(f, 0, cz(r), r, rz(r)) for f, r in SEC]
+
+    def sz(f, x=0.0):
+        return govde_z(secs, f, x, P)
     add(lib.loft('tekne', secs, m_hull, col, rt, n=16, p=P, sharp=45))
+    # su hattı köpüğü + pruva dalgası (tepeden silüet)
+    gemi_dalga(lambda f: side_x(f, 0.0) or 0.0, 4.1, -3.7, X['foam'], X['foam2'], ext=0.55, zw=0.05, tag='dalga', edge=0.14)
     add(lib.loft('pervane_boyun', [(-4.0, 0, cz(0.42), 0.42, rz(0.42)), (-4.15, 0, cz(0.42), 0.3, 0.3)], m_dark, col, rt,
                  n=8))
     zt = 0.6
-    # zırh sırt plakası (gövde ortası) + çevre çıtası
+    # zırh sırt plakası (gövde ortası) + enine panel hatları
     blk('sirt_plaka', [(zt - 0.06, 0.70, -3.6, 3.7), (zt + 0.03, 0.66, -3.55, 3.6)], m_ust)
+    for k, f in enumerate((3.25, 1.6, -1.9)):
+        ribbon(f'sirt_hat{k}', [(x, f, zt + 0.032) for x in (-0.62, 0.0, 0.62)], 0.035, 0.012, m_dark)
+    gemi_kapak('kapak_on', (0, 2.35), 0.5, 0.6, zt + 0.02, m_hull, m_dark)
+    for s in (1, -1):  # babalar (sırt kenarı) + serbest su ızgaraları
+        for k, f in enumerate((2.5, -0.9, -3.3)):
+            x = s * 0.82
+            gemi_baba(f'baba_{s}_{k}', (x, f), sz(f, x) - 0.02, m_dark, m_ust)
+        for k, (fa, fb) in enumerate(((-3.3, -1.2), (1.7, 2.9))):
+            xc = s * 0.88
+            for b in slats(f'izgara_{s}_{k}', xc - 0.07, xc + 0.07, fa, fb, sz((fa + fb) / 2, 0.88) - 0.02, 7, m_dark, col, rt,
+                           h=0.03, fill=0.55):
+                add(b)
 
     # --- iki katlı geniş komuta kulesi
     blk('kule_alt', [(0.50, 0.80, -0.40, 1.45), (1.10, 0.70, -0.30, 1.30)], m_ust)
@@ -73,52 +108,66 @@ def build(offset=(0, 0, 0)):
         blk(f'kule_yan_cam_{s}', [(0.72, 0.03, 0.1, 1.0, 0.76 * s), (0.98, 0.03, 0.15, 0.9, 0.7 * s)], m_dark)
         T(f'periskop_{s}', [(0.5 * s, -0.12, 1.5), (0.5 * s, -0.12, 2.35)], [0.06, 0.04], m_dark)
         blk(f'periskop_bas_{s}', [(2.3, 0.07, -0.2, 0.0, 0.5 * s), (2.42, 0.06, -0.19, -0.02, 0.5 * s)], m_dark)
-        T(f'kule_damar_{s}', [(0.8 * s, -0.3, 0.55), (0.72 * s, 0.0, 1.0), (0.66 * s, 0.4, 1.35)], [0.07, 0.07, 0.06],
-          m_vein, n=4)
-        # geniş dalış kanatları (kule yanları)
-        # (aşağıda tek wing çağrısıyla ikisi birden)
-        # pruva torpido kovanı kapakları: koyu kapak + mor çerçeve + yeşil harp ucu
+        # kule yan havalandırma ızgarası (kule_alt yan yüzü)
+        blk(f'kule_izgara_{s}', [(0.58, 0.015, -0.2, 0.55, 0.78 * s), (0.92, 0.015, -0.2, 0.55, 0.74 * s)], m_dark)
+        # pruva torpido kovanı kapakları: koyu kapak + çelik çerçeve + yeşil harp ucu
         x = BOW_X * s
         zb = top_z(BOW_F) - 0.04
         blk(f'pruva_kapak_{s}', [(zb, 0.25, BOW_F - 0.38, BOW_F + 0.34, x), (zb + 0.12, 0.23, BOW_F - 0.36, BOW_F + 0.32, x)],
             m_dark)
-        T(f'pruva_cerceve_{s}', [(x - 0.2, BOW_F - 0.3, zb + 0.14), (x - 0.2, BOW_F + 0.28, zb + 0.14)], [0.03, 0.03],
-          m_vein, n=4)
-        T(f'pruva_cerceve2_{s}', [(x + 0.2, BOW_F - 0.3, zb + 0.14), (x + 0.2, BOW_F + 0.28, zb + 0.14)], [0.03, 0.03],
-          m_vein, n=4)
-        sph(f'pruva_harp_{s}', (x, BOW_F + 0.22, zb + 0.14), 0.12, m_core, seg=8, rings=4, scale=(1, 1.2, 0.8))
+        for j, dx in enumerate((-0.27, 0.27)):  # yan çerçeve çıtaları
+            blk(f'pruva_cerceve{j}_{s}', [(zb + 0.1, 0.022, BOW_F - 0.4, BOW_F + 0.36, x + dx),
+                                          (zb + 0.17, 0.022, BOW_F - 0.4, BOW_F + 0.36, x + dx)], m_ust)
+        for j, df in enumerate((-0.4, 0.36)):  # ön/arka çerçeve çıtası
+            blk(f'pruva_cerceve_b{j}_{s}', [(zb + 0.1, 0.27, BOW_F + df - 0.02, BOW_F + df + 0.02, x),
+                                            (zb + 0.17, 0.27, BOW_F + df - 0.02, BOW_F + df + 0.02, x)], m_ust)
+        for j, df in enumerate((-0.2, 0.0, 0.2)):  # kapak çıtaları
+            blk(f'pruva_hat{j}_{s}', [(zb + 0.115, 0.2, BOW_F + df - 0.015, BOW_F + df + 0.015, x),
+                                      (zb + 0.14, 0.2, BOW_F + df - 0.015, BOW_F + df + 0.015, x)], m_ust)
+        sph(f'pruva_harp_{s}', (x, BOW_F + 0.22, zb + 0.14), 0.12, m_hot, seg=8, rings=4, scale=(1, 1.2, 0.8))
     add(lib.wing('kule_kanat', [(0.7, 1.15, 0.92, 0.95, 0.1), (1.55, 0.72, 0.92, 0.55, 0.08)], m_ust, col, rt,
                  lower=1.0))
 
-    # --- büyük yeşil çekirdek: koyu yuva + kubbe + halka damar
+    # --- büyük yeşil çekirdek: koyu yuva + kubbe + zırh koları ve çapraz bağlar
     cyl('cekirdek_yuva', (0, CORE_F), zt - 0.06, zt + 0.1, 0.66, 0.6, m_dark, n=10)
     sph('cekirdek', (0, CORE_F, zt + 0.1), 0.52, m_core, seg=10, rings=6, scale=(1, 1, 0.58))
-    T('cekirdek_damar_on', [(0, CORE_F + 0.55, zt + 0.12), (0, -0.3, zt + 0.1)], [0.07, 0.06], m_vein, n=5)
-    T('cekirdek_damar_kic', [(0, CORE_F - 0.55, zt + 0.12), (0, -1.6, zt + 0.1)], [0.07, 0.06], m_vein, n=5)
+    for k in range(8):
+        a0 = k * 45 + 4
+        arc_block(f'cekirdek_kolar{k}', (0, CORE_F), 0.54, 0.7, a0, a0 + 37, zt + 0.08, zt + 0.3, m_ust, n=2, top_inset=0.03)
+    blk('cekirdek_bag_f', [(zt + 0.4, 0.022, CORE_F - 0.5, CORE_F + 0.5), (zt + 0.44, 0.022, CORE_F - 0.5, CORE_F + 0.5)], m_ust)
+    blk('cekirdek_bag_x', [(zt + 0.4, 0.5, CORE_F - 0.022, CORE_F + 0.022), (zt + 0.44, 0.5, CORE_F - 0.022, CORE_F + 0.022)], m_ust)
 
-    # --- sırtta füze silo kapakları (2x3) + çerçeve
+    # --- sırtta 2x4 VLS kapak ızgarası (silah istasyonu) + çerçeve
     blk('silo_cerceve', [(zt - 0.02, 0.62, -3.6, -1.75), (zt + 0.08, 0.6, -3.55, -1.8)], m_dark)
-    for r, f in enumerate((-2.1, -2.65, -3.2)):
+    for r, f in enumerate((-2.0, -2.45, -2.9, -3.35)):
         for c, x in enumerate((-0.31, 0.31)):
-            blk(f'silo_{r}_{c}', [(zt + 0.07, 0.24, f - 0.21, f + 0.21, x), (zt + 0.15, 0.22, f - 0.19, f + 0.19, x)], m_ust)
-    for s in (1, -1):
-        T(f'silo_damar_{s}', [(0.0 + 0.0, -1.78, zt + 0.12), (s * 0.55, -1.9, zt + 0.1), (s * 0.55, -3.5, zt + 0.1)],
-          [0.04, 0.04, 0.04], m_vein, n=4)
+            blk(f'silo_{r}_{c}', [(zt + 0.07, 0.24, f - 0.19, f + 0.19, x), (zt + 0.15, 0.22, f - 0.17, f + 0.17, x)], m_ust)
+            blk(f'silo_kol_{r}_{c}', [(zt + 0.15, 0.05, f - 0.03, f + 0.03, x), (zt + 0.17, 0.05, f - 0.03, f + 0.03, x)], m_warn)
+
+    # --- tehlike şeritleri (sırt) + ışıklar: pruva kapaklarının arkası, kule önü/arkası, VLS önü
+    for k, f in enumerate((2.75, 1.85)):
+        hazard(f'sirt_serit{k}', (-0.62, f), (0.62, f), 0.28, lambda x, ff: sz(ff, x) + 0.02, m_warn, n=6, duty=0.5)
+    kirmizi_isik('uyari', [(0.5 * s, -0.12, 2.38) for s in (1, -1)]
+                 + [(s * 0.62, -3.55, zt + 0.2) for s in (1, -1)] + [(0, -4.05, 0.28)], 0.07, m_red)
+    sph('pervane_isik', (0, -3.97, 0.2), 0.18, m_hot, seg=8, rings=4, scale=(1.2, 0.5, 1.0))
 
     # --- kıç: dümenler + dikey yüzgeç
     add(lib.wing('kic_kanat', [(0.8, -2.7, -0.05, 1.1, 0.09), (1.9, -3.2, 0.0, 0.8, 0.07)], m_ust, col, rt, lower=1.0))
     add(lib.wing('kic_dikey', [(0.0, -2.6, 0.45, 1.3, 0.1), (0.0, -3.2, 1.3, 0.8, 0.08)], m_ust, col, rt, mirror=False,
                  lower=1.0))
-    # pruva ve kıç sırt damarları
-    T('sirt_damar_on', [(0, f, top_z(f) + 0.05) for f in (3.9, 3.0, 2.0, 1.55)], [0.05, 0.08, 0.08, 0.07], m_vein, n=5)
-    T('sirt_damar_kic', [(0, f, zt + 0.1) for f in (-3.7, -3.9)], [0.05, 0.04], m_vein, n=4)
 
-    # --- Kovan şişkinlikleri
-    blob('sisme0', (0.62, 2.2, 0.55), 0.26, m_blob, seed=141, lod=0.5)
-    blob('sisme1', (-0.65, -1.5, 0.55), 0.28, m_blob, seed=142, lod=0.5)
-    blob('sisme2', (0.62, -0.4, 0.57), 0.2, m_blob, seed=143, lod=0.4)
+    # --- su hattı koyu şerit + pruva açık bordo şeridi (iki yan)
+    for s in (1, -1):
+        wl = [(s * (side_x(f, 0.0) - 0.02), f, 0.0) for f in (-3.4, -2.4, -1.2, 0.0, 1.2, 2.4, 3.2)
+              if side_x(f, 0.0) is not None]
+        ribbon(f'suhatti_{s}', wl, 0.14, 0.05, m_su, vertical=True)
+        bw = [(s * (side_x(f, 0.3) - 0.02), f, 0.3) for f in (2.6, 3.0, 3.4, 3.7) if side_x(f, 0.3) is not None]
+        if len(bw) > 1:
+            ribbon(f'pruva_serit_{s}', bw, 0.1, 0.04, m_serit, vertical=True)
 
     # --- taret_kule: kule üstü dönen çift namlulu top
     gun_turret('kule', TUR_AT, 0.8, m_ust, m_dark, col, rt, barrels=2, blen=2.0, spacing=0.34)
 
-    return finish(offset)
+    info = finish(offset)
+    info['taret'] = {'taret_kule': TUR_AT}  # gun_turret (boss_ortak) gemi_ortak kaydına yazmaz
+    return info

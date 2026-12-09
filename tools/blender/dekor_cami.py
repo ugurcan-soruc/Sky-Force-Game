@@ -1,121 +1,153 @@
-"""Osmanlı kıyı/köy camisi (oyun adı: mosque_1..2). Metre ölçeğinde; oyun en uzun yatay kenarı 4.2'ye ölçekler.
-mosque_1: kare harim (taş #d9cfbd), kasnaklı merkezi kurşun kubbe (#7f878f) ve alem, önünde üç küçük kubbeli son
-          cemaat yeri revakı, tek ince kalem minare (çokgen gövde, şerefe, konik külah, alem). Minare ~2 x harim.
-mosque_2: küçük köy camisi: kiremit kırma çatılı dikdörtgen harim, sundurma, daha kısa tek şerefeli minare.
-Tepeden okunacak şeyler: ana kubbe + önündeki 3 küçük kubbe sırası + ince minare ve şerefe halkası."""
+"""Savaş bölgesi yapısı (oyun adı: mosque_1..2). Dosya/NAME adı eski camiden kalma; tür adı ve ayak izi değişmez.
+Metre ölçeğinde; oyun en uzun yatay kenarı 4.2'ye ölçekler.
+mosque_1: komuta merkezi: iki katlı beton bina, çatıda uydu çanağı + anten kafes direği, girişte kum torbası ve bariyerler.
+mosque_2: radar istasyonu: alçak beton bina + büyük radom kubbesi (beton kule üstünde) + jeneratör + tel çit direkleri.
+Tepeden okunacak şeyler: çatı düzlemi (çanak, HVAC, panel çizgisi, merdiven kovuğu), torba/bariyer sırası, radom daire bantları, çit çerçevesi."""
 import math
 
 import lib
-from dekor_ortak import begin, bitir, blok, kutu, kubbe, donel, alem, kirma
+from dekor_ortak import begin, bitir, blok, kutu, donel, cubuk, torbalar, varil, kafes, canak
 
 NAME = 'CAMI'
 
 
-def minare(P, ad, c, ped, silme_z, prof, mi, rail, alem_olcek, mats, col, rt):
-    """Kalem minare: kare kaide + (pabuç, gövde, mukarnas, şerefe, üst gövde, külah) tek dönel zincir + şerefe korkuluğu.
-    c=(x, y); ped=(yarı genişlik, yükseklik); prof/mi: dönel zincir (r, z) ve parça malzemeleri;
-    rail=(r_dış, r_iç, z0, z1): şerefe korkuluk halkası. mats=(taş, taş_koyu, kurşun, alem)."""
-    tas, koyu_tas, kursun, altin = mats
-    h = ped[1]
-    a = ped[0]
-    P.append(blok(ad + '_kaide', (c[0] - a, c[0] + a), (c[1] - a, c[1] + a), (0, h), tas, col, rt))
-    P.append(blok(ad + '_silme', (c[0] - a - 0.1, c[0] + a + 0.1), (c[1] - a - 0.1, c[1] + a + 0.1), (h, silme_z), koyu_tas,
-                  col, rt))
-    P.append(donel(ad + '_govde', prof, 8, [tas, koyu_tas, kursun], col, rt, c=(c[0], c[1], 0), mi=mi, sharp=30,
-                   rot=math.pi / 8))
-    ro, ri, z0, z1 = rail
-    P.append(donel(ad + '_korkuluk', [(ro, z0), (ro, z1), (ri, z1), (ri, z0)], 8, koyu_tas, col, rt, c=(c[0], c[1], 0),
-                   sharp=30, rot=math.pi / 8, kapali=True))
-    P.append(alem(ad + '_alem', (c[0], c[1], prof[-2][1] + (prof[-1][1] - prof[-2][1]) - 0.02), alem_olcek, altin, col, rt))
+def _renkler(p):
+    return {
+        'beton': lib.mat(f'dk_{p}_beton', '#8a8880', rough=0.93),
+        'beton_k': lib.mat(f'dk_{p}_beton_k', '#6f6c66', rough=0.95),
+        'celik': lib.mat(f'dk_{p}_celik', '#3a3d3b', rough=0.6, metal=0.3),
+        'haki': lib.mat(f'dk_{p}_haki', '#6e7a45', rough=0.85),
+        'haki_k': lib.mat(f'dk_{p}_haki_k', '#58632f', rough=0.88),
+        'sari': lib.mat(f'dk_{p}_sari', '#c9a227', rough=0.6),
+        'turuncu': lib.mat(f'dk_{p}_turuncu', '#b8652a', rough=0.6),
+        'pas': lib.mat(f'dk_{p}_pas', '#7a5a44', rough=0.75, metal=0.2),
+        'torba': [lib.mat(f'dk_{p}_torba', '#b3a27a', rough=0.95), lib.mat(f'dk_{p}_torba2', '#a39368', rough=0.95)],
+    }
 
 
 def cami1(ad, col, rt):
-    tas = lib.mat('dk_cami1_tas', '#d9cfbd', rough=0.92)
-    koyu_tas = lib.mat('dk_cami1_tas_koyu', '#bfb39b', rough=0.92)
-    kursun = lib.mat('dk_cami1_kursun', '#7f878f', rough=0.55, metal=0.2)
-    pencere = lib.mat('dk_cami1_pencere', '#4b5560', rough=0.8)
-    altin = lib.mat('dk_cami1_alem', '#c8a044', rough=0.4, metal=0.5)
+    c = _renkler('cami1')
+    beton, beton_k, celik, haki, sari = c['beton'], c['beton_k'], c['celik'], c['haki'], c['sari']
     P = []
-    # harim 9x9, duvar 6.0; ana duvar silmesi
-    P.append(blok('harim', (-4.5, 4.5), (-4.5, 4.5), (0, 6.0), tas, col, rt))
-    P.append(blok('harim_silme', (-4.68, 4.68), (-4.68, 4.68), (6.0, 6.4), koyu_tas, col, rt))
-    P.append(blok('harim_kaide', (-4.58, 4.58), (-4.58, 4.58), (0, 0.45), koyu_tas, col, rt))
-    for x in (-4.5, 4.5):  # köşe payandaları
-        for y in (-4.5, 4.5):
-            P.append(blok(f'payanda_{x}_{y}', (x - 0.3, x + 0.3), (y - 0.3, y + 0.3), (0, 6.0), koyu_tas, col, rt))
-    # mihrap çıkıntısı (arka +y)
-    P.append(blok('mihrap', (-1.1, 1.1), (4.5, 5.3), (0, 5.0), tas, col, rt))
-    P.append(blok('mihrap_ust', (-1.2, 1.2), (4.5, 5.4), (5.0, 5.25), koyu_tas, col, rt))
-    # pencereler: yan ve arka duvarlar (iki sıra)
+    # çakıl/beton saha (span 11.28 x len 13.82)
+    P.append(blok('saha', (-5.64, 5.64), (-8.82, 5.0), (0, 0.1), beton_k, col, rt))
+    # iki katlı gövde 9.2 x 6.2, kat 3.2, parapet
+    P.append(blok('govde', (-4.6, 4.6), (-1.6, 4.6), (0.1, 6.4), beton, col, rt))
+    P.append(blok('kat_silme', (-4.7, 4.7), (-1.7, 4.7), (3.1, 3.3), beton_k, col, rt))
+    for i, (x, y) in enumerate((((-4.7, 4.7), (-1.7, -1.4)), ((-4.7, 4.7), (4.4, 4.7)), ((-4.7, -4.4), (-1.7, 4.7)),
+                                ((4.4, 4.7), (-1.7, 4.7)))):
+        P.append(blok(f'parapet{i}', x, y, (6.4, 6.95), beton_k, col, rt))
+    # cephe: iki sıra pencere, giriş çelik kapı ve gölgelik
+    for r, (z0, z1) in enumerate(((1.2, 2.3), (4.3, 5.4))):
+        for i, x in enumerate((-3.6, -2.2, 2.2, 3.6)):
+            P.append(blok(f'pencere_on{r}_{i}', (x - 0.4, x + 0.4), (-1.66, -1.6), (z0, z1), celik, col, rt))
+        for i, x in enumerate((-3.2, -1.2, 1.2, 3.2)):
+            P.append(blok(f'pencere_arka{r}_{i}', (x - 0.4, x + 0.4), (4.6, 4.66), (z0, z1), celik, col, rt))
+        for i, y in enumerate((-0.2, 1.4, 3.0)):
+            P.append(blok(f'pencere_sag{r}_{i}', (4.6, 4.66), (y, y + 0.8), (z0, z1), celik, col, rt))
+            P.append(blok(f'pencere_sol{r}_{i}', (-4.66, -4.6), (y, y + 0.8), (z0, z1), celik, col, rt))
+    P.append(blok('kapi', (-0.8, 0.8), (-1.68, -1.6), (0.1, 2.3), celik, col, rt))
+    P.append(blok('golgelik', (-1.5, 1.5), (-2.9, -1.6), (2.6, 2.8), beton_k, col, rt))
     for s in (-1, 1):
-        for i, y in enumerate((-2.9, -0.45, 2.0)):
-            P.append(blok(f'pencere_{s}_{i}', (s * 4.5 - (0.06 if s < 0 else 0), s * 4.5 + (0.06 if s > 0 else 0)), (y, y + 0.9),
-                          (1.7, 3.8), pencere, col, rt))
-            P.append(blok(f'pencere_u{s}_{i}', (s * 4.5 - (0.06 if s < 0 else 0), s * 4.5 + (0.06 if s > 0 else 0)), (y, y + 0.9),
-                          (4.4, 5.4), pencere, col, rt))
-    for i, x in enumerate((-3.2, -0.45, 2.3)):
-        P.append(blok(f'pencere_arka{i}', (x, x + 0.9), (4.5, 4.56), (1.7, 3.8), pencere, col, rt))
-        P.append(blok(f'pencere_arka_u{i}', (x, x + 0.9), (4.5, 4.56), (4.4, 5.4), pencere, col, rt))
-    # sekizgen ara kat + kasnak + ana kubbe + alem
-    P.append(donel('ara_kat', [(3.75, 6.4), (3.75, 7.05)], 8, tas, col, rt, sharp=30, rot=math.pi / 8))
-    P.append(donel('kasnak', [(3.4, 7.05), (3.4, 8.05)], 16, tas, col, rt, sharp=30))
-    for i in range(8):
-        a = 2 * math.pi * i / 8 + math.pi / 8
-        P.append(kutu(f'kasnak_pencere{i}', (3.41 * math.cos(a), 3.41 * math.sin(a), 7.3), (0.08, 0.6, 0.6), pencere, col, rt,
-                      yaw=a))
-    P.append(donel('kasnak_silme', [(3.55, 7.95), (3.55, 8.15)], 16, koyu_tas, col, rt, sharp=30))
-    P.append(kubbe('kubbe', (0, 0, 8.15), 3.5, kursun, col, rt, h=3.25, n=24, halka=10))
-    P.append(alem('kubbe_alem', (0, 0, 8.15 + 3.25 - 0.08), 1.15, altin, col, rt))
-    # son cemaat yeri revakı (ön -y): yan duvarlar, iki sütun, alın kirişi, düz tavan üstünde 3 küçük kubbe
-    for s in (-1, 1):
-        P.append(blok(f'revak_yan{s}', (s * 4.3 - 0.2, s * 4.3 + 0.2), (-8.3, -4.5), (0, 4.2), tas, col, rt))
-    P.append(blok('revak_kiris', (-4.5, 4.5), (-8.3, -7.9), (3.4, 4.2), koyu_tas, col, rt))
-    P.append(blok('revak_tavan', (-4.62, 4.62), (-8.42, -4.5), (4.2, 4.5), koyu_tas, col, rt))
-    for i, x in enumerate((-1.5, 1.5)):
-        P.append(donel(f'sutun{i}', [(0.3, 0), (0.3, 0.3), (0.22, 0.35), (0.22, 3.2), (0.32, 3.3), (0.32, 3.4)], 10, tas, col,
-                       rt, c=(x, -8.1, 0), sharp=40))
-    P.append(blok('revak_kapi', (-0.9, 0.9), (-4.56, -4.5), (0, 3.0), pencere, col, rt))
-    for i, x in enumerate((-3.0, 0.0, 3.0)):
-        P.append(kubbe(f'revak_kubbe{i}', (x, -6.4, 4.5), 1.4, kursun, col, rt, h=1.3, n=16, halka=7))
-        P.append(alem(f'revak_alem{i}', (x, -6.4, 4.5 + 1.3 - 0.05), 0.55, altin, col, rt))
-    # ince kalem minare (doğu, harim ile revak birleşiminde)
-    minare(P, 'minare', (5.3, -4.3), (0.8, 3.0), 3.2,
-           [(0.95, 3.2), (0.64, 4.4), (0.58, 11.5), (1.28, 12.05), (1.28, 12.25), (0.52, 12.25), (0.52, 14.7), (0.68, 14.7),
-            (0.0, 17.9)],
-           [1, 0, 1, 1, 0, 0, 2, 2], (1.28, 1.14, 12.25, 12.95), 1.0, (tas, koyu_tas, kursun, altin), col, rt)
+        P.append(cubuk(f'golgelik_direk{s}', (s * 1.35, -2.75, 0.1), (s * 1.35, -2.75, 2.6), 0.18, celik, col, rt))
+    P.append(blok('golgelik_serit', (-1.5, 1.5), (-2.95, -2.85), (2.65, 2.78), sari, col, rt))
+    P.append(blok('basamak', (-1.0, 1.0), (-2.4, -1.6), (0.1, 0.3), beton_k, col, rt))
+    # çatı: panel çizgileri, HVAC, merdiven kovuğu, uydu çanakları, kafes anten direği
+    P.append(blok('panel_x', (-4.4, 4.4), (1.45, 1.5), (6.4, 6.43), celik, col, rt))
+    P.append(blok('panel_y0', (-1.5, -1.45), (-1.4, 4.4), (6.4, 6.43), celik, col, rt))
+    P.append(blok('panel_y1', (1.45, 1.5), (-1.4, 4.4), (6.4, 6.43), celik, col, rt))
+    P.append(blok('yama', (-4.2, -2.0), (-1.2, 0.8), (6.4, 6.44), c['haki_k'], col, rt))
+    P.append(blok('kovuk', (2.4, 4.2), (-1.2, 0.5), (6.4, 7.9), beton, col, rt))
+    P.append(blok('kovuk_ust', (2.3, 4.3), (-1.3, 0.6), (7.9, 8.05), beton_k, col, rt))
+    P.append(blok('kovuk_kapi', (2.8, 3.6), (-1.26, -1.2), (6.4, 7.6), celik, col, rt))
+    P.append(kutu('hvac0', (1.4, 3.2, 6.4), (1.9, 1.2, 0.8), haki, col, rt))
+    P.append(kutu('hvac0_izgara', (1.4, 3.2, 7.2), (1.5, 0.9, 0.06), celik, col, rt))
+    P.append(kutu('hvac1', (3.5, 3.2, 6.4), (1.2, 1.2, 0.6), celik, col, rt))
+    P.append(kutu('canak_ayak', (-0.1, 1.4, 6.4), (0.5, 0.5, 1.0), celik, col, rt))
+    P.append(canak('canak', (-0.1, 1.4, 7.7), 1.5, [beton, celik], col, rt, tilt=(0.0, 0.55, 0.0)))
+    P.append(kutu('canak2_ayak', (-2.4, -0.4, 6.4), (0.3, 0.3, 0.6), celik, col, rt))
+    P.append(canak('canak2', (-2.4, -0.4, 7.2), 0.8, [beton, celik], col, rt, tilt=(-0.5, 0.0, 0.0)))
+    kafes(P, 'mast', (-3.2, 3.3), 6.4, 17.8, 0.6, 0.12, 8, 0.1, celik, col, rt, n=3)
+    for i, (x, y) in enumerate(((-3.2, 3.3), (4.3, 2.0), (-4.3, -1.2))):
+        P.append(cubuk(f'kirbac{i}', (x, y, 6.95 if i else 17.8), (x, y, 8.6 if i else 18.8), 0.06, celik, col, rt))
+    # giriş: kum torbası siperleri, beton bariyerler, sarı-siyah bariyer sırası, nöbetçi kulübesi
+    torbalar(P, 'torba_sol', (-4.4, -4.1), (-1.6, -4.1), 3, c['torba'], col, rt, z0=0.1)
+    torbalar(P, 'torba_sag', (1.6, -4.1), (4.4, -4.1), 3, c['torba'], col, rt, z0=0.1)
+    torbalar(P, 'torba_don_sol', (-4.4, -4.1), (-4.4, -2.8), 2, c['torba'], col, rt, z0=0.1)
+    torbalar(P, 'torba_don_sag', (4.4, -4.1), (4.4, -2.8), 2, c['torba'], col, rt, z0=0.1)
+    for i, x in enumerate((-3.2, -0.6, 0.6, 3.2)):
+        P.append(kutu(f'beton_bariyer{i}', (x, -6.2, 0.1), (1.6 if i in (0, 3) else 0.5, 0.6, 0.9), beton_k, col, rt))
+    for i, x in enumerate((-4.2, -2.4, 2.4, 4.2)):
+        P.append(kutu(f'bariyer{i}', (x, -8.3, 0.1), (1.6, 0.35, 0.8), sari if i % 2 else celik, col, rt))
+    P.append(kutu('kulube', (4.6, -7.2, 0.1), (1.2, 1.2, 1.9), c['haki'], col, rt))
+    P.append(kutu('kulube_cati', (4.6, -7.2, 2.0), (1.4, 1.4, 0.12), celik, col, rt))
+    P.append(varil('varil0', (-4.9, -7.3, 0.1), 0.3, 0.85, [c['turuncu'], celik], col, rt))
+    P.append(varil('varil1', (-4.35, -7.3, 0.1), 0.3, 0.85, [c['pas'], celik], col, rt))
     return P
 
 
 def cami2(ad, col, rt):
-    tas = lib.mat('dk_cami2_tas', '#ddd2bd', rough=0.92)
-    cati = [lib.mat('dk_cami2_cati_a', '#b85a36', rough=0.8), lib.mat('dk_cami2_cati_b', '#9a4a2c', rough=0.85),
-            lib.mat('dk_cami2_kenar', '#6a4030', rough=0.85)]
-    kursun = lib.mat('dk_cami2_kursun', '#7f878f', rough=0.55, metal=0.2)
-    koyu_tas = tas  # ikinci taş tonu yok: silmeler aynı taştan, malzeme sayısı 5'te kalsın
+    c = _renkler('cami2')
+    beton, beton_k, celik, haki, sari = c['beton'], c['beton_k'], c['celik'], c['haki'], c['sari']
+    radom_a = lib.mat('dk_cami2_radom_a', '#a8a89e', rough=0.6)
+    radom_b = lib.mat('dk_cami2_radom_b', '#8e9086', rough=0.65)
     P = []
-    # harim 10 x 7.6, duvar 4.6; kırma çatı
-    P.append(blok('harim', (-5, 5), (-3.8, 3.8), (0, 4.6), tas, col, rt))
-    P.append(blok('harim_kaide', (-5.08, 5.08), (-3.88, 3.88), (0, 0.4), tas, col, rt))
-    P += kirma('cati', (0, 0), 5.4, 4.2, 4.6, 2.5, cati, col, rt, rows=7)
-    # sundurma (ön -y): dört ahşap direk, küçük kırma çatı
-    for x in (-1.6, 1.6):
-        P.append(blok(f'sundurma_direk{x}', (x - 0.14, x + 0.14), (-5.6, -5.3), (0, 3.4), cati[2], col, rt))
-    P += kirma('sundurma_cati', (0, -4.5), 2.0, 1.3, 3.4, 1.1, cati, col, rt, rows=3, kalin=0.1)
-    P.append(blok('sundurma_zemin', (-1.9, 1.9), (-5.8, -3.8), (0, 0.15), tas, col, rt))
-    P.append(blok('kapi', (-0.7, 0.7), (-3.86, -3.8), (0.15, 2.6), cati[2], col, rt))
-    for i, x in enumerate((-4.2, -3.0, 3.0, 4.2)):
-        P.append(blok(f'pencere_on{i}', (x - 0.35, x + 0.35), (-3.86, -3.8), (1.6, 3.4), cati[2], col, rt))
-    for i, x in enumerate((-4.0, -2.0, 0.0, 2.0, 4.0)):
-        P.append(blok(f'pencere_arka{i}', (x - 0.35, x + 0.35), (3.8, 3.86), (1.6, 3.4), cati[2], col, rt))
-    for s in (-1, 1):
-        for i, y in enumerate((-1.6, 1.6)):
-            P.append(blok(f'pencere_yan{s}_{i}', (s * 5.0 - (0.06 if s < 0 else 0), s * 5.0 + (0.06 if s > 0 else 0)),
-                          (y - 0.4, y + 0.4), (1.6, 3.4), cati[2], col, rt))
-    # daha kısa, tek şerefeli minare (doğu)
-    minare(P, 'minare', (5.65, -2.4), (0.65, 2.2), 2.4,
-           [(0.8, 2.4), (0.52, 3.4), (0.46, 8.3), (1.05, 8.8), (1.05, 8.95), (0.42, 8.95), (0.42, 10.3), (0.55, 10.3),
-            (0.0, 12.6)],
-           [1, 0, 1, 1, 0, 0, 2, 2], (1.05, 0.93, 8.95, 9.5), 0.7, (tas, koyu_tas, kursun, kursun), col, rt)
+    P.append(blok('saha', (-5.9, 5.9), (-4.9, 4.9), (0, 0.08), lib.mat('dk_cami2_cakil', '#7a776e', rough=0.97), col, rt))
+    # radom kulesi + radom (küresel, bantlı) + paratoner
+    P.append(donel('kule', [(1.9, 0.08), (1.9, 0.5), (1.5, 0.5), (1.5, 6.5), (1.8, 6.5), (1.8, 6.9)], 12, beton, col, rt,
+                   c=(-2.6, 1.6, 0), mi=[0, 0, 0, 0, 1], sharp=40, kapak=(0, 1)))
+    R, zc = 2.7, 9.0
+    prof = [(R * math.cos(math.radians(a)), zc + R * math.sin(math.radians(a))) for a in range(-60, 90, 15)] + [(0.0, zc + R)]
+    P.append(donel('radom', prof, 12, [radom_a, radom_b], col, rt, c=(-2.6, 1.6, 0), mi=[i % 2 for i in range(len(prof) - 1)],
+                   sharp=60, kapak=(1, 1)))
+    P.append(cubuk('paratoner', (-2.6, 1.6, zc + R - 0.1), (-2.6, 1.6, 13.2), 0.1, celik, col, rt))
+    P.append(cubuk('boru_hatti', (-1.1, 0.8, 0.45), (0.3, 0.8, 0.45), 0.3, celik, col, rt))
+    P.append(blok('kule_kapi', (-3.1, -2.1), (-0.0, 0.2), (0.5, 2.0), celik, col, rt))
+    # alçak komuta binası
+    P.append(blok('bina', (0.3, 5.0), (-3.8, 0.6), (0.08, 3.2), beton, col, rt))
+    P.append(blok('bina_cati', (0.2, 5.1), (-3.9, 0.7), (3.2, 3.4), beton_k, col, rt))
+    P.append(blok('bina_kapi', (2.0, 3.0), (-3.86, -3.8), (0.08, 2.2), celik, col, rt))
+    P.append(blok('bina_gol', (1.6, 3.4), (-4.7, -3.8), (2.4, 2.55), beton_k, col, rt))
+    for i, x in enumerate((0.9, 4.0)):
+        P.append(blok(f'bina_pencere{i}', (x - 0.4, x + 0.4), (-3.86, -3.8), (1.4, 2.4), celik, col, rt))
+    for i, y in enumerate((-2.6, -1.0)):
+        P.append(blok(f'bina_pencere_yan{i}', (5.0, 5.06), (y, y + 0.7), (1.4, 2.4), celik, col, rt))
+    # çatı: panel çizgisi, havalandırma, küçük çanak, ızgara anten direği
+    P.append(blok('c_panel', (0.4, 4.9), (-1.65, -1.6), (3.4, 3.43), celik, col, rt))
+    P.append(blok('c_yama', (0.7, 2.2), (-3.5, -2.2), (3.4, 3.44), c['haki_k'], col, rt))
+    P.append(kutu('c_hava', (3.8, -3.1, 3.4), (0.9, 0.9, 0.45), celik, col, rt))
+    P.append(cubuk('c_direk', (2.6, -0.6, 3.4), (2.6, -0.6, 5.0), 0.15, celik, col, rt))
+    P.append(kutu('c_izgara', (2.6, -0.6, 4.4), (1.8, 0.12, 0.8), celik, col, rt))
+    P.append(canak('c_canak', (4.0, 0.1, 4.2), 0.7, [beton, celik], col, rt, tilt=(0.0, 0.7, 0.0)))
+    P.append(cubuk('c_canak_ayak', (4.0, 0.1, 3.4), (4.0, 0.1, 3.9), 0.2, celik, col, rt))
+    # jeneratör, yakıt varilleri, kum torbası
+    P.append(kutu('jenerator', (-3.8, -2.6, 0.08), (1.8, 1.0, 1.0), haki, col, rt))
+    P.append(kutu('jen_ust', (-3.8, -2.6, 1.08), (1.5, 0.8, 0.12), celik, col, rt))
+    P.append(donel('egzoz', [(0.07, 1.0), (0.07, 2.0)], 6, celik, col, rt, c=(-4.4, -2.6, 0), sharp=40))
+    P.append(varil('varil0', (-5.0, -1.4, 0.08), 0.3, 0.85, [c['turuncu'], celik], col, rt))
+    P.append(varil('varil1', (-4.4, -1.2, 0.08), 0.3, 0.85, [c['pas'], celik], col, rt))
+    torbalar(P, 'torba', (-5.2, -3.7), (-2.6, -3.7), 2, c['torba'], col, rt, z0=0.08)
+    # tel çit: direkler + iki tel (ön tarafta kapı boşluğu)
+    px_on = [-6.0, -4.0, -2.0, -1.0, 1.0, 2.0, 4.0, 6.0]
+    px = [-6.0, -4.0, -2.0, 0.0, 2.0, 4.0, 6.0]
+    py = [-4.0, -2.0, 0.0, 2.0, 4.0]
+    posts = [(x, -5.0) for x in px_on] + [(x, 5.0) for x in px] + [(-6.0, y) for y in py] + [(6.0, y) for y in py]
+    for i, (x, y) in enumerate(posts):
+        P.append(cubuk(f'direk{i}', (x, y, 0.08), (x, y, 1.9), 0.16, celik, col, rt))
+    def tel(i, a, b):
+        for k, z in enumerate((0.7, 1.4)):
+            P.append(cubuk(f'tel{i}_{k}', (a[0], a[1], z), (b[0], b[1], z), 0.05, celik, col, rt))
+    k = 0
+    for a, b in zip(px_on, px_on[1:]):
+        if not (a == -1.0 and b == 1.0):
+            tel(k, (a, -5.0), (b, -5.0)); k += 1
+    for a, b in zip(px, px[1:]):
+        tel(k, (a, 5.0), (b, 5.0)); k += 1
+    for a, b in zip([-5.0] + py, py + [5.0]):
+        tel(k, (-6.0, a), (-6.0, b)); k += 1
+        tel(k, (6.0, a), (6.0, b)); k += 1
+    P.append(blok('kapi_sari', (-1.2, -0.8), (-5.1, -4.9), (0.08, 1.6), sari, col, rt))
+    P.append(blok('kapi_sari2', (0.8, 1.2), (-5.1, -4.9), (0.08, 1.6), sari, col, rt))
     return P
 
 

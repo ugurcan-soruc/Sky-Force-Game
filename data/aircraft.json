@@ -4,7 +4,7 @@
     "name": "Bayraktar TB2",
     "role": "Dengeli",
     "unlock": { "pilotLevel": 1, "cost": 0 },
-    "stats": { "hp": 100, "speed": 10.5, "fireInterval": 0.36, "bulletDamage": 1.2, "barrels": 2, "hardpoints": [0.60, 0.82], "hardpointZ": 0.2,
+    "stats": { "hp": 100, "speed": 10.5, "fireInterval": 0.36, "bulletDamage": 1.02, "barrels": 2, "hardpoints": [0.60, 0.82], "hardpointZ": 0.2,
       "munitions": ["glide", "glide"], "hit": { "span": 4.4, "length": 2.7, "wingZ": 0.1, "chord": 0.6 } },
     "ability": { "id": "fici_tonosu", "name": "Fıçı Tonosu", "desc": "360° kaçınma: kısa süre dokunulmazlık ve yakın mermileri savuşturma" },
     "model": "tb2"
@@ -14,7 +14,7 @@
     "name": "Bayraktar TB3",
     "role": "Çevik, hızlı ateş",
     "unlock": { "pilotLevel": 6, "cost": 2000 },
-    "stats": { "hp": 150, "speed": 16, "fireInterval": 0.26, "bulletDamage": 2.7, "barrels": 2, "hardpoints": [0.73, 1.00, 1.31], "hardpointZ": 0.4,
+    "stats": { "hp": 150, "speed": 16, "fireInterval": 0.26, "bulletDamage": 2.29, "barrels": 2, "hardpoints": [0.73, 1.00, 1.31], "hardpointZ": 0.4,
       "munitions": ["glide", "glide", "glide"], "hit": { "span": 5.1, "length": 3.1, "wingZ": 0.2, "chord": 0.6 } },
     "ability": { "id": "kanat_eri", "name": "Kanat Eri", "desc": "8 sn boyunca iki kanat eri yanında uçar ve her atışınızda birer roket daha atar" },
     "model": "tb3"
@@ -24,7 +24,7 @@
     "name": "Bayraktar AKINCI",
     "role": "Ağır, çok istasyonlu",
     "unlock": { "pilotLevel": 14, "cost": 5500 },
-    "stats": { "hp": 260, "speed": 10.5, "fireInterval": 0.34, "bulletDamage": 4.9, "barrels": 2, "hardpoints": [0.54, 1.38, 1.76, 2.14], "hardpointZ": 0.4,
+    "stats": { "hp": 260, "speed": 10.5, "fireInterval": 0.34, "bulletDamage": 4.17, "barrels": 2, "hardpoints": [0.54, 1.38, 1.76, 2.14], "hardpointZ": 0.4,
       "munitions": ["glide", "glide", "missile", "missile"], "hit": { "span": 6.4, "length": 3.9, "wingZ": 0.2, "chord": 0.7 } },
     "ability": { "id": "hali_bombardimani", "name": "Halı Bombardımanı", "desc": "Ekran genişliğinde 7 bombalık hat: kara, deniz ve hava hedeflerini vurur" },
     "model": "akinci"
@@ -34,7 +34,7 @@
     "name": "Bayraktar KIZILELMA",
     "role": "Süpersonik, hava üstünlüğü",
     "unlock": { "pilotLevel": 25, "cost": 16000 },
-    "stats": { "hp": 220, "speed": 18, "fireInterval": 0.22, "bulletDamage": 3.2, "barrels": 2, "hardpoints": [0.30, 0.64, 0.90, 1.16], "hardpointZ": -0.4,
+    "stats": { "hp": 220, "speed": 18, "fireInterval": 0.22, "bulletDamage": 2.72, "barrels": 2, "hardpoints": [0.30, 0.64, 0.90, 1.16], "hardpointZ": -0.4,
       "munitions": ["glide", "missile", "missile", "missile"], "hit": { "span": 2.95, "length": 4.4, "wingZ": -0.8, "chord": 1.6 } },
     "ability": { "id": "ses_duvari", "name": "Ses Duvarı", "desc": "1 sn dokunulmaz ileri hamle; şok dalgası yakındaki mermileri siler, düşmanları vurur, dronları yok eder" },
     "model": "kizilelma"

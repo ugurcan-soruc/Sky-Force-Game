@@ -143,13 +143,30 @@ describe('görevler ve madalyalar', () => {
     for (const m of MAPS) expect(validateMissions(m)).toEqual([]);
   });
 
-  it('sonuçta 4 madalya ve madalya puanı', () => {
+  it('sonuçta 4 madalya ve etap çarpanı = 1 + madalya', () => {
     const w = new World(mapById('1-1'), 'tb2', { god: true, oneShot: true });
     for (let i = 0; i < 60 * 200 && !w.finished; i++) w.step(idle);
     const r = w.result!;
     expect(r.medals).toHaveLength(4);
     const won = r.medals.filter((m) => m.done).length;
-    const line = r.breakdown.find((b) => b.label.startsWith('Madalya'));
-    expect(line?.points ?? 0).toBe(won * SCORING.medalBonus);
+    // madalya artık puan satırı değil, çarpan
+    expect(r.breakdown.find((b) => b.label.startsWith('Madalya'))).toBeUndefined();
+    const sub = r.breakdown.reduce((a, b) => a + b.points, 0);
+    expect(r.subtotal).toBe(sub);
+    expect(r.stageMultiplier).toBe(1 + won);
+    expect(r.score).toBe(sub * (1 + won));
+  });
+
+  it('kademe düşman canını ve ateşi ölçekler', () => {
+    const n = new World(mapById('1-2'), 'tb2');
+    const h = new World(mapById('1-2'), 'tb2', { tier: 'hard' });
+    const k = new World(mapById('1-2'), 'tb2', { tier: 'nightmare' });
+    expect(h.tuning.hp).toBeCloseTo(n.tuning.hp * 1.35);
+    expect(k.tuning.hp).toBeCloseTo(n.tuning.hp * 1.8);
+    expect(h.tuning.fireInterval).toBeLessThan(n.tuning.fireInterval);
+    expect(k.tuning.bulletSpeed).toBeGreaterThan(h.tuning.bulletSpeed);
+    for (let i = 0; i < 60 * 30; i++) { n.step(idle); h.step(idle); }
+    const hpOf = (w: World) => w.enemies.filter((e) => e.def.id === n.enemies[0]?.def.id)[0]?.maxHp ?? 0;
+    if (n.enemies.length && h.enemies.length) expect(hpOf(h)).toBeGreaterThan(hpOf(n));
   });
 });

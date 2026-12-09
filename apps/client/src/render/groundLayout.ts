@@ -10,8 +10,8 @@ import {
   PARCEL_ROWS,
   Rng,
   coastHeight,
-  coastX,
   fbm,
+  landDist,
   lanesIn,
   parcelCell,
   plazasIn,
@@ -165,7 +165,8 @@ export function buildTerrainBytes(index: number, sun: { x: number; y: number; z:
       const ez = hz * HILL_EXAG;
       let ratio = (1 - (ex * Lx) / Ly - (ez * Lz) / Ly) / Math.sqrt(1 + ex * ex + ez * ez);
       ratio = Math.max(HILL_MIN, Math.min(HILL_MAX, ratio));
-      const d = x - coastX(z);
+      // ana kara + adalar (shared landDist, coastHeight ile aynı kaynak); eskiden yalnız ana kıyı sayılıyordu: adalarda gölgelendirme hiç yoktu
+      const d = landDist(x, z);
       const w = smooth(1.2, 3.8, d);
       const shade = 1 + (ratio - 1) * w;
       const ao = 1 - Math.max(0, Math.min(AO_MAX, (blur[k]! - hh) * AO_K)) * w;

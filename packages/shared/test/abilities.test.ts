@@ -303,8 +303,6 @@ describe('Akıncı Halı Bombardımanı', () => {
     }
     expect(drops).toBe(HALI_COUNT);
     expect(w.bombsUsed).toBe(0);
-    w.step({ ...idle, bomb: true });
-    expect(w.bombsUsed).toBe(1);
   });
 
   it('hasar BOMB_DAMAGE x 1,2: kara, deniz ve hava hedeflerini vurur', () => {
@@ -323,13 +321,24 @@ describe('Akıncı Halı Bombardımanı', () => {
       expect(100 - e.hp, e.def.id).toBeGreaterThanOrEqual(BOMB_DAMAGE * HALI_DAMAGE_MUL - 1e-6);
     }
   });
+});
 
-  it('normal bomba hava hedefini vurmaz (halı yalnız kendi bombalarında)', () => {
-    const w = openWorld(emptyMap(), 'akinci', { startX: 0 });
+describe('Normal bomba (B)', () => {
+  it('bırakılır, bekleme süresinde ikinci bomba atılmaz; yer hedefine hasar verir, hava hedefine (halı değilse) vermez', () => {
+    const w = new World(emptyMap(), 'akinci', { startX: 0 });
     quiet(w);
-    const air = addEnemy(w, 'jet', 0, w.player.z + BOMB_LEAD, 100);
+    const zHit = w.player.z + BOMB_LEAD;
+    const ground = addEnemy(w, 'tank', w.player.x, zHit, 100);
+    const air = addEnemy(w, 'jet', w.player.x + 4, zHit, 100);
     w.step({ ...idle, bomb: true });
-    stepN(w, Math.ceil(BOMB_FALL / SIM_DT) + 2);
+    expect(w.bombs.length).toBe(1);
+    expect(w.bombs[0]!.carpet).toBeUndefined();
+    expect(w.bombsUsed).toBe(1);
+    w.step({ ...idle, bomb: true }); // bekleme
+    expect(w.bombs.length).toBe(1);
+    expect(w.bombsUsed).toBe(1);
+    stepN(w, Math.ceil(BOMB_FALL / SIM_DT) + 4);
+    expect(ground.hp).toBeLessThan(100);
     expect(air.hp).toBe(100);
   });
 });

@@ -1,9 +1,17 @@
 import type { Profile } from './profile';
 import type { AircraftStats } from './types';
 
-export type UpgradeKey = 'fireRate' | 'salvo' | 'munition' | 'hull' | 'magnet' | 'abilityCd';
-/** hangardaki 5 kategori (MVP_PLAN §4: Ana Silah, Gövde, Mühimmat, Destek, Yetenek) */
-export type UpgradeCategory = 'weapon' | 'hull' | 'munition' | 'support' | 'ability';
+export type UpgradeKey =
+  | 'fireRate'
+  | 'salvo'
+  | 'wingGun'
+  | 'munition'
+  | 'hull'
+  | 'magnet'
+  | 'abilityCd'
+  | 'shield';
+/** hangardaki 6 kategori (Ana Silah, Gövde, Mühimmat, Destek, Yetenek, Sarf) */
+export type UpgradeCategory = 'weapon' | 'hull' | 'munition' | 'support' | 'ability' | 'consumable';
 export type MunitionKind = 'mam_c' | 'mam_l' | 'mam_t';
 
 export interface UpgradeDef {
@@ -17,10 +25,12 @@ export interface UpgradeDef {
 export const UPGRADES: readonly UpgradeDef[] = [
   { key: 'fireRate', category: 'weapon', name: 'Atış Hızı', desc: 'Roket atış aralığını %15 kısaltır', costs: [500, 1200, 2500, 5000] },
   { key: 'salvo', category: 'weapon', name: 'Roket Sayısı', desc: 'Tekli → Çift → Üçlü → Dörtlü kanat salvosu', costs: [800, 2000, 4500] },
+  { key: 'wingGun', category: 'weapon', name: 'Kanat Topları', desc: 'İki kanat topu → atış hızı +%30 → hasar +%40 ve hafif yelpaze', costs: [900, 2200, 4800] },
   { key: 'hull', category: 'hull', name: 'Gövde Zırhı', desc: 'Azami gövde dayanımı her seviyede +%20', costs: [600, 1500, 3500] },
   { key: 'munition', category: 'munition', name: 'Mühimmat Tipi', desc: 'MAM-C → Güdümlü MAM-L → Alan Hasarlı MAM-T', costs: [1500, 4000] },
   { key: 'magnet', category: 'support', name: 'Öz Mıknatısı', desc: 'Kristal çekme menzili her seviyede +%25', costs: [400, 1000, 2400] },
   { key: 'abilityCd', category: 'ability', name: 'Yetenek Bekleme', desc: 'Yetenek bekleme süresi her seviyede %15 kısalır', costs: [1000, 2500, 5000] },
+  { key: 'shield', category: 'consumable', name: 'Kalkan', desc: 'Kısa süre hasar almazsın, değen mermiler silinir', costs: [1500, 3000, 6000] },
 ];
 
 export const UPGRADE_CATEGORY_NAMES: Record<UpgradeCategory, string> = {
@@ -29,6 +39,7 @@ export const UPGRADE_CATEGORY_NAMES: Record<UpgradeCategory, string> = {
   munition: 'Mühimmat',
   support: 'Destek',
   ability: 'Yetenek',
+  consumable: 'Sarf',
 };
 
 export function upgradeDef(key: UpgradeKey): UpgradeDef {
@@ -67,6 +78,45 @@ export interface EffectiveCombatStats {
   magnetMul: number;
   /** yetenek bekleme süresi çarpanı (Yetenek) */
   abilityCdMul: number;
+  /** görev başına taşınan en çok sarf adedi */
+  caps: ConsumableCaps;
+  /** kanat topları; yoksa null */
+  wingGun: WingGunStats | null;
+}
+
+export interface ConsumableCaps {
+  shield: number;
+}
+
+export interface WingGunStats {
+  count: 2;
+  /** atış aralığı (sn) */
+  interval: number;
+  /** mermi başına mutlak hasar */
+  damage: number;
+  /** yelpaze açısı (radyan) */
+  spread: number;
+}
+
+const clampLv = (k: UpgradeKey, v: number | undefined): number =>
+  Math.max(0, Math.min(upgradeDef(k).costs.length, Math.floor(v ?? 0)));
+
+/** Sarf kapasiteleri: kalkan 0 (kilitli) .. 3 */
+export function consumableCaps(upgrades?: Partial<Record<UpgradeKey, number>>): ConsumableCaps {
+  return {
+    shield: clampLv('shield', upgrades?.shield),
+  };
+}
+
+export function wingGunStats(level: number): WingGunStats | null {
+  const lv = Math.max(0, Math.min(3, Math.floor(level)));
+  if (lv === 0) return null;
+  return {
+    count: 2,
+    interval: lv >= 2 ? 0.246 : 0.32,
+    damage: lv >= 3 ? 0.7 : 0.5,
+    spread: lv >= 3 ? 0.08 : 0,
+  };
 }
 
 export function effectiveCombatStats(
@@ -85,5 +135,7 @@ export function effectiveCombatStats(
     hpMul: 1 + 0.2 * lv('hull'),
     magnetMul: 1 + 0.25 * lv('magnet'),
     abilityCdMul: 0.85 ** lv('abilityCd'),
+    caps: consumableCaps(upgrades),
+    wingGun: wingGunStats(lv('wingGun')),
   };
 }

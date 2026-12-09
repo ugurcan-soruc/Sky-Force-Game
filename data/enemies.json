@@ -1,9 +1,10 @@
 [
   { "id": "swarm_drone", "name": "Sürü dronu", "layer": "air", "hp": 0.5, "radius": 0.7, "speed": 7.5, "score": 50, "behavior": "swarm", "fire": null },
-  { "id": "jet", "name": "Avcı jet", "layer": "air", "hp": 4, "radius": 1.4, "speed": 10.5, "score": 150, "behavior": "pass", "fire": { "interval": 2, "speed": 10, "damage": 4, "shot": "missile" } },
-  { "id": "helicopter", "name": "Saldırı helikopteri", "layer": "air", "hp": 12, "radius": 1.3, "speed": 3, "score": 400, "behavior": "hover", "fire": { "interval": 3.8, "speed": 7, "damage": 4, "shots": 3, "spread": 0.28, "shot": "missile" } },
+  { "id": "jet", "name": "Avcı jet", "layer": "air", "hp": 4, "radius": 1.4, "speed": 10.5, "score": 150, "behavior": "pass", "fire": { "interval": 1.6, "speed": 10, "damage": 4, "shot": "missile" } },
+  { "id": "helicopter", "name": "Saldırı helikopteri", "layer": "air", "hp": 12, "radius": 1.3, "speed": 3, "score": 400, "behavior": "hover", "fire": { "interval": 3.04, "speed": 7, "damage": 4, "shots": 3, "spread": 0.28, "shot": "missile" } },
   {
-    "id": "patrol_boat", "name": "Devriye botu", "layer": "sea", "hp": 9, "radius": 2.1, "speed": 3.2, "score": 300, "behavior": "boat", "weave": 2,
+    "id": "patrol_boat", "name": "Devriye botu", "layer": "sea", "hp": 9, "radius": 2.1, "speed": 3.2, "score": 300, "behavior": "boat",
+    "weave": 3.4,
     "fire": null,
     "weapons": [
       { "at": [0, 1.49], "interval": 2.8, "speed": 7, "damage": 3, "pattern": "burst", "burst": 2, "burstGap": 0.12 }
@@ -11,6 +12,7 @@
   },
   {
     "id": "gunboat", "name": "Hücumbotu", "layer": "sea", "hp": 30, "radius": 2.8, "speed": 1.5, "score": 1000, "behavior": "boat",
+    "weave": 2.4,
     "fire": null,
     "weapons": [
       { "at": [0, 2.11], "interval": 3.8, "speed": 7.5, "damage": 5, "pattern": "aimed" }
@@ -18,6 +20,7 @@
   },
   {
     "id": "corvette", "name": "Korvet", "layer": "sea", "hp": 40, "radius": 3.4, "speed": 1.2, "score": 3000, "behavior": "boat",
+    "weave": 2.6,
     "fire": null,
     "weapons": [
       { "at": [0, 3.47], "interval": 2.9, "speed": 7, "damage": 5, "pattern": "fan", "shots": 3, "spread": 0.3 },
@@ -25,99 +28,190 @@
     ]
   },
   {
-    "id": "frigate", "name": "Fırkateyn", "layer": "sea", "hp": 110, "radius": 5.6, "hull": { "halfLen": 7.1, "halfWid": 2.5 }, "speed": 0.9, "score": 8000, "behavior": "boat",
-    "boss": "mini", "hold": 7, "holdTime": 22, "weave": 1,
+    "id": "frigate", "name": "Fırkateyn", "layer": "sea", "hp": 510, "radius": 5.6, "hull": {"halfLen":7.1,"halfWid":2.5}, "speed": 0.9, "score": 8000, "behavior": "boat",
+    "boss": "mini", "hold": 7, "holdTime": 40, "weave": 1, "armor": 0.35, "maneuver": {"kinds":["slide","turn","slide","turn"],"gap":4.6,"slide":5.5,"dz":1.8,"yaw":0.5}, "core": {"at":[0, -1.8],"radius":1.7},
     "volley": { "on": 2.2, "off": 3.6 },
     "fire": null,
+    "parts": [
+      { "id": "turret_bow", "at": [0, 4.88], "radius": 1.4, "hp": 81 },
+      { "id": "gun_r", "at": [2.3, 1.14], "radius": 1.1, "hp": 58 },
+      { "id": "gun_l", "at": [-2.3, 1.14], "radius": 1.1, "hp": 58 },
+      { "id": "turret_stern", "at": [0, -6.89], "radius": 1.4, "hp": 81 }
+    ],
     "weapons": [
-      { "at": [0, 4.88], "interval": 2.4, "speed": 7, "damage": 5, "pattern": "fan", "shots": 3, "spread": 0.38, "delay": 0.8, "enraged": 0.5 },
-      { "at": [2.3, 1.14], "interval": 2.9, "speed": 10, "damage": 3, "pattern": "burst", "burst": 3, "burstGap": 0.09, "delay": 1.8 },
-      { "at": [-2.3, 1.14], "interval": 2.9, "speed": 10, "damage": 3, "pattern": "burst", "burst": 3, "burstGap": 0.09, "delay": 3 },
-      { "at": [0, -6.89], "interval": 2.2, "speed": 8, "damage": 5, "pattern": "aimed", "delay": 2.2 },
-      { "at": [0, 2.03], "interval": 5.8, "speed": 3.6, "damage": 5, "pattern": "ring", "shots": 8, "delay": 3.6, "enraged": 0.5 }
+      { "part": "turret_bow", "at": [0, 4.88], "interval": 2.4, "speed": 7, "damage": 5, "pattern": "fan", "shots": 3, "spread": 0.38, "delay": 0.8, "enraged": 0.5 },
+      { "part": "gun_r", "at": [2.3, 1.14], "interval": 2.9, "speed": 10, "damage": 3, "pattern": "burst", "burst": 3, "burstGap": 0.09, "delay": 1.8 },
+      { "part": "gun_l", "at": [-2.3, 1.14], "interval": 2.9, "speed": 10, "damage": 3, "pattern": "burst", "burst": 3, "burstGap": 0.09, "delay": 3 },
+      { "part": "turret_stern", "at": [0, -6.89], "interval": 2.2, "speed": 8, "damage": 5, "pattern": "aimed", "delay": 2.2 },
+      { "at": [0, 2.03], "interval": 5.8, "speed": 3.6, "damage": 5, "pattern": "ring", "shots": 8, "delay": 3.6, "enraged": 0.5 },
+      { "at": [0, 2.03], "interval": 6.2, "speed": 3.8, "damage": 4, "pattern": "spiral", "arms": 2, "shots": 7, "turn": 0.42, "burstGap": 0.14, "delay": 4.4, "phase": "core", "flip": true },
+      { "part": "turret_bow", "at": [0, 4.88], "interval": 7, "speed": 6, "damage": 4, "pattern": "sweep", "shots": 9, "arc": 1.3, "burstGap": 0.1, "warn": 0.8, "delay": 2.4, "from": 2, "shot": "tracer" },
+      { "at": [0, 2.03], "interval": 6.2, "speed": 8.5, "damage": 3, "pattern": "flank", "shots": 3, "burstGap": 0.18, "side": 1.4, "spread": 0.17, "delay": 3.4, "from": 2, "shot": "tracer" },
+      { "at": [0, 2.03], "interval": 7.8, "speed": 3.4, "damage": 5, "pattern": "ring", "shots": 12, "gapArc": 0.95, "warn": 1, "delay": 3.07, "from": 3 },
+      { "at": [0, -1], "interval": 9, "speed": 0, "damage": 6, "pattern": "mine", "shots": 3, "spread": 3.8, "radius": 2.1, "warn": 1.3, "gap": 0.35, "delay": 4.5, "from": 3 },
+      { "at": [0, 2.03], "interval": 4.6, "speed": 7, "damage": 4, "pattern": "fan", "shots": 5, "spread": 0.37, "delay": 2, "down": 2 }
     ]
   },
   {
-    "id": "destroyer", "name": "Muhrip", "layer": "sea", "hp": 130, "radius": 7.2, "hull": { "halfLen": 8.8, "halfWid": 3.3 }, "speed": 0.7, "score": 20000, "behavior": "boat",
-    "boss": "final", "hold": 8, "holdTime": 40, "weave": 1.5,
+    "id": "destroyer", "name": "Muhrip", "layer": "sea", "hp": 661, "radius": 7.2, "hull": {"halfLen":8.8,"halfWid":3.3}, "speed": 0.7, "score": 20000, "behavior": "boat",
+    "boss": "final", "hold": 8, "holdTime": 75, "weave": 1.5, "armor": 0.35, "maneuver": {"kinds":["turn","slide","turn"],"gap":4.2,"slide":6,"dz":2,"yaw":0.45}, "core": {"at":[0, 1.4],"radius":1.8},
     "volley": { "on": 2.8, "off": 3.4 },
     "fire": null,
+    "parts": [
+      { "id": "turret_bow", "at": [0, 6.91], "radius": 1.4, "hp": 79 },
+      { "id": "turret_stern", "at": [0, -7.26], "radius": 1.4, "hp": 79 },
+      { "id": "gun_fr", "at": [3.07, 2.59], "radius": 1.1, "hp": 51 },
+      { "id": "gun_fl", "at": [-3.07, 2.59], "radius": 1.1, "hp": 51 },
+      { "id": "launcher_r", "at": [3.07, -4.94], "radius": 1.1, "hp": 51 },
+      { "id": "launcher_l", "at": [-3.07, -4.94], "radius": 1.1, "hp": 51 },
+      { "id": "mortar", "at": [0, -2], "radius": 1.2, "hp": 73 }
+    ],
     "weapons": [
-      { "at": [0, 6.91], "interval": 2.8, "speed": 7, "damage": 6, "pattern": "fan", "shots": 3, "spread": 0.38, "delay": 1, "enraged": 0.5 },
-      { "at": [0, -7.26], "interval": 2.8, "speed": 8.5, "damage": 6, "pattern": "aimed", "delay": 2 },
-      { "at": [3.07, 2.59], "interval": 3.4, "speed": 10, "damage": 3, "pattern": "burst", "burst": 3, "burstGap": 0.08, "delay": 2.6 },
-      { "at": [-3.07, 2.59], "interval": 3.4, "speed": 10, "damage": 3, "pattern": "burst", "burst": 3, "burstGap": 0.08, "delay": 3.8 },
-      { "at": [3.07, -4.94], "interval": 4.1, "speed": 8, "damage": 5, "pattern": "fan", "shots": 2, "spread": 0.38, "delay": 4.4 },
-      { "at": [-3.07, -4.94], "interval": 4.1, "speed": 8, "damage": 5, "pattern": "fan", "shots": 2, "spread": 0.38, "delay": 5.9 },
-      { "at": [0, 3.35], "interval": 5.5, "speed": 3.6, "damage": 5, "pattern": "ring", "shots": 12, "delay": 3.5, "enraged": 0.5 }
+      { "part": "turret_bow", "at": [0, 6.91], "interval": 2.8, "speed": 7, "damage": 6, "pattern": "fan", "shots": 3, "spread": 0.38, "delay": 1, "enraged": 0.5 },
+      { "part": "turret_stern", "at": [0, -7.26], "interval": 2.8, "speed": 8.5, "damage": 6, "pattern": "aimed", "delay": 2 },
+      { "part": "gun_fr", "at": [3.07, 2.59], "interval": 3.4, "speed": 10, "damage": 3, "pattern": "burst", "burst": 3, "burstGap": 0.08, "delay": 2.6 },
+      { "part": "gun_fl", "at": [-3.07, 2.59], "interval": 3.4, "speed": 10, "damage": 3, "pattern": "burst", "burst": 3, "burstGap": 0.08, "delay": 3.8 },
+      { "part": "launcher_r", "at": [3.07, -4.94], "interval": 5.2, "speed": 5, "damage": 7, "pattern": "homing", "turn": 0.35, "steer": 0.6, "steers": 3, "missileHp": 3, "delay": 4.4 },
+      { "part": "launcher_l", "at": [-3.07, -4.94], "interval": 5.2, "speed": 5, "damage": 7, "pattern": "homing", "turn": 0.35, "steer": 0.6, "steers": 3, "missileHp": 3, "delay": 5.9 },
+      { "at": [0, 3.35], "interval": 5.5, "speed": 3.6, "damage": 5, "pattern": "ring", "shots": 12, "delay": 3.5, "enraged": 0.5 },
+      { "part": "mortar", "at": [0, -2], "interval": 8, "speed": 0, "damage": 12, "pattern": "blast", "warn": 1.1, "dur": 0.4, "radius": 3, "delay": 6.6 },
+      { "part": "turret_bow", "at": [0, 6.91], "interval": 6.6, "speed": 6.5, "damage": 5, "pattern": "sweep", "shots": 11, "arc": 1.5, "burstGap": 0.09, "warn": 0.9, "delay": 2.4, "from": 2, "shot": "tracer" },
+      { "at": [0, 3.35], "interval": 6, "speed": 8.5, "damage": 3, "pattern": "flank", "shots": 4, "burstGap": 0.17, "side": 1.6, "spread": 0.16, "delay": 3.2, "from": 2, "shot": "tracer" },
+      { "at": [0, -2], "interval": 10, "speed": 0, "damage": 7, "pattern": "mine", "shots": 3, "spread": 4, "radius": 2.2, "warn": 1.4, "gap": 0.35, "delay": 4, "from": 2, "to": 2 },
+      { "at": [0, 3.35], "interval": 7.4, "speed": 4, "damage": 4, "pattern": "spiral", "arms": 3, "shots": 7, "turn": 0.4, "burstGap": 0.13, "flip": true, "warn": 1, "delay": 3, "from": 3 },
+      { "at": [0, 3.35], "interval": 8.2, "speed": 3.4, "damage": 5, "pattern": "ring", "shots": 14, "gapArc": 0.9, "warn": 1, "delay": 5, "from": 3 },
+      { "at": [0, -2], "interval": 9.5, "speed": 0, "damage": 7, "pattern": "mine", "shots": 5, "spread": 3.2, "radius": 2.1, "warn": 1.4, "gap": 0.3, "delay": 6, "from": 3 },
+      { "at": [0, 3.35], "interval": 5, "speed": 7, "damage": 4, "pattern": "fan", "shots": 5, "spread": 0.37, "delay": 2.07, "down": 3 }
     ]
   },
   {
-    "id": "gunship", "name": "Ağır taarruz helikopteri", "layer": "air", "hp": 100, "radius": 2.6, "speed": 2.2, "score": 6000, "behavior": "hover",
-    "boss": "mini", "hold": 9, "holdTime": 20, "weave": 3,
+    "id": "gunship", "name": "Ağır taarruz helikopteri", "layer": "air", "hp": 480, "radius": 2.6, "speed": 2.2, "score": 6000, "behavior": "hover",
+    "boss": "mini", "hold": 9, "holdTime": 45, "weave": 3, "contact": 8, "armor": 0.35, "maneuver": {"kinds":["slide","dive","slide"],"gap":4,"slide":5.5,"dz":5.5}, "core": {"at":[0, 0.2],"radius":1.5},
     "volley": { "on": 2.4, "off": 3.2 },
     "fire": null,
+    "parts": [
+      { "id": "cannon", "at": [0, 3.75], "radius": 1, "hp": 96 },
+      { "id": "pod_l", "at": [-1.98, 2.47], "radius": 1, "hp": 72 },
+      { "id": "pod_r", "at": [1.98, 2.47], "radius": 1, "hp": 72 }
+    ],
     "weapons": [
-      { "at": [0, 3.75], "interval": 2.2, "speed": 10, "damage": 3, "pattern": "burst", "burst": 4, "burstGap": 0.08, "delay": 0.8 },
-      { "at": [-1.98, 2.47], "interval": 3.2, "speed": 8, "damage": 5, "pattern": "aimed", "delay": 1.6, "shot": "missile" },
-      { "at": [1.98, 2.47], "interval": 3.2, "speed": 8, "damage": 5, "pattern": "aimed", "delay": 3.2, "shot": "missile" },
-      { "at": [0, 0], "interval": 5, "speed": 3.6, "damage": 5, "pattern": "ring", "shots": 8, "delay": 4, "enraged": 0.5 }
+      { "part": "cannon", "at": [0, 3.75], "interval": 2.2, "speed": 10, "damage": 3, "pattern": "burst", "burst": 4, "burstGap": 0.08, "delay": 0.8 },
+      { "part": "pod_l", "at": [-1.98, 2.47], "interval": 3.2, "speed": 8, "damage": 5, "pattern": "aimed", "delay": 1.6, "shot": "missile" },
+      { "part": "pod_r", "at": [1.98, 2.47], "interval": 3.2, "speed": 8, "damage": 5, "pattern": "aimed", "delay": 3.2, "shot": "missile" },
+      { "at": [0, 0], "interval": 5, "speed": 3.6, "damage": 5, "pattern": "ring", "shots": 8, "delay": 4, "enraged": 0.5 },
+      { "at": [0, 0], "interval": 6.4, "speed": 4, "damage": 4, "pattern": "spiral", "arms": 3, "shots": 5, "turn": 0.36, "burstGap": 0.13, "delay": 5, "phase": "core", "flip": true },
+      { "part": "cannon", "at": [0, 3.75], "interval": 6.6, "speed": 6.5, "damage": 3, "pattern": "sweep", "shots": 8, "arc": 1.2, "burstGap": 0.1, "warn": 0.8, "delay": 2.4, "from": 2, "shot": "tracer" },
+      { "at": [0, 2], "interval": 6.2, "speed": 8.5, "damage": 3, "pattern": "flank", "shots": 3, "burstGap": 0.18, "side": 1.5, "spread": 0.18, "delay": 3, "from": 3, "shot": "tracer" },
+      { "at": [0, 0], "interval": 7.6, "speed": 3.4, "damage": 5, "pattern": "ring", "shots": 10, "gapArc": 1, "warn": 1, "delay": 4.07, "from": 3 },
+      { "at": [0, 0], "interval": 4.8, "speed": 7, "damage": 4, "pattern": "fan", "shots": 5, "spread": 0.37, "delay": 2, "down": 2 }
     ]
   },
   {
-    "id": "bomber", "name": "Bombardıman uçağı", "layer": "air", "hp": 170, "radius": 3.4, "speed": 2, "score": 12000, "behavior": "hover",
-    "boss": "mini", "hold": 9, "holdTime": 30, "weave": 4,
-    "volley": { "on": 3.0, "off": 2.8 },
+    "id": "bomber", "name": "Bombardıman uçağı", "layer": "air", "hp": 413, "radius": 3.4, "speed": 2, "score": 12000, "behavior": "hover",
+    "boss": "mini", "hold": 9, "holdTime": 50, "weave": 4, "contact": 10, "armor": 0.35, "maneuver": {"kinds":["slide","dive","charge"],"gap":4.2,"slide":6,"dz":6}, "core": {"at":[0, -2.6],"radius":1.4},
+    "volley": { "on": 3, "off": 2.8 },
     "fire": null,
+    "parts": [
+      { "id": "turret_top", "at": [0, -1.07], "radius": 1.2, "hp": 59 },
+      { "id": "turret_wing_l", "at": [-2.52, -0.78], "radius": 1, "hp": 43 },
+      { "id": "turret_wing_r", "at": [2.52, -0.78], "radius": 1, "hp": 43 },
+      { "id": "turret_tail", "at": [0, -4.15], "radius": 1.1, "hp": 49 },
+      { "id": "bomb_bay", "at": [0, 0.6], "radius": 1, "hp": 49 }
+    ],
     "weapons": [
-      { "at": [0, -1.07], "interval": 2.4, "speed": 7, "damage": 6, "pattern": "fan", "shots": 3, "spread": 0.38, "delay": 1, "enraged": 0.5 },
-      { "at": [-2.52, -0.78], "interval": 2.6, "speed": 10, "damage": 3, "pattern": "burst", "burst": 3, "burstGap": 0.09, "delay": 1.8 },
-      { "at": [2.52, -0.78], "interval": 2.6, "speed": 10, "damage": 3, "pattern": "burst", "burst": 3, "burstGap": 0.09, "delay": 3 },
-      { "at": [0, -4.15], "interval": 2, "speed": 8.5, "damage": 6, "pattern": "aimed", "delay": 2.4 },
-      { "at": [0, 1.1], "interval": 4.6, "speed": 3.6, "damage": 6, "pattern": "ring", "shots": 10, "delay": 3.6, "enraged": 0.5 }
+      { "part": "turret_top", "at": [0, -1.07], "interval": 2.4, "speed": 7, "damage": 6, "pattern": "fan", "shots": 3, "spread": 0.38, "delay": 1, "enraged": 0.5 },
+      { "part": "turret_wing_l", "at": [-2.52, -0.78], "interval": 2.6, "speed": 10, "damage": 3, "pattern": "burst", "burst": 3, "burstGap": 0.09, "delay": 1.8 },
+      { "part": "turret_wing_r", "at": [2.52, -0.78], "interval": 2.6, "speed": 10, "damage": 3, "pattern": "burst", "burst": 3, "burstGap": 0.09, "delay": 3 },
+      { "part": "turret_tail", "at": [0, -4.15], "interval": 2, "speed": 8.5, "damage": 6, "pattern": "aimed", "delay": 2.4 },
+      { "at": [0, 1.1], "interval": 4.6, "speed": 3.6, "damage": 6, "pattern": "ring", "shots": 10, "delay": 3.6, "enraged": 0.5 },
+      { "part": "bomb_bay", "at": [0, 0.6], "interval": 7.5, "speed": 0, "damage": 12, "pattern": "blast", "warn": 1.1, "dur": 0.4, "radius": 3, "delay": 5.2 },
+      { "part": "bomb_bay", "at": [0, 0.6], "interval": 9, "speed": 0, "damage": 6, "pattern": "mine", "shots": 4, "spread": 3.1, "radius": 2, "warn": 1.3, "gap": 0.3, "delay": 3.07, "from": 2 },
+      { "at": [0, 1.1], "interval": 6, "speed": 8.5, "damage": 3, "pattern": "flank", "shots": 3, "burstGap": 0.18, "side": 2, "spread": 0.18, "delay": 3.14, "from": 2, "shot": "tracer" },
+      { "part": "turret_top", "at": [0, -1.07], "interval": 6.8, "speed": 6.5, "damage": 4, "pattern": "sweep", "shots": 9, "arc": 1.4, "burstGap": 0.09, "warn": 0.9, "delay": 3.4, "from": 3, "shot": "tracer" },
+      { "at": [0, 1.1], "interval": 7.8, "speed": 3.4, "damage": 5, "pattern": "ring", "shots": 12, "gapArc": 0.95, "warn": 1, "delay": 4.6, "from": 3 },
+      { "at": [0, 1.1], "interval": 4.8, "speed": 7, "damage": 4, "pattern": "fan", "shots": 5, "spread": 0.37, "delay": 2, "down": 3 }
     ]
   },
   {
-    "id": "bomber_heavy", "name": "Amiral bombardıman uçağı", "layer": "air", "hp": 200, "radius": 4.3, "speed": 1.8, "score": 25000, "behavior": "hover",
-    "boss": "final", "hold": 9, "holdTime": 50, "weave": 4,
+    "id": "bomber_heavy", "name": "Amiral bombardıman uçağı", "layer": "air", "hp": 630, "radius": 4.3, "speed": 1.8, "score": 25000, "behavior": "hover",
+    "boss": "final", "hold": 9, "holdTime": 80, "weave": 4, "contact": 12, "armor": 0.35, "maneuver": {"kinds":["slide","dive","charge"],"gap":3.8,"slide":6.4,"dz":6.5}, "core": {"at":[0, -3.2],"radius":1.5},
     "volley": { "on": 2.8, "off": 3.4 },
     "fire": null,
+    "parts": [
+      { "id": "turret_top", "at": [0, -1.36], "radius": 1.3, "hp": 70 },
+      { "id": "turret_wing_l", "at": [-3.21, -0.99], "radius": 1.1, "hp": 49 },
+      { "id": "turret_wing_r", "at": [3.21, -0.99], "radius": 1.1, "hp": 49 },
+      { "id": "turret_tail", "at": [0, -5.28], "radius": 1.2, "hp": 56 },
+      { "id": "pod_l", "at": [-4.26, 0], "radius": 1.2, "hp": 49 },
+      { "id": "pod_r", "at": [4.26, 0], "radius": 1.2, "hp": 49 },
+      { "id": "bomb_bay", "at": [0, 0.6], "radius": 1, "hp": 63 }
+    ],
     "weapons": [
-      { "at": [0, -1.36], "interval": 3, "speed": 7, "damage": 6, "pattern": "fan", "shots": 3, "spread": 0.38, "delay": 1, "enraged": 0.5 },
-      { "at": [-3.21, -0.99], "interval": 3.4, "speed": 10, "damage": 3, "pattern": "burst", "burst": 3, "burstGap": 0.08, "delay": 1.8 },
-      { "at": [3.21, -0.99], "interval": 3.4, "speed": 10, "damage": 3, "pattern": "burst", "burst": 3, "burstGap": 0.08, "delay": 3 },
-      { "at": [0, -5.28], "interval": 2.8, "speed": 8.5, "damage": 6, "pattern": "aimed", "delay": 2.4 },
-      { "at": [-4.26, 0], "interval": 4.1, "speed": 8, "damage": 5, "pattern": "fan", "shots": 2, "spread": 0.38, "delay": 4.4 },
-      { "at": [4.26, 0], "interval": 4.1, "speed": 8, "damage": 5, "pattern": "fan", "shots": 2, "spread": 0.38, "delay": 5.9 },
-      { "at": [0, 1.4], "interval": 5.5, "speed": 3.6, "damage": 5, "pattern": "ring", "shots": 12, "delay": 3.5, "enraged": 0.5 }
+      { "part": "turret_top", "at": [0, -1.36], "interval": 3, "speed": 7, "damage": 6, "pattern": "fan", "shots": 3, "spread": 0.38, "delay": 1, "enraged": 0.5 },
+      { "part": "turret_wing_l", "at": [-3.21, -0.99], "interval": 3.4, "speed": 10, "damage": 3, "pattern": "burst", "burst": 3, "burstGap": 0.08, "delay": 1.8 },
+      { "part": "turret_wing_r", "at": [3.21, -0.99], "interval": 3.4, "speed": 10, "damage": 3, "pattern": "burst", "burst": 3, "burstGap": 0.08, "delay": 3 },
+      { "part": "turret_tail", "at": [0, -5.28], "interval": 2.8, "speed": 8.5, "damage": 6, "pattern": "aimed", "delay": 2.4 },
+      { "part": "pod_l", "at": [-4.26, 0], "interval": 5.2, "speed": 5, "damage": 7, "pattern": "homing", "turn": 0.35, "steer": 0.6, "steers": 3, "missileHp": 3, "delay": 4.4 },
+      { "part": "pod_r", "at": [4.26, 0], "interval": 5.2, "speed": 5, "damage": 7, "pattern": "homing", "turn": 0.35, "steer": 0.6, "steers": 3, "missileHp": 3, "delay": 5.9 },
+      { "at": [0, 1.4], "interval": 5.5, "speed": 3.6, "damage": 5, "pattern": "ring", "shots": 12, "delay": 3.5, "enraged": 0.5 },
+      { "part": "bomb_bay", "at": [0, 0.6], "interval": 7, "speed": 0, "damage": 12, "pattern": "blast", "warn": 1.1, "dur": 0.4, "radius": 3, "delay": 6.4 },
+      { "at": [0, 3], "interval": 9, "speed": 0, "damage": 15, "pattern": "beam", "warn": 1.2, "dur": 1.2, "width": 1.8, "delay": 5, "phase": "core" },
+      { "part": "turret_top", "at": [0, -1.36], "interval": 6.4, "speed": 6.5, "damage": 5, "pattern": "sweep", "shots": 11, "arc": 1.6, "burstGap": 0.09, "warn": 0.9, "delay": 2.47, "from": 2, "shot": "tracer" },
+      { "part": "bomb_bay", "at": [0, 0.6], "interval": 9, "speed": 0, "damage": 7, "pattern": "mine", "shots": 4, "spread": 3.2, "radius": 2.1, "warn": 1.4, "gap": 0.3, "delay": 4, "from": 2 },
+      { "at": [0, 1.4], "interval": 6, "speed": 8.5, "damage": 3, "pattern": "flank", "shots": 4, "burstGap": 0.17, "side": 2.2, "spread": 0.17, "delay": 3.2, "from": 3, "shot": "tracer" },
+      { "at": [0, 1.4], "interval": 7.4, "speed": 4, "damage": 4, "pattern": "spiral", "arms": 3, "shots": 7, "turn": 0.4, "burstGap": 0.13, "flip": true, "warn": 1, "delay": 3.07, "from": 3 },
+      { "at": [0, 1.4], "interval": 8.2, "speed": 3.4, "damage": 5, "pattern": "ring", "shots": 14, "gapArc": 0.9, "warn": 1, "delay": 5.07, "from": 3 },
+      { "at": [0, 1.4], "interval": 5, "speed": 7, "damage": 4, "pattern": "fan", "shots": 5, "spread": 0.37, "delay": 2, "down": 3 }
     ]
   },
   {
-    "id": "siege_tank", "name": "Kuşatma tankı", "layer": "ground", "hp": 145, "radius": 2.6, "speed": 0.8, "score": 7000, "behavior": "ground",
-    "boss": "mini", "hold": 8, "holdTime": 22, "weave": 2.5,
+    "id": "siege_tank", "name": "Kuşatma tankı", "layer": "ground", "hp": 435, "radius": 2.6, "speed": 0.8, "score": 7000, "behavior": "ground",
+    "boss": "mini", "hold": 8, "holdTime": 45, "weave": 2.5, "armor": 0.35, "maneuver": {"kinds":["slide","charge","slide"],"gap":4.4,"slide":4.5,"dz":2.6}, "core": {"at":[0, -1.4],"radius":1.5},
     "volley": { "on": 2.8, "off": 2.6 },
     "fire": null,
+    "parts": [
+      { "id": "turret_main", "at": [0, 1], "radius": 1.3, "hp": 120 },
+      { "id": "turret_l", "at": [-0.99, 0.9], "radius": 1.1, "hp": 60 },
+      { "id": "turret_r", "at": [0.99, 0.9], "radius": 1.1, "hp": 60 }
+    ],
     "weapons": [
-      { "at": [0, 3.9], "interval": 2.6, "speed": 8, "damage": 9, "pattern": "aimed", "delay": 1 },
-      { "at": [-0.99, 0.9], "interval": 2.6, "speed": 10, "damage": 3, "pattern": "burst", "burst": 3, "burstGap": 0.09, "delay": 1.8 },
-      { "at": [0.99, 0.9], "interval": 2.6, "speed": 10, "damage": 3, "pattern": "burst", "burst": 3, "burstGap": 0.09, "delay": 3 },
-      { "at": [0, 3.9], "interval": 4.6, "speed": 7, "damage": 6, "pattern": "fan", "shots": 3, "spread": 0.38, "delay": 3.4, "enraged": 0.5 }
+      { "part": "turret_main", "at": [0, 3.9], "interval": 2.6, "speed": 8, "damage": 9, "pattern": "aimed", "delay": 1 },
+      { "part": "turret_l", "at": [-0.99, 0.9], "interval": 2.6, "speed": 10, "damage": 3, "pattern": "burst", "burst": 3, "burstGap": 0.09, "delay": 1.8 },
+      { "part": "turret_r", "at": [0.99, 0.9], "interval": 2.6, "speed": 10, "damage": 3, "pattern": "burst", "burst": 3, "burstGap": 0.09, "delay": 3 },
+      { "part": "turret_main", "at": [0, 3.9], "interval": 4.6, "speed": 7, "damage": 6, "pattern": "fan", "shots": 3, "spread": 0.38, "delay": 3.4, "enraged": 0.5 },
+      { "at": [0, 3.9], "interval": 12, "speed": 0, "damage": 15, "pattern": "beam", "warn": 1.2, "dur": 1.2, "width": 1.8, "delay": 4, "phase": "core" },
+      { "part": "turret_main", "at": [0, 3.9], "interval": 6.6, "speed": 6.5, "damage": 4, "pattern": "sweep", "shots": 9, "arc": 1.3, "burstGap": 0.1, "warn": 0.8, "delay": 2.6, "from": 3, "shot": "shell" },
+      { "at": [0, 2.5], "interval": 6.2, "speed": 8.5, "damage": 3, "pattern": "flank", "shots": 3, "burstGap": 0.18, "side": 1.3, "spread": 0.17, "delay": 3.07, "from": 2, "shot": "tracer" },
+      { "at": [0, 0], "interval": 9, "speed": 0, "damage": 7, "pattern": "mine", "shots": 3, "spread": 3.6, "radius": 2.1, "warn": 1.4, "gap": 0.35, "delay": 4.07, "from": 2 },
+      { "at": [0, 2.5], "interval": 7.4, "speed": 4, "damage": 4, "pattern": "spiral", "arms": 3, "shots": 6, "turn": 0.4, "burstGap": 0.13, "flip": true, "warn": 1, "delay": 4.14, "from": 3 },
+      { "at": [0, 2.5], "interval": 4.8, "speed": 7, "damage": 4, "pattern": "fan", "shots": 5, "spread": 0.37, "delay": 2, "down": 2 }
     ]
   },
   {
-    "id": "sub_boss", "name": "Amiral denizaltısı", "layer": "sea", "hp": 115, "radius": 5.2, "hull": { "halfLen": 6.6, "halfWid": 1.6 }, "speed": 0.9, "score": 9000, "behavior": "boat",
-    "boss": "mini", "hold": 7, "holdTime": 26, "weave": 1,
+    "id": "sub_boss", "name": "Amiral denizaltısı", "layer": "sea", "hp": 265, "radius": 5.2, "hull": {"halfLen":6.6,"halfWid":1.6}, "speed": 0.9, "score": 9000, "behavior": "boat",
+    "boss": "mini", "hold": 7, "holdTime": 45, "weave": 1, "armor": 0.35, "maneuver": {"kinds":["turn","slide"],"gap":4.4,"slide":5,"dz":1.6,"yaw":0.45}, "core": {"at":[0, -1.1],"radius":1.3},
     "volley": { "on": 2.8, "off": 2.6 },
     "fire": null,
+    "parts": [
+      { "id": "tubes", "at": [0, 5.5], "radius": 1.2, "hp": 49 },
+      { "id": "sail", "at": [0, 0.8], "radius": 1.2, "hp": 49 },
+      { "id": "vls", "at": [0, -3], "radius": 1.2, "hp": 49 }
+    ],
     "weapons": [
-      { "at": [-0.6, 5.5], "interval": 3, "speed": 6.5, "damage": 6, "pattern": "aimed", "delay": 1 },
-      { "at": [0.6, 5.5], "interval": 3, "speed": 6.5, "damage": 6, "pattern": "aimed", "delay": 2.5 },
-      { "at": [0, 0.8], "interval": 2.6, "speed": 10, "damage": 3, "pattern": "burst", "burst": 3, "burstGap": 0.09, "delay": 1.8 },
-      { "at": [0, -1.5], "interval": 4.8, "speed": 3.6, "damage": 6, "pattern": "ring", "shots": 10, "delay": 3.6, "enraged": 0.5 }
+      { "part": "tubes", "at": [-0.6, 5.5], "interval": 3, "speed": 6.5, "damage": 6, "pattern": "aimed", "delay": 1 },
+      { "part": "tubes", "at": [0.6, 5.5], "interval": 3, "speed": 6.5, "damage": 6, "pattern": "aimed", "delay": 2.5 },
+      { "part": "sail", "at": [0, 0.8], "interval": 2.6, "speed": 10, "damage": 3, "pattern": "burst", "burst": 3, "burstGap": 0.09, "delay": 1.8 },
+      { "at": [0, -1.5], "interval": 4.8, "speed": 3.6, "damage": 6, "pattern": "ring", "shots": 10, "delay": 3.6, "enraged": 0.5 },
+      { "part": "vls", "at": [0, -3], "interval": 5, "speed": 5, "damage": 7, "pattern": "homing", "turn": 0.35, "steer": 0.6, "steers": 3, "missileHp": 3, "delay": 4.5 },
+      { "part": "tubes", "at": [0, 5.5], "interval": 6.6, "speed": 6.5, "damage": 4, "pattern": "sweep", "shots": 9, "arc": 1.3, "burstGap": 0.1, "warn": 0.8, "delay": 2.4, "from": 2, "shot": "tracer" },
+      { "at": [0, -1], "interval": 9, "speed": 0, "damage": 7, "pattern": "mine", "shots": 3, "spread": 3.8, "radius": 2.1, "warn": 1.4, "gap": 0.35, "delay": 4, "from": 2 },
+      { "at": [0, -1.5], "interval": 7.8, "speed": 3.4, "damage": 5, "pattern": "ring", "shots": 12, "gapArc": 0.95, "warn": 1, "delay": 4.07, "from": 3 },
+      { "at": [0, 2.5], "interval": 6.2, "speed": 8.5, "damage": 3, "pattern": "flank", "shots": 3, "burstGap": 0.18, "side": 1.2, "spread": 0.17, "delay": 3, "from": 3, "shot": "tracer" },
+      { "at": [0, 0.8], "interval": 4.8, "speed": 7, "damage": 4, "pattern": "fan", "shots": 5, "spread": 0.37, "delay": 2, "down": 2 }
     ]
   },
   { "id": "dart_drone", "name": "Ok dronu", "layer": "air", "hp": 0.8, "radius": 0.7, "speed": 8.5, "score": 60, "behavior": "swarm", "fire": null },
-  { "id": "interceptor", "name": "Önleyici jet", "layer": "air", "hp": 5, "radius": 1.4, "speed": 11.5, "score": 180, "behavior": "pass", "fire": { "interval": 2.2, "speed": 10, "damage": 4, "shots": 2, "spread": 0.2, "shot": "missile" } },
+  { "id": "interceptor", "name": "Önleyici jet", "layer": "air", "hp": 5, "radius": 1.4, "speed": 11.5, "score": 180, "behavior": "pass", "fire": { "interval": 1.76, "speed": 10, "damage": 4, "shots": 2, "spread": 0.2, "shot": "missile" } },
   {
     "id": "tiltrotor", "name": "Tilt-rotor", "layer": "air", "hp": 14, "radius": 1.4, "speed": 3, "score": 450, "behavior": "hover",
     "fire": null,
@@ -126,7 +220,8 @@
     ]
   },
   {
-    "id": "torpedo_boat", "name": "Torpidobot", "layer": "sea", "hp": 8, "radius": 2.0, "speed": 3.6, "score": 320, "behavior": "boat", "weave": 2.5,
+    "id": "torpedo_boat", "name": "Torpidobot", "layer": "sea", "hp": 8, "radius": 2, "speed": 3.6, "score": 320, "behavior": "boat",
+    "weave": 3.4,
     "fire": null,
     "weapons": [
       { "at": [0, 1.4], "interval": 3, "speed": 6.5, "damage": 6, "pattern": "aimed" }
@@ -134,15 +229,16 @@
   },
   {
     "id": "submarine", "name": "Denizaltı", "layer": "sea", "hp": 34, "radius": 2.9, "speed": 1.3, "score": 1100, "behavior": "boat",
+    "weave": 1.6,
     "fire": null,
     "weapons": [
       { "at": [0, 0.6], "interval": 4, "speed": 4.2, "damage": 5, "pattern": "ring", "shots": 8 }
     ]
   },
-  {"id": "rocket_truck", "name": "Roketatar", "layer": "ground", "hp": 9, "radius": 1.3, "speed": 1.0, "score": 350, "behavior": "ground", "fire": {"interval": 3.2, "speed": 7.5, "damage": 5, "shots": 2, "spread": 0.2, "shot": "missile"}},
-  {"id": "sam_site", "name": "SAM bataryası", "layer": "ground", "hp": 9, "radius": 1.1, "speed": 0, "score": 450, "behavior": "static", "fire": {"interval": 2.8, "speed": 10, "damage": 3, "shots": 2, "spread": 0.12}, "antiAir": true},
-  {"id": "tank", "name": "Tank", "layer": "ground", "hp": 10, "radius": 1.3, "speed": 0.9, "score": 300, "behavior": "ground", "fire": {"interval": 3.0, "speed": 7, "damage": 6, "muzzle": 1.9}},
-  {"id": "aa_gun", "name": "Uçaksavar", "layer": "ground", "hp": 8, "radius": 1.1, "speed": 0, "score": 400, "behavior": "static", "fire": {"interval": 2.6, "speed": 10, "damage": 3, "shots": 2, "spread": 0.12}, "antiAir": true},
+  {"id": "rocket_truck", "name": "Roketatar", "layer": "ground", "hp": 9, "radius": 1.3, "speed": 1.0, "score": 350, "behavior": "ground", "fire": {"interval": 2.56, "speed": 7.5, "damage": 5, "shots": 2, "spread": 0.2, "shot": "missile"}},
+  {"id": "sam_site", "name": "SAM bataryası", "layer": "ground", "hp": 9, "radius": 1.1, "speed": 0, "score": 450, "behavior": "static", "fire": {"interval": 2.24, "speed": 10, "damage": 3, "shots": 2, "spread": 0.12}, "antiAir": true},
+  {"id": "tank", "name": "Tank", "layer": "ground", "hp": 10, "radius": 1.3, "speed": 0.9, "score": 300, "behavior": "ground", "fire": {"interval": 2.4, "speed": 7, "damage": 6, "muzzle": 1.9}},
+  {"id": "aa_gun", "name": "Uçaksavar", "layer": "ground", "hp": 8, "radius": 1.1, "speed": 0, "score": 400, "behavior": "static", "fire": {"interval": 2.08, "speed": 10, "damage": 3, "shots": 2, "spread": 0.12}, "antiAir": true},
   {"id": "bunker", "name": "Sığınak", "layer": "ground", "hp": 16, "radius": 1.6, "speed": 0, "score": 500, "behavior": "static", "fire": null, "structure": true},
   {"id": "radar", "name": "Radar", "layer": "ground", "hp": 10, "radius": 1.3, "speed": 0, "score": 800, "behavior": "static", "fire": null, "structure": true},
   {"id": "depot", "name": "Yakıt deposu", "layer": "ground", "hp": 6, "radius": 1.4, "speed": 0, "score": 250, "behavior": "static", "fire": null, "structure": true}

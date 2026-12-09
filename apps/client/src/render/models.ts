@@ -7,7 +7,7 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
-import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
@@ -126,6 +126,53 @@ function instantiateGlb(name: string, parent: TransformNode): boolean {
   return true;
 }
 
+/** su hattı köpüğü düz çokgenlerinin GLB yüksekliği (Blender betikleri zw=0.05-0.10, parlak kat +0.03): bu aralıktaki köşeler sayılmaz */
+const FOAM_Y0 = 0.04;
+const FOAM_Y1 = 0.14;
+const beamCache = new Map<string, readonly [number, number]>();
+
+/**
+ * Gemi GLB'sinin köpük (dalga) hariç yatay sınırı: [min x, max x], kök uzayında (kökün ölçeği dahil, kök orijinde).
+ * Köpük gövdeye birleştirilmiş düz çokgenler olduğundan ada göre ayrılamaz; GLB'nin su hattına yakın dar yükseklik
+ * bandındaki köşeler atlanır. Dümen suyu genişliği ve duman konumu bu sınırdan hesaplanır (köpükle korvet 6.6 yerine 9.5 çıkıyordu).
+ * Yerleştirilmiş GLB yoksa null. Tür başına bir kez hesaplanır.
+ */
+export function glbHullBeam(root: TransformNode, kind: string): readonly [number, number] | null {
+  const cached = beamCache.get(kind);
+  if (cached) return cached;
+  const holder = root.getChildTransformNodes(true).find((n) => n.name === `${kind}_glb`);
+  if (!holder) return null;
+  root.computeWorldMatrix(true);
+  holder.computeWorldMatrix(true);
+  const invHolder = holder.getWorldMatrix().clone().invert();
+  const m = new Matrix();
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (const me of holder.getChildMeshes()) {
+    const pos = me.getVerticesData(VertexBuffer.PositionKind);
+    if (!pos) continue;
+    me.computeWorldMatrix(true);
+    const w = me.getWorldMatrix();
+    w.multiplyToRef(invHolder, m);
+    const mw = w.m;
+    const mh = m.m;
+    for (let i = 0; i < pos.length; i += 3) {
+      const x = pos[i]!;
+      const y = pos[i + 1]!;
+      const z = pos[i + 2]!;
+      const ly = x * mh[1]! + y * mh[5]! + z * mh[9]! + mh[13]!;
+      if (ly > FOAM_Y0 && ly < FOAM_Y1) continue;
+      const wx = x * mw[0]! + y * mw[4]! + z * mw[8]! + mw[12]!;
+      if (wx < lo) lo = wx;
+      if (wx > hi) hi = wx;
+    }
+  }
+  if (!(hi - lo > 0.2)) return null;
+  const beam = [lo, hi] as const;
+  beamCache.set(kind, beam);
+  return beam;
+}
+
 // ---------------------------------------------------------------- yardımcılar
 
 const matCache = new Map<string, StandardMaterial>();
@@ -190,6 +237,40 @@ let curPalette: EnemyPalette = DEFAULT_PALETTE;
 function tintHullMat(h: (typeof hullMats)[number]): void {
   const t = tintHull(h.orig, hexToRgb(curPalette.hull), hullTintAmount(curPalette), h.textured);
   h.mat.albedoColor.copyFromFloats(t[0], t[1], t[2]);
+  h.mat.directIntensity = enemyLightGain;
+}
+
+/** düşman gövdelerinin doğrudan ışık kazancı (gökyüzü temasına göre: kapalı/fırtına/alacakaranlıkta düşman soluk kalmasın) */
+let enemyLightGain = 1;
+export function setEnemyLightGain(g: number): void {
+  enemyLightGain = g;
+  for (const h of hullMats) h.mat.directIntensity = g;
+}
+
+/** düşman kontur kalınlığı (dünya birimi; ~2-3 piksel), rengi ve konturlanacak en küçük ağ boyu */
+export const ENEMY_OUTLINE_WIDTH = 0.05;
+const ENEMY_OUTLINE_COLOR = new Color3(0.015, 0.02, 0.035);
+const ENEMY_OUTLINE_MIN = 0.5;
+
+/**
+ * Düşman ağlarına ince koyu kontur (OutlineRenderer): açık kum/kasaba üstünde açık gri gövde zeminden ayrılır.
+ * Genişlik yerel uzayda uygulandığı için ağın dünya ölçeğine bölünür. Küçük parçalar, saydam (pervane bulanıklığı) ve
+ * normalsiz ağlar atlanır. Çağrıdan önce kök dünya matrisi güncel olmalı (acquire'da kök orijinde).
+ */
+export function outlineEnemyMeshes(meshes: readonly AbstractMesh[]): void {
+  for (const m of meshes) {
+    if (!(m instanceof Mesh) || m.getTotalVertices() < 12) continue;
+    if (m.material && m.material.alpha < 0.9) continue;
+    if (!m.isVerticesDataPresent(VertexBuffer.NormalKind)) continue;
+    const wm = m.computeWorldMatrix(true);
+    const ext = m.getBoundingInfo().boundingBox.extendSizeWorld;
+    if (Math.max(ext.x, ext.y, ext.z) * 2 < ENEMY_OUTLINE_MIN) continue;
+    const sc = Math.hypot(wm.m[0]!, wm.m[1]!, wm.m[2]!);
+    if (!(sc > 1e-4)) continue;
+    m.outlineWidth = ENEMY_OUTLINE_WIDTH / sc;
+    m.outlineColor = ENEMY_OUTLINE_COLOR;
+    m.renderOutline = true;
+  }
 }
 
 /**
@@ -797,7 +878,7 @@ function buildGround(scene: Scene, id: string, root: TransformNode): TransformNo
     add(merge('depot', parts, scene, 0.4));
     add(bake(MeshBuilder.CreateSphere('eye', { diameter: 0.22, segments: 8 }, scene), [-0.65, 1.05, 0.25]), core);
   } else {
-    // GLB'si henüz olmayan kara kimliği (siege_tank, sam_site, rocket_truck...): genel zırhlı gövde + taret, görünür kalsın
+    // GLB'si olmayan kara kimliği (manifest kaydı yoksa yedek): genel zırhlı gövde + taret, görünür kalsın
     add(
       merge(
         'ground_generic',

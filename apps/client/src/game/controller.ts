@@ -1,13 +1,16 @@
-import { BOMB_COOLDOWN, CHAPTERS, MAPS, OVERDRIVE_DURATION, SIM_DT, World, aircraftById, applyRunRewards, botInput, buyUpgrade as purchaseUpgrade, enemyById, isMapUnlocked, mapById, markCleared, setTerrain, unlockAircraft, unlockBlocker, type RunResult, type UpgradeKey, type WorldEvent } from '@gokpence/shared';
+import { CHAPTERS, CONSUMABLE_KINDS, CONSUMABLE_NAMES, SHIELD_DURATION, BOMB_COOLDOWN, MAPS, OVERDRIVE_DURATION, SIM_DT, World, aircraftById, applyRunRewards, SCORING, botInput, buyUpgrade as purchaseUpgrade, enemyById, isMapUnlocked, isTierUnlocked, mapById, markCleared, setTerrain, unlockAircraft, unlockBlocker, type ConsumableKind, type PickupKind, type RunResult, type Tier, type UpgradeKey, type WorldEvent } from '@gokpence/shared';
 import { sfx, type BoomSize } from '../audio/sfx';
 import { DEV_AVAILABLE, devBus, devFlags, gameSpeed, isUnlockAll, type DevCommand } from '../dev/dev';
-import { Input, bindWebViewPause } from '../input/input';
+import { Input, SHIP_HIT_PX, bindWebViewPause } from '../input/input';
 import { BOT_MS, PERF_BOT, PERF_ON, perf } from '../perf/perf';
 import type { Renderer } from '../render/renderer';
 import { PICKUP_STYLE } from '../render/textures';
 import { store } from '../state';
 import { Floaters } from '../ui/floaters';
-import { VISIBLE_WIDTH, field } from './layout';
+import { ARMOR_BROKEN_TEXT, BOSS_BAND_TIME, bossBandName, bossBandSub, slowMoScale, SLOWMO_TIME, stageToastText } from '../ui/bossFx';
+import { PartTags } from '../ui/partTags';
+import { ShipOverlay, hpPercent } from '../ui/shipOverlay';
+import { field } from './layout';
 import { ui, type UiState } from './uiStore';
 
 /**
@@ -24,7 +27,8 @@ const TOAST_MIN = 1.6;
 const PERF_MAP = '1-1';
 const PERF_AIRCRAFT = 'tb2';
 
-type Phase = 'menu' | 'intro' | 'playing' | 'outro' | 'result';
+/** ready: intro bitti, dünya donuk; oyuncu gemiye dokununca (ya da hareket tuşuna basınca) playing başlar */
+type Phase = 'menu' | 'intro' | 'ready' | 'playing' | 'outro' | 'result';
 
 /**
  * Hit-stop süreleri (sn, gerçek zaman). Yalnız istemcinin step çağırma zamanlamasını etkiler;
@@ -32,6 +36,11 @@ type Phase = 'menu' | 'intro' | 'playing' | 'outro' | 'result';
  */
 const HITSTOP = { kill: 0.06, bigKill: 0.09, boss: 0.22, playerHit: 0.05, max: 0.3 };
 /** Bu yarıçaptan büyük düşmanlar "büyük gemi" sayılır (hücumbotu 2.3, korvet 3.4, fırkateyn 4.2, muhrip 5.2) */
+/** drop türü sarf malzemesi mi (rozet stili render'da yalnız silah/overdrive/onarım için tanımlı) */
+function isConsumable(kind: PickupKind): kind is ConsumableKind {
+  return (CONSUMABLE_KINDS as readonly string[]).includes(kind);
+}
+
 const MID_RADIUS = 2.2;
 const BIG_RADIUS = 3.4;
 
@@ -61,10 +70,24 @@ export class Controller {
   private perfTour = false;
   readonly input: Input;
   private floaters: Floaters;
+  private partTags: PartTags;
+  /** boss ad bandının kalan gerçek süresi */
+  private bandT = 0;
+  private bandId = 0;
+  /** boss ölümü yavaş çekiminin geçen gerçek süresi (<0 = kapalı) */
+  private slowT = -1;
+  private shipOverlay: ShipOverlay;
 
   constructor(private r: Renderer, stage: HTMLElement) {
-    this.input = new Input(stage, () => VISIBLE_WIDTH / Math.max(1, stage.clientWidth));
-    this.floaters = new Floaters(document.getElementById('floaters')!);
+    this.input = new Input(stage, {
+      toWorld: (px, py) => this.screenToWorld(px, py),
+      shipHit: (px, py) => this.shipHit(px, py),
+      onStart: () => this.beginPlaying(),
+    });
+    const floatersEl = document.getElementById('floaters')!;
+    this.floaters = new Floaters(floatersEl);
+    this.partTags = new PartTags(floatersEl);
+    this.shipOverlay = new ShipOverlay(floatersEl.parentElement ?? stage, floatersEl.nextElementSibling);
     devBus.addEventListener('cmd', (e) => this.devCommand((e as CustomEvent<DevCommand>).detail));
     devBus.addEventListener('refresh', () => this.r.applyFlags());
     window.addEventListener('keydown', (e) => {
@@ -73,7 +96,7 @@ export class Controller {
       else if (e.code === 'Escape' || e.code === 'KeyP') this.togglePause();
     });
     bindWebViewPause(window, document, () => {
-      if (this.phase === 'playing' && !ui.get().paused) this.setPaused(true);
+      if ((this.phase === 'playing' || this.phase === 'ready') && !ui.get().paused) this.setPaused(true);
     });
     sfx.init();
   }
@@ -166,6 +189,16 @@ export class Controller {
     return isUnlockAll() || isMapUnlocked(store.profile, id, this.mapOrder());
   }
 
+  /** Kademe açık mı (normal = harita kilidi; zor/kâbus = önceki kademede tüm madalyalar) */
+  isTierUnlocked(id: string, tier: Tier): boolean {
+    return isUnlockAll() || isTierUnlocked(store.profile, id, tier, this.mapOrder());
+  }
+
+  /** Menü/harita ekranında seçili kademe */
+  setTier(tier: Tier): void {
+    ui.set({ tier });
+  }
+
   /** Menüdeki varsayılan görev: temizlenmemiş ilk (= açık) harita; hepsi temizse sonuncusu. Geliştirici bayrağından bağımsız. */
   nextMapId(): string {
     const order = this.mapOrder();
@@ -186,11 +219,16 @@ export class Controller {
     this.startMission(mapId);
   }
 
-  startMission(mapId = this.nextMapId()): void {
+  /** Çalışan görevin kademesi (sonuç kaydı bununla yapılır) */
+  private runTier: Tier = 'normal';
+
+  startMission(mapId = this.nextMapId(), tier: Tier = ui.get().tier): void {
     if (this.phase !== 'menu') return;
     const tour = this.perfTour;
     const t0 = PERF_ON ? performance.now() : 0;
     if (!tour && !this.isMapUnlocked(mapId)) return;
+    // seçili kademe bu harita için kilitliyse normal'e düş
+    this.runTier = tour || this.isTierUnlocked(mapId, tier) ? tier : 'normal';
     const map = mapById(mapId);
     const id = ui.get().aircraft;
     if (!tour && !this.isUnlocked(id)) return;
@@ -204,6 +242,7 @@ export class Controller {
       origin: this.r.anchorZ,
       startX: tour ? 0 : Math.max(-field.halfW, Math.min(field.halfW, this.r.playerPos.x)),
       upgrades: tour ? {} : store.profile.upgrades[id],
+      tier: this.runTier,
     });
     // ağaçsız alanlar (kara birimi şeritleri, mevziler, onarım bölgeleri): render ağaçları buna göre yerleştirir
     this.r.setClearings(this.world.clearings);
@@ -254,6 +293,11 @@ export class Controller {
     if (this.phase === 'playing' && !ui.get().paused) this.input.dropBomb();
   }
 
+  /** Ekrandaki sarf düğmeleri (kalkan) */
+  useConsumable(kind: ConsumableKind): void {
+    if (this.phase === 'playing' && !ui.get().paused) this.input.useConsumable(kind);
+  }
+
   private toastQueue: { text: string; tone: 'info' | 'win' | 'lose' }[] = [];
 
   /** Bildirim: öncekini en az TOAST_MIN sn gösterilmeden ezmez, sıraya alır. */
@@ -279,14 +323,16 @@ export class Controller {
   }
 
   quitMission(): void {
-    if (!this.world || (this.phase !== 'playing' && this.phase !== 'intro')) return;
+    if (!this.world || (this.phase !== 'playing' && this.phase !== 'intro' && this.phase !== 'ready')) return;
     this.setPaused(false);
     this.world = null;
     this.resetFeedback();
     setTerrain(null);
     this.r.setClearings([]);
     this.input.enabled = false;
+    this.input.gate = false;
     this.floaters.clear();
+    this.shipOverlay.clear();
     this.r.resetWorld();
     this.setPhase('menu');
     this.r.setCameraMode('menu');
@@ -303,7 +349,7 @@ export class Controller {
   }
 
   togglePause(): void {
-    if (this.phase === 'playing') this.setPaused(!ui.get().paused);
+    if (this.phase === 'playing' || this.phase === 'ready') this.setPaused(!ui.get().paused);
   }
 
   triggerAbility(): void {
@@ -349,16 +395,25 @@ export class Controller {
       case 'intro':
         this.stepWorld(dt, false);
         if (this.phaseT > INTRO_TIME) {
-          this.setPhase('playing');
-          this.input.enabled = true;
-          this.input.reset();
-          ui.set({ screen: 'game', banner: null });
-          this.toast(`BOŞLUK: ${aircraftById(this.world?.aircraftId ?? ui.get().aircraft).ability.name.toLocaleLowerCase('tr')} · B: bomba`);
-          if (PERF_ON) perf.playing();
+          if (this.perfTour) {
+            // ölçüm turu: başlama kapısı yok, bot girdisi doğrudan oynar
+            this.input.enabled = true;
+            this.input.reset();
+            this.beginPlaying();
+          } else {
+            this.setPhase('ready');
+            this.input.enabled = true;
+            this.input.reset();
+            this.input.gate = true;
+            ui.set({ screen: 'game', banner: null });
+          }
         }
         break;
+      case 'ready':
+        // dünya donuk: World.step yok, harita/düşman beklemez; yalnız sahne çizilir
+        break;
       case 'playing':
-        this.stepWorld(dt, true);
+        this.stepWorld(dt * this.slowMo(raw, paused), true);
         if (PERF_ON && this.perfCheck()) break;
         if (this.world?.finished) this.beginOutro();
         break;
@@ -376,8 +431,92 @@ export class Controller {
       if (next) this.toast(next.text, next.tone);
       else if (this.toastT <= 0) ui.set({ toast: null });
     }
+    if (this.bandT > 0) {
+      if (!paused) this.bandT -= raw;
+      if (this.bandT <= 0) ui.set({ bossBand: null });
+    }
     this.floaters.update(raw, (x, y, z) => this.r.project(x, y, z));
+    this.partTags.update(paused ? 0 : raw, (x, y, z) => this.r.project(x, y, z));
+    this.updateShipOverlay();
     if (!skipRender) this.r.render();
+  }
+
+  /** Boss ölümü yavaş çekimi: dünya dt çarpanı (1 = normal). Yalnız playing fazında çağrılır; duraklatmada ilerlemez. */
+  private slowMo(raw: number, paused: boolean): number {
+    if (this.slowT < 0) return 1;
+    if (!paused) this.slowT += raw;
+    if (this.slowT >= SLOWMO_TIME) {
+      this.slowT = -1;
+      return 1;
+    }
+    return slowMoScale(this.slowT);
+  }
+
+  /** ready -> playing: gemiye ilk dokunuş / hareket tuşu (Input.onStart) ya da ölçüm turu. Girdi sıfırlanmaz: dokunuş sürüklemeye döner. */
+  private beginPlaying(): void {
+    if (!this.world || (this.phase !== 'ready' && this.phase !== 'intro')) return;
+    this.input.gate = false;
+    this.setPhase('playing');
+    this.acc = 0;
+    ui.set({ screen: 'game', banner: null });
+    this.toast(`BOŞLUK: ${aircraftById(this.world.aircraftId ?? ui.get().aircraft).ability.name.toLocaleLowerCase('tr')} · Q: kalkan · B: bomba`);
+    if (PERF_ON) perf.playing();
+  }
+
+  /** Geminin ekran konumu (px, sahneye göre); dünya yoksa ya da gemi düştüyse null */
+  private shipScreen(): { x: number; y: number } | null {
+    const p = this.world?.player;
+    if (!p || !p.alive) return null;
+    return this.r.project(p.x, p.y, p.z);
+  }
+
+  private shipHit(px: number, py: number): boolean {
+    const s = this.shipScreen();
+    return !!s && Math.hypot(px - s.x, py - s.y) <= SHIP_HIT_PX;
+  }
+
+  /**
+   * Ekran noktası -> dünya (x, z), oyuncunun yüksekliğinde. Oyuncu konumunda yerel Jacobian (project farkları) ile doğrusal
+   * ters çevirme; perspektif eğriliği için bir düzeltme turu (aynı Jacobian ile) uygulanır. Her çağrıda güncel oyuncu konumu.
+   */
+  private screenToWorld(px: number, py: number): { x: number; z: number } | null {
+    const p = this.world?.player;
+    if (!p) return null;
+    const s0 = this.r.project(p.x, p.y, p.z);
+    const sx = this.r.project(p.x + 1, p.y, p.z);
+    const sz = this.r.project(p.x, p.y, p.z + 1);
+    const a = sx.x - s0.x;
+    const b = sz.x - s0.x;
+    const c = sx.y - s0.y;
+    const d = sz.y - s0.y;
+    const det = a * d - b * c;
+    if (!Number.isFinite(det) || Math.abs(det) < 1e-6) return null;
+    let wx = p.x;
+    let wz = p.z;
+    let ex = px - s0.x;
+    let ey = py - s0.y;
+    for (let i = 0; i < 2; i++) {
+      wx += (d * ex - b * ey) / det;
+      wz += (a * ey - c * ex) / det;
+      if (i === 1) break;
+      const s = this.r.project(wx, p.y, wz);
+      ex = px - s.x;
+      ey = py - s.y;
+    }
+    return Number.isFinite(wx) && Number.isFinite(wz) ? { x: wx, z: wz } : null;
+  }
+
+  /** Gemiye bağlı katman: başlama halkası (ready), can yüzdesi ve düşük can nabzı */
+  private updateShipOverlay(): void {
+    const w = this.world;
+    const live = !!w && (this.phase === 'ready' || this.phase === 'playing');
+    if (!live) {
+      this.shipOverlay.clear();
+      return;
+    }
+    const ship = this.shipScreen();
+    const hpPct = hpPercent(w.player.hp, w.player.maxHp);
+    this.shipOverlay.update({ ship, ready: this.phase === 'ready' && !ui.get().paused, hpPct: ship ? hpPct : null });
   }
 
   private stepWorld(dt: number, withInput: boolean): void {
@@ -428,7 +567,10 @@ export class Controller {
     this.bossUid = 0;
     this.goalT = 0;
     this.ozChain = 0;
-    ui.set({ boss: null, missions: [] });
+    this.slowT = -1;
+    this.bandT = 0;
+    this.partTags.clear();
+    ui.set({ boss: null, bossBand: null, missions: [] });
   }
 
   /** Aktif boss'un HUD bilgisi (yoksa null). Yeni boss belirince uyarı sirenini çalar. */
@@ -442,7 +584,16 @@ export class Controller {
       this.bossUid = b.uid;
       sfx.bossWarning();
     }
-    return { uid: b.uid, name: enemyById(b.enemy).name, kind: b.boss, frac: b.maxHp > 0 ? Math.max(0, Math.min(1, b.hp / b.maxHp)) : 0 };
+    return {
+      uid: b.uid,
+      name: enemyById(b.enemy).name,
+      kind: b.boss,
+      frac: b.maxHp > 0 ? Math.max(0, Math.min(1, b.hp / b.maxHp)) : 0,
+      core: b.core,
+      stage: b.stage,
+      invuln: b.invuln > 0,
+      parts: b.parts,
+    };
   }
 
   private hudSnapshot(w: World): UiState['hud'] {
@@ -469,6 +620,9 @@ export class Controller {
       abilityActive: p.rollTimer > 0 || p.abilityTimer > 0,
       overdriveFrac: Math.max(0, Math.min(1, p.overdriveTimer / OVERDRIVE_DURATION)),
       bombCd: p.bombCd / BOMB_COOLDOWN,
+      consumables: {
+        shield: { count: p.consumables.shield, cap: w.caps.shield, active: Math.max(0, Math.min(1, p.shieldTimer / SHIELD_DURATION)) },
+      },
       oz: Math.floor(w.ozCollected),
     };
   }
@@ -478,7 +632,8 @@ export class Controller {
     for (const ev of w.events) {
       if (ev.type === 'kill' && ev.points > 0) this.floaters.add(ev.x, ev.y + 1, ev.z, ev.points, ev.mult, ev.big);
       if (ev.type === 'pickup') {
-        this.floaters.addText(ev.x, ev.y + 1.2, ev.z, PICKUP_STYLE[ev.kind].label, `floater pk-${ev.kind}`);
+        const label = isConsumable(ev.kind) ? `${CONSUMABLE_NAMES[ev.kind].toLocaleUpperCase('tr')} +1` : PICKUP_STYLE[ev.kind].label;
+        this.floaters.addText(ev.x, ev.y + 1.2, ev.z, label, `floater pk-${ev.kind}`);
       }
       if (ev.type === 'playerHit') {
         ui.set({ hitPulse: ui.get().hitPulse + 1 });
@@ -487,7 +642,38 @@ export class Controller {
       if (ev.type === 'missionTarget') this.toast(`◆ GÖREV HEDEFİ: ${ev.name.toLocaleUpperCase('tr')} · sarı işaretli`, 'win');
       if (ev.type === 'ability') this.toast(aircraftById(w.aircraftId).ability.name.toLocaleUpperCase('tr'), 'win');
       if (ev.type === 'section') this.toast(ev.hint ? `${ev.name.toLocaleUpperCase('tr')} · ${ev.hint}` : ev.name.toLocaleUpperCase('tr'));
+      this.bossEvent(ev);
       this.feedback(w, ev);
+    }
+  }
+
+  /** Boss parça arayüzü + renderer kancaları (kancalar başka oturumda eklenecek: yoksa sessizce atlanır). */
+  private bossEvent(ev: WorldEvent): void {
+    const rr = this.r as unknown as { bossPartDestroyed?: (e: unknown) => void; bossPhase?: (e: unknown) => void; missileDown?: (e: unknown) => void };
+    switch (ev.type) {
+      case 'hit':
+        if (ev.part && ev.uid !== undefined && ev.frac !== undefined) this.partTags.hit(ev.uid, ev.part, ev.frac, ev.x, ev.y, ev.z);
+        break;
+      case 'missileDown':
+        if (typeof rr.missileDown === 'function') rr.missileDown.call(this.r, ev);
+        break;
+      case 'partDestroyed':
+        this.partTags.destroyed(ev.uid, ev.part, ev.x, ev.y, ev.z);
+        if (typeof rr.bossPartDestroyed === 'function') rr.bossPartDestroyed.call(this.r, ev);
+        break;
+      case 'bossPhase': {
+        if (typeof rr.bossPhase === 'function') rr.bossPhase.call(this.r, ev);
+        if (ev.phase === 'hold') {
+          const def = enemyById(ev.enemy);
+          this.bandT = BOSS_BAND_TIME;
+          ui.set({ bossBand: { id: ++this.bandId, name: bossBandName(def.name), sub: bossBandSub(def.boss === 'final' ? 'final' : 'mini'), kind: def.boss === 'final' ? 'final' : 'mini' } });
+        } else if (ev.phase === 'core') {
+          this.toast(ARMOR_BROKEN_TEXT, 'lose');
+        } else if (ev.phase === 'stage' && ev.stage !== undefined) {
+          this.toast(stageToastText(ev.stage), 'lose');
+        }
+        break;
+      }
     }
   }
 
@@ -525,6 +711,8 @@ export class Controller {
         if (def.boss) {
           sfx.bossDeath(this.pan(ev.x));
           this.hitStop(HITSTOP.boss);
+          // harita bu öldürmeyle bitiyorsa outro zaten ağır çekimli: çakışmasın
+          if (this.phase === 'playing' && !w.finished) this.slowT = 0;
           break;
         }
         const size: BoomSize = def.radius >= BIG_RADIUS ? 2 : def.radius >= MID_RADIUS || ev.big ? 1 : 0;
@@ -541,6 +729,7 @@ export class Controller {
     if (PERF_ON) perf.end(res.cleared ? 'görev temizlendi' : 'düşürüldü');
     this.input.enabled = false;
     this.setPhase('outro');
+    this.slowT = -1;
     this.timeScale = 0.2;
     if (!res.cleared) {
       const p = this.world!.player;
@@ -560,15 +749,17 @@ export class Controller {
   private showResult(): void {
     const res = this.world!.result as RunResult;
     const p = store.profile;
-    const prev = p.bestScore[res.mapId] ?? 0;
+    const tier = this.runTier;
+    const bests = p.bestScore[tier];
+    const prev = bests[res.mapId] ?? 0;
     const newBest = res.score > prev;
-    if (newBest) p.bestScore[res.mapId] = res.score;
+    if (newBest) bests[res.mapId] = res.score;
     // ödüller yalnızca yeni kazanılan madalyaları sayar: önceki liste birleştirmeden önce alınır
-    const rewards = applyRunRewards(p, res, p.medals[res.mapId] ?? []);
+    const rewards = applyRunRewards(p, res, p.medals[tier][res.mapId] ?? []);
     // madalyalar kalıcı: daha önce kazanılanlar korunur
-    const won = new Set(p.medals[res.mapId] ?? []);
+    const won = new Set(p.medals[tier][res.mapId] ?? []);
     for (const m of res.medals) if (m.done) won.add(m.id);
-    p.medals[res.mapId] = [...won];
+    p.medals[tier][res.mapId] = [...won];
     // kazanılan harita sıradaki haritanın kilidini açar (yinelenmez)
     if (res.cleared) markCleared(p, res.mapId);
     p.stats.runs++;

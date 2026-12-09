@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ECONOMY, PLAYER_VISUAL_SCALE, World, effectiveCombatStats, aircraftById, applyRunRewards, createProfile, dropMultiplier, mapById, ozDropValue, xpToNext, type InputFrame, type RunResult } from '../src';
+import { ECONOMY, PLAYER_VISUAL_SCALE, SCROLL_SPEED, World, effectiveCombatStats, aircraftById, applyRunRewards, createProfile, dropMultiplier, mapById, ozDropValue, xpToNext, type InputFrame, type RunResult } from '../src';
 
 const idle: InputFrame = { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
 
@@ -30,6 +30,45 @@ describe('Öz kristalleri', () => {
     w.crystals.push({ uid: 99997, x: w.player.x + w.magnetRadius * 0.9, y: w.player.y, z: w.player.z, vx: 0, vz: 0, value: 7 });
     for (let i = 0; i < 30; i++) w.step(idle);
     expect(w.ozCollected).toBe(7);
+  });
+
+  it('kristal oyuncuyla birlikte ilerlemez: saçılma sönünce dünyada sabit, ekrana göre geride kalır', () => {
+    const map = { ...mapById('1-1'), length: 400, terrain: undefined, spawns: [{ at: 1, enemy: 'bunker', pattern: 'land' as const, count: 1, x: 6 }], zones: [], sections: [] };
+    const w = new World(map, 'tb2', { god: true });
+    for (let i = 0; i < 600 && w.enemies.length === 0; i++) w.step(idle);
+    w.devKillAll();
+    expect(w.crystals.length).toBeGreaterThan(0);
+    // saçılma hızı ~3 sn'de söner (e^-2,5t); oyuncu sabit dz'de, idle, kristallerden uzakta
+    for (let i = 0; i < 180; i++) w.step(idle);
+    const before = w.crystals.map((c) => ({ uid: c.uid, z: c.z, rel: c.z - w.scroll }));
+    expect(before.length).toBeGreaterThan(0);
+    const dzPlayer = w.player.z - w.scroll;
+    const scroll0 = w.scroll;
+    for (let i = 0; i < 120; i++) w.step(idle);
+    expect(w.player.z - w.scroll).toBeCloseTo(dzPlayer, 6);
+    const moved = w.scroll - scroll0;
+    expect(moved).toBeGreaterThan(SCROLL_SPEED * 2 - 0.1);
+    for (const b of before) {
+      const c = w.crystals.find((k) => k.uid === b.uid)!;
+      expect(c.z, 'dünya z sabit').toBeCloseTo(b.z, 1);
+      expect(c.z - w.scroll, 'ekrana göre geride kalır').toBeCloseTo(b.rel - moved, 1);
+    }
+  });
+
+  it('kristal yarıçapa girince toplanır; girene dek dünyada durur', () => {
+    const w = new World(mapById('1-1'), 'tb2', { god: true });
+    for (let i = 0; i < 30; i++) w.step(idle);
+    const z0 = w.player.z + 8;
+    w.crystals.push({ uid: 99950, x: w.player.x, y: w.player.y, z: z0, vx: 0, vz: 0, value: 9 });
+    let f = 0;
+    for (; f < 240 && w.ozCollected === 0; f++) {
+      const c = w.crystals.find((k) => k.uid === 99950);
+      if (c && Math.hypot(c.x - w.player.x, c.z - w.player.z) > w.magnetRadius + w.pickupHit.length + 1.5) expect(c.z).toBe(z0);
+      w.step(idle);
+    }
+    expect(w.ozCollected).toBe(9);
+    expect(f).toBeGreaterThan(30); // oyuncu ~8 birim uzaktaki sabit kristale ~4 birim/sn ile yetişir
+    expect(w.crystals.some((k) => k.uid === 99950)).toBe(false);
   });
 
   it('mıknatıs çemberinin çapı uçağın ekranda görünen kanat açıklığı; Öz Mıknatısı yükseltmesi büyütür', () => {

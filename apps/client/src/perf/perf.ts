@@ -260,7 +260,7 @@ async function send(report: PerfReport): Promise<void> {
   }
   emit({ send: { kind: 'sending' } });
   try {
-    const res = await fetch('/__perf', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(report) });
+    const res = await fetch('/__perf', { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(report) });
     const body = (await res.json().catch(() => null)) as { ok?: boolean; file?: string } | null;
     if (res.ok && body?.ok && body.file) emit({ send: { kind: 'ok', file: body.file } });
     else emit({ send: { kind: 'fail', why: `HTTP ${res.status}` } });

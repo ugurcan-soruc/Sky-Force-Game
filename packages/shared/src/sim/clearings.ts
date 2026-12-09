@@ -53,14 +53,18 @@ export function zoneSpotX(ev: ZoneEvent, z: number, field: FieldDef, terrain: Te
     // en düz yer: tepelerin üstüne değil, kumsalın gerisindeki düzlüğe (ana kara ya da ada)
     x = c + 3 + ZONE_RADIUS;
     let best = Infinity;
-    for (let xx = -maxX; xx <= maxX; xx += 0.5) {
-      const d = landDist(xx, z, terrain);
-      if (d < 3 + ZONE_RADIUS || d > 16) continue;
-      const h = Math.abs(coastHeight(xx, z, terrain) - 0.4) + Math.abs(xx) * 0.02; // ekran ortasına yakın olan tercih
-      if (h < best - 0.05) {
-        best = h;
-        x = xx;
+    // önce kumsalın gerisi (>= 3 + R); bulunamazsa (dar ada: ekran sınırında kıyıdan en çok ~5 birim) dairenin tamamen karada kaldığı en uygun yer
+    for (const minD of [3 + ZONE_RADIUS, ZONE_RADIUS + 0.3]) {
+      for (let xx = -maxX; xx <= maxX; xx += 0.5) {
+        const d = landDist(xx, z, terrain);
+        if (d < minD || d > 16) continue;
+        const h = Math.abs(coastHeight(xx, z, terrain) - 0.4) + Math.abs(xx) * 0.02; // ekran ortasına yakın olan tercih
+        if (h < best - 0.05) {
+          best = h;
+          x = xx;
+        }
       }
+      if (best < Infinity) break;
     }
   }
   return Math.max(-field.halfW + ZONE_RADIUS, Math.min(maxX, x));

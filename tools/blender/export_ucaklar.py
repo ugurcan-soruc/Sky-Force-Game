@@ -23,6 +23,7 @@ MODELS = (
     ('destroyer', 'dusman_muhrip'),
     ('gunship', 'dusman_gunship'),
     ('bomber', 'dusman_bomber'),
+    ('bomber_heavy', 'dusman_agir_bombaci'),
     ('siege_tank', 'dusman_kusatma_tank'),
     ('tank', 'dusman_tank'),
     # Bölüm 2 "Takımada"
@@ -33,6 +34,12 @@ MODELS = (
     ('submarine', 'dusman_denizalti'),
     ('sam_site', 'dusman_sam'),
     ('sub_boss', 'dusman_amiral'),
+    # kara hedefleri (roketatar, uçaksavar, sığınak, radar, yakıt deposu)
+    ('rocket_truck', 'dusman_roketatar'),
+    ('aa_gun', 'dusman_ucaksavar'),
+    ('bunker', 'dusman_siginak'),
+    ('radar', 'dusman_radar'),
+    ('depot', 'dusman_depo'),
     # zemin dekoru: 'betik:varyant' (betikte build(varyant); kök adı NAME_varyant)
     ('olive_1', 'dekor_zeytin:1'), ('olive_2', 'dekor_zeytin:2'), ('olive_3', 'dekor_zeytin:3'),
     ('cypress_1', 'dekor_servi:1'), ('cypress_2', 'dekor_servi:2'),
@@ -49,6 +56,10 @@ MODELS = (
     ('fishingBoat_1', 'dekor_balikci:1'), ('fishingBoat_2', 'dekor_balikci:2'),
     ('wreck_1', 'dekor_enkaz:1'),
 )
+
+
+# True ise düşman modellerine doku pişirilir (pisir.py; build_all.py --bake)
+BAKE = False
 
 
 def module(name):
@@ -81,6 +92,10 @@ def run(names=None):
             continue
         info = mod.build()
         rt = lib.bpy.data.objects[mod.NAME]
+        if BAKE:
+            import pisir
+            if pisir.wants(name):
+                pisir.bake(rt, name)
         path = lib.export(rt, os.path.join(RAW, f'{name}_blender.glb'))
         out[name] = {**info, 'file': path, 'kb': round(os.path.getsize(path) / 1024)}
     return out

@@ -33,7 +33,7 @@ describe('resolveTuning', () => {
     expect(t.fireInterval).toBeCloseTo(1.0, 9);
     expect(t.fireInterval).toBeLessThanOrEqual(1);
     expect(t.bulletSpeed).toBeCloseTo(1.02, 9);
-    expect(t.easeIn).toBe(1.2);
+    expect(t.easeIn).toBe(1.05);
     expect(t.easeLen).toBeCloseTo(0.25 * mapById('1-1').length, 9);
   });
 
@@ -62,7 +62,7 @@ describe('resolveTuning', () => {
   it('World kurucuda bir kez çözer (world.tuning)', () => {
     const w = new World(mapOf([], { hp: 3 }), 'tb2');
     expect(w.tuning.hp).toBe(3);
-    expect(w.tuning.easeIn).toBe(1.2);
+    expect(w.tuning.easeIn).toBe(1.05);
   });
 });
 

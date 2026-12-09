@@ -124,10 +124,12 @@ describe('gemi sınıfları (veri)', () => {
     for (const d of defs) {
       for (const w of d.weapons!) {
         expect(w.interval).toBeGreaterThan(0);
-        expect(w.speed).toBeGreaterThan(0);
+        // beam/blast mermi değil tehlikedir: hız 0
+        if (w.pattern === 'beam' || w.pattern === 'blast' || w.pattern === 'mine') expect(w.speed).toBe(0);
+        else expect(w.speed).toBeGreaterThan(0);
         expect(w.damage).toBeGreaterThan(0);
-        expect(['aimed', 'fan', 'ring', 'burst']).toContain(w.pattern);
-        if (w.pattern === 'ring') expect(w.speed).toBeLessThanOrEqual(5); // halka mermileri yavaş
+        expect(['aimed', 'fan', 'ring', 'burst', 'spiral', 'homing', 'beam', 'blast', 'sweep', 'flank', 'mine']).toContain(w.pattern);
+        if (w.pattern === 'ring' || w.pattern === 'spiral') expect(w.speed).toBeLessThanOrEqual(5); // halka ve sarmal mermileri yavaş
       }
     }
     expect(enemyById('destroyer').weapons!.some((w) => w.pattern === 'ring' && (w.shots ?? 0) >= 12)).toBe(true);
@@ -142,8 +144,10 @@ describe('gemi sınıfları (veri)', () => {
       const d = enemyById(id);
       expect(d.hull, id).toBeDefined();
       const ws = d.weapons!;
-      expect(ws.filter((w) => w.pattern === 'ring').length, id).toBe(1);
-      expect(ws.filter((w) => w.pattern !== 'ring').length, id).toBeGreaterThanOrEqual(turrets);
+      // temel (1. evre) silah takımı: evre/parça kapılı yeni kalıplar boss_phases.test.ts'te
+      const base = ws.filter((w) => w.from === undefined && w.down === undefined);
+      expect(base.filter((w) => w.pattern === 'ring').length, id).toBe(1);
+      expect(base.filter((w) => w.pattern !== 'ring').length, id).toBeGreaterThanOrEqual(turrets);
       for (const w of ws) {
         expect(Math.abs(w.at[0]), `${id} ${w.pattern} x`).toBeLessThanOrEqual(hullHalfWid(d));
         expect(Math.abs(w.at[1]), `${id} ${w.pattern} z`).toBeLessThanOrEqual(hullHalfLen(d));
@@ -159,8 +163,18 @@ describe('gemi sınıfları (veri)', () => {
     const PRE = { frigate: [37.3, 54.2], destroyer: [59.1, 85.2] } as const;
     const density = (id: string, rage: boolean) => {
       const d = enemyById(id);
-      const raw = d.weapons!.reduce((n, w) => {
-        const per = w.pattern === 'burst' ? (w.burst ?? 3) : w.pattern === 'aimed' ? 1 : (w.shots ?? (w.pattern === 'ring' ? 8 : 3));
+      const raw = d.weapons!.filter((w) => w.from === undefined && w.down === undefined).reduce((n, w) => {
+        // spiral = kol x atış, homing = 1, beam/blast (tehlike) mermi yoğunluğuna girmez
+        const per =
+          w.pattern === 'beam' || w.pattern === 'blast'
+            ? 0
+            : w.pattern === 'burst'
+              ? (w.burst ?? 3)
+              : w.pattern === 'aimed' || w.pattern === 'homing'
+                ? 1
+                : w.pattern === 'spiral'
+                  ? (w.arms ?? 2) * (w.shots ?? 6)
+                  : (w.shots ?? (w.pattern === 'ring' ? 8 : 3));
         const iv = w.interval * (rage && w.enraged !== undefined ? 0.6 : 1);
         return n + (per * w.damage) / iv;
       }, 0);
@@ -494,7 +508,12 @@ describe('gemi davranışı', () => {
     const xRange = xHi - xLo;
     expect(rels.length).toBeGreaterThan(60 * 15);
     const want = FIELD.maxDz + (enemyById('destroyer').hold ?? 0);
-    for (const r of rels) expect(r).toBeCloseTo(want, 6);
+    // boss hareketi: atılma ofseti (öne en çok maneuver.dz, öncesinde <= 1 birim geri çekilme)
+    const dzM = enemyById('destroyer').maneuver?.dz ?? 0;
+    for (const r of rels) {
+      expect(r).toBeGreaterThanOrEqual(want - dzM - 1e-6);
+      expect(r).toBeLessThanOrEqual(want + 1 + 1e-6);
+    }
     expect(target).not.toBeNull();
     expect(target!.enemy).toBe('destroyer');
     expect(target!.boss).toBe('final');
@@ -503,50 +522,51 @@ describe('gemi davranışı', () => {
     expect(xRange).toBeGreaterThan(0.3); // yanlara hafif salınır
   });
 
-  it('muhrip hold süresi boyunca durur, dolunca ekrandan AŞAĞI çıkar (yukarı/geri çekilmez) ve puan vermez', () => {
+  it('muhrip ölene kadar bekleme çizgisinde durur: holdTime x3 sonra da hold, ekranda ve ateş ediyor; ölünce puan verip harita biter', () => {
     const w = new World(mapWith('destroyer', 60), 'tb2', { god: true });
+    const holdTime = enemyById('destroyer').holdTime!;
+    const want = FIELD.maxDz + (enemyById('destroyer').hold ?? 0);
     let holdSteps = 0;
-    let sawLeave = false;
+    let fireLate = 0;
     let kills = 0;
-    let leaveRelStart = 0;
-    let minRel = Infinity;
-    let prevRel = Infinity;
-    for (let i = 0; i < 60 * 120 && !w.finished; i++) {
+    const goal = 3 * holdTime * 60;
+    for (let i = 0; i < 60 * 30 + goal && holdSteps < goal; i++) {
       w.step(idle);
       keepAlive(w);
       for (const ev of w.events) if (ev.type === 'kill') kills++;
       const b = w.enemies[0];
-      if (b?.bossState === 'hold') holdSteps++;
-      if (b?.bossState === 'leave') {
-        if (!sawLeave) leaveRelStart = b.z - w.scroll;
-        sawLeave = true;
-        const rel = b.z - w.scroll;
-        minRel = Math.min(minRel, rel);
-        expect(rel).toBeLessThanOrEqual(prevRel + 1e-6); // çıkış boyunca ekranda hiç yukarı çıkmaz
-        expect(Math.cos(b.yaw!)).toBeLessThan(0); // pruva oyuncuya dönük
-        prevRel = rel;
-        expect(w.bossTarget()).toBeNull();
+      if (b?.bossState === 'hold') {
+        holdSteps++;
+        // ekranla birlikte, çıkmaz (atılma ofseti: öne en çok maneuver.dz, geri çekilme <= 1)
+        expect(b.z - w.scroll).toBeGreaterThanOrEqual(want - (enemyById('destroyer').maneuver?.dz ?? 0) - 1e-6);
+        expect(b.z - w.scroll).toBeLessThanOrEqual(want + 1 + 1e-6);
+        if (holdSteps > 2 * holdTime * 60) for (const ev of w.events) if (ev.type === 'enemyFire') fireLate++;
       }
+      expect(w.finished).toBe(false); // harita bitiş mesafesini (60) çok aşsa da boss yaşarken bitmez
     }
-    const holdTime = enemyById('destroyer').holdTime!;
-    expect(holdSteps / 60).toBeGreaterThan(holdTime - 0.5);
-    expect(holdSteps / 60).toBeLessThan(holdTime + 0.5);
-    expect(sawLeave).toBe(true);
-    expect(minRel).toBeLessThan(leaveRelStart - 10);
+    expect(holdSteps).toBe(goal);
+    expect(w.enemies[0]!.bossState).toBe('hold');
+    expect(onScreen(w.enemies[0]!.x, 0, w.enemies[0]!.z - w.scroll)).toBe(true);
+    expect(w.bossTarget()?.boss).toBe('final');
+    expect(fireLate).toBeGreaterThan(8);
     expect(kills).toBe(0);
     expect(w.killScore).toBe(0);
-    expect(w.enemies.length).toBe(0);
+    w.devKillAll();
+    // deniz boss'u kaydırmayı tutmuştu: ölünce kaydırma yeniden başlar, harita sonuna varınca biter
+    for (let i = 0; i < 60 * 30 && !w.finished; i++) w.step(idle);
+    expect(w.kills).toBe(1);
+    expect(w.killScore).toBeGreaterThan(0);
     expect(w.finished).toBe(true);
     expect(w.result?.cleared).toBe(true);
   });
 
   it('boss yaşarken harita bitmez (harita sonu ve +200 güvenlik sınırı dahil), ölünce biter', () => {
     const w = new World(mapWith('destroyer', 10), 'tb2', { god: true });
-    // length + 200 = 210 birim = ~52.5 sn (SCROLL_SPEED 4); bekleme süresi bundan kısa olabilir: boss bekleme evresinde tutulur
-    for (let i = 0; i < 60 * 54; i++) {
+    // deniz boss'u bekleme evresinde kaydırmayı tutar: harita sonu + 200 güvenlik sınırı için kaydırma elle ilerletilir
+    for (let i = 0; i < 60 * 30; i++) {
       w.step(idle);
       keepAlive(w);
-      for (const e of w.enemies) if (e.def.boss) e.holdT = 0;
+      if (w.enemies[0]?.bossState === 'hold' && w.distance < w.map.length + 250) w.scroll += w.map.length + 260 - w.distance;
     }
     expect(w.distance).toBeGreaterThan(w.map.length + 200);
     expect(w.finished).toBe(false);
@@ -557,14 +577,13 @@ describe('gemi davranışı', () => {
     expect(w.kills).toBe(1);
   });
 
-  it('fırkateyn ara boss: yavaşlayıp holdTime kadar kalır, sonra normal akışla aşağı kayar', () => {
+  it('fırkateyn ara boss: yavaşlayıp bekleme çizgisine oturur, holdTime x3 sonra da ekranda durur (aşağı kaymaz)', () => {
     const w = new World(mapWith('frigate', 5000), 'tb2', { god: true });
+    const holdTime = enemyById('frigate').holdTime!;
+    const want = FIELD.maxDz + (enemyById('frigate').hold ?? 0);
     let hold = 0;
-    let slideStart = -1;
-    let relAtSlide = 0;
-    let relLater = 0;
     let mini = false;
-    for (let i = 0; i < 60 * 50; i++) {
+    for (let i = 0; i < 60 * (20 + 3 * holdTime); i++) {
       w.step(idle);
       keepAlive(w);
       const b = w.enemies[0];
@@ -572,21 +591,13 @@ describe('gemi davranışı', () => {
       if (b.bossState === 'hold') {
         hold++;
         mini ||= w.bossTarget()?.boss === 'mini';
-      }
-      if (b.bossState === 'slide') {
-        if (slideStart < 0) {
-          slideStart = i;
-          relAtSlide = b.z - w.scroll;
-        }
-        if (i === slideStart + 120) relLater = b.z - w.scroll;
+        expect(b.z - w.scroll).toBeGreaterThanOrEqual(want - (enemyById('frigate').maneuver?.dz ?? 0) - 1e-6);
+        expect(b.z - w.scroll).toBeLessThanOrEqual(want + 1 + 1e-6);
       }
     }
     expect(mini).toBe(true);
-    const holdTime = enemyById('frigate').holdTime!;
-    expect(hold / 60).toBeGreaterThan(holdTime - 0.5);
-    expect(hold / 60).toBeLessThan(holdTime + 0.5);
-    expect(slideStart).toBeGreaterThan(0);
-    expect(relLater).toBeLessThan(relAtSlide - 5);
+    expect(hold / 60).toBeGreaterThan(3 * holdTime);
+    expect(w.enemies[0]?.bossState).toBe('hold');
   });
 
   it('yeni gemiler denizde doğar, kıyıya ve ekran dışına girmez (kıyı çizgisinin uç noktalarında da)', () => {

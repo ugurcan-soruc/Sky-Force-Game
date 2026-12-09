@@ -17,7 +17,8 @@ export function Menu({ c }: { c: Controller }) {
   const p = store.profile;
   // görev düğmesi: ilerlemedeki sıradaki harita (temizlenmemiş ilk; hepsi temizse sonuncusu)
   const mapId = c.nextMapId();
-  const best = p.bestScore[mapId] ?? 0;
+  const tier = useUi((s) => s.tier);
+  const best = p.bestScore[tier][mapId] ?? 0;
 
   const cycle = (dir: number) => {
     const next = AIRCRAFT[(idx + dir + AIRCRAFT.length) % AIRCRAFT.length]!;

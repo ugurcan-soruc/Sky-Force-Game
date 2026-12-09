@@ -101,8 +101,8 @@ export function townAt(z: number): number {
   return profileAt(z, (k) => k.town);
 }
 
-/** Adalar yatayda biraz uzun (z'de) görünür. */
-const ISLAND_STRETCH = 0.75;
+/** Adalar yatayda biraz uzun (z'de) görünür. (Su ve zemin shader'ları aynı değeri kullanır.) */
+export const ISLAND_STRETCH = 0.75;
 /** İşaretli kara uzaklığı: karada +, denizde −. Ana kara ve adaların birleşimi. */
 export function landDist(x: number, z: number, p: TerrainProfile = activeProfile): number {
   let d = x - coastX(z, p);

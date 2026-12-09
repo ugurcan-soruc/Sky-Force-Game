@@ -1,4 +1,4 @@
-import type { InputFrame } from '@gokpence/shared';
+import type { ConsumableKind, InputFrame } from '@gokpence/shared';
 
 /** WebView/sekme arka plana geçtiğinde veya odak kaybında oyunu duraklatır. */
 export function bindWebViewPause(
@@ -13,70 +13,87 @@ export function bindWebViewPause(
   win.addEventListener('blur', onPause);
 }
 
+/** Parmağın ekranda bu kadar px YUKARISI hedeftir: gemi parmağın altında kalıp görünmez olmasın. */
+export const TOUCH_OFFSET_PX = 70;
+/** Gemiye başlama dokunuşunun kabul edildiği yarıçap (px) */
+export const SHIP_HIT_PX = 50;
+
+const MOVE_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+
+/** Denetleyicinin sağladığı geri çağırımlar (koordinatlar sahne öğesine göre px) */
+export interface InputHooks {
+  /** ekran noktası -> dünya (x, z); sahne hazır değilse null */
+  toWorld: (px: number, py: number) => { x: number; z: number } | null;
+  /** nokta geminin ekran konumuna yeterince yakın mı (başlama kapısı) */
+  shipHit?: (px: number, py: number) => boolean;
+  /** başlama kapısı açıkken gemiye dokunuldu ya da hareket tuşuna basıldı */
+  onStart?: () => void;
+}
+
 /**
- * Girdi: yüzen joystick (dokunmatik ve fare) + klavye (WASD/oklar, Boşluk, B/E/Enter, Esc).
- * - Joystick: parmağın/farenin basıldığı yerde taban belirir; tabandan ne kadar uzaklaşılırsa uçak o hızla
- *   o yöne gider (tam itişte klavye hızı). Çok uzaklaşınca taban peşinden gelir. Bırakınca uçak durur.
- * (Eski göreli sürükleme `dragX/dragZ` simülasyonda duruyor; girdi artık yalnızca eksen gönderiyor.)
+ * Girdi: mutlak takip (dokunmatik ve fare) + klavye (WASD/oklar, Boşluk, Q = kalkan, Esc).
+ * - Basılı tutup sürüklerken hedef = parmak konumunun TOUCH_OFFSET_PX yukarısı (dünya koordinatına çevrilmiş).
+ *   Parmak durunca hedef korunur (ekran konumu sabit; harita kaydıkça dünya hedefi de kayar). Bırakınca hedef kalkar, gemi durur.
+ * - Başlama kapısı (`gate`): açıkken yalnız gemiye dokunuş (ya da hareket tuşu) görevi başlatır; o dokunuş sürüklemeye döner.
+ * (Eski göreli sürükleme `dragX/dragZ` simülasyonda duruyor; girdi bunları 0 gönderir.)
  */
-/** joystick yarıçapı (px) ve ölü bölge (0..1) */
-const JOY_RADIUS = 56;
-const JOY_DEAD = 0.12;
 export class Input {
-  private dragX = 0;
-  private dragZ = 0;
   private keys = new Set<string>();
   private pointerId: number | null = null;
-  private last = { x: 0, y: 0 };
+  /** parmağın sahne içindeki son konumu (hedef her kare buradan yeniden hesaplanır) */
+  private finger: { x: number; y: number } | null = null;
   /** tek seferlik komutlar: bir sonraki adımda tüketilir */
+  /** sıradaki sarf kullanımları (kalkan) */
+  private consumablePending = new Set<ConsumableKind>();
   private bombPending = false;
   private abilityQueued = false;
   private tapStart = { x: 0, y: 0, t: 0 };
   private tapMaxDist = 0;
   private lastTapAt = 0;
+  /** bu dokunuş görevi başlattı: çift dokunuş sayımına girmez */
+  private startedTap = false;
   enabled = false;
+  /** başlama kapısı: true iken dokunuş yalnız gemiye isabet ederse kabul edilir */
+  gate = false;
   sensitivity = 1.15;
-  /** joystick (dokunmatik): taban merkezi ve -1..1 eksen */
-  private joy: { base: { x: number; y: number }; ax: number; az: number } | null = null;
-  private joyEl: HTMLDivElement;
-  private knobEl: HTMLDivElement;
 
-  constructor(private el: HTMLElement, private unitsPerPx: () => number) {
-    this.joyEl = document.createElement('div');
-    this.joyEl.className = 'joy';
-    this.knobEl = document.createElement('div');
-    this.knobEl.className = 'joy-knob';
-    this.joyEl.appendChild(this.knobEl);
-    el.appendChild(this.joyEl);
-
+  constructor(private el: HTMLElement, private hooks: InputHooks) {
     el.addEventListener('pointerdown', (e) => {
       if (!this.enabled) return;
       // arayüz düğmeleri: işaretçi yakalanırsa tıklama düğmeye ulaşmıyordu (duraklat tuşu çalışmıyordu)
       if ((e.target as Element | null)?.closest?.('button, a, input, .interactive, .pause')) return;
       // ikinci parmak yok sayılır (hareket ilk parmakla sürer)
       if (this.pointerId !== null) return;
+      const pt = this.local(e.clientX, e.clientY);
+      const wasGated = this.gate;
+      if (wasGated && !this.hooks.shipHit?.(pt.x, pt.y)) return;
       this.pointerId = e.pointerId;
-      this.last = { x: e.clientX, y: e.clientY };
+      this.finger = pt;
       this.tapStart = { x: e.clientX, y: e.clientY, t: performance.now() };
       this.tapMaxDist = 0;
-      this.joy = { base: { x: e.clientX, y: e.clientY }, ax: 0, az: 0 };
-      this.showJoy();
+      this.startedTap = wasGated;
       try {
         el.setPointerCapture?.(e.pointerId);
       } catch {
         // işaretçi çoktan bırakılmış (ör. çok kısa dokunuş): yakalama gerekmez
       }
+      if (wasGated) this.start();
     });
     el.addEventListener('pointermove', (e) => {
       if (e.pointerId !== this.pointerId) return;
-      if (this.joy) this.moveJoy(e.clientX, e.clientY);
+      this.finger = this.local(e.clientX, e.clientY);
       this.tapMaxDist = Math.max(this.tapMaxDist, Math.hypot(e.clientX - this.tapStart.x, e.clientY - this.tapStart.y));
     });
     const up = (e: PointerEvent) => {
       if (e.pointerId !== this.pointerId) return;
       this.pointerId = null;
-      this.endJoy();
+      this.finger = null;
       if (!this.enabled || e.type !== 'pointerup') return;
+      if (this.startedTap) {
+        this.startedTap = false;
+        this.lastTapAt = 0;
+        return;
+      }
       const now = performance.now();
       const dist = Math.max(this.tapMaxDist, Math.hypot(e.clientX - this.tapStart.x, e.clientY - this.tapStart.y));
       if (dist < 14 && now - this.tapStart.t < 240) {
@@ -95,49 +112,32 @@ export class Input {
     window.addEventListener('keydown', (e) => {
       this.keys.add(e.code);
       if (!this.enabled || e.repeat) return;
+      // başlama kapısı: hareket tuşu görevi başlatır; Boşluk/Q kapı açılana dek yok sayılır
+      if (this.gate) {
+        if (MOVE_KEYS.includes(e.code)) this.start();
+        return;
+      }
       // Boşluk: özel yetenek (fıçı tonosu)
       if (e.code === 'Space') {
         this.triggerAbility();
         e.preventDefault();
       }
+      if (e.code === 'KeyQ') this.consumablePending.add('shield');
       if (e.code === 'KeyB' || e.code === 'KeyE' || e.code === 'Enter') this.bombPending = true;
     });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
     window.addEventListener('blur', () => this.keys.clear());
   }
 
-  private moveJoy(x: number, y: number): void {
-    const j = this.joy!;
-    let dx = x - j.base.x;
-    let dy = y - j.base.y;
-    const d = Math.hypot(dx, dy);
-    // parmak tabandan çok uzaklaşırsa taban peşinden gelir (yön değişimi hep hızlı kalır)
-    if (d > JOY_RADIUS) {
-      j.base.x = x - (dx / d) * JOY_RADIUS;
-      j.base.y = y - (dy / d) * JOY_RADIUS;
-      dx = x - j.base.x;
-      dy = y - j.base.y;
-    }
-    const m = Math.min(1, Math.hypot(dx, dy) / JOY_RADIUS);
-    const k = m < JOY_DEAD ? 0 : (m - JOY_DEAD) / (1 - JOY_DEAD) / Math.max(1e-6, m);
-    j.ax = (dx / JOY_RADIUS) * k;
-    j.az = (-dy / JOY_RADIUS) * k;
-    this.showJoy(dx, dy);
+  private start(): void {
+    this.gate = false;
+    this.hooks.onStart?.();
   }
 
-  private showJoy(dx = 0, dy = 0): void {
-    const j = this.joy;
-    if (!j) return;
+  /** istemci koordinatı -> sahne öğesine göre px */
+  private local(cx: number, cy: number): { x: number; y: number } {
     const r = this.el.getBoundingClientRect();
-    this.joyEl.style.display = 'block';
-    this.joyEl.style.left = `${j.base.x - r.left}px`;
-    this.joyEl.style.top = `${j.base.y - r.top}px`;
-    this.knobEl.style.transform = `translate(${dx}px, ${dy}px)`;
-  }
-
-  private endJoy(): void {
-    this.joy = null;
-    this.joyEl.style.display = 'none';
+    return { x: cx - r.left, y: cy - r.top };
   }
 
   /** Özel yeteneği bir sonraki simülasyon karesi için sıraya alır. */
@@ -149,21 +149,33 @@ export class Input {
     return (pos.some((k) => this.keys.has(k)) ? 1 : 0) - (neg.some((k) => this.keys.has(k)) ? 1 : 0);
   }
 
-  /** Bu adımın girişi. Sürükleme birikimi ve yetenek tetiklemesi tüketilir. */
+  /** Bu adımın girişi. Hedef parmağın o anki ekran konumundan türetilir; yetenek/bomba tüketilir. */
   frame(): InputFrame {
     const f: InputFrame = {
-      dragX: this.dragX,
-      dragZ: this.dragZ,
-      axisX: clamp1(this.axis(['KeyA', 'ArrowLeft'], ['KeyD', 'ArrowRight']) + (this.joy?.ax ?? 0)),
-      axisZ: clamp1(this.axis(['KeyS', 'ArrowDown'], ['KeyW', 'ArrowUp']) + (this.joy?.az ?? 0)),
+      dragX: 0,
+      dragZ: 0,
+      axisX: this.axis(['KeyA', 'ArrowLeft'], ['KeyD', 'ArrowRight']),
+      axisZ: this.axis(['KeyS', 'ArrowDown'], ['KeyW', 'ArrowUp']),
+      shield: this.consumablePending.has('shield'),
       bomb: this.bombPending,
       ability: this.abilityQueued,
     };
-    this.dragX = 0;
-    this.dragZ = 0;
+    if (this.finger) {
+      const t = this.hooks.toWorld(this.finger.x, this.finger.y - TOUCH_OFFSET_PX);
+      if (t) {
+        f.targetX = t.x;
+        f.targetZ = t.z;
+      }
+    }
+    this.consumablePending.clear();
     this.bombPending = false;
     this.abilityQueued = false;
     return f;
+  }
+
+  /** Ekrandaki sarf düğmeleri: kalkanı bir sonraki simülasyon karesi için sıraya alır. */
+  useConsumable(kind: ConsumableKind): void {
+    if (this.enabled) this.consumablePending.add(kind);
   }
 
   /** Ekrandaki bomba düğmesi */
@@ -172,16 +184,13 @@ export class Input {
   }
 
   reset(): void {
-    this.dragX = this.dragZ = 0;
     this.pointerId = null;
-    this.endJoy();
+    this.finger = null;
+    this.startedTap = false;
+    this.consumablePending.clear();
     this.bombPending = false;
     this.abilityQueued = false;
     this.lastTapAt = 0;
     this.keys.clear();
   }
-}
-
-function clamp1(v: number): number {
-  return v < -1 ? -1 : v > 1 ? 1 : v;
 }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { reapBosses } from './boss.helpers';
 import {
   DECOR_CHUNK_L,
   enemyById,
@@ -47,6 +48,7 @@ describe('kara birimleri: birbirine, yapılara ve kıyıya taşmaz', () => {
             }
           }
         }
+        reapBosses(w); // boss süreyle çıkmaz: holdTime bekledikten sonra yenilmiş sayılır
         for (let a = 0; a < g.length; a++) {
           for (let b = a + 1; b < g.length; b++) {
             const A = g[a]!;

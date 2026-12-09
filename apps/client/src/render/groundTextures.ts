@@ -88,7 +88,7 @@ export class GroundAlbedo {
 
     this.mat = new ShaderMaterial('groundAlbedoMat', scene, { vertex: 'gkGround', fragment: 'gkGround' }, {
       attributes: ['position', 'uv'],
-      uniforms: ['uCoast', 'uGrade', 'uC0', 'uC1', 'uC2', 'uR0', 'uR1', 'uNOa', 'uNOb', 'uZoff', 'uLane', 'uPlaza', 'uDetail', 'uLight', 'uTone'],
+      uniforms: ['uCoast', 'uKey', 'uKeyN', 'uIsl', 'uGrade', 'uC0', 'uC1', 'uC2', 'uR0', 'uR1', 'uNOa', 'uNOb', 'uZoff', 'uLane', 'uPlaza', 'uDetail', 'uLight', 'uTone'],
       samplers: ['uNoise', 'uTerr', 'uZone', 'uParcel'],
     });
     this.mat.backFaceCulling = false;
@@ -136,6 +136,9 @@ export class GroundAlbedo {
     const m = this.mat;
     const u = groundUniforms(data);
     m.setVector3('uCoast', u.uCoast);
+    m.setArray2('uKey', u.uKey);
+    m.setFloat('uKeyN', u.uKeyN);
+    m.setArray4('uIsl', u.uIsl);
     m.setVector4('uGrade', { x: grade[0], y: grade[1], z: grade[2], w: grade[3] });
     m.setVector2('uC0', u.uC0);
     m.setVector2('uC1', u.uC1);

@@ -88,6 +88,7 @@ export const PICKUP_STYLE: Record<PickupKind, { hex: string; rgb: [number, numbe
   weapon: { hex: '#ffa21f', rgb: [1, 0.64, 0.12], label: 'ROKET +1' },
   overdrive: { hex: '#3cf0ff', rgb: [0.24, 0.94, 1], label: 'OVERDRIVE' },
   heal: { hex: '#4cf06c', rgb: [0.3, 0.94, 0.42], label: 'ONARIM +30' },
+  shield: { hex: '#5aa8ff', rgb: [0.35, 0.66, 1], label: 'KALKAN' },
 };
 
 function pill(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
@@ -196,6 +197,17 @@ export function pickupBadgeTexture(scene: Scene, kind: PickupKind): Texture {
     ctx.lineTo(-22, 84);
     ctx.lineTo(38, -16);
     ctx.lineTo(6, -16);
+    ctx.closePath();
+    ctx.fill();
+  } else if (kind === 'shield') {
+    // kalkan arması
+    ctx.beginPath();
+    ctx.moveTo(0, -84);
+    ctx.lineTo(62, -58);
+    ctx.lineTo(62, 4);
+    ctx.quadraticCurveTo(56, 60, 0, 88);
+    ctx.quadraticCurveTo(-56, 60, -62, 4);
+    ctx.lineTo(-62, -58);
     ctx.closePath();
     ctx.fill();
   } else {
@@ -316,6 +328,7 @@ export function createFxTextures(scene: Scene): FxTextures {
       weapon: pickupBadgeTexture(scene, 'weapon'),
       overdrive: pickupBadgeTexture(scene, 'overdrive'),
       heal: pickupBadgeTexture(scene, 'heal'),
+      shield: pickupBadgeTexture(scene, 'shield'),
     },
     pickupRing: pickupRingTexture(scene),
     pickupGlow: radialTexture(scene, 'tx_pk_glow', [

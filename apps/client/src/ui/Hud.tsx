@@ -1,12 +1,15 @@
-import { enemyById, type MissionResult } from '@gokpence/shared';
+import { CONSUMABLE_KINDS, CONSUMABLE_NAMES, enemyById, type ConsumableKind, type MissionResult } from '@gokpence/shared';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import type { Controller } from '../game/controller';
 import { useUi, type BossState } from '../game/uiStore';
+import { stageMarkPercents } from './bossFx';
 import { fmt, useRolling } from './hooks';
 import './hud.css';
 
 const SEGMENTS = 12;
+
+const STAGE_MARKS = stageMarkPercents();
 
 const BOSS_WARN = { mini: 'UYARI', final: 'BÜYÜK TEHDİT' } as const;
 
@@ -26,27 +29,73 @@ function BossBar({ boss }: { boss: BossState }) {
   return (
     <>
       <motion.div
-        className={`boss boss-${boss.kind}`}
+        className={`boss boss-${boss.kind}${boss.core ? ' boss-core' : ''}${boss.invuln ? ' boss-invuln' : ''}`}
         initial={{ y: -40, opacity: 0, scaleX: 0.6 }}
         animate={{ y: 0, opacity: 1, scaleX: 1 }}
         exit={{ y: -20, opacity: 0 }}
         transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
       >
         <div className="boss-name">
-          {boss.name.toLocaleUpperCase('tr')}
+          <span className="boss-name-txt">{boss.name.toLocaleUpperCase('tr')}</span>
+          <span className="boss-stage mono" aria-label={`Evre ${boss.stage}`}>
+            {[1, 2, 3].map((n) => (
+              <i key={n} className={n < boss.stage ? 'done' : n === boss.stage ? 'cur' : ''} />
+            ))}
+            EVRE {boss.stage}
+          </span>
           <span className="boss-pct mono">%{Math.ceil(boss.frac * 100)}</span>
         </div>
         <div className="boss-track">
           <div className="boss-trail" style={{ transform: `scaleX(${boss.frac})` }} />
           <div className="boss-fill" style={{ transform: `scaleX(${boss.frac})` }} />
           <div ref={flash} className="boss-flash" />
+          {STAGE_MARKS.map((m) => (
+            <div key={m} className="boss-notch" style={{ left: `${m}%` }} />
+          ))}
         </div>
+        {boss.parts.length > 0 && (
+          <div
+            className="boss-parts"
+            role="img"
+            aria-label={boss.core ? 'Çekirdek açık' : `Parçalar: ${boss.parts.filter((p) => p.alive).length} / ${boss.parts.length}`}
+          >
+            {boss.parts.map((p) => (
+              <span key={p.id} className={`boss-part${p.alive ? '' : ' dead'}`}>
+                <i style={{ transform: `scaleX(${p.alive ? p.frac : 0})` }} />
+              </span>
+            ))}
+            {boss.core && <span className="boss-core-tag">ÇEKİRDEK</span>}
+          </div>
+        )}
       </motion.div>
       {/* key=uid: yeni boss belirince uyarı baştan oynar; animasyon bitince görünmez kalır */}
       <div key={boss.uid} className={`boss-warn boss-warn-${boss.kind}`} aria-hidden>
         {BOSS_WARN[boss.kind]}
       </div>
     </>
+  );
+}
+
+/** Boss girişi ad bandı (~2 sn; oyunu durdurmaz, dokunmayı engellemez). */
+function BossBandView() {
+  const band = useUi((s) => s.bossBand);
+  return (
+    <AnimatePresence>
+      {band && (
+        <motion.div
+          key={band.id}
+          className={`boss-band boss-band-${band.kind}`}
+          role="status"
+          initial={{ opacity: 0, scaleY: 0.2 }}
+          animate={{ opacity: 1, scaleY: 1 }}
+          exit={{ opacity: 0, scaleY: 0.2 }}
+          transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+        >
+          <div className="boss-band-sub">{band.sub}</div>
+          <div className="boss-band-name">{band.name}</div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
 
@@ -131,7 +180,7 @@ export function Hud({ c }: { c: Controller }) {
       >
         <div className="score-wrap">
           <div className="label">Puan</div>
-          <div className="score mono">{fmt.format(shown).padStart(7, " ")}</div>
+          <div className="score mono">{fmt.format(shown)}</div>
           <AnimatePresence>
             {hud.multiplier > 1 && (
               <motion.div
@@ -159,6 +208,7 @@ export function Hud({ c }: { c: Controller }) {
       </motion.div>
 
       <AnimatePresence>{boss && <BossBar key="boss" boss={boss} />}</AnimatePresence>
+      <BossBandView />
 
       {!boss && (
         <motion.div className="progress" variants={{ hidden: { x: 40, opacity: 0 }, show: { x: 0, opacity: 1, transition: { delay: 0.15, duration: 0.6 } }, exit: { x: 40, opacity: 0 } }}>
@@ -228,7 +278,11 @@ export function Hud({ c }: { c: Controller }) {
           <div className="hud-actions">
             <button
               className={`act bomb interactive ${hud.bombCd > 0 ? "cooling" : ""}`}
-              onClick={() => c.dropBomb()}
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.currentTarget.blur();
+                c.dropBomb();
+              }}
               aria-label="Bomba"
             >
               <span
@@ -240,11 +294,67 @@ export function Hud({ c }: { c: Controller }) {
                 BOMBA<span className="kbd-hint"> · B</span>
               </small>
             </button>
+            {CONSUMABLE_KINDS.map((k) => (
+              <ConsumableButton key={k} kind={k} c={c} />
+            ))}
           </div>
         </div>
       </motion.div>
       <Toasts />
     </motion.div>
+  );
+}
+
+/** sarf düğmesi kısayolu */
+const CONSUMABLE_KEY: Record<ConsumableKind, string> = { shield: "Q" };
+const RING_R = 17;
+const RING_C = 2 * Math.PI * RING_R;
+
+function ConsumableIcon({ kind }: { kind: ConsumableKind }) {
+  switch (kind) {
+    case "shield":
+      return <path d="M12 2.5 20 6v6c0 5-3.4 8.2-8 9.8C7.4 20.2 4 17 4 12V6z" />;
+  }
+}
+
+/** Sarf sayacı düğmesi: ikon + kalan/kapasite; kapasite 0 = kilitli; etkinken kalan süre halkası */
+function ConsumableButton({ kind, c }: { kind: ConsumableKind; c: Controller }) {
+  const s = useUi((st) => st.hud.consumables[kind]);
+  const locked = s.cap <= 0;
+  const empty = !locked && s.count <= 0;
+  const cls = `act sarf sarf-${kind} interactive${locked ? " locked" : empty ? " empty" : ""}${s.active > 0 ? " active" : ""}`;
+  return (
+    <button
+      className={cls}
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => {
+        e.currentTarget.blur();
+        if (!locked) c.useConsumable(kind);
+      }}
+      aria-label={CONSUMABLE_NAMES[kind]}
+      aria-disabled={locked || empty}
+    >
+      <svg className="sarf-ring" viewBox="0 0 40 40" aria-hidden="true">
+        <circle className="sarf-ring-bg" cx="20" cy="20" r={RING_R} />
+        {s.active > 0 && (
+          <circle
+            className="sarf-ring-fg"
+            cx="20"
+            cy="20"
+            r={RING_R}
+            strokeDasharray={RING_C}
+            strokeDashoffset={RING_C * (1 - s.active)}
+            transform="rotate(-90 20 20)"
+          />
+        )}
+        <g className="sarf-icon" transform="translate(8 8) scale(1)">
+          <ConsumableIcon kind={kind} />
+        </g>
+      </svg>
+      <span className="sarf-count mono">{locked ? "–" : `${s.count}/${s.cap}`}</span>
+      <small>{CONSUMABLE_NAMES[kind].toLocaleUpperCase("tr")}</small>
+      <span className="sarf-key kbd-hint">{CONSUMABLE_KEY[kind]}</span>
+    </button>
   );
 }
 

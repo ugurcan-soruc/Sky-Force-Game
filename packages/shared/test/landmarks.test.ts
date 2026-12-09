@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { reapBosses } from './boss.helpers';
 import {
   LANDMARK_MAX_R,
   LANDMARK_SPILL,
@@ -14,6 +15,7 @@ import {
   houseSpots,
   landDist,
   mapById,
+  setVillageDensity,
   type Enemy,
   type InputFrame,
   type Landmark,
@@ -53,10 +55,14 @@ describe('yapı listesi: render ve sim tek kaynak', () => {
   });
 
   it('evler houseSpots adaylarının alt kümesi; her yapının katı daire tabanı örter', () => {
-    const mul = themeOf('1-1');
-    new World(mapById('1-1'), 'tb2', { god: true });
+    // haritaların köy yoğunluğu çok seyrek (≈0,1): tutarlılık tam yoğunlukta, geniş aralıkta sınanır
     let houses = 0;
-    for (let i = 0; i < 30; i++) {
+    {
+    const mul = { ...themeOf('1-1'), village: 1 };
+    new World(mapById('1-1'), 'tb2', { god: true });
+    // World haritanın seyrek köy yoğunluğunu (0,12) küresel duruma yazar; bu test tam yoğunlukta sınar
+    setVillageDensity(1);
+    for (let i = 0; i < 120; i++) {
       const spots = houseSpots(i, mul.village);
       for (const lm of chunkLandmarks(i, mul)) {
         if (lm.kind === 'house' || lm.kind === 'houseDome') {
@@ -67,6 +73,7 @@ describe('yapı listesi: render ve sim tek kaynak', () => {
         }
         if (lm.kind !== 'wreck') expect(lm.r).toBeGreaterThan(0);
       }
+    }
     }
     expect(houses).toBeGreaterThan(0);
   });
@@ -107,6 +114,7 @@ describe('kara birimleri yapıların ayak izine girmez', () => {
           }
           frames++;
         }
+        reapBosses(w); // boss süreyle çıkmaz: holdTime bekledikten sonra yenilmiş sayılır
       }
       expect(w.finished, `${map.id} biter`).toBe(true);
       // doğumun yapı yüzünden sessizce kaybolmadığı: haritadaki kara olayları kadar grup yok sayılmaz (en az biri doğar)
@@ -130,7 +138,8 @@ describe('kara birimleri yapıların ayak izine girmez', () => {
     // köy bulunan ilk yapılar: tank tam üstlerine (+z) konur, aşağı yürür
     const probe = new World(noTrees, 'tb2', { god: true });
     const i0 = Math.floor(probe.scroll / DECOR_CHUNK_L);
-    for (let i = i0; i < i0 + 40 && ran < 6; i++) {
+    // (seyrek yerleşimde kule/ev sayısı azaldı: aday bulmak için arama penceresi 40 → 90 parça; yine en çok 6 aday koşulur)
+    for (let i = i0; i < i0 + 90 && ran < 6; i++) {
       for (const lm of lists(i)) {
         if (lm.r <= 0 || (lm.kind !== 'house' && lm.kind !== 'houseDome' && lm.kind !== 'mosque' && lm.kind !== 'tower')) continue;
         const w = new World(noTrees, 'tb2', { god: true });

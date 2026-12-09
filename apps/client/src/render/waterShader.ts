@@ -18,19 +18,42 @@ export const WATER_TUNING = {
   /** Ayrıntı normali gücü. */
   detailStrength: 0.35,
   /** Gökyüzü yansıma (Fresnel) çarpanı; tepeden bakışta F0 düşük olduğu için >1. */
-  skyReflect: 1.5,
+  skyReflect: 1.2,
   /** Whitecap eşiği: büyükse daha seyrek. */
-  capThreshold: 0.88,
+  capThreshold: 0.9,
   /** Kıyıya yürüyen dalga bandı aralığı ve hızı (birim, birim/sn). */
   shoreSpacing: 3.4,
   shoreSpeed: 1.1,
-  /** Renk rampası (lineer RGB). */
-  colShallow: [0.2, 0.82, 0.8],
-  colMid: [0.04, 0.46, 0.66],
-  colDeep: [0.02, 0.2, 0.45],
-  skyHorizon: [0.74, 0.89, 0.98],
-  skyZenith: [0.1, 0.36, 0.8],
-  foamColor: [0.98, 0.995, 1.0],
+  /** Renk rampası (lineer RGB): soğuk çelik-mavi / gri-yeşil savaş denizi (WAR_SEA ile ayrıca gri-koyu çekilir). */
+  colShallow: [0.2, 0.34, 0.32],
+  colMid: [0.07, 0.19, 0.27],
+  colDeep: [0.03, 0.08, 0.14],
+  skyHorizon: [0.55, 0.58, 0.58],
+  skyZenith: [0.18, 0.24, 0.34],
+  foamColor: [0.88, 0.88, 0.84],
+} as const;
+
+/**
+ * Savaş denizi ayarları (gözle ayarlanır; tüm gökyüzü ön ayarlarına uygulanır, bu yüzden turkuaz/laciverte kaçan ön ayarlar da
+ * aynı soğuk-mat dile çekilir, ton farkı kalır).
+ *  - sat: renk rampası doygunluk çarpanı (1 = değişmez); gain: parlaklık çarpanı
+ *  - foamDirt: kıyı/whitecap köpüğü çarpanı (kirli, bej-gri); wakeFoam gemi izinde daha açık kalır
+ *  - glint: güneş yansıması ve parıltı (glitter) çarpanı; caustic: sığ su kostik ağı çarpanı
+ *  - slick: yakıt/yağ lekesi eşiği (küçük = daha çok), slickAmt: koyuluk, slickReach: kıyıdan etki uzaklığı (birim)
+ */
+export const WAR_SEA = {
+  sat: 0.6,
+  gain: 0.65,
+  foamDirt: [0.82, 0.78, 0.68],
+  glint: 0.4,
+  caustic: 0.35,
+  slick: 0.6,
+  slickAmt: 0.75,
+  slickReach: 22,
+  /** kıyı sığlığı: turkuaz renk (savaş tonuna çekilmez), karışım gücü ve kıyıdan etki uzaklığı (birim) */
+  shore: [0.1, 0.46, 0.44],
+  shoreAmt: 0.75,
+  shoreReach: 9,
 } as const;
 
 const f = (n: number): string => (Number.isInteger(n) ? n.toFixed(1) : String(n));
@@ -178,6 +201,23 @@ uniform vec3 uSunCol;     // güneş parıltısı/yansıması rengi (gün ışı
 #define CAP_THR uWaterCfg.y
 const float SHORE_SPACING = ${f(T.shoreSpacing)};
 const float SHORE_SPEED = ${f(T.shoreSpeed)};
+const float SEA_SAT = ${f(WAR_SEA.sat)};
+const float SEA_GAIN = ${f(WAR_SEA.gain)};
+const vec3 FOAM_DIRT = vec3(${WAR_SEA.foamDirt.map(f).join(', ')});
+const float GLINT = ${f(WAR_SEA.glint)};
+const float CAUSTIC = ${f(WAR_SEA.caustic)};
+const float SLICK_THR = ${f(WAR_SEA.slick)};
+const float SLICK_AMT = ${f(WAR_SEA.slickAmt)};
+const float SLICK_REACH = ${f(WAR_SEA.slickReach)};
+const vec3 SHORE_TURQ = vec3(${WAR_SEA.shore.map(f).join(', ')});
+const float SHORE_AMT = ${f(WAR_SEA.shoreAmt)};
+const float SHORE_REACH = ${f(WAR_SEA.shoreReach)};
+
+// preset renklerini savaş denizine çeker: doygunluğu kıs, koyulaştır
+vec3 warSea(vec3 c) {
+  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  return mix(vec3(l), c, SEA_SAT) * SEA_GAIN;
+}
 
 float hash12(vec2 p) {
   vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -318,19 +358,29 @@ void main() {
   // köpük/kenar kırıcı gürültü (dünyaya sabit, yavaş evrilir)
   float nf = vnoise(p * 2.3) * 0.6 + vnoise(p * 5.7 + t * 0.1) * 0.4;
 
-  // --- derinlik rengi: açık turkuaz (kıyı) -> turkuaz -> koyu lacivert ---
+  // --- derinlik rengi: gri-yeşil sığ (kıyı) -> çelik-mavi -> koyu kurşuni lacivert ---
   float dd = max(d, 0.0);
-  vec3 body = mix(COL_SHALLOW, COL_MID, smoothstep(1.0, 12.0, dd));
-  body = mix(body, COL_DEEP, smoothstep(9.0, 30.0, dd));
+  vec3 cShallow = warSea(COL_SHALLOW);
+  vec3 body = mix(cShallow, warSea(COL_MID), smoothstep(1.0, 12.0, dd));
+  body = mix(body, warSea(COL_DEEP), smoothstep(9.0, 30.0, dd));
+  // kıyı sığlığı: kıyıda turkuaz, açığa doğru koyu maviye yumuşak geçiş (gökyüzü ön ayarından bağımsız, savaş tonuna çekilmez)
+  float shoreK = 1.0 - smoothstep(0.0, SHORE_REACH, dd);
+  shoreK *= shoreK * (3.0 - 2.0 * shoreK);
+  body = mix(body, SHORE_TURQ * (0.92 + 0.16 * n1.x), shoreK * SHORE_AMT);
   body *= 0.94 + 0.12 * n1.x;
   float ndl = clamp(dot(n, L), 0.0, 1.0);
   body *= 0.80 + 0.40 * ndl;
-  body += vec3(0.02, 0.13, 0.11) * max(crest, 0.0) * 0.8;   // tepelerde hafif saçılma
+  body += vec3(0.012, 0.022, 0.024) * max(crest, 0.0) * 0.8;   // tepelerde hafif saçılma
 
-  // kostik ağı (yalnız sığda)
+  // yakıt/yağ lekeleri: kıyıya yakın yer yer koyu, yavaş kayan, kenarı yumuşak (gökyüzü yansıması üstüne biner)
+  float slickN = vnoise(p * 0.16 + vec2(7.3, 2.9) + vec2(0.0, t * 0.02)) * 0.65 + vnoise(p * 0.5 + vec2(13.1, 5.7)) * 0.35;
+  float slick = smoothstep(SLICK_THR, SLICK_THR + 0.10, slickN) * (1.0 - smoothstep(SLICK_REACH * 0.45, SLICK_REACH, d)) * smoothstep(0.8, 3.0, d);
+  body = mix(body, body * 0.45 + vec3(0.010, 0.009, 0.008), slick * SLICK_AMT);
+
+  // kostik ağı (yalnız sığda; soluk)
   float cm = 1.0 - smoothstep(1.5, 4.5, d);
   if (cm > 0.001) {
-    body += vec3(0.55, 1.0, 0.95) * caustic(p, t) * cm * 0.35 * uSunCol.g * (1.0 - smoothstep(60.0, 120.0, dist));
+    body += vec3(0.30, 0.42, 0.40) * caustic(p, t) * cm * CAUSTIC * 0.35 * uSunCol.g * (1.0 - smoothstep(60.0, 120.0, dist)) * (1.0 - slick);
   }
 
   // --- gökyüzü yansıması (Schlick) + güneş ---
@@ -342,8 +392,8 @@ void main() {
   float sunAmt = max(dot(R, L), 0.0);
   sky += vec3(1.0, 0.9, 0.7) * uSunCol * pow(sunAmt, 8.0) * 0.18;
   vec3 col = mix(body, sky, F);
-  float spec = pow(sunAmt, 140.0) * 2.2 + pow(sunAmt, 36.0) * 0.25;
-  col += vec3(1.0, 0.95, 0.82) * uSunCol * spec;
+  float spec = (pow(sunAmt, 140.0) * 2.2 + pow(sunAmt, 36.0) * 0.25) * GLINT;
+  col += vec3(1.0, 0.95, 0.82) * uSunCol * spec * (1.0 - slick * 0.5);
 
   // seyrek pırıltılar (glitter)
   vec2 gp = p * 4.5;
@@ -354,7 +404,7 @@ void main() {
   float gon = step(0.93, hash12(gc + 17.0));
   float gshape = 1.0 - smoothstep(0.0, 0.5, length(fract(gp) - 0.5));
   float glitter = gon * twinkle * gshape * (0.25 + 0.75 * pow(sunAmt, 6.0));
-  col += vec3(1.0, 0.97, 0.88) * uSunCol * glitter * 2.0 * (1.0 - smoothstep(50.0, 110.0, dist)) * smoothstep(0.5, 3.0, d);
+  col += vec3(1.0, 0.97, 0.88) * uSunCol * glitter * 2.0 * GLINT * (1.0 - smoothstep(50.0, 110.0, dist)) * smoothstep(0.5, 3.0, d);
 
   // --- köpükler ---
   // kıyı dalga bantları
@@ -362,8 +412,12 @@ void main() {
   // swash: kıyı kenarı ileri geri gelip gider
   float swv = 0.5 + 0.5 * sin(t * 0.85 + p.y * 0.09 + nf * 1.5);
   float es = 0.1 + 0.9 * swv;
-  float edgeL = 1.0 - smoothstep(0.0, 0.9, abs(d - es - 0.1));
+  float edgeL = 1.0 - smoothstep(0.0, 0.65, abs(d - es - 0.1));
   float edgeF = smoothstep(0.5, 0.78, edgeL * (0.4 + nf));
+  // ince köpük çizgisi: swash kenarının hemen açığında kırık ikinci hat + kıyıya doğru sönen saydam köpük filmi
+  float laceD = abs(d - es - 0.75 - (nf - 0.5) * 0.5);
+  float lace = (1.0 - smoothstep(0.05, 0.17, laceD)) * smoothstep(0.30, 0.52, nf + 0.2 * swv);
+  float film = (1.0 - smoothstep(0.0, 1.1, d - es)) * smoothstep(-0.5, 0.1, d - es) * smoothstep(0.3, 0.7, nf) * 0.35;
   // açık deniz whitecap (rüzgâr yönünde uzamış)
   vec2 wdir = vec2(0.85, 0.53);
   vec2 wprp = vec2(-wdir.y, wdir.x);
@@ -376,13 +430,18 @@ void main() {
   float aer = 0.0;
   if (wakeCount > 0.5) wk = wakeFoam(p, nf, aer);
 
-  float foam = 1.0 - (1.0 - sb) * (1.0 - edgeF) * (1.0 - caps) * (1.0 - wk);
-  col = mix(col, COL_SHALLOW * vec3(2.25, 1.07, 1.1), clamp(aer, 0.0, 1.0) * 0.45);
-  vec3 foamCol = mix(FOAM_COL * vec3(0.8, 0.95, 0.98), FOAM_COL, smoothstep(0.3, 0.9, foam));
-  col = mix(col, foamCol, foam * 0.97);
+  float foam = 1.0 - (1.0 - sb) * (1.0 - edgeF) * (1.0 - caps) * (1.0 - wk) * (1.0 - lace * 0.8) * (1.0 - film);
+  col = mix(col, cShallow * vec3(2.4, 1.8, 1.7), clamp(aer, 0.0, 1.0) * 0.45);
+  // kıyı/whitecap köpüğü kirli (bej-gri, lekeli); gemi izi köpüğü daha açık kalır (gemi okunurluğu)
+  vec3 dirtFoam = FOAM_COL * FOAM_DIRT * (0.78 + 0.30 * nf);
+  vec3 cleanFoam = FOAM_COL * vec3(0.92, 0.94, 0.94);
+  vec3 foamBase = mix(dirtFoam, cleanFoam, clamp(wk * 1.5, 0.0, 1.0));
+  vec3 foamCol = mix(foamBase * vec3(0.85, 0.93, 0.96), foamBase, smoothstep(0.3, 0.9, foam));
+  col = mix(col, foamCol, foam * 0.92);
 
   // --- saydamlık: kıyıda swash filmi ---
-  float alpha = mix(0.55, 0.97, smoothstep(0.0, 6.0, d));
+  // sığda kum tabanı turkuaz suyun altından seçilir; derinleştikçe opaklaşır
+  float alpha = mix(0.42, 0.97, smoothstep(0.0, 9.0, d));
   alpha *= smoothstep(es - 0.8, es + 0.3, d);
   alpha = max(alpha, foam * smoothstep(-0.55, -0.15, d) * 0.95);
 

@@ -13,6 +13,33 @@ import { puffTexture } from './textures';
 interface Cloud {
   mesh: Mesh;
   base: number;
+  /** düşman/oyuncu üstünden geçerken solan görünürlük (0..1; yumuşak geçiş) */
+  vis: number;
+}
+
+/** bulut alfa tavanı: yoğun hava (kapalı/fırtına) düşmanı örtmesin */
+export const CLOUD_ALPHA_MAX = 0.62;
+/** düşmanın üstündeki bulutun en düşük görünürlüğü */
+export const CLOUD_MIN_VIS = 0.1;
+/** bulut düzleminin düşmanı örten etkin yarıçapı: ölçek x bu */
+const CLOUD_HIT = 0.42;
+/** düşmanın kenarından bu kadar pay (dünya birimi) */
+const CLOUD_PAD = 2.2;
+
+/**
+ * Bulutun (merkez, yarı boyut) altındaki/üstündeki işaret noktalarından (x, z çiftleri) birini örtüp örtmediği:
+ * örtüyorsa en düşük görünürlük (CLOUD_MIN_VIS), değilse 1. Saf hesap (birim testli).
+ */
+export function cloudTargetVisibility(cx: number, cz: number, halfW: number, halfD: number, pts: ArrayLike<number>, n: number): number {
+  // düzlem rastgele yönde döner: yönden bağımsız, uzun kenara göre daire
+  const r = Math.max(halfW, halfD) * CLOUD_HIT * 2 + CLOUD_PAD;
+  const r2 = r * r;
+  for (let i = 0; i < n; i++) {
+    const dx = pts[i * 2]! - cx;
+    const dz = pts[i * 2 + 1]! - cz;
+    if (dx * dx + dz * dz < r2) return CLOUD_MIN_VIS;
+  }
+  return 1;
 }
 
 const SPAN = 180;
@@ -42,7 +69,7 @@ export class Clouds {
       mesh.rotation.x = Math.PI / 2;
       mesh.isPickable = false;
       mesh.material = this.mats[i % 3]!;
-      const c = { mesh, base: 0 };
+      const c = { mesh, base: 0, vis: 1 };
       this.place(c, i * (SPAN / 14) - 30);
       this.clouds.push(c);
     }
@@ -65,14 +92,25 @@ export class Clouds {
     for (const m of this.mats) m.emissiveColor.set(c[0], c[1], c[2]);
   }
 
-  update(anchorZ: number, density: number): void {
+  /**
+   * occ: düşman/oyuncu konumları (x, z çiftleri, n adet); üstlerindeki bulut solar, böylece hiçbir hedef örtülmez.
+   * dt: yumuşak geçiş için kare süresi (0 = anında).
+   */
+  update(anchorZ: number, density: number, dt = 0, occ?: ArrayLike<number>, occN = 0): void {
+    const k = dt > 0 ? Math.min(1, dt * 5) : 1;
     for (const c of this.clouds) {
-      if (c.mesh.position.z < anchorZ - 30) this.place(c, c.mesh.position.z + SPAN);
+      if (c.mesh.position.z < anchorZ - 30) {
+        this.place(c, c.mesh.position.z + SPAN);
+        c.vis = 1;
+      }
+      const target = occ && occN > 0 ? cloudTargetVisibility(c.mesh.position.x, c.mesh.position.z, c.mesh.scaling.x * 0.5, c.mesh.scaling.y * 0.5, occ, occN) : 1;
+      c.vis += (target - c.vis) * k;
+      c.mesh.visibility = c.vis;
     }
     if (density !== this.density) {
       this.density = density;
       for (const c of this.clouds) c.mesh.isVisible = density > 0.01;
-      for (const m of this.mats) m.alpha = Math.min(1.4, density) * 0.55;
+      for (const m of this.mats) m.alpha = Math.min(CLOUD_ALPHA_MAX, Math.min(1.4, density) * 0.55);
     }
   }
 }

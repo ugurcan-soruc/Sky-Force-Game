@@ -1,3 +1,5 @@
+import type { ConsumableKind } from './consumables';
+
 export type Layer = 'air' | 'ground' | 'sea';
 
 export interface AircraftStats {
@@ -51,8 +53,19 @@ export type EnemyBehavior = 'swarm' | 'pass' | 'boat' | 'hover' | 'ground' | 'st
  * - fan: `shots` mermi (varsayılan 3), komşu mermiler arası `spread` radyan (varsayılan 0.3), ortası oyuncuya
  * - ring: `shots` mermi (varsayılan 8) 360 dereceye eşit dağılır; her salvoda halka açısı döner
  * - burst: `burst` mermilik seri (varsayılan 3), `burstGap` sn arayla; yön seri başında oyuncuya kilitlenir
+ * - spiral: `arms` kol (varsayılan 2) x `shots` atış (varsayılan 6); k. atışta her kolun mermisi aynı anda çıkar, açı
+ *   salvo*dönüş + k*`turn` + kol*2π/arms, atışlar `burstGap` sn arayla (arms x shots <= 16, turn >= 0.15, speed <= 5)
+ * - homing: oyuncuya tek güdümlü füze (vurulabilir: `missileHp`); `steer` sn arayla en çok `steers` kez, her seferinde en çok `turn` radyan yeniden nişan alır
+ * - beam: sürekli ışın; `warn` sn uyarı (hasarsız), sonra `dur` sn boyunca ekranda `width` genişliğinde dikey şerit (oyuncunun uyarı anındaki x'ine kilitli)
+ * - blast: yer uyarı halkası (`warn` sn) sonra `radius` yarıçaplı patlama (`dur` sn); hedef uyarı anında oyuncunun konumu
+ * - sweep (boss): `shots` mermi (varsayılan 9) `burstGap` arayla, açı `arc` radyanlık yayı baştan sona tarar (merkez oyuncuya kilitli;
+ *   her salvoda tarama yönü değişir). Seri kabulde rezerve edilir (burst gibi)
+ * - flank (boss): `shots` tur (varsayılan 3) `burstGap` arayla; her turda oyuncuya nişanlı merkez mermi + namlunun `side` kadar yanından
+ *   `spread` radyan dışa açılan iki kanat mermisi
+ * - mine (boss): oyuncunun çevresine `shots` (varsayılan 3) gecikmeli patlama (blast tehlikesi) bırakır: `spread` aralıkla dizilir,
+ *   her biri `warn` sn uyarıdan sonra patlar, patlamalar `gap` sn arayla kademelenir (kaçış denetiminden tek tek geçer)
  */
-export type WeaponPattern = 'aimed' | 'fan' | 'ring' | 'burst';
+export type WeaponPattern = 'aimed' | 'fan' | 'ring' | 'burst' | 'spiral' | 'homing' | 'beam' | 'blast' | 'sweep' | 'flank' | 'mine';
 
 /** düşman mermi türü (render görünümü için etiket; davranışı değiştirmez) */
 export type EnemyShotKind = 'tracer' | 'shell' | 'missile' | 'flak';
@@ -78,6 +91,76 @@ export interface WeaponDef {
   enraged?: number;
   /** mermi türü; yoksa desenden türer: burst -> tracer, ring -> flak, aimed/fan -> shell */
   shot?: EnemyShotKind;
+  /** boss: bu silahın sahibi parça (EnemyDef.parts[].id); parça yok edilince silah susar. Yoksa gövde/çekirdek silahıdır */
+  part?: string;
+  /** boss: 'core' ise silah yalnız çekirdek fazında (tüm parçalar yok edilince) ateş eder */
+  phase?: 'core';
+  /** spiral: kol sayısı (varsayılan 2) */
+  arms?: number;
+  /** spiral: atışlar arası açı artışı (radyan, >= 0.15); homing: yeniden nişanda en büyük açı değişimi (radyan, varsayılan 0.35) */
+  turn?: number;
+  /** homing: yeniden nişan aralığı (sn, varsayılan 0.6) */
+  steer?: number;
+  /** homing: en çok yeniden nişan sayısı (varsayılan 3) */
+  steers?: number;
+  /** homing: füze canı (oyuncu mermisi hasarı kadar düşer; varsayılan 3) */
+  missileHp?: number;
+  /** beam/blast: uyarı süresi sn (>= 0.9, varsayılan 1) */
+  warn?: number;
+  /** beam/blast: etkin süre sn (beam varsayılan 1.2, blast 0.4) */
+  dur?: number;
+  /** beam: şerit genişliği (varsayılan 1.8) */
+  width?: number;
+  /** blast: patlama yarıçapı (varsayılan 3.2) */
+  radius?: number;
+  /** boss: silah yalnız bu evreden (1..3) itibaren ateş eder (varsayılan 1) */
+  from?: 1 | 2 | 3;
+  /** boss: silah bu evreye (dahil) kadar ateş eder (varsayılan 3) */
+  to?: 1 | 2 | 3;
+  /** boss: silah en az bu kadar parça yok edilince devreye girer (varsayılan 0): parça kırılınca kalıp değişimi */
+  down?: number;
+  /** ring: oyuncu yönünde bırakılan kaçış boşluğunun açı genişliği (radyan); boşluk salvo başına oyuncunun iki yanına kayar */
+  gapArc?: number;
+  /** spiral: her salvoda dönüş yönü tersine döner */
+  flip?: boolean;
+  /** sweep: taranan yayın toplam açısı (radyan) */
+  arc?: number;
+  /** flank: kanat mermisi namlu ofseti (birim) */
+  side?: number;
+  /** mine: art arda patlamalar arası sn (varsayılan 0.3) */
+  gap?: number;
+}
+
+/**
+ * boss parçası: kendi canı ve isabet dairesi olan, yok edilebilen gövde bölümü. `at` silahlarla aynı yerel çerçevededir
+ * (geminin merkezine göre, +dz = pruva). Modelde `part_<id>` düğümüne karşılık gelir.
+ */
+export interface BossPartDef {
+  /** snake_case, boss içinde benzersiz */
+  id: string;
+  at: [number, number];
+  /** isabet dairesi yarıçapı (oyun birimi) */
+  radius: number;
+  /** mutlak can (harita hp çarpanıyla çarpılır); boss'un toplam canı = Σ parça + çekirdek */
+  hp: number;
+  /** canlıyken oyuncuya temas hasarı (isabet dairesi oyuncu şekline değerse) */
+  contact?: number;
+}
+
+/** boss hareket türleri: slide = yana yeniden konumlanma, charge = öne atılıp geri çekilme, dive = hava boss'u dalış-geri çekilme (oyuncunun x'ine kilitli), turn = pruvayı döndürerek kavisli yer değiştirme (gemi) */
+export type BossMoveKind = 'slide' | 'charge' | 'dive' | 'turn';
+
+export interface BossManeuver {
+  /** kullanılabilen hareketler (rastgele seçilir; aynısı art arda gelmez) */
+  kinds: BossMoveKind[];
+  /** iki hareket arası bekleme (sn, 1. evre); 2. evre x0,8, 3. evre x0,62 */
+  gap: number;
+  /** slide/turn: yanal yer değiştirme genliği (birim) */
+  slide?: number;
+  /** charge/dive: oyuncuya yaklaşma mesafesi (birim) */
+  dz?: number;
+  /** turn: en büyük pruva sapması (radyan) */
+  yaw?: number;
 }
 
 export interface EnemyDef {
@@ -102,15 +185,35 @@ export interface EnemyDef {
   /** çok noktalı silah sistemi: varsa `fire` yerine kullanılır */
   weapons?: WeaponDef[];
   /**
+   * boss: yok edilebilir parçalar. Varsa `hp` toplam candır (Σ parça canı + çekirdek canı, Σ parça < hp); mermi yalnız
+   * parça dairelerine isabet eder, tüm parçalar yok olunca çekirdek fazı başlar ve gövde (hull/radius) vurulabilir olur.
+   */
+  parts?: BossPartDef[];
+  /** boss: gövdeye (hull ya da radius x 0,8) değen oyuncuya temas hasarı; sıradan düşmanda yok (gövdeye değmek hasar vermez) */
+  contact?: number;
+  /**
    * ritimli ateş (sn): `on` süresince silahlar normal cd ile ateş eder; `off` süresince hiç ateş etmez ve cd'ler donar
    * (kademeli zamanlama bozulmaz). Öfkede (en küçük `enraged` eşiğinin altında) off x0.7. Ateş edebilir hale gelince `on` ile başlar.
    */
   volley?: { on: number; off: number };
-  /** mini: ara boss (holdTime sonunda normal akışla aşağı kayar), final: bölüm sonu (holdTime sonunda geri çekilip çıkar, puan yok) */
+  /**
+   * boss: parçalar ayaktayken çekirdeğin (gövdenin) aldığı hasar oranı (0..1, varsayılan 0,35). Parça düştükçe oran 1'e açılır;
+   * çekirdek fazında tam hasar. Parçalı boss gövdesine isabet eder ama bu zırhla azalır; çekirdek canının %30'u parçalar bitene dek korunur.
+   */
+  armor?: number;
+  /**
+   * parçalı boss: çekirdek vuruş dairesi (gövde yerel çerçevesi, +dz = pruva). Parça fazında mermi güverteden geçer; parçaya ya da bu daireye
+   * değerse hasar verir (daire: zırhla azaltılmış çekirdek hasarı). Tanımsızsa çekirdek parça fazında vurulamaz. Parçaların gerisine konur
+   * (pruvadan gelen mermi önce parçaya değsin).
+   */
+  core?: { at: [number, number]; radius: number };
+  /** boss: bekleme (hold) evresindeki hareket repertuvarı (yana kayma, öne atılma, dalış, dönüş); yoksa boss yalnız süzülür */
+  maneuver?: BossManeuver;
+  /** mini: ara boss, final: bölüm sonu; ikisi de ölene kadar ekranda kalır (süreyle çıkmaz) */
   boss?: 'mini' | 'final';
   /** boss: oyuncu bölgesinin (maxDz) bu kadar önünde ekranla birlikte durur */
   hold?: number;
-  /** boss: bekleme süresi (sn); varsayılan mini 15, final 40 */
+  /** boss: tasarlanan dövüş süresi (sn): sim'i etkilemez (çıkışı tetiklemez); harita yerleşimi (ardışık boss aralığı) ve zorluk ölçümü referansı */
   holdTime?: number;
   /** boat: yanal zikzak genliği (birim) */
   weave?: number;
@@ -120,9 +223,17 @@ export interface EnemyDef {
   structure?: boolean;
 }
 
-export type SpawnPattern = 'line' | 'v' | 'snake' | 'pair' | 'sea' | 'land';
+/**
+ * Doğum kalıbı. Sürü/jet/helikopter formasyonları: line = yan yana (aynı hizada), v = V (lider önde), stagger = kademe (çapraz sıra),
+ * snake = sinüs dokuması (art arda, aynı hat), pair = iki kenardan karşılıklı. sea/land: gemi/kara yerleşimi.
+ */
+export type SpawnPattern = 'line' | 'v' | 'snake' | 'pair' | 'stagger' | 'sea' | 'land';
 
-export type PickupKind = 'weapon' | 'overdrive' | 'heal';
+/** giriş biçimi: arc = ekran kenarından yay (bezier) çizerek, drop = düz yukarıdan (varsayılan) */
+export type SpawnEntry = 'arc' | 'drop';
+
+/** drop türleri: silah/overdrive/onarım + sarf malzemeleri (kalkan; kapasiteyi aşmadan +1) */
+export type PickupKind = 'weapon' | 'overdrive' | 'heal' | ConsumableKind;
 
 export interface SpawnEvent {
   /** kaydırma mesafesi (birim) */
@@ -132,6 +243,10 @@ export interface SpawnEvent {
   count: number;
   x?: number;
   width?: number;
+  /** giriş biçimi (yalnız sürü/jet/helikopter); yoksa 'drop' */
+  entry?: SpawnEntry;
+  /** arc girişinde taraf: -1 sol kenar, 1 sağ kenar; yoksa grup x'ine göre (pair: ikisi birden) */
+  side?: -1 | 1;
   /** gruptan ilk öldürülen düşman bu pickup'ı kesin bırakır (rastgele zar atılmaz) */
   drop?: PickupKind;
 }
@@ -150,7 +265,7 @@ export interface MapTuning {
   easeLen?: number;
 }
 
-/** Bekleme bölgesi: üstünde durulunca çalışır. */
+/** Bekleme bölgesi: üstünde durulunca çalışır. 'repair': tamir. */
 export type ZoneType = 'repair';
 
 export interface ZoneEvent {

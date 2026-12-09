@@ -1,5 +1,6 @@
-import { AnimatePresence, motion } from 'motion/react';
-import { useState } from 'react';
+import { AnimatePresence, animate, motion } from 'motion/react';
+import type { RunResult } from '@gokpence/shared';
+import { useEffect, useState } from 'react';
 import type { Controller } from '../game/controller';
 import { useUi } from '../game/uiStore';
 import { fmt, useCountUp } from './hooks';
@@ -76,9 +77,18 @@ export function Result({ c }: { c: Controller }) {
   if (!res) return null;
   // harita temizlendiyse ve sıradaki harita açıksa "Sonraki harita"
   const nextMap = res.cleared ? c.mapAfter(res.mapId) : null;
+  // RunResult'a lider subtotal/stageMultiplier ekleyene dek yerel genişletilmiş tip
+  const ext = res as RunResult & { subtotal?: number; stageMultiplier?: number };
+  const mult = ext.stageMultiplier ?? 1;
+  const subtotal = ext.subtotal ?? res.score;
+  const showMult = ext.stageMultiplier !== undefined && mult > 1;
   const rowsEnd = 0.8 + res.breakdown.length * 0.55;
   // madalya listesi stats'tan sonra gelir; toplam puan ondan sonra sayılır
-  const totalDelay = rowsEnd + 0.4 + (res.medals.length ? res.medals.length * 0.12 + 0.7 : 0);
+  const medalsEnd = rowsEnd + 0.4 + (res.medals.length ? res.medals.length * 0.12 + 0.7 : 0);
+  // ara toplam satırı, ardından çarpan satırı; toplam sayaç çarpanla yeniden yükselir
+  const subDelay = medalsEnd;
+  const multDelay = showMult ? subDelay + 0.9 : subDelay;
+  const totalDelay = showMult ? multDelay + 0.7 : medalsEnd;
   return (
     <motion.div className="result" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { delay: 0.3, duration: 0.3 } }}>
       <motion.div
@@ -119,7 +129,17 @@ export function Result({ c }: { c: Controller }) {
           </motion.div>
         )}
 
-        <Total value={res.score} delay={totalDelay} onDone={() => setDone(true)} stamp={done && newBest} />
+        {showMult && (
+          <div className="rows">
+            <Row label="Ara toplam" value={subtotal} delay={subDelay} />
+            <motion.div className="row" initial={{ opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: multDelay - 0.15, duration: 0.35 }}>
+              <span>Etap çarpanı</span>
+              <span className="mono">×{mult}</span>
+            </motion.div>
+          </div>
+        )}
+
+        <Total value={res.score} from={showMult ? subtotal : undefined} delay={showMult ? subDelay : totalDelay} multDelay={showMult ? multDelay : undefined} onDone={() => setDone(true)} stamp={done && newBest} />
 
         {rw && (
           <motion.div className="stats rewards" initial={{ opacity: 0 }} animate={{ opacity: done ? 1 : 0 }} transition={{ duration: 0.4 }}>
@@ -170,8 +190,33 @@ export function Result({ c }: { c: Controller }) {
   );
 }
 
-function Total({ value, delay, onDone, stamp }: { value: number; delay: number; onDone: () => void; stamp: boolean }) {
-  const v = useCountUp(value, delay, 1.4, onDone);
+function Total({ value, from, delay, multDelay, onDone, stamp }: { value: number; from?: number; delay: number; multDelay?: number; onDone: () => void; stamp: boolean }) {
+  // from verilmişse: önce 0 → from (ara toplam), sonra çarpan satırından sonra from → value
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    const first = animate(0, from ?? value, {
+      delay,
+      duration: from === undefined ? 1.4 : 0.8,
+      ease: [0.16, 1, 0.3, 1],
+      onUpdate: (x) => setV(Math.round(x)),
+      onComplete: from === undefined ? onDone : undefined,
+    });
+    let second: ReturnType<typeof animate> | undefined;
+    let t: ReturnType<typeof setTimeout> | undefined;
+    if (from !== undefined) {
+      // çarpan satırı belirince sayaç çarpılmış toplama yükselir
+      t = setTimeout(() => {
+        first.stop();
+        second = animate(from, value, { duration: 1.2, ease: [0.16, 1, 0.3, 1], onUpdate: (x) => setV(Math.round(x)), onComplete: onDone });
+      }, ((multDelay ?? delay) + 0.2) * 1000);
+    }
+    return () => {
+      first.stop();
+      second?.stop();
+      if (t) clearTimeout(t);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value, from, delay, multDelay]);
   return (
     <motion.div className="total" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: delay - 0.2, duration: 0.4 }}>
       <div className="label">Toplam puan</div>

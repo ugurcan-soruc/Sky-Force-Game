@@ -12,7 +12,7 @@ import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 const TEX = 160;
 /** kenar yumuşatma payı (piksel) */
 const PAD = 10;
-const ALPHA = 0.42;
+const ALPHA = 0.52;
 
 interface Silhouette {
   tex: DynamicTexture;
@@ -96,7 +96,7 @@ function bake(scene: Scene, key: string, root: TransformNode): Silhouette | null
  * Modelin siluetinden yere serilen gölge ağı. Model kökü orijinde ve dönüşsüzken çağrılmalı.
  * Siluet çıkarılamazsa null döner (çağıran leke gölgeye düşer).
  */
-export function makeSilhouetteShadow(scene: Scene, key: string, root: TransformNode): Mesh | null {
+export function makeSilhouetteShadow(scene: Scene, key: string, root: TransformNode, alpha = ALPHA): Mesh | null {
   const s = bake(scene, key, root);
   if (!s) return null;
   const mesh = new Mesh(`shadow_${key}`, scene);
@@ -115,7 +115,7 @@ export function makeSilhouetteShadow(scene: Scene, key: string, root: TransformN
   mat.emissiveColor = Color3.Black();
   mat.disableLighting = true;
   mat.backFaceCulling = false;
-  mat.alpha = ALPHA;
+  mat.alpha = alpha;
   mat.zOffset = -2;
   mesh.material = mat;
   mesh.isPickable = false;
