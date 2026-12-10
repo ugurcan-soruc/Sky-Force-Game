@@ -5,6 +5,7 @@ import type { Controller } from '../game/controller';
 import { useUi, type BossState } from '../game/uiStore';
 import { fmt, useRolling } from './hooks';
 import './hud.css';
+import { RadioBox } from './Story';
 
 const SEGMENTS = 12;
 
@@ -243,6 +244,7 @@ export function Hud({ c }: { c: Controller }) {
         </div>
       </motion.div>
       <Toasts />
+      <RadioBox />
     </motion.div>
   );
 }

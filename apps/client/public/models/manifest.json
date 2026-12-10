@@ -93,10 +93,10 @@
     },
     "tank": {
       "file": "tank.glb",
-      "size": 2.7,
-      "rotY": 4.71238898038469,
+      "size": 3,
+      "rotY": 0,
       "y": 0,
-      "source": "tank.glb"
+      "source": "tank_blender.glb"
     },
     "civilian": {
       "file": "civilian.glb",
@@ -104,6 +104,34 @@
       "rotY": 0,
       "y": 0,
       "source": "civilian.glb"
+    },
+    "aa_gun": {
+      "file": "aa_gun.glb",
+      "size": 2.4,
+      "rotY": 0,
+      "y": 0,
+      "source": "aa_gun_blender.glb"
+    },
+    "bunker": {
+      "file": "bunker.glb",
+      "size": 3.2,
+      "rotY": 0,
+      "y": 0,
+      "source": "bunker_blender.glb"
+    },
+    "radar": {
+      "file": "radar.glb",
+      "size": 2.8,
+      "rotY": 0,
+      "y": 0,
+      "source": "radar_blender.glb"
+    },
+    "depot": {
+      "file": "depot.glb",
+      "size": 3,
+      "rotY": 0,
+      "y": 0,
+      "source": "depot_blender.glb"
     }
   },
   "decor": {

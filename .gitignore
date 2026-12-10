@@ -23,3 +23,8 @@ __pycache__/
 *.pyc
 graphify-out/
 CLAUDE.md
+
+# ---- hikâye referansları git'e girmez (ham kaynaklar, araştırma notları, touchstone kataloğu)
+docs/hikaye/_kaynaklar/
+docs/hikaye/gokpence/refs/
+docs/hikaye/touchstones/

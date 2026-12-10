@@ -119,6 +119,15 @@ export function Result({ c }: { c: Controller }) {
           </motion.div>
         )}
 
+        <AnimatePresence>
+          {done && newBest && (
+            <motion.div className="stamp" initial={{ scale: 3, opacity: 0, rotate: -25 }} animate={{ scale: 1, opacity: 1, rotate: -12 }} transition={{ type: 'spring', stiffness: 400, damping: 14 }}>
+              YENİ REKOR
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <div className="result-actions">
         <Total value={res.score} delay={totalDelay} onDone={() => setDone(true)} />
 
         {rw && (
@@ -140,14 +149,6 @@ export function Result({ c }: { c: Controller }) {
             </div>
           </motion.div>
         )}
-
-        <AnimatePresence>
-          {done && newBest && (
-            <motion.div className="stamp" initial={{ scale: 3, opacity: 0, rotate: -25 }} animate={{ scale: 1, opacity: 1, rotate: -12 }} transition={{ type: 'spring', stiffness: 400, damping: 14 }}>
-              YENİ REKOR
-            </motion.div>
-          )}
-        </AnimatePresence>
 
         {nextMap && (
           <motion.button
@@ -173,6 +174,7 @@ export function Result({ c }: { c: Controller }) {
           <span>DEVAM</span>
           <small>ANA ÜS</small>
         </motion.button>
+        </div>
       </motion.div>
     </motion.div>
   );

@@ -1,0 +1,228 @@
+{
+  "map": "1-2",
+  "briefing": [
+    {
+      "text": "*Sabah ışığı hangarın kapısından içeri uzanıyor. Koca masada değil; tezgâhın başında, sırtı herkese dönük, bir halatı düğümlüyor.*"
+    },
+    {
+      "who": "kontrol",
+      "text": "Günaydın komutanım. Bugünkü hedef Balıkçı Koyu. *defterini açıyor* Köyün yolu üç haftadır kapalı. Balıkçılar bu sabah iskeleye toplanmış; koyda Öz'ün devriye botları dolaşıyor."
+    },
+    {
+      "who": "kontrol",
+      "text": "*bir an duraksıyor* O botlar balıkçıların kendi tekneleri, komutanım. Batırmamız gerekecek."
+    },
+    {
+      "who": "caylak",
+      "text": "K-kendi tekneleri mi? Ama onlar... onlar o teknelerle geçiniyor..."
+    },
+    {
+      "who": "usta",
+      "text": "*çay bardağını avuçlarının arasında çeviriyor* Tekne yapılır kızım. Balıkçı yapılmaz."
+    },
+    {
+      "who": "koca",
+      "text": "*düğümü sıkıp halatı bırakıyor, ama dönmüyor* Haklısın Usta. *bir an sonra dönüp her zamanki gibi gülümsüyor* Hadi komutanım, balıkçıları evlerine götürelim!"
+    }
+  ],
+  "radio": [
+    {
+      "on": "mapStart",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Gökpençe filosu, hedefimiz Balıkçı Koyu. Köyün balıkçıları iskelede toplanmış, bizi bekliyor. Koydaki devriye botlarını temizleyip onlara yol açacağız."
+        },
+        {
+          "who": "koca",
+          "text": "Anlaşıldı kontrol. Hazırız komutanım."
+        },
+        {
+          "who": "caylak",
+          "text": "E-emredersiniz komutanım! Teknelere üzülüyorum ama... balıkçılar daha önemli. Elimden geleni yapacağım!"
+        },
+        {
+          "who": "usta",
+          "text": "Kanadınız kırılmasın çocuklar."
+        }
+      ]
+    },
+    {
+      "on": "firstSight:patrol_boat",
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Mavi Martı... Hacı Ömer... Nazlı Gelin... Adları hâlâ gövdelerinde duruyor. Bunlar bu kıyının tekneleri komutanım."
+        },
+        {
+          "who": "caylak",
+          "text": "Koca abi... İstersen hedefleri ben işaretleyeyim, sen biraz soluklan."
+        }
+      ]
+    },
+    {
+      "on": "section:İskele",
+      "lines": [
+        {
+          "who": "kurtarma",
+          "text": "Kurtarma, iskelenin üstünde! Komutanım, burada on bir balıkçı var. On kişi bindi, biri binmiyor. Amca koydaki teknesine bakıp duruyor, kıpırdamıyor!"
+        },
+        {
+          "who": "koca",
+          "text": "Kurtarma, hoparlörü bana aç. Amca, ben de kayıkçıyım. Teknen bize emanet, onu güzelce uğurlayacağız. Sen hele bir bin, gerisini bize bırak."
+        },
+        {
+          "who": "kurtarma",
+          "text": "Bindi! On bir kişi, hepsi tamam!"
+        }
+      ]
+    },
+    {
+      "on": "firstSight:gunboat",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Koyun içinde hücumbotları tespit edildi. Koydaki silahlı gemiler yalnızca bunlar. Hepsini batırırsak balıkçıların yolu tamamen açılır."
+        },
+        {
+          "who": "koca",
+          "text": "Anlaşıldı. Hedefler bende."
+        }
+      ]
+    },
+    {
+      "on": "section:Koyun içi",
+      "lines": [
+        {
+          "who": "usta",
+          "text": "Koy dar, acele etmeyin çocuklar. Koca, omuzların çok gergin. Biraz gevşe evlat."
+        }
+      ]
+    },
+    {
+      "on": "firstSight:corvette",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Koyun ağzında bir korvet belirdi. Çıkışı kapatıyor."
+        },
+        {
+          "who": "koca",
+          "text": "Korvet ha... Eski tanıdıklardan. Komutanım, makine dairesi arka tarafta, oraya yüklenin!"
+        }
+      ]
+    },
+    {
+      "on": "mapClear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Koyda düşman kalmadı. Balıkçıların hepsi güvende. Görev başarılı."
+        },
+        {
+          "who": "caylak",
+          "text": "Yaşasın! Hepsini kurtardık komutanım! Hepsi... *sesini alçaltıyor* ...hepsi tamam."
+        },
+        {
+          "who": "koca",
+          "text": "Elinize sağlık komutanım."
+        },
+        {
+          "who": "usta",
+          "text": "Şükür. Emeğine sağlık, Koca adam."
+        }
+      ]
+    },
+    {
+      "on": "pickup:weapon",
+      "optional": true,
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "OOO! Silah paketi! Komutanım, roketler artık çok daha güçlü çıkacak!"
+        }
+      ]
+    },
+    {
+      "on": "pickup:overdrive",
+      "optional": true,
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Overdrive geldi! Komutanım, şimdi gösterin onlara!"
+        }
+      ]
+    },
+    {
+      "on": "lowHp",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Komutanım, gövde zorlanıyor. Siz uçağı toparlayın, etrafı ben kollarım."
+        }
+      ]
+    },
+    {
+      "on": "abilityFirst",
+      "optional": true,
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Fıçı tonosu! Söylemiştim, bu uçak dans eder!"
+        }
+      ]
+    }
+  ],
+  "win": [
+    {
+      "text": "*Uçak sabah güneşinde piste iniyor. Koyun ağzında, suyun üstünde hâlâ birkaç kırık direk yüzüyor.*"
+    },
+    {
+      "who": "kontrol",
+      "text": "Koy temiz komutanım. Balıkçıların hepsi helikopterde. *kurşun kalemi bir an havada tutuyor, sonra yazıyor*"
+    },
+    {
+      "who": "caylak",
+      "text": "Hepsini aldık! Hepsini, komutanım! *sonra sesini alçaltıyor* ...Tekneler hariç."
+    },
+    {
+      "who": "koca",
+      "text": "*uçağın kanadını avucuyla iki kez sıvazlıyor* Tekneler de yolunu buldu, çaylak. Merak etme."
+    },
+    {
+      "who": "usta",
+      "text": "Şükür. Eyvallah çocuklar."
+    }
+  ],
+  "lose": [
+    {
+      "text": "*Koyun ağzından duman yükseliyor. Uçak sarsılarak iniyor; kanadının ucu kararmış.*"
+    },
+    {
+      "who": "caylak",
+      "text": "*daha uçak durmadan merdiveni dayıyor* Kanat ucu gitmiş, gövde sağlam. Akşama kadar hallederim komutanım."
+    },
+    {
+      "who": "kontrol",
+      "text": "Balıkçıların bir kısmı hâlâ iskelede. Kurtarma ikinci sefere hazırlanıyor."
+    },
+    {
+      "who": "koca",
+      "text": "*koya doğru bakıyor* Bekleyin biraz daha, amcalar. Geliyoruz."
+    },
+    {
+      "who": "usta",
+      "text": "Acele işe şeytan karışır komutanım. Yarın, temiz bir sabahla."
+    }
+  ],
+  "interlude": {
+    "title": "İskele",
+    "paragraphs": [
+      "Helikopterden inen balıkçılardan yalnızca biri arkasına baktı. Yaşlı bir adamdı; koyun ağzında teknelerin battığı yeri uzun süre izledi. Sonra hangarın kapısında Koca'yı buldu, elini sıktı ve tek kelime etmeden gitti.",
+      "Koca o akşam sofrayı yine kurdu. Çorbayı herkese o koydu, Usta'ya ilk tabağı o verdi.",
+      "Ama kendisi oturmadı.",
+      "Çaylak bir ara başını kaldırıp pistin ucuna baktı. Sonra kimseye bir şey demeden çorbasına döndü."
+    ]
+  }
+}

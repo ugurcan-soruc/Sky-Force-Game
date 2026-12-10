@@ -64,8 +64,10 @@ const SCROLL_ACCEL = 15;
 const SWARM_GAP = 3.4;
 /** dronun oyuncuya dönme hızı (rad/sn): düşük = kaçılabilir */
 const SWARM_TURN = 0.7; // dron yavaşlayınca aynı dönüş hızı takibi keskinleştirirdi
-/** dron oyuncunun tam üstüne değil, yanından geçecek şekilde hedefler: oyuncunun x'inden bu kadar yanda (birim) */
-const SWARM_PASS_OFFSET = 3.2;
+/** kamikaze dron oyuncuya değince patlar ve bu kadar hasar verir (tür kuralının tek istisnası) */
+const DRONE_RAM_DMG = 12;
+/** dron çarpma yarıçapı, gövde yarıçapına göre: biraz affedici */
+const DRONE_RAM_R_K = 0.7;
 /** jet çiftleri arası mesafe */
 const JET_GAP = 9;
 /** jet giriş noktası: alanın bu kadar dışında (x) ve çapanın bu kadar önünde (z; dikey ekranda üst kenarın hemen ötesi) */
@@ -166,7 +168,9 @@ export function hitsPlayerShape(dx: number, dz: number, hit: AircraftHit, r: num
 /** harita sırasına göre (bölüm-harita) varsayılan zorluk çarpanları; map.tuning alanları ezer */
 export function resolveTuning(map: MapDef): Required<MapTuning> {
   const m = /^(\d+)-(\d+)$/.exec(map.id);
-  const n = m ? (Number(m[1]) - 1) * 5 + (Number(m[2]) - 1) : 0;
+  // bölüm başına 10 harita: ilk 5 harita eski eğriyi birebir korur (adım 1), 6-10 yarım adımla sürer; sonraki bölüm 7 adım ileriden başlar
+  const k = m ? Number(m[2]) - 1 : 0;
+  const n = m ? (Number(m[1]) - 1) * 7 + (k <= 4 ? k : 4 + (k - 4) * 0.5) : 0;
   const base: Required<MapTuning> = {
     hp: Math.min(1.6, 0.8 + 0.06 * n),
     fireInterval: Math.max(0.8, 1.3 - 0.04 * n),
@@ -956,12 +960,11 @@ export class World {
       const oldX = e.x;
       switch (e.def.behavior) {
         case 'swarm': {
-          // tek başına dalış: oyuncunun yanına doğru sınırlı dönüşle yönelir (kaçılabilir), geçince düz gider
+          // kamikaze dalış: oyuncunun üstüne sınırlı dönüşle yönelir (yana kayarak kaçılabilir), geçince düz gider
           const rel = e.z - p.z;
           const onScreen = e.z - this.scroll < F.spawnDz - 6;
           if (p.alive && onScreen && rel > 3) {
-            // gövde çarpışması yok: oyuncunun yanından geçer (taraf doğuş sırasına göre sabit), üstüne binmez
-            const want = Math.atan2(p.x + ((e.uid & 1) === 0 ? -1 : 1) * SWARM_PASS_OFFSET - e.x, p.z - e.z);
+            const want = Math.atan2(p.x - e.x, p.z - e.z);
             let cur = Math.atan2(e.hx, e.hz);
             let d = want - cur;
             while (d > Math.PI) d -= Math.PI * 2;
@@ -1475,7 +1478,8 @@ export class World {
         // olay konumu izdüşürülmüş nokta: vuruş efekti düşmanın üstünde çıkar
         this.events.push({ type: 'hit', x: px, y: e.y, z: pz });
         if (e.hp <= 0) this.kill(e);
-        if (b.kind === 'mam_t') {
+        // alan hasarı: MAM-T (seviye 1) ve kalıcı MAM-L (seviye 2, güdümlü + alan). Overdrive'ın geçici MAM-L'si alan vurmaz.
+        if (b.kind === 'mam_t' || (b.kind === 'mam_l' && this.baseCombat.munition === 'mam_l')) {
           this.events.push({ type: 'splash', x: px, y: e.y, z: pz, r: ROCKET_SPLASH_R });
           const sr2 = ROCKET_SPLASH_R * ROCKET_SPLASH_R;
           for (const other of this.enemies) {
@@ -1514,6 +1518,15 @@ export class World {
 
     const p = this.player;
     if (!p.alive) return;
+    // kamikaze dron: oyuncuya değince patlar. Puan ve Öz vermez; fıçı tonosu ya da dokunulmazlık sırasında hasar da vermez.
+    for (const e of this.enemies) {
+      if (e.hp <= 0 || e.def.behavior !== 'swarm') continue;
+      if (!hitsPlayerShape(e.x - p.x, e.z - p.z, this.stats.hit, e.def.radius * DRONE_RAM_R_K)) continue;
+      e.hp = 0;
+      this.events.push({ type: 'kill', uid: e.uid, x: e.x, y: e.y, z: e.z, enemy: e.def.id, points: 0, mult: 1, big: false });
+      this.damagePlayer(DRONE_RAM_DMG);
+      if (!p.alive) return;
+    }
     if (p.rollTimer > 0) {
       const deflectR2 = BARREL_ROLL_DEFLECT_R * BARREL_ROLL_DEFLECT_R;
       for (const b of this.enemyBullets) {
@@ -1533,7 +1546,7 @@ export class World {
       }
     }
     this.enemyBullets = this.enemyBullets.filter((b) => b.life > 0);
-    // düşman gövdesi oyuncuya hasar vermez: yalnız düşman mermisi (tür kuralı)
+    // dron dışındaki düşman gövdesi oyuncuya hasar vermez: yalnız düşman mermisi (tür kuralı)
   }
 
   private kill(e: Enemy): void {
@@ -1719,7 +1732,8 @@ export class World {
     if (this.enemies.some((e) => e.def.boss && e.hp > 0)) return;
     if (this.nextSpawn < this.map.spawns.length) return;
     // aynı karede ölenler listeden bir sonraki adımda düşer: onları sayma. Süren kurtarma ve düşen bomba da bekletir.
-    const busy = this.enemies.some((e) => e.hp > 0) || this.rescues.length > 0 || this.bombs.length > 0;
+    // Ekrandaki Öz kristalleri de bekletir: son düşmandan düşenler toplanabilsin (toplanır ya da ekrandan çıkar).
+    const busy = this.enemies.some((e) => e.hp > 0) || this.rescues.length > 0 || this.bombs.length > 0 || this.crystals.length > 0;
     if (busy && this.distance < this.map.length + 200) return;
     this.enemies = this.enemies.filter((e) => e.hp > 0);
     this.finish(true);

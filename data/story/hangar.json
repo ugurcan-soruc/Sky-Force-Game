@@ -1,0 +1,59 @@
+{
+  "id": "hangar",
+  "lines": [
+    {
+      "text": "*Hangarın camlı dolabı yeşil bir ışıkla parlıyor. Ece dolabın önünde, elinde bir cam tüp. Çaylak uçağın kanadının altında, tornavidası ağzında.*"
+    },
+    {
+      "who": "ece",
+      "text": "Komutanım, topladığınız kristaller burada. Hepsi susmuş; ağla bağı kopmuş ama onarma huyu yerinde. Artık onları uçağa rastgele sıkıştırmayacağız."
+    },
+    {
+      "who": "caylak",
+      "text": "*tornavidayı ağzından alıyor* He he he... Rastgele değildi ki, şey... biraz rastgeleydi >_<"
+    },
+    {
+      "who": "ece",
+      "text": "Damla'nın elleri doğru yeri buluyor. Ben yalnızca hangi kristalin nereye gideceğini söyleyeceğim. Takan o olacak."
+    },
+    {
+      "who": "ece",
+      "text": "Ateşleme devresine giden kristal, iki roket arasındaki bekleyişi kısaltır. Her kademede yüzde on beş."
+    },
+    {
+      "who": "caylak",
+      "text": "OOO! Bir de kanat bağlantıları var komutanım! Tek roketten çifte, sonra üçe, sonra dörde! Her kanada bi kristal, bi kablo, hepsi bende!"
+    },
+    {
+      "who": "ece",
+      "text": "Gövdeye giden kristal tozu kaplamaya karışır ve kaplama küçük çizikleri kendi kapatır. Her kademede gövde yüzde yirmi daha fazla dayanır."
+    },
+    {
+      "who": "ece",
+      "text": "Mühimmat ayrı bir iş. İlk kademede roket çarptığı yerin çevresindekileri de vurur. İkincide hedefini kendisi bulur. Pahalıdır, ama bir kez takılınca bir daha sökmeyiz."
+    },
+    {
+      "who": "caylak",
+      "text": "Gü-güdümlü roket... Komutanım, onu taktığım gün herkese pasta yapacağım. Söz."
+    },
+    {
+      "who": "ece",
+      "text": "Uçaktaki kristal yerdekileri kendine çeker. Mıknatısı güçlendirirsek çekme menzili her kademede yüzde yirmi beş artar. Daha az dolaşır, daha çok toplarsınız."
+    },
+    {
+      "who": "ece",
+      "text": "Son olarak batarya. Kristal destekli batarya, uçağın yeteneğini her kademede yüzde on beş daha çabuk hazırlar."
+    },
+    {
+      "who": "ece",
+      "text": "*tüpü ışığa tutuyor, bir süre gözünü ayırmadan bakıyor* Bir şeyi bilin komutanım. Bir uçağa takılan kristal yalnızca o uçağı güçlendirir; Öz o uçağa ulaşamaz. Kural da değişmedi: kristal ağa bağlı hiçbir parçaya değmeyecek."
+    },
+    {
+      "who": "caylak",
+      "text": "Kapalı devre, kapalı devre... *eldivenlerini giyiyor* Hazırım komutanım! Hangisinden başlıyoruz?"
+    },
+    {
+      "text": "*Geliştirmeler için uçağa dokunun. Her geliştirme dolaptaki Öz'le ödenir ve yalnızca o uçağa takılır.*"
+    }
+  ]
+}

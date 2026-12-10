@@ -1,0 +1,271 @@
+{
+  "map": "1-9",
+  "briefing": [
+    {
+      "text": "*Alacakaranlık. Koca tezgâhın başında, eski bir tersane planına bakıyor. Planın kenarları yıpranmış, üstünde kurşun kalemle yazılmış notlar var.*"
+    },
+    {
+      "who": "kontrol",
+      "text": "Komutanım, bugünkü hedef kıyının en büyük tersanesi. Gözcülerden bir haber geldi: kuru havuzlarda bir hareket var. Öz orada bir şeyler yapıyor."
+    },
+    {
+      "who": "caylak",
+      "text": "Koca abi, o plan nereden çıktı?"
+    },
+    {
+      "who": "koca",
+      "text": "Ha ha! Yıllarca bu tersaneye gemi getirdim götürdüm çaylak. Bakın komutanım, kuru havuzlar burada, iç liman şurada. Çıkış kanalı dar, oraya dikkat."
+    },
+    {
+      "who": "ece",
+      "text": "Kuru havuzlar... gemilerin onarıldığı yer değil mi?"
+    },
+    {
+      "who": "koca",
+      "text": "*bir an duraksıyor* Öyle doktor hanım. Onarıldığı yer."
+    },
+    {
+      "who": "usta",
+      "text": "Bugün Kurtarma'yı gözünüzün önünden ayırmayın. Tersane dardır, helikoptere yer yoktur."
+    }
+  ],
+  "radio": [
+    {
+      "on": "mapStart",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Gökpençe filosu, hedefimiz tersane. Yapıları yıkacak, işçileri kurtaracağız. Kurtarma bugün dar bir yere inecek; helikoptere tek bir mermi bile değmeyecek."
+        },
+        {
+          "who": "koca",
+          "text": "Anlaşıldı kontrol. Bu tersaneyi avucumun içi gibi bilirim. Emriniz başımız üstüne komutanım!"
+        },
+        {
+          "who": "caylak",
+          "text": "Emredersiniz komutanım! Bu sefer elimizde harita bile var!"
+        },
+        {
+          "who": "usta",
+          "text": "Kanadınız kırılmasın çocuklar."
+        }
+      ]
+    },
+    {
+      "on": "section:Kuru havuzlar",
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Komutanım... şu havuzdaki gemi. Gövdesindeki numarayı görüyor musunuz? Bu, Liman Ağzı'nda batırdığımız fırkateyn."
+        },
+        {
+          "who": "ece",
+          "text": "Delikleri kapanmış. Mor damarlar kaynak yerlerini örtüyor."
+        },
+        {
+          "who": "koca",
+          "text": "Batırdığımız gemiyi... yeniden yüzdürüyor."
+        }
+      ]
+    },
+    {
+      "on": "section:Tersane işçileri",
+      "lines": [
+        {
+          "who": "kurtarma",
+          "text": "Kurtarma, işçilerin üstünde! Komutanım, burası çok dar, vinçlerin arasından iniyorum. On kişi var, biraz bekleyin!"
+        },
+        {
+          "who": "koca",
+          "text": "Kurtarma, bu sefer seni bir an bile bırakmıyorum. Sağındaki vinçte uçaksavar var, komutanım ona!"
+        },
+        {
+          "who": "kurtarma",
+          "text": "On kişi içeride! Kurtarma çıkıyor, teşekkürler Koca!"
+        }
+      ]
+    },
+    {
+      "on": "section:Tersane merkezi",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Tersane merkezindeki bütün yapılar Öz'ün onarım atölyeleri. Hepsini yıkmamız gerekiyor; bir tane bile kalırsa yeniden başlar."
+        }
+      ]
+    },
+    {
+      "on": "section:İç liman",
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Kontrol... bütün havuzlara baktın mı? Bir muhrip var mı?"
+        },
+        {
+          "who": "kontrol",
+          "text": "...Yok Koca. Şimdilik yok."
+        },
+        {
+          "who": "koca",
+          "text": "Şimdilik."
+        }
+      ]
+    },
+    {
+      "on": "bossAppear",
+      "enemy": "frigate",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Fırkateyn göründü komutanım. İç limanın ortasında."
+        },
+        {
+          "who": "ece",
+          "text": "Bu gemi daha önce de onarılmış. Bacasının etrafındaki damarlar çift kat. Daha çok atış gerekecek."
+        }
+      ]
+    },
+    {
+      "on": "bossAppear",
+      "enemy": "frigate",
+      "nth": 2,
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "İkinci fırkateyn çıkış kanalını kapatıyor!"
+        },
+        {
+          "who": "koca",
+          "text": "Kanal dar komutanım, sağa kaçacak yeri yok. Bacasına tam karşıdan!"
+        }
+      ]
+    },
+    {
+      "on": "bossHalf",
+      "lines": [
+        {
+          "who": "ece",
+          "text": "Bu sefer onu götürecek bir kuru havuz yok. Bitirin komutanım."
+        }
+      ]
+    },
+    {
+      "on": "mapClear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "İki fırkateyn de battı. Tersane yıkıldı, işçiler güvende. Görev başarılı."
+        },
+        {
+          "who": "koca",
+          "text": "Elinize sağlık komutanım."
+        },
+        {
+          "who": "caylak",
+          "text": "Kurtarma'ya tek çizik bile gelmedi komutanım!"
+        },
+        {
+          "who": "ece",
+          "text": "Teşekkür ederim. Bugünün görüntülerini izlemem gerekiyor."
+        },
+        {
+          "who": "usta",
+          "text": "Batan gemi yeniden yüzüyorsa, biz de yeniden batırırız. Bu kadar."
+        }
+      ]
+    },
+    {
+      "on": "pickup:weapon",
+      "optional": true,
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Roketler güçlendi komutanım! Tersanenin duvarları dayanamaz!"
+        }
+      ]
+    },
+    {
+      "on": "pickup:heal",
+      "optional": true,
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Onarım paketi! Komutanım alın, bugün dar yerlerden geçeceğiz!"
+        }
+      ]
+    },
+    {
+      "on": "ozMilestone",
+      "optional": true,
+      "lines": [
+        {
+          "who": "ece",
+          "text": "Burada çok kristal var. Öz bu tersaneyi kendi atölyesi yapmış."
+        }
+      ]
+    },
+    {
+      "on": "lowHp",
+      "optional": true,
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Komutanım, uçak yoruldu! Vinçlerden uzak durun lütfen!"
+        }
+      ]
+    }
+  ],
+  "win": [
+    {
+      "text": "*Uçak alacakaranlıkta piste iniyor. Ece istasyonun yanındaki ekranın başında, kuru havuz görüntülerini geri sarıyor.*"
+    },
+    {
+      "who": "kontrol",
+      "text": "Tersane yıkıldı komutanım. On işçi güvende, helikopterde tek çizik yok."
+    },
+    {
+      "who": "kurtarma",
+      "text": "*helikopterin kapısından sesleniyor* Kurtarma, hasarsız döndü! Koca'ya bir çay borcum var!"
+    },
+    {
+      "who": "caylak",
+      "text": "*Koca'ya bakıyor; Koca ekrana bakıyor* ...Uçak da sağlam komutanım."
+    },
+    {
+      "who": "usta",
+      "text": "Hadi çocuklar. Çay demlendi."
+    }
+  ],
+  "lose": [
+    {
+      "text": "*Uçak sarsılarak iniyor. Kurtarma'nın helikopteri de pistin kenarında; kuyruğundan duman çıkıyor.*"
+    },
+    {
+      "who": "kurtarma",
+      "text": "Kurtarma iyi! Helikopter biraz yaralı ama Kurtarma iyi!"
+    },
+    {
+      "who": "caylak",
+      "text": "*iki makinenin arasında koşuyor* Önce helikopter, sonra uçak! İkisine de bakarım komutanım!"
+    },
+    {
+      "who": "koca",
+      "text": "Tersane bir yere kaçmıyor komutanım. Ama Öz orada boş durmuyor. Yarın erkenden."
+    },
+    {
+      "who": "usta",
+      "text": "Helikopter de uçak da yerinde. Gerisi tamir olur."
+    }
+  ],
+  "interlude": {
+    "title": "Kuru havuz",
+    "paragraphs": [
+      "Tersaneden dönen görüntüleri ilk izleyen Doktor Ece oldu.",
+      "Kuru havuzlardan birinde, Liman Ağzı'nda batırdıkları fırkateyn duruyordu. Gövdesindeki delikler kapanmıştı. Mor damarlar yeni kaynak yerlerini dikiş gibi örtüyordu.",
+      "Ece görüntüyü durdurdu, bir süre baktı, sonra camlı dolaptaki kristallere döndü.",
+      "\"Onarıyor,\" dedi. Sesi, bir hastanın durumunu anlatan bir doktorunki gibiydi. \"Hep bunu yapıyordu zaten.\"",
+      "Koca o gece mutfağa girmedi. Hangarın kapısında durup kıyıya doğru baktı.",
+      "Usta iki bardak çay getirip yanına bıraktı. Koca bardaklardan birini aldı. Öbürüne dokunmadı."
+    ]
+  }
+}

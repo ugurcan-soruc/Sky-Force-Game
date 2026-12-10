@@ -1,0 +1,257 @@
+{
+  "map": "1-6",
+  "briefing": [
+    {
+      "text": "*Sabah. Koca mutfaktan elinde bir tepsiyle çıkıyor; tepside sıcak simitler. Dünkü sessizliğinden eser yok, ya da öyle görünüyor.*"
+    },
+    {
+      "who": "kontrol",
+      "text": "Komutanım, bugünkü hedef Fener Burnu. Burnun ucundaki fener adasında Öz'ün radarları var. Köyde ve burnun girişinde mahsur kalan siviller bildirildi."
+    },
+    {
+      "text": "*Çaylak'ın elindeki tornavida yere düşüyor. Eğilip almıyor.*"
+    },
+    {
+      "who": "caylak",
+      "text": "Fe-Fener Burnu... Komutanım, orası benim köyüm. Kardeşim orada. Dedem de..."
+    },
+    {
+      "who": "koca",
+      "text": "*tepsiyi bırakıp Çaylak'ın önüne çömeliyor, tornavidayı alıp avucuna koyuyor* Ha ha! O hâlde bugün senin günün çaylak. Kardeşini eve biz getireceğiz, sen de uçağı ayakta tutacaksın. Anlaştık mı?"
+    },
+    {
+      "who": "caylak",
+      "text": "*tornavidayı sıkıca kavrıyor* A-anlaştık."
+    },
+    {
+      "who": "usta",
+      "text": "Bugün ekrana iki göz yetmez kızım. Sen bize köyünü tarif et, biz de yolumuzu bulalım."
+    }
+  ],
+  "radio": [
+    {
+      "on": "mapStart",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Gökpençe filosu, hedefimiz Fener Burnu. Sivilleri kurtaracak, fener adasındaki radarları yıkacağız. Çaylak... köyün için elimizden gelen her şeyi yapacağız."
+        },
+        {
+          "who": "koca",
+          "text": "Emriniz başımız üstüne komutanım! Bugün çaylağın köyü için uçuyoruz!"
+        },
+        {
+          "who": "caylak",
+          "text": "E-e-emredersiniz komutanım. Lütfen... lütfen onları bulun."
+        },
+        {
+          "who": "usta",
+          "text": "Kanadınız kırılmasın çocuklar."
+        }
+      ]
+    },
+    {
+      "on": "section:Siviller",
+      "lines": [
+        {
+          "who": "kurtarma",
+          "text": "Kurtarma, burnun girişinde! Komutanım, beş kişi var, balıkçı aileleri. Hemen alıyorum!"
+        },
+        {
+          "who": "caylak",
+          "text": "Kurtarma! Aralarında küçük bir kız var mı? On yaşında, saçları kısa..."
+        },
+        {
+          "who": "kurtarma",
+          "text": "Yok çaylak, burada yok. Ama köy daha ileride, ümidini kesme!"
+        }
+      ]
+    },
+    {
+      "on": "firstSight:radar",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Radarlar fener adasının etrafında. Öz'ün bu kıyıdaki son gözleri bunlar. Hepsini yıkarsak Fener Burnu'nu artık göremez."
+        }
+      ]
+    },
+    {
+      "on": "section:Fener adası",
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Fener! Komutanım, bu dedemin feneri! Işığı yanıyor... dedem hâlâ yakıyor!"
+        },
+        {
+          "who": "koca",
+          "text": "Duydunuz komutanım! Fener yanıyorsa, yakan biri var demektir!"
+        }
+      ]
+    },
+    {
+      "on": "section:Fener köyü",
+      "lines": [
+        {
+          "who": "kurtarma",
+          "text": "Kurtarma, fener köyünün üstünde! Komutanım, burada bir dede var, yanında da küçük bir kız. Kız... helikoptere el sallıyor!"
+        },
+        {
+          "who": "caylak",
+          "text": "DENİZ! O DENİZ! Kurtarma, kulaklığı ona ver, lütfen!"
+        },
+        {
+          "who": "deniz",
+          "text": "Abla? ABLA! Kuşları gördüm abla! El salladım, gördüler mi?"
+        },
+        {
+          "who": "caylak",
+          "text": "Gördüler Deniz'im... gördüler. Dedemle birlikte helikoptere bin, tamam mı? Geliyorum. Geliyorum."
+        }
+      ]
+    },
+    {
+      "on": "section:Çıkış",
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Son gemi komutanım! Bunu da batırırsak çaylağın köyünü kimse kapatamaz artık!"
+        }
+      ]
+    },
+    {
+      "on": "mapClear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Fener Burnu temiz. Bütün siviller helikopterde. Fuu... Görev başarılı."
+        },
+        {
+          "who": "koca",
+          "text": "Ha ha ha ha! Duydun mu çaylak? Hepsi helikopterde!"
+        },
+        {
+          "who": "caylak",
+          "text": "Komutanım... hepinize... çok teşekkür ederim. Ç-çok..."
+        },
+        {
+          "who": "ece",
+          "text": "Ne güzel bir gün."
+        },
+        {
+          "who": "usta",
+          "text": "Fenerin ışığı bu gece boşa yanmayacak."
+        }
+      ]
+    },
+    {
+      "on": "pickup:weapon",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Silah paketi! Çaylak, bak sen konuşmayınca ben söylüyorum, roketler artık daha güçlü!"
+        }
+      ]
+    },
+    {
+      "on": "pickup:heal",
+      "optional": true,
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Onarım paketi! Komutanım alın, bugün uçak bütün dönmeli!"
+        }
+      ]
+    },
+    {
+      "on": "lowHp",
+      "optional": true,
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Komutanım, uçak... lütfen bugün düşmeyin! Bugün olmaz!"
+        }
+      ]
+    },
+    {
+      "on": "ozMilestone",
+      "optional": true,
+      "lines": [
+        {
+          "who": "ece",
+          "text": "Kristaller burada da var. Öz bu kıyının her yerine kök salmış."
+        }
+      ]
+    }
+  ],
+  "win": [
+    {
+      "text": "*Kurtarma helikopteri pistin kenarına iniyor. Kapı daha tam açılmadan küçük bir kız aşağı atlıyor ve hangara doğru koşmaya başlıyor. Çaylak da ona doğru koşuyor; ortada buluşuyorlar.*"
+    },
+    {
+      "who": "kontrol",
+      "text": "*defterini kapatıyor ve uzun süre açmıyor* Fener Burnu temiz komutanım. Bütün siviller güvende."
+    },
+    {
+      "who": "deniz",
+      "text": "*ablasının boynuna sarılmış, omzunun üstünden piste bakıyor* Abla, abla! Kuş bu mu? Bu mu komutanın kuşu?"
+    },
+    {
+      "who": "caylak",
+      "text": "*gülüyor* Bu. Uçağı ben topladım, biliyor musun?"
+    },
+    {
+      "who": "koca",
+      "text": "Ha ha ha! Hoş geldin küçük hanım! Bu akşam sofrada başköşe senin."
+    },
+    {
+      "text": "*Deniz ablasının kucağından inip uçağa doğru el sallıyor. Uçak tabii ki cevap vermiyor. Deniz yine de bir kez daha sallıyor.*"
+    }
+  ],
+  "lose": [
+    {
+      "text": "*Uçak dumanlar içinde iniyor. Çaylak gövdenin altına koşuyor, ama elleri titriyor.*"
+    },
+    {
+      "who": "caylak",
+      "text": "Gövde... gövde sağlam. Hemen hallederim komutanım. Hemen. Köy bekliyor."
+    },
+    {
+      "who": "kontrol",
+      "text": "Burnun girişindekiler kurtarıldı. Köydekilere ulaşamadık. Fener hâlâ yanıyor."
+    },
+    {
+      "who": "koca",
+      "text": "*Çaylak'ın yanına çömeliyor* Fener yanıyorsa bekliyorlar demektir çaylak. Yarın ilk iş oraya gidiyoruz."
+    },
+    {
+      "who": "usta",
+      "text": "Fener bir gece daha yanar kızım. Biz de yarın oradayız."
+    }
+  ],
+  "preInterlude": {
+    "title": "Tanık",
+    "paragraphs": [
+      "O gece fener yine yandı, ama ışığına yaklaşan tek bir gemi bile olmadı.",
+      "Dedem pencerenin önüne oturup uzun uzun denize baktı. Hiçbir şey söylemedi.",
+      "Sabaha karşı tepemizden bir uğultu geçti; alçaktan, çok hızlı.",
+      "Yorganı fırlatıp pencereye koştum.",
+      "...Yoktu. Her seferinde böyle oluyor.",
+      "Kasabada onlara artık bir ad takmışlar: \"komutanın kuşları.\" Ablam da onların yanındaymış, öyle diyorlar.",
+      "Bir gün birini görürsem el sallayacağım. Görürler mi bilmem, ama sallayacağım."
+    ]
+  },
+  "interlude": {
+    "title": "Kardeşler",
+    "paragraphs": [
+      "O gece Deniz sofrada uyuyakaldı, başı ablasının dizinde. Koca'nın pişirdiği köfteden üç tane yemiş, dördüncüyü elinde tutarak uyumuştu.",
+      "Çaylak saçlarını okşadı ve uzun süre kimseyle konuşmadı.",
+      "Ertesi sabah Kurtarma, Deniz'i ve dedesini köylerine geri götürdü. Öz'ün gözleri artık o kıyıya bakmıyordu; fener yine yanabilirdi.",
+      "Deniz helikoptere binmeden önce ablasına sarıldı. \"Kalsana,\" dedi.",
+      "Çaylak gülümsedi. \"Daha bitmedi Deniz'im. Kıyının geri kalanı da var.\"",
+      "Helikopter kalktığında Çaylak pistin ucunda durdu ve el salladı. Helikopterin penceresinde küçük bir el de ona sallıyordu.",
+      "Koca, hangarın kapısından ikisini de izledi. Sonra içeri girdi, Çaylak'ın tezgâhına bir bardak çay bıraktı ve mutfağa döndü."
+    ]
+  }
+}

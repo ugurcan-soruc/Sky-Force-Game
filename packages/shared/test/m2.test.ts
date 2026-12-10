@@ -191,7 +191,7 @@ describe('görevler ve madalyalar', () => {
 
   it('sonuçta 4 madalya ve madalya puanı', () => {
     const w = new World(mapById('1-1'), 'tb2', { god: true, oneShot: true });
-    for (let i = 0; i < 60 * 200 && !w.finished; i++) w.step(idle);
+    for (let i = 0; i < 60 * 300 && !w.finished; i++) w.step(idle);
     const r = w.result!;
     expect(r.medals).toHaveLength(4);
     const won = r.medals.filter((m) => m.done).length;

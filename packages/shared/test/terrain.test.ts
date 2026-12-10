@@ -55,11 +55,8 @@ describe('arazi profili', () => {
     const lo = -FIELD.halfW + 0.5; // gemi alt sınırı -9.5
     for (const map of MAPS) {
       const p = resolveTerrainProfile(map.theme?.coast);
-      // tema yok = bugünkü kıyı (1-1): eski davranış korunur, burada yalnız kimlik kontrolü
-      if (!map.theme?.coast) {
-        expect(p).toEqual(DEFAULT_TERRAIN_PROFILE);
-        continue;
-      }
+      // ofset/genlik tanımsız kıyı = ilk tasarımın varsayılan kıyısı (harita uzatılınca yalnız dalga boyu esnetildi): bu sınırdan muaf
+      if (map.theme?.coast?.offset === undefined) continue;
       let min = Infinity;
       let max = -Infinity;
       for (let z = 0; z <= map.length + 3000; z += 0.5) {
@@ -120,7 +117,7 @@ describe('profil World\'e bağlı', () => {
   it('World kurucusu etkin küresel profili haritanınkine ayarlar', () => {
     new World(mapById('1-4'), 'tb2');
     expect(terrainProfile()).toEqual(resolveTerrainProfile(mapById('1-4').theme?.coast));
-    new World(mapById('1-1'), 'tb2');
-    expect(terrainProfile()).toEqual(DEFAULT_TERRAIN_PROFILE);
+    new World(mapById('1-2'), 'tb2');
+    expect(terrainProfile()).toEqual(resolveTerrainProfile(mapById('1-2').theme?.coast));
   });
 });

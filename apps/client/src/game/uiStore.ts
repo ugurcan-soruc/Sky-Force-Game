@@ -1,10 +1,30 @@
-import type { MissionResult, RunResult, RunRewards } from '@gokpence/shared';
+import type { MissionResult, RunResult, RunRewards, Speaker } from '@gokpence/shared';
+import type { RadioLine } from './radio';
 import { useSyncExternalStore } from 'react';
 
 /** Oyun denetleyicisi ile React arayüzü arasındaki küçük durum deposu. */
 
 /** hangar ve harita menünün üstünde açılan ekranlar (oyun evresi yine 'menu') */
-export type Screen = 'boot' | 'menu' | 'hangar' | 'map' | 'intro' | 'game' | 'outro' | 'result';
+export type Screen = 'boot' | 'menu' | 'hangar' | 'map' | 'intro' | 'game' | 'outro' | 'result' | 'story';
+
+/** Hikâye ekranının bir satırı: `who` yoksa anlatım; `radio` telsizden gelen (kapanış yoklaması) */
+export interface StoryItem {
+  who?: Speaker;
+  text: string;
+  radio?: boolean;
+}
+
+/**
+ * Hikâye ekranı: cards = önsöz kartları, dialog = brifing / rapor (görsel roman), prose = ara anlatım.
+ * Oyuncu dokundukça ilerler; tamamı atlanabilir.
+ */
+export interface StoryView {
+  id: number;
+  kind: 'cards' | 'dialog' | 'prose';
+  kicker: string;
+  title: string;
+  items: StoryItem[];
+}
 
 export interface HudState {
   score: number;
@@ -55,6 +75,10 @@ export interface UiState {
   /** görev sonu ödülleri (Öz, XP, seviye) */
   rewards: RunRewards | null;
   toast: Toast | null;
+  /** görev içi telsiz satırı (oyunu durdurmaz) */
+  radio: RadioLine | null;
+  /** hikâye ekranı (screen === 'story') */
+  story: StoryView | null;
   /** görevlerin anlık durumu (HUD hedefleri ~5 Hz, duraklatma ekranı) */
   missions: MissionResult[];
   bestScore: number;
@@ -64,6 +88,8 @@ export interface UiState {
   /** her profil değişiminde artar (Öz, açılan uçaklar: arayüz yenilensin) */
   profileRev: number;
   fps: number;
+  /** hangarda geliştirme sayfası açık mı (uçağa dokununca) */
+  hangarSheet: boolean;
 }
 
 let state: UiState = {
@@ -90,12 +116,15 @@ let state: UiState = {
   result: null,
   rewards: null,
   toast: null,
+  radio: null,
+  story: null,
   missions: [],
   bestScore: 0,
   newBest: false,
   aircraft: 'tb2',
   profileRev: 0,
   fps: 0,
+  hangarSheet: false,
 };
 
 const listeners = new Set<() => void>();

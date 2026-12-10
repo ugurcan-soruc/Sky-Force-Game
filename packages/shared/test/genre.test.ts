@@ -55,8 +55,8 @@ const kill = (w: World, e: Enemy) => {
   internals(w).kill(e);
 };
 
-describe('A) gövde teması hasar vermez', () => {
-  for (const id of ['swarm_drone', 'jet', 'helicopter']) {
+describe('A) gövde teması hasar vermez (kamikaze dron hariç)', () => {
+  for (const id of ['jet', 'helicopter']) {
     it(`${id}: oyuncunun üstündeyken hasar yok, düşman yaşar, kill olayı yok`, () => {
       const w = new World(mapOf([]), 'tb2', { god: false });
       w.step(idle);
@@ -82,26 +82,54 @@ describe('A) gövde teması hasar vermez', () => {
     expect(p.hp).toBe(p.maxHp - 10);
   });
 
+  it('kamikaze dron oyuncuya değince patlar: hasar verir, puan ve Öz vermez', () => {
+    const w = new World(mapOf([]), 'tb2', { god: false });
+    w.step(idle);
+    const e = spawnOne(w, 'swarm_drone');
+    e.x = w.player.x;
+    e.z = w.player.z;
+    const score = w.score;
+    w.bullets.length = 0;
+    internals(w).collide();
+    expect(e.hp).toBeLessThanOrEqual(0);
+    expect(w.player.hp).toBeLessThan(w.player.maxHp);
+    expect(w.score).toBe(score);
+    expect(w.kills).toBe(0);
+    expect(w.events.some((ev) => ev.type === 'kill' && ev.points === 0)).toBe(true);
+  });
+
+  it('kamikaze dron fıçı tonosu sırasında patlar ama hasar vermez', () => {
+    const w = new World(mapOf([]), 'tb2', { god: false });
+    w.step(idle);
+    w.player.rollTimer = 0.5;
+    const e = spawnOne(w, 'swarm_drone');
+    e.x = w.player.x;
+    e.z = w.player.z;
+    internals(w).collide();
+    expect(e.hp).toBeLessThanOrEqual(0);
+    expect(w.player.hp).toBe(w.player.maxHp);
+  });
+
+  it('kıpırdamayan oyuncuya dronlar dalar ve çarpar', () => {
+    const w = new World(mapOf([{ at: 0, enemy: 'swarm_drone', pattern: 'line', count: 4, x: 0, width: 6 }]), 'tb2', { god: false });
+    for (let i = 0; i < 60 * 25; i++) {
+      w.step(idle);
+      w.bullets.length = 0; // oyuncu otomatik ateş eder; dronları vurmasın
+    }
+    expect(w.damageTaken).toBeGreaterThan(0);
+  });
+
   for (const startX of [-8, 0, 8]) {
-    it(`sürü dronu oyuncunun üstüne binmez: yanından geçer (başlangıç x=${startX})`, () => {
-      const w = new World(mapOf([{ at: 0, enemy: 'swarm_drone', pattern: 'line', count: 4, x: startX, width: 6 }]), 'tb2', { god: false });
-      let minAbsDx = Infinity;
-      const crossed = new Set<number>();
-      const prevRel = new Map<number, number>();
+    it(`dron dalışından yana kayarak kaçılabilir (başlangıç x=${startX})`, () => {
+      const w = new World(mapOf([{ at: 0, enemy: 'swarm_drone', pattern: 'line', count: 1, x: startX, width: 0 }]), 'tb2', { god: false });
+      let dodge = 0;
       for (let i = 0; i < 60 * 25; i++) {
-        w.step(idle);
-        for (const e of w.enemies) {
-          const rel = e.z - w.player.z;
-          const prev = prevRel.get(e.uid);
-          if (prev !== undefined && prev > 0 && rel <= 0 && !crossed.has(e.uid)) {
-            crossed.add(e.uid);
-            minAbsDx = Math.min(minAbsDx, Math.abs(e.x - w.player.x));
-          }
-          prevRel.set(e.uid, rel);
-        }
+        const e = w.enemies[0];
+        // son anda (dron ~8 birim kala) dronun ters tarafına kaç. Erken kaçana dron yeniden döner (~14 birimde yakalar).
+        if (e && dodge === 0 && e.z - w.player.z < 8) dodge = e.x > w.player.x ? -1 : 1;
+        w.step({ ...idle, axisX: dodge });
+        w.bullets.length = 0;
       }
-      expect(crossed.size).toBeGreaterThan(0);
-      expect(minAbsDx).toBeGreaterThan(1.2);
       expect(w.damageTaken).toBe(0);
     });
   }

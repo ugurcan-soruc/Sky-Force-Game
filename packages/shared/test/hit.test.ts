@@ -82,8 +82,8 @@ describe('uçak vuruş şekli (düşman mermisi)', () => {
     });
   }
 
-  it('hava düşmanı gövdesi oyuncuya değse de hasar vermez ve düşman yok olmaz (yalnız mermi hasar verir)', () => {
-    const w = new World(emptyMap([{ at: 0, enemy: 'swarm_drone', pattern: 'line', count: 1, x: 0 }]), 'tb2', { god: false });
+  it('jet gövdesi oyuncuya değse de hasar vermez ve düşman yok olmaz (yalnız mermi hasar verir)', () => {
+    const w = new World(emptyMap([{ at: 0, enemy: 'jet', pattern: 'line', count: 1, x: 0 }]), 'tb2', { god: false });
     w.step(idle);
     const e = w.enemies[0]!;
     const h = w.stats.hit;

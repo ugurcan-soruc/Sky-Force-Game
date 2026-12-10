@@ -53,6 +53,8 @@ body {
 #stage {
   position: relative;
   overflow: hidden;
+  /* gizli sinema şeridi taşar; sahne hiçbir şekilde kaydırılmasın */
+  overflow: clip;
   overscroll-behavior: none;
   /* masaüstünde ortada 9:16 dikey çerçeve */
   aspect-ratio: 9 / 16;

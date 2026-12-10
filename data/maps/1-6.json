@@ -1,0 +1,100 @@
+{
+  "id": "1-6",
+  "chapter": 1,
+  "name": "Fener Burnu",
+  "biome": "coast",
+  "length": 1001,
+  "seed": 1106,
+  "theme": {
+    "sky": "morning",
+    "decor": { "village": 1.4, "rocks": 1.5, "piers": 1.2 },
+    "coast": { "freq": 0.7692, "phase": 0.0 }
+  },
+  "terrain": {
+    "coast": [
+      { "at": 0, "shift": 6 },
+      { "at": 234, "shift": 6 },
+      { "at": 273, "shift": -2 },
+      { "at": 476, "shift": -2 },
+      { "at": 499, "shift": 6 },
+      { "at": 614, "shift": 6 },
+      { "at": 731, "shift": 6 },
+      { "at": 764, "shift": -9, "town": 1 },
+      { "at": 983, "shift": -9, "town": 1 },
+      { "at": 1022, "shift": 4 },
+      { "at": 1321, "shift": 4 }
+    ],
+    "islands": [
+      { "at": 663, "x": -4, "r": 8 }
+    ]
+  },
+  "sections": [
+    { "at": 0, "name": "Açık deniz" },
+    { "at": 213, "name": "Burun", "hint": "kara hedefleri için B" },
+    { "at": 252, "name": "Siviller", "hint": "sivil alanında bekle" },
+    { "at": 437, "name": "Boğaz" },
+    { "at": 593, "name": "Fener adası", "hint": "radarı sustur" },
+    { "at": 710, "name": "Fener köyü", "hint": "sivilleri kurtar" },
+    { "at": 936, "name": "Çıkış" }
+  ],
+  "spawns": [
+    { "at": 34, "enemy": "swarm_drone", "pattern": "line", "count": 5, "width": 8, "x": 0 },
+    { "at": 52, "enemy": "swarm_drone", "pattern": "v", "count": 5, "x": 0 },
+    { "at": 70, "enemy": "swarm_drone", "pattern": "snake", "count": 5, "drop": "weapon", "x": 0 },
+    { "at": 88, "enemy": "patrol_boat", "pattern": "sea", "count": 1, "x": -3 },
+    { "at": 122, "enemy": "swarm_drone", "pattern": "v", "count": 5, "x": 0 },
+    { "at": 140, "enemy": "swarm_drone", "pattern": "snake", "count": 6, "x": -2 },
+    { "at": 158, "enemy": "swarm_drone", "pattern": "line", "count": 5, "width": 10, "x": 0 },
+    { "at": 177, "enemy": "swarm_drone", "pattern": "v", "count": 5, "x": 0 },
+    { "at": 226, "enemy": "jet", "pattern": "pair", "count": 2, "x": 0 },
+    { "at": 304, "enemy": "aa_gun", "pattern": "land", "count": 1, "x": 5 },
+    { "at": 312, "enemy": "depot", "pattern": "land", "count": 2, "x": 6, "width": 3 },
+    { "at": 325, "enemy": "tank", "pattern": "land", "count": 2, "x": 5, "width": 4 },
+    { "at": 346, "enemy": "swarm_drone", "pattern": "line", "count": 6, "x": -3, "width": 6 },
+    { "at": 359, "enemy": "bunker", "pattern": "land", "count": 1, "x": 6 },
+    { "at": 369, "enemy": "radar", "pattern": "land", "count": 1, "x": 4 },
+    { "at": 379, "enemy": "jet", "pattern": "pair", "count": 2, "x": 0 },
+    { "at": 395, "enemy": "tank", "pattern": "land", "count": 2, "x": 5, "width": 4 },
+    { "at": 411, "enemy": "swarm_drone", "pattern": "snake", "count": 7, "x": -3 },
+    { "at": 426, "enemy": "patrol_boat", "pattern": "sea", "count": 2, "x": -5 },
+    { "at": 442, "enemy": "patrol_boat", "pattern": "sea", "count": 3, "x": 0 },
+    { "at": 452, "enemy": "gunboat", "pattern": "sea", "count": 1, "x": -2 },
+    { "at": 457, "enemy": "jet", "pattern": "pair", "count": 2, "x": 0 },
+    { "at": 473, "enemy": "swarm_drone", "pattern": "line", "count": 7, "width": 10, "x": 0 },
+    { "at": 489, "enemy": "helicopter", "pattern": "pair", "count": 2, "width": 10, "x": 0 },
+    { "at": 504, "enemy": "patrol_boat", "pattern": "sea", "count": 2, "x": 2 },
+    { "at": 535, "enemy": "gunboat", "pattern": "sea", "count": 1, "x": 0, "drop": "heal" },
+    { "at": 589, "enemy": "swarm_drone", "pattern": "v", "count": 7, "x": 0 },
+    { "at": 599, "enemy": "aa_gun", "pattern": "land", "count": 1, "x": -4 },
+    { "at": 603, "enemy": "radar", "pattern": "land", "count": 1, "x": -4 },
+    { "at": 607, "enemy": "bunker", "pattern": "land", "count": 1, "x": -4 },
+    { "at": 617, "enemy": "jet", "pattern": "pair", "count": 2, "x": 0 },
+    { "at": 637, "enemy": "patrol_boat", "pattern": "sea", "count": 2, "x": 5 },
+    { "at": 652, "enemy": "swarm_drone", "pattern": "line", "count": 7, "x": 0 },
+    { "at": 671, "enemy": "helicopter", "pattern": "line", "count": 1, "x": 0 },
+    { "at": 691, "enemy": "swarm_drone", "pattern": "v", "count": 8, "x": 0 },
+    { "at": 798, "enemy": "tank", "pattern": "land", "count": 2, "x": 0, "width": 6 },
+    { "at": 808, "enemy": "aa_gun", "pattern": "land", "count": 1, "x": -3 },
+    { "at": 819, "enemy": "depot", "pattern": "land", "count": 2, "x": 3, "width": 4 },
+    { "at": 840, "enemy": "swarm_drone", "pattern": "snake", "count": 7, "x": 0 },
+    { "at": 855, "enemy": "bunker", "pattern": "land", "count": 2, "x": -2, "width": 6 },
+    { "at": 866, "enemy": "tank", "pattern": "land", "count": 2, "x": 2, "width": 5 },
+    { "at": 879, "enemy": "jet", "pattern": "pair", "count": 2, "x": 0 },
+    { "at": 894, "enemy": "radar", "pattern": "land", "count": 1, "x": 0 },
+    { "at": 915, "enemy": "jet", "pattern": "pair", "count": 2, "x": 0 },
+    { "at": 936, "enemy": "swarm_drone", "pattern": "line", "count": 8, "x": 0 },
+    { "at": 951, "enemy": "corvette", "pattern": "sea", "count": 1, "x": 0 },
+    { "at": 964, "enemy": "patrol_boat", "pattern": "sea", "count": 2, "x": -5 },
+    { "at": 975, "enemy": "swarm_drone", "pattern": "v", "count": 8, "x": 0 }
+  ],
+  "zones": [
+    { "at": 252, "type": "civilians" },
+    { "at": 749, "type": "civilians" }
+  ],
+  "missions": [
+    { "type": "killPct", "value": 1 },
+    { "type": "noDamage" },
+    { "type": "rescueAll" },
+    { "type": "destroyAll", "enemy": "radar" }
+  ]
+}
