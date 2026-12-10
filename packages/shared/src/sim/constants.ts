@@ -31,6 +31,15 @@ export interface FieldDef {
 export const VIEW_ZOOM = 1;
 /** ekran merkezinin çapaya göre ileri uzaklığı (kamera buraya bakar) */
 export const VIEW_CENTER_DZ = 12;
+/**
+ * Oyun kamerası (renderer varsayılanlarıyla birebir): x = 0'da, yukarıdan eğik bakar.
+ * Yükseklik ve geri mesafe VIEW_ZOOM ile ölçeklenir; konum çapaya (scroll) göre CAM_DZ'dedir (negatif = geride).
+ * Sim bu modeli oyuncu mermisi ↔ düşman çarpışmasında "ekranda üst üste görünen" nesneleri eşlemek için kullanır.
+ */
+export const CAM_HEIGHT = 58;
+export const CAM_BACK = 12;
+export const CAM_Y = CAM_HEIGHT * VIEW_ZOOM;
+export const CAM_DZ = VIEW_CENTER_DZ - (CAM_BACK - 4 + VIEW_CENTER_DZ) * VIEW_ZOOM;
 export const FIELD: FieldDef = {
   halfW: 10,
   minDz: -4,
@@ -45,10 +54,7 @@ export const FIELD: FieldDef = {
  * Oyun kamerasının varsayılan konumu (render bunu kullanır; geliştirici panelindeki kaydırıcılar değiştirebilir).
  * height: çapanın üstünde yükseklik, back: VIEW_ZOOM'dan önceki geri uzaklık ayarı, fov: dikey açı (derece, +7 ile).
  */
-export const GAME_CAM = { height: 58, back: 12, fov: 23 } as const;
-const CAM_Y = GAME_CAM.height * VIEW_ZOOM;
-/** kameranın çapaya göre z'si (ekran merkezinin gerisinde) */
-const CAM_DZ = VIEW_CENTER_DZ - (GAME_CAM.back - 4 + VIEW_CENTER_DZ) * VIEW_ZOOM;
+export const GAME_CAM = { height: CAM_HEIGHT, back: CAM_BACK, fov: 23 } as const;
 const CAM_PITCH = Math.atan2(CAM_Y, VIEW_CENTER_DZ - CAM_DZ);
 /**
  * Perspektif düzeltmesi: kamera eğik baktığı için dünyada z'ye paralel giden bir çizgi ekranın
@@ -100,38 +106,46 @@ export const KEY_SPEED_MUL = 1.2;
 export const KEY_ACCEL = 25;
 /** sürükleme: kare başına en fazla bu hızla (uçak hızına göre) */
 export const DRAG_MAX_MUL = 2.3;
-/** uçuş yükseklikleri */
+/** uçuş yüksekliği (tek irtifa) */
 export const ALT_HIGH = 7;
-export const ALT_LOW = 2.6;
 /** 42 → 25: mermiler ekranda daha okunur, dronlar ekrana girer girmez ölmesin */
 export const BULLET_SPEED = 25;
 export const BULLET_RANGE = 42;
 export const PLAYER_RADIUS = 0.75;
+/** düşman mermisinin isabet payı (oyuncu vuruş dikdörtgenine eklenir) */
+export const ENEMY_BULLET_HIT_R = 0.15;
+/** oyuncu gövdesinin yarı eni; kanat yarı eni span/2 x HIT_SPAN_K, gövde yarı boyu length/2 x HIT_LEN_K */
+export const HIT_BODY_HALF_W = 0.3;
+export const HIT_SPAN_K = 0.9;
+export const HIT_LEN_K = 0.9;
+/** oyuncu mermisinin ilk hız rampası: 'glide' bırakılır (0.22 sn, %45'ten), 'missile' ateşlenir (0.10 sn, %60'tan) */
+export const GLIDE_RAMP_T = 0.22;
+export const GLIDE_RAMP_FROM = 0.45;
+export const MISSILE_RAMP_T = 0.1;
+export const MISSILE_RAMP_FROM = 0.6;
 /** hasar sonrası dokunulmazlık (sn) */
-export const HIT_INVULN = 0.6;
+export const HIT_INVULN = 1.0;
 
-// ---- M2: irtifa, bomba, bekleme bölgeleri ----
-/** yüksek ↔ alçak geçiş süresi (sn); geçiş boyunca dokunulmazlık */
-export const ALT_SWITCH_TIME = 0.6;
-/** alçakta zeminden en az bu kadar yukarıda uçulur (tepelere çarpmamak için) */
-export const LOW_CLEARANCE = 2.2;
-/** uçaksavar hasar çarpanı: alçakta artar, yüksekte azalır */
-export const AA_MUL_LOW = 1.6;
-export const AA_MUL_HIGH = 0.6;
+// ---- M2: bomba, bekleme bölgeleri ----
 /** bomba: bekleme (sn), düşüş süresi (sn), ileri kayma (birim), etki yarıçapı ve hasarı */
 export const BOMB_COOLDOWN = 2.5;
 export const BOMB_FALL = 0.8;
-export const BOMB_LEAD = 5;
+/**
+ * bomba uçağın bu kadar önüne düşer (dünya birimi; düşüş sırasında harita SCROLL_SPEED × BOMB_FALL kadar akar).
+ * 5 iken eğik kamerada patlama ekranda uçağın tam altına geliyordu (gemiye neredeyse üstünden geçmek gerekiyordu);
+ * 10'da bırakırken ~9, patlarken ~6 birim önde görünür.
+ */
+export const BOMB_LEAD = 10;
 export const BOMB_RADIUS = 3.4;
 export const BOMB_DAMAGE = 14;
 /** bölge yarıçapı (birim) */
 export const ZONE_RADIUS = 3.2;
 /**
- * Bölgelerde alçakta beklerken harita durur (World.holding), bu yüzden süreler kısa tutulur.
+ * Bölgelerde beklerken harita durur (World.holding), bu yüzden süreler kısa tutulur.
  * tamir noktası: saniyede yenilenen can (azami canın oranı; boştan doluya ~3 sn)
  */
 export const REPAIR_RATE = 0.35;
-/** sivil toplanma alanını işaretlemek için alçakta bekleme süresi (sn) */
+/** sivil toplanma alanını işaretlemek için bekleme süresi (sn) */
 export const CIVILIAN_HOLD = 1.2;
 /**
  * Kurtarma helikopteri: ekranın yanından gelir, sivilleri alır (RESCUE_HOVER sn), sonra oyuncunun önünde
@@ -152,3 +166,8 @@ export const BARREL_ROLL_DIST = 6.0;
 /** TB2 roket alan hasarı yarıçapı (MAM-T) ve güdümlü dönüş hızı çarpanı (MAM-L) */
 export const ROCKET_SPLASH_R = 3.2;
 export const ROCKET_HOMING_TURN = 3.4;
+/** overdrive pickup süresi (sn) */
+export const OVERDRIVE_DURATION = 8;
+
+/** Öz kristali çiziminde aynı anda en çok örnek (render kapasitesi; sim tarafı data/economy.json) */
+export const OZ_MAX_DROPS = 160;

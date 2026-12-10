@@ -1,14 +1,122 @@
-import { AnimatePresence, motion } from "motion/react";
-import type { Controller } from "../game/controller";
-import type { MissionResult } from "@gokpence/shared";
-import { useUi } from "../game/uiStore";
-import { fmt, useRolling } from "./hooks";
-import "./hud.css";
+import { enemyById, type MissionResult } from '@gokpence/shared';
+import { AnimatePresence, motion } from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
+import type { Controller } from '../game/controller';
+import { useUi, type BossState } from '../game/uiStore';
+import { fmt, useRolling } from './hooks';
+import './hud.css';
+import { RadioBox } from './Story';
 
 const SEGMENTS = 12;
 
+const BOSS_WARN = { mini: 'UYARI', final: 'BÜYÜK TEHDİT' } as const;
+
+/** Boss can barı: giriş animasyonu, yanıp sönen uyarı, hasarda beyaz parlama ve gecikmeli hasar izi. */
+function BossBar({ boss }: { boss: BossState }) {
+  const flash = useRef<HTMLDivElement>(null);
+  const prev = useRef(boss.frac);
+  useEffect(() => {
+    // can düştüyse parlamayı yeniden başlat (CSS animasyonunu sıfırla)
+    if (boss.frac < prev.current && flash.current) {
+      flash.current.classList.remove('go');
+      void flash.current.offsetWidth;
+      flash.current.classList.add('go');
+    }
+    prev.current = boss.frac;
+  }, [boss.frac]);
+  return (
+    <>
+      <motion.div
+        className={`boss boss-${boss.kind}`}
+        initial={{ y: -40, opacity: 0, scaleX: 0.6 }}
+        animate={{ y: 0, opacity: 1, scaleX: 1 }}
+        exit={{ y: -20, opacity: 0 }}
+        transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+      >
+        <div className="boss-name">
+          {boss.name.toLocaleUpperCase('tr')}
+          <span className="boss-pct mono">%{Math.ceil(boss.frac * 100)}</span>
+        </div>
+        <div className="boss-track">
+          <div className="boss-trail" style={{ transform: `scaleX(${boss.frac})` }} />
+          <div className="boss-fill" style={{ transform: `scaleX(${boss.frac})` }} />
+          <div ref={flash} className="boss-flash" />
+        </div>
+      </motion.div>
+      {/* key=uid: yeni boss belirince uyarı baştan oynar; animasyon bitince görünmez kalır */}
+      <div key={boss.uid} className={`boss-warn boss-warn-${boss.kind}`} aria-hidden>
+        {BOSS_WARN[boss.kind]}
+      </div>
+    </>
+  );
+}
+
+/** Görev içi Öz sayacı: kristal ikon + sayı; her artışta ikon/sayı kısa zıplar (CSS animasyonu yeniden başlatılır). */
+function OzCounter({ oz }: { oz: number }) {
+  const el = useRef<HTMLDivElement>(null);
+  const prev = useRef(oz);
+  useEffect(() => {
+    if (oz > prev.current && el.current) {
+      el.current.classList.remove('bump');
+      void el.current.offsetWidth;
+      el.current.classList.add('bump');
+    }
+    prev.current = oz;
+  }, [oz]);
+  return (
+    <div ref={el} className="oz-counter panel" aria-label="Öz">
+      <span className="oz-icon" />
+      <span className="oz-counter-val mono">{fmt.format(oz)}</span>
+    </div>
+  );
+}
+
+/** Görev kimliğinden (missionId) kısa HUD etiketi */
+function goalLabel(id: string): string {
+  const [type, arg] = id.split(':');
+  switch (type) {
+    case 'killPct':
+      return 'İMHA';
+    case 'noDamage':
+      return 'HASARSIZ';
+    case 'structuresPct':
+      return 'YAPI';
+    case 'destroyAll':
+      return arg ? enemyById(arg).name.toLocaleUpperCase('tr') : 'HEDEF';
+    case 'rescueAll':
+      return 'SİVİL';
+    case 'heliSafe':
+      return 'HELİKOPTER';
+    case 'noRepair':
+      return 'TAMİRSİZ';
+    case 'noBomb':
+      return 'BOMBASIZ';
+    case 'chain':
+      return 'ZİNCİR';
+    default:
+      return type!.toLocaleUpperCase('tr');
+  }
+}
+
+/** Canlı görev (madalya) göstergeleri: World.liveMissions(), ~5 Hz güncellenen veriden. */
+function Goals() {
+  const missions = useUi((s) => s.missions);
+  if (!missions.length) return null;
+  return (
+    <div className="goals" aria-label="Görev hedefleri">
+      {missions.map((m) => (
+        <div key={m.id} className={`goal${m.done ? ' met' : m.progress === 'bozuldu' ? ' lost' : ''}`} title={m.label}>
+          <span className="goal-lbl">{goalLabel(m.id)}</span>
+          <span className="goal-val mono">{m.done ? '✓' : m.progress === 'bozuldu' ? '✗' : m.progress === 'tutuyor' ? '✓' : m.progress}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function Hud({ c }: { c: Controller }) {
   const hud = useUi((s) => s.hud);
+  const boss = useUi((s) => s.boss);
   const shown = useRolling(hud.score);
   const hpFrac = hud.maxHp ? hud.hp / hud.maxHp : 0;
   const lit = Math.ceil(hpFrac * SEGMENTS);
@@ -46,37 +154,22 @@ export function Hud({ c }: { c: Controller }) {
             )}
           </AnimatePresence>
         </div>
-        <button
-          className="pause-btn interactive"
-          onClick={() => c.togglePause()}
-          aria-label="Duraklat"
-        >
+        <OzCounter oz={hud.oz} />
+        <button className="pause-btn interactive" onClick={() => c.togglePause()} aria-label="Duraklat">
           <span />
           <span />
         </button>
+        <Goals />
       </motion.div>
 
-      <motion.div
-        className="progress"
-        variants={{
-          hidden: { x: 40, opacity: 0 },
-          show: {
-            x: 0,
-            opacity: 1,
-            transition: { delay: 0.15, duration: 0.6 },
-          },
-          exit: { x: 40, opacity: 0 },
-        }}
-      >
-        <div
-          className="progress-fill"
-          style={{ transform: `scaleY(${hud.progress})` }}
-        />
-        <div
-          className="progress-dot"
-          style={{ bottom: `${hud.progress * 100}%` }}
-        />
-      </motion.div>
+      <AnimatePresence>{boss && <BossBar key="boss" boss={boss} />}</AnimatePresence>
+
+      {!boss && (
+        <motion.div className="progress" variants={{ hidden: { x: 40, opacity: 0 }, show: { x: 0, opacity: 1, transition: { delay: 0.15, duration: 0.6 } }, exit: { x: 40, opacity: 0 } }}>
+          <div className="progress-fill" style={{ transform: `scaleY(${hud.progress})` }} />
+          <div className="progress-dot" style={{ bottom: `${hud.progress * 100}%` }} />
+        </motion.div>
+      )}
 
       <motion.div
         className="hud-bottom"
@@ -147,21 +240,11 @@ export function Hud({ c }: { c: Controller }) {
               <span className="act-icon">●</span>
               <small>BOMBA · B</small>
             </button>
-            <button
-              className={`act alt interactive ${hud.low ? "low" : ""}`}
-              onClick={() => c.toggleAltitude()}
-              aria-label="İrtifa değiştir"
-            >
-              <span className="act-icon">{hud.low ? "▲" : "▼"}</span>
-              <small>{hud.low ? "YÜKSEL" : "ALÇAL"} · SHIFT</small>
-              <span className="alt-gauge">
-                <span style={{ transform: `translateY(${hud.altT * 100}%)` }} />
-              </span>
-            </button>
           </div>
         </div>
       </motion.div>
       <Toasts />
+      <RadioBox />
     </motion.div>
   );
 }
@@ -256,6 +339,7 @@ export function PauseOverlay({ c }: { c: Controller }) {
             <button className="btn primary" onClick={() => c.setPaused(false)}>
               <span>DEVAM ET</span>
             </button>
+            <MuteButton c={c} />
             <button className="btn" onClick={() => c.quitMission()}>
               <span>GÖREVİ BIRAK</span>
             </button>
@@ -263,5 +347,15 @@ export function PauseOverlay({ c }: { c: Controller }) {
         </motion.div>
       )}
     </AnimatePresence>
+  );
+}
+
+/** Ses aç/kapat (tercih localStorage'da kalır) */
+function MuteButton({ c }: { c: Controller }) {
+  const [muted, setMuted] = useState(() => c.muted);
+  return (
+    <button className="btn" onClick={() => setMuted(c.toggleMute())}>
+      <span>SES: {muted ? 'KAPALI' : 'AÇIK'}</span>
+    </button>
   );
 }

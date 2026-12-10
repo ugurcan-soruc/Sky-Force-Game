@@ -70,11 +70,15 @@ function Row({ label, value, delay, suffix }: { label: string; value: number; de
 
 export function Result({ c }: { c: Controller }) {
   const res = useUi((s) => s.result);
+  const rw = useUi((s) => s.rewards);
   const newBest = useUi((s) => s.newBest);
   const [done, setDone] = useState(false);
   if (!res) return null;
+  // harita temizlendiyse ve sıradaki harita açıksa "Sonraki harita"
+  const nextMap = res.cleared ? c.mapAfter(res.mapId) : null;
   const rowsEnd = 0.8 + res.breakdown.length * 0.55;
-  const totalDelay = rowsEnd + 0.4;
+  // madalya listesi stats'tan sonra gelir; toplam puan ondan sonra sayılır
+  const totalDelay = rowsEnd + 0.4 + (res.medals.length ? res.medals.length * 0.12 + 0.7 : 0);
   return (
     <motion.div className="result" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { delay: 0.3, duration: 0.3 } }}>
       <motion.div
@@ -115,8 +119,6 @@ export function Result({ c }: { c: Controller }) {
           </motion.div>
         )}
 
-        <Total value={res.score} delay={totalDelay} onDone={() => setDone(true)} />
-
         <AnimatePresence>
           {done && newBest && (
             <motion.div className="stamp" initial={{ scale: 3, opacity: 0, rotate: -25 }} animate={{ scale: 1, opacity: 1, rotate: -12 }} transition={{ type: 'spring', stiffness: 400, damping: 14 }}>
@@ -125,8 +127,44 @@ export function Result({ c }: { c: Controller }) {
           )}
         </AnimatePresence>
 
+        <div className="result-actions">
+        <Total value={res.score} delay={totalDelay} onDone={() => setDone(true)} />
+
+        {rw && (
+          <motion.div className="stats rewards" initial={{ opacity: 0 }} animate={{ opacity: done ? 1 : 0 }} transition={{ duration: 0.4 }}>
+            <div>
+              <span className="label">Öz</span>
+              <span className="mono oz">+{rw.oz + rw.medalOz}</span>
+              {rw.medalOz > 0 && <small className="label">madalya +{rw.medalOz}</small>}
+            </div>
+            <div>
+              <span className="label">Pilot XP</span>
+              <span className="mono">+{rw.xp}</span>
+            </div>
+            <div>
+              <span className="label">Seviye</span>
+              <span className={rw.levelAfter > rw.levelBefore ? 'mono ok' : 'mono'}>
+                {rw.levelAfter > rw.levelBefore ? `${rw.levelBefore} → ${rw.levelAfter}` : rw.levelAfter}
+              </span>
+            </div>
+          </motion.div>
+        )}
+
+        {nextMap && (
+          <motion.button
+            className="btn primary"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: done ? 1 : 0, y: done ? 0 : 20 }}
+            transition={{ duration: 0.4 }}
+            disabled={!done}
+            onClick={() => c.playNext(nextMap)}
+          >
+            <span>SONRAKİ HARİTA</span>
+            <small>{nextMap}</small>
+          </motion.button>
+        )}
         <motion.button
-          className="btn primary"
+          className={nextMap ? 'btn' : 'btn primary'}
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: done ? 1 : 0, y: done ? 0 : 20 }}
           transition={{ duration: 0.4 }}
@@ -136,6 +174,7 @@ export function Result({ c }: { c: Controller }) {
           <span>DEVAM</span>
           <small>ANA ÜS</small>
         </motion.button>
+        </div>
       </motion.div>
     </motion.div>
   );

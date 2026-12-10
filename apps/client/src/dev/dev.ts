@@ -9,6 +9,8 @@ import { store } from '../state';
  * Oyuncu paketinde (npm run build) tamamen kapalıdır.
  */
 const params = new URLSearchParams(location.search);
+/** ekip sürümü (npm run dev / build:dev): `?dev=1` olmadan da tüm uçaklar denenebilir; oyuncu paketinde (npm run build) kapalı */
+const INTERNAL_BUILD = import.meta.env.DEV || import.meta.env.VITE_ALLOW_DEV === '1';
 export const DEV_AVAILABLE = import.meta.env.DEV || (import.meta.env.VITE_ALLOW_DEV === '1' && params.get('dev') === '1');
 
 export interface DevFlags {
@@ -42,7 +44,8 @@ export const DEV_DEFAULT: DevFlags = {
   showFps: true,
   god: false,
   oneShot: false,
-  unlockAll: false,
+  // geliştirici sürümünde her uçak denenebilsin: varsayılan açık (kayda yazılmaz, DEV panelinden kapatılır)
+  unlockAll: true,
   speed: 1,
   clouds: 0.35,
   bloom: 0.6,
@@ -57,12 +60,17 @@ export const DEV_DEFAULT: DevFlags = {
   decorPebbles: DECOR_DEFAULTS.pebbles,
   decorHybrid: DECOR_DEFAULTS.live3d,
 };
-const PLAYER_DEFAULT: DevFlags = { ...DEV_DEFAULT, showFps: false };
+const PLAYER_DEFAULT: DevFlags = { ...DEV_DEFAULT, showFps: false, unlockAll: false };
+/** kayıtlı ayarların sürümü: 2'den eski kayıttaki `unlockAll` (eski varsayılan: kapalı) yok sayılır */
+const FLAGS_REV = 2;
 
 function loadFlags(): DevFlags {
-  if (!DEV_AVAILABLE) return { ...PLAYER_DEFAULT };
+  if (!DEV_AVAILABLE) return { ...PLAYER_DEFAULT, unlockAll: INTERNAL_BUILD };
   try {
-    return { ...DEV_DEFAULT, ...(JSON.parse(localStorage.getItem(FLAGS_KEY) ?? '{}') as Partial<DevFlags>) };
+    const saved = JSON.parse(localStorage.getItem(FLAGS_KEY) ?? '{}') as Partial<DevFlags> & { rev?: number };
+    if ((saved.rev ?? 1) < FLAGS_REV) delete saved.unlockAll;
+    delete saved.rev;
+    return { ...DEV_DEFAULT, ...saved };
   } catch {
     return { ...DEV_DEFAULT };
   }
@@ -73,12 +81,12 @@ export const devFlags: DevFlags = loadFlags();
 export const devBus = new EventTarget();
 export type DevCommand = 'killAll' | 'finish' | 'inspector';
 export const gameSpeed = () => (DEV_AVAILABLE ? devFlags.speed : 1);
-export const isUnlockAll = () => DEV_AVAILABLE && devFlags.unlockAll;
+export const isUnlockAll = () => INTERNAL_BUILD && devFlags.unlockAll;
 const sendCmd = (c: DevCommand) => devBus.dispatchEvent(new CustomEvent<DevCommand>('cmd', { detail: c }));
 
 function saveFlags(): void {
   try {
-    localStorage.setItem(FLAGS_KEY, JSON.stringify(devFlags));
+    localStorage.setItem(FLAGS_KEY, JSON.stringify({ ...devFlags, rev: FLAGS_REV }));
   } catch {
     /* yok say */
   }
@@ -184,9 +192,10 @@ export function mountDevPanel(): void {
       check('Taban gölgesi (blob)', 'decorBlob'),
       check('Melez zemin: uzun nesneler 3B', 'decorHybrid'),
       slider('Büyük dekor', 'decorScale', 0.8, 1.8, 0.05),
-      slider('Çimen dokusu', 'decorGrass', 0, 1, 0.05),
-      slider('Kum dokusu', 'decorSand', 0, 1, 0.05),
-      slider('Islak çakıl', 'decorPebbles', 0, 1, 0.05),
+      // prosedürel zemin detay şiddeti (varsayılan = 1×): ot/maki/kumul otu, kum dalgacığı+gelgit çizgisi, çakıl yaması kapsamı
+      slider('Ot/maki detayı', 'decorGrass', 0, 1, 0.05),
+      slider('Kum detayı', 'decorSand', 0, 1, 0.05),
+      slider('Çakıl yamaları', 'decorPebbles', 0, 1, 0.05),
       button('Dekor varsayılan', () => {
         Object.assign(devFlags, { decorShadow: DEV_DEFAULT.decorShadow, decorBlob: DEV_DEFAULT.decorBlob, decorScale: DEV_DEFAULT.decorScale, decorGrass: DEV_DEFAULT.decorGrass, decorSand: DEV_DEFAULT.decorSand, decorPebbles: DEV_DEFAULT.decorPebbles, decorHybrid: DEV_DEFAULT.decorHybrid });
         changed();

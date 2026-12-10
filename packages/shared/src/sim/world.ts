@@ -1,14 +1,11 @@
-import { aircraftById, enemyById, SCORING } from '../data';
+import { aircraftById, ECONOMY, enemyById, SCORING } from '../data';
+import { ozDropValue } from '../economy';
 import { evaluateMissions, missionTargetIds, type MissionResult, type MissionStats } from '../missions';
 import { Rng } from '../rng';
-import type { AircraftStats, EnemyDef, MapDef, SpawnEvent, ZoneEvent, ZoneType } from '../types';
+import type { AircraftHit, AircraftStats, EnemyDef, EnemyShotKind, MapDef, MapTuning, PickupKind, PlayerMunitionStyle, SpawnEvent, WeaponDef, ZoneEvent, ZoneType } from '../types';
 import { effectiveCombatStats, type MunitionKind, type UpgradeKey } from '../upgrades';
 import {
-  AA_MUL_HIGH,
-  AA_MUL_LOW,
   ALT_HIGH,
-  ALT_LOW,
-  ALT_SWITCH_TIME,
   BOMB_COOLDOWN,
   BOMB_DAMAGE,
   BOMB_FALL,
@@ -20,14 +17,23 @@ import {
   BARREL_ROLL_DURATION,
   BULLET_RANGE,
   BULLET_SPEED,
+  CAM_DZ,
+  CAM_Y,
   CIVILIAN_HOLD,
   DRAG_MAX_MUL,
+  ENEMY_BULLET_HIT_R,
   FIELD,
+  GLIDE_RAMP_FROM,
+  GLIDE_RAMP_T,
+  HIT_BODY_HALF_W,
   HIT_INVULN,
+  HIT_LEN_K,
+  HIT_SPAN_K,
   KEY_ACCEL,
+  MISSILE_RAMP_FROM,
+  MISSILE_RAMP_T,
   KEY_SPEED_MUL,
-  LOW_CLEARANCE,
-  PLAYER_RADIUS,
+  OVERDRIVE_DURATION,
   REPAIR_RATE,
   RESCUE_ESCORT,
   RESCUE_ESCORT_SPEED,
@@ -44,21 +50,143 @@ import {
   PLAYER_EDGE,
   type FieldDef,
 } from './constants';
-import { coastHeight, coastX, landDist, setTerrain } from './terrain';
+import { coastHeight, coastX, landDist, resolveTerrainProfile, setTerrain, setTerrainProfile, SEA_DECOR_REACH, type TerrainProfile } from './terrain';
+
+export type { PickupKind };
 
 export const SIM_DT = 1 / 60;
 
+/** alana girmiş düşmanın yanlarda taşabileceği pay: ekranın dışında kalıp geri gelmesin */
+const EDGE_PAD = 0.5;
 /** bölgede durma / yeniden hızlanma ivmesi (birim/sn²): ~0,4 sn'de durur */
 const SCROLL_ACCEL = 15;
 /** dronlar arası giriş mesafesi (tek tek gelirler) */
 const SWARM_GAP = 3.4;
 /** dronun oyuncuya dönme hızı (rad/sn): düşük = kaçılabilir */
 const SWARM_TURN = 0.7; // dron yavaşlayınca aynı dönüş hızı takibi keskinleştirirdi
+/** kamikaze dron oyuncuya değince patlar ve bu kadar hasar verir (tür kuralının tek istisnası) */
+const DRONE_RAM_DMG = 12;
+/** dron çarpma yarıçapı, gövde yarıçapına göre: biraz affedici */
+const DRONE_RAM_R_K = 0.7;
 /** jet çiftleri arası mesafe */
 const JET_GAP = 9;
+/** jet giriş noktası: alanın bu kadar dışında (x) ve çapanın bu kadar önünde (z; dikey ekranda üst kenarın hemen ötesi) */
+const JET_ENTRY_PAD = 3;
+const JET_ENTRY_DZ = 45;
+/** jetin yönünün en büyük yanal bileşeni (birim vektör) ve geride doğan jetin en büyük |x| değeri (despawn sınırının altında) */
+const JET_MAX_HX = 0.5;
+const JET_SPAWN_MAX_X = 19;
 /** helikopter: oyuncu bölgesinin bu kadar önünde asılı kalır (birim), bu kadar sn bekler, sonra yandan çıkar */
 const HELI_HOVER_DZ = 7;
 const HELI_STAY = 7;
+/** boss yaklaşırken ekrana göre en yüksek hız (birim/sn), kalan mesafeye orantılı yavaşlama ve en düşük hız */
+const BOSS_APPROACH_MAX = 5;
+const BOSS_APPROACH_GAIN = 1.2;
+const BOSS_APPROACH_MIN = 0.8;
+/** final boss geri çekilirken ekrana göre ileri hızı (birim/sn) */
+const BOSS_LEAVE_SPEED = 5;
+const BOSS_HOLD_TIME = { mini: 15, final: 40 } as const;
+/** 'enraged' silahın interval çarpanı */
+const ENRAGE_MUL = 0.6;
+/** ring: her salvoda halkanın dönüş açısı (radyan) */
+const RING_ROTATE = 0.31;
+export const ENEMY_BULLET_LIFE = 4;
+/** bu ofsete (gövde yarı eni + pay) kadar içteki istasyon gövde içi yuvadır */
+const BAY_MAX_OFF = HIT_BODY_HALF_W + 0.05;
+/** rastgele pickup düşürmeleri arası en az süre (sn; World.time); garantili `drop` grupları muaf */
+const DROP_COOLDOWN = 6;
+/** roketin istasyondan hafif içe yakınsama katsayısı (vx = -ofset x bu) */
+const ROCKET_CONVERGE = 0.4;
+/** gemi: yanal hız sınırı açısı (rad): gemi yana kaymaz, gittiği yöne bakar */
+const BOAT_MAX_YAW = 0.45;
+/** gemi: pruva açısının hedefe yaklaşma hızı (1/sn) ve en büyük açı (rad) */
+const BOAT_YAW_RATE = 3;
+const BOAT_YAW_CLAMP = 0.5;
+/** gemi: zikzakın en büyük açısal hızı (rad/sn) ve genlik oranı (def.weave x oran = yarı genlik) */
+const BOAT_WEAVE_W_MAX = 0.5;
+const BOAT_WEAVE_AMP = 0.5;
+/** gemi: ayrışma kayması (birim/sn) ve tetik payı */
+const BOAT_SEP_SPEED = 1.2;
+const BOAT_SEP_PAD = 0.6;
+/** gemi: şerit içi doğuş sapması, aday sayısı ve aralarındaki en az boşluk */
+const BOAT_SPAWN_SPREAD = 4;
+const BOAT_SPAWN_TRIES = 6;
+
+/** silahın mermi türü: shot verilmişse o, yoksa desenden (burst -> tracer, ring -> flak, aimed/fan -> shell) */
+export function weaponShotKind(w: Pick<WeaponDef, 'pattern' | 'shot'>): EnemyShotKind {
+  if (w.shot) return w.shot;
+  return w.pattern === 'burst' ? 'tracer' : w.pattern === 'ring' ? 'flak' : 'shell';
+}
+
+/** düşman mermisinin çıkış yüksekliği (yalnız görsel): hava düşmanında kendi irtifası, gemide güverte/namlu hizası */
+function muzzleY(e: Enemy): number {
+  return e.def.layer === 'air' ? e.y : e.y + 1.2;
+}
+
+/** gemi gövdesi: yarı boy (z) ve yarı en (x) */
+function hullHalfLen(def: EnemyDef): number {
+  return def.radius * 0.9;
+}
+function hullHalfWid(def: EnemyDef): number {
+  return def.radius * 0.24;
+}
+
+/** geminin sabit dekor şeridine girmeden gidebileceği en büyük x (gövde boyunca en yakın kıyıya göre) */
+function laneMaxX(z: number, def: EnemyDef, halfW: number, terrain: TerrainProfile): number {
+  const hl = hullHalfLen(def);
+  let c = Infinity;
+  for (let k = 0; k < 5; k++) c = Math.min(c, coastX(z - hl + (hl * 2 * k) / 4, terrain));
+  const max = c - SEA_DECOR_REACH - 0.5 - hullHalfWid(def);
+  return Math.max(-halfW + 0.5, max);
+}
+
+/**
+ * Kamera ışını boyunca izdüşüm: kameradan (x = 0, CAM_Y, camZ) geçen ışınla (x, y, z) noktasını `planeY`
+ * düzlemine taşır. Eğik kamerada farklı yükseklikteki iki nesne ekranda aynı yerde görünürse izdüşümleri aynı xz'dedir.
+ * Dönüş: [x, z] (out verilirse onu doldurur).
+ */
+export function projectToPlane(x: number, y: number, z: number, planeY: number, camZ: number, out: [number, number] = [0, 0]): [number, number] {
+  const t = (CAM_Y - planeY) / Math.max(1e-3, CAM_Y - y);
+  out[0] = x * t;
+  out[1] = camZ + (z - camZ) * t;
+  return out;
+}
+
+/** (dx, dz) merkezli, `r` yarıçaplı daire oyuncunun vuruş şekline (gövde şeridi + kanat dikdörtgeni) değiyor mu */
+export function hitsPlayerShape(dx: number, dz: number, hit: AircraftHit, r: number): boolean {
+  const r2 = r * r;
+  // gövde: yarı en sabit, yarı boy = length/2 x HIT_LEN_K
+  const bx = Math.max(0, Math.abs(dx) - HIT_BODY_HALF_W);
+  const bz = Math.max(0, Math.abs(dz) - (hit.length / 2) * HIT_LEN_K);
+  if (bx * bx + bz * bz <= r2) return true;
+  // kanat: yarı en = span/2 x HIT_SPAN_K, yarı derinlik = chord/2, merkez wingZ
+  const wx = Math.max(0, Math.abs(dx) - (hit.span / 2) * HIT_SPAN_K);
+  const wz = Math.max(0, Math.abs(dz - hit.wingZ) - hit.chord / 2);
+  return wx * wx + wz * wz <= r2;
+}
+
+/** harita sırasına göre (bölüm-harita) varsayılan zorluk çarpanları; map.tuning alanları ezer */
+export function resolveTuning(map: MapDef): Required<MapTuning> {
+  const m = /^(\d+)-(\d+)$/.exec(map.id);
+  // bölüm başına 10 harita: ilk 5 harita eski eğriyi birebir korur (adım 1), 6-10 yarım adımla sürer; sonraki bölüm 7 adım ileriden başlar
+  const k = m ? Number(m[2]) - 1 : 0;
+  const n = m ? (Number(m[1]) - 1) * 7 + (k <= 4 ? k : 4 + (k - 4) * 0.5) : 0;
+  const base: Required<MapTuning> = {
+    hp: Math.min(1.6, 0.8 + 0.06 * n),
+    fireInterval: Math.max(0.8, 1.3 - 0.04 * n),
+    bulletSpeed: Math.min(1.15, 0.9 + 0.02 * n),
+    easeIn: 1.5,
+    easeLen: 0.25 * map.length,
+  };
+  return { ...base, ...stripUndefined(map.tuning) };
+}
+
+function stripUndefined(t: MapTuning | undefined): MapTuning {
+  const out: MapTuning = {};
+  if (!t) return out;
+  for (const k of Object.keys(t) as (keyof MapTuning)[]) if (t[k] !== undefined) out[k] = t[k];
+  return out;
+}
 /** kara hedefleri arası mesafe (aynı grupta) */
 const LAND_GAP = 4;
 /** kurtarma helikopteri varken düşmanların ona ateş etme olasılığı */
@@ -66,8 +194,6 @@ const HELI_TARGET_CHANCE = 0.45;
 const RESCUE_RADIUS = 1.4;
 /** görev hedefi, oyuncu bölgesinin bu kadar önüne (ekranın üst kısmına) girince duyurulur */
 const TARGET_ANNOUNCE_DZ = 12;
-
-export type Altitude = 'high' | 'low';
 
 export interface PlayerState {
   x: number;
@@ -90,10 +216,6 @@ export interface PlayerState {
   tempRateBoost: number;
   overdriveTimer: number;
   alive: boolean;
-  /** hedef irtifa */
-  alt: Altitude;
-  /** 0 = yüksek, 1 = alçak; geçişte arada */
-  altT: number;
   bombCd: number;
 }
 
@@ -118,6 +240,30 @@ export interface Enemy {
   pattern: SpawnEvent['pattern'];
   /** son vuruştan beri geçen süre (render: beyaz flaş) */
   hitFlash: number;
+  /** vurulabilir alana (|x| <= halfW + EDGE_PAD) en az bir kez girdi */
+  entered?: boolean;
+  maxHp: number;
+  /** silah başına çalışma zamanı durumu (def.weapons ile aynı sırada) */
+  weapons?: WeaponState[];
+  /** boss evresi: approach (yaklaşıyor) -> hold (bekliyor) -> leave (final: geri çekiliyor) / slide (mini: aşağı kayıyor) */
+  bossState?: 'approach' | 'hold' | 'leave' | 'slide';
+  /** hold evresinde geçen süre */
+  holdT?: number;
+  /** gemi pruva açısı (radyan; 0 = +z, pozitif = pruva +x'e); yalnız boat davranışı günceller */
+  yaw?: number;
+  /** doğduğu SpawnEvent grubunun numarası (garantili düşürme için) */
+  group?: number;
+}
+
+export interface WeaponState {
+  /** sonraki atışa kalan süre */
+  cd: number;
+  /** seride kalan mermi */
+  burstLeft: number;
+  /** seri başında kilitlenen yön (radyan; 0 = +z) */
+  burstAngle: number;
+  /** şimdiye kadarki salvo sayısı (ring dönüşü için) */
+  salvo: number;
 }
 
 export interface Bullet {
@@ -128,13 +274,26 @@ export interface Bullet {
   vz: number;
   dmg: number;
   life: number;
-  /** oyuncu mermisi alçaktan atıldı: kara ve deniz hedeflerini vurur */
-  low?: boolean;
-  /** düşman mermisi uçaksavardan: hasarı irtifaya göre değişir */
-  aa?: boolean;
   kind?: MunitionKind;
+  /** mermi türü (yalnız düşman mermisinde dolu) */
+  shot?: EnemyShotKind;
+  /** yalnız oyuncu mermisi: istasyonun mühimmat stili (glide = motorsuz süzülme bombası, missile = motorlu füze) */
+  style?: PlayerMunitionStyle;
+  /** yalnız oyuncu mermisi: bırakılışından beri geçen süre (sn; hız rampası ve render animasyonu) */
+  age?: number;
+  /** yalnız oyuncu mermisi: gövde içi (dahili) yuvadan bırakıldı (|x ofseti| <= gövde yarı eni): render daha belirgin düşürür */
+  bay?: boolean;
+  /** yalnız düşman mermisi: çıkış (namlu) yüksekliği; render ilk anlarda bundan `y`ye yükseltir */
+  y0?: number;
 }
 
+/** oyuncu mermisinin ileri hız çarpanı (0..1): bırakılınca/ateşlenince yumuşak hızlanır */
+export function munitionSpeedFactor(style: PlayerMunitionStyle | undefined, age: number): number {
+  const t = style === 'missile' ? MISSILE_RAMP_T : GLIDE_RAMP_T;
+  const from = style === 'missile' ? MISSILE_RAMP_FROM : GLIDE_RAMP_FROM;
+  const k = age >= t ? 1 : age <= 0 ? 0 : age / t;
+  return from + (1 - from) * k;
+}
 export interface Bomb {
   id: number;
   /** bırakıldığı nokta ve düştüğü nokta */
@@ -157,7 +316,7 @@ export interface Zone {
   /** sivil alanı: işaretleme ilerlemesi (0..1) */
   progress: number;
   state: ZoneState;
-  /** bu karede oyuncu bölgede alçakta (render: parlama) */
+  /** bu karede oyuncu bölgede (render: parlama) */
   active: boolean;
 }
 
@@ -175,7 +334,6 @@ export interface RescueHeli {
   hitFlash: number;
 }
 
-export type PickupKind = 'weapon' | 'overdrive' | 'heal';
 
 export interface Pickup {
   uid: number;
@@ -185,15 +343,31 @@ export interface Pickup {
   z: number;
 }
 
+/** Öz kristali: düşmandan saçılır, yerde durur (ekranla aşağı kayar), mıknatısla toplanır. */
+export interface OzCrystal {
+  uid: number;
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vz: number;
+  value: number;
+  /** mıknatısa yakalandı (oyuncuya uçuyor) */
+  pulled?: boolean;
+}
+
 export type WorldEvent =
   | { type: 'kill'; uid: number; x: number; y: number; z: number; enemy: string; points: number; mult: number; big: boolean }
   | { type: 'hit'; x: number; y: number; z: number }
   | { type: 'splash'; x: number; y: number; z: number; r: number }
   | { type: 'pickup'; kind: PickupKind; x: number; y: number; z: number }
-  | { type: 'playerHit'; dmg: number }
-  | { type: 'fire' }
-  | { type: 'enemyFire'; x: number; z: number }
-  | { type: 'altitude'; alt: Altitude }
+  | { type: 'oz'; value: number; x: number; y: number; z: number }
+  /** lostPower: hasar geçici güçlenmeden bir kademe götürdü (tempSalvo ya da tempRateBoost) */
+  | { type: 'playerHit'; dmg: number; lostPower: boolean }
+  /** offs: bu atışta mühimmat çıkan istasyonların x ofsetleri (uçak merkezine göre); styles: aynı sırada istasyon stili */
+  | { type: 'fire'; offs: number[]; styles: PlayerMunitionStyle[] }
+  /** x, z: geminin merkezi; wx, wz: namlunun dünya konumu; weapon: silah indeksi (eski `fire` için 0) */
+  | { type: 'enemyFire'; x: number; z: number; wx: number; wz: number; weapon: number }
   | { type: 'bombDrop'; id: number }
   | { type: 'bombHit'; x: number; y: number; z: number }
   | { type: 'zone'; kind: 'marked' | 'rescued' | 'heliLost' | 'missed'; x: number; y: number; z: number; points: number }
@@ -209,8 +383,6 @@ export interface InputFrame {
   dragZ: number;
   axisX: number;
   axisZ: number;
-  /** bu adımda irtifa değiştir (tek seferlik) */
-  altToggle?: boolean;
   /** bu adımda bomba bırak (tek seferlik) */
   bomb?: boolean;
   ability?: boolean;
@@ -228,6 +400,10 @@ export interface RunResult {
   /** puan kalemleri (sonuç ekranında tek tek sayılır) */
   breakdown: { label: string; points: number }[];
   medals: MissionResult[];
+  /** toplanan Öz */
+  oz: number;
+  /** ekrandan kaçan Öz */
+  ozMissed: number;
 }
 
 export interface WorldOptions {
@@ -251,6 +427,8 @@ export class World {
   /** çapanın mutlak z konumu */
   scroll = 0;
   readonly origin: number;
+  /** haritanın kıyı profili (sim bunu kullanır; küresel durumdan bağımsız) */
+  readonly terrain: TerrainProfile;
   time = 0;
   player: PlayerState;
   enemies: Enemy[] = [];
@@ -260,6 +438,10 @@ export class World {
   zones: Zone[] = [];
   rescues: RescueHeli[] = [];
   pickups: Pickup[] = [];
+  crystals: OzCrystal[] = [];
+  /** bu görevde toplanan / kaçırılan Öz */
+  ozCollected = 0;
+  ozMissed = 0;
   events: WorldEvent[] = [];
   score = 0;
   killScore = 0;
@@ -282,13 +464,12 @@ export class World {
   helisLost = 0;
   repairUsed = false;
   /**
-   * Anlık kaydırma hızı. Oyuncu alçakta bir bölgede (tamir / sivil) beklerken harita durur,
+   * Anlık kaydırma hızı. Oyuncu bir bölgede (tamir / sivil) beklerken harita durur,
    * iş bitince yeniden hızlanır. Ekranla birlikte giden her şey (oyuncu, dronlar, gemiler) bunu kullanır.
    */
   scrollSpeed = SCROLL_SPEED;
   /** oyuncu bu karede bir bölgede bekliyor (harita durur) */
   holding = false;
-  wentLow = false;
   bombsUsed = 0;
   chain = 0;
   chainTimer = 0;
@@ -297,21 +478,36 @@ export class World {
   damageTaken = 0;
   finished = false;
   result: RunResult | null = null;
+  /** çözülmüş zorluk çarpanları (kurucuda bir kez) */
+  readonly tuning: Required<MapTuning>;
   private nextSpawn = 0;
   private nextZone = 0;
   private nextSection = 0;
   private readonly zoneEvents: ZoneEvent[];
   private uid = 1;
-  private shotIndex = 0;
+  /** roket istasyonu sırası ([-h0, +h0, -h1, +h1, ...]) için dönen işaretçi */
+  private hardpointCursor = 0;
+  /** son rastgele pickup düşürmenin World.time değeri */
+  private lastRandomDrop = -Infinity;
+  private groupSeq = 1;
+  /** garantili düşürme: grup no -> henüz verilmemiş pickup */
+  private groupDrops = new Map<number, PickupKind>();
+  /** kristal saçılımı için ayrı üreteç: ana akışın (doğum, düşüş) rastgele dizisini değiştirmez */
+  private readonly ozRng: Rng;
 
   constructor(map: MapDef, aircraftId: string, readonly opts: WorldOptions = {}) {
     this.map = map;
+    this.tuning = resolveTuning(map);
     const ac = aircraftById(aircraftId);
     this.stats = ac.stats;
     this.abilityId = ac.ability.id;
     this.baseCombat = effectiveCombatStats(ac.stats, opts.upgrades);
     this.rng = new Rng(map.seed);
+    this.ozRng = new Rng((map.seed ^ 0x5a17) >>> 0);
     this.origin = opts.origin ?? 0;
+    this.terrain = resolveTerrainProfile(map.theme?.coast);
+    // render (ve parametresiz coastX) için etkin profil de bu harita olur; sim kendi alanını kullanır
+    setTerrainProfile(map.theme?.coast);
     this.scroll = this.origin;
     this.zoneEvents = [...(map.zones ?? [])].sort((a, b) => a.at - b.at);
     setTerrain(map.terrain, this.origin);
@@ -327,8 +523,8 @@ export class World {
       x: opts.startX ?? 0,
       z: this.origin + 2,
       y: ALT_HIGH,
-      hp: this.stats.hp,
-      maxHp: this.stats.hp,
+      hp: Math.round(this.stats.hp * this.baseCombat.hpMul),
+      maxHp: Math.round(this.stats.hp * this.baseCombat.hpMul),
       vx: 0,
       kvx: 0,
       kvz: 0,
@@ -337,13 +533,11 @@ export class World {
       rollTimer: 0,
       rollDir: 1,
       abilityCd: 0,
-      abilityMaxCd: this.abilityId === 'fici_tonosu' ? BARREL_ROLL_COOLDOWN : 0,
+      abilityMaxCd: this.abilityId === 'fici_tonosu' ? BARREL_ROLL_COOLDOWN * this.baseCombat.abilityCdMul : 0,
       tempSalvo: 0,
       tempRateBoost: 0,
       overdriveTimer: 0,
       alive: true,
-      alt: 'high',
-      altT: 0,
       bombCd: 0,
     };
   }
@@ -355,17 +549,6 @@ export class World {
 
   get progress(): number {
     return Math.min(1, this.distance / this.map.length);
-  }
-
-  /** irtifa geçişi sürüyor (dokunulmaz) */
-  get switching(): boolean {
-    const p = this.player;
-    return p.alt === 'low' ? p.altT < 1 : p.altT > 0;
-  }
-
-  /** tam alçakta (bölgeler ve kara hedeflerine ateş için) */
-  get isLow(): boolean {
-    return this.player.alt === 'low' && this.player.altT >= 1;
   }
 
   step(input: InputFrame, dt = SIM_DT): void {
@@ -389,6 +572,7 @@ export class World {
     this.updateRescues(dt);
     this.collide();
     this.stepPickups(dt);
+    this.stepCrystals(dt);
     this.tickChain(dt);
     this.checkEnd();
   }
@@ -452,7 +636,6 @@ export class World {
       civilianZones: this.civilianZones,
       helisLost: this.helisLost,
       repairUsed: this.repairUsed,
-      wentLow: this.wentLow,
       bombsUsed: this.bombsUsed,
       bestMultiplier: this.bestMultiplier,
     };
@@ -478,7 +661,7 @@ export class World {
       p.rollTimer <= 0
     ) {
       p.rollTimer = BARREL_ROLL_DURATION;
-      p.abilityCd = BARREL_ROLL_COOLDOWN;
+      p.abilityCd = p.abilityMaxCd;
       if (p.vx < -0.5 || input.axisX < -0.1 || input.dragX < -0.02) {
         p.rollDir = 1; // sola yatış ve sola (-x) süpürme
       } else if (p.vx > 0.5 || input.axisX > 0.1 || input.dragX > 0.02) {
@@ -533,19 +716,6 @@ export class World {
     if (Math.abs(p.x) >= limX) p.kvx = 0;
     p.vx = (p.x - oldX) / dt;
     p.invuln = Math.max(0, p.invuln - dt);
-
-    // irtifa: geçiş sürerken de yön değiştirilebilir
-    if (input.altToggle) {
-      p.alt = p.alt === 'high' ? 'low' : 'high';
-      if (p.alt === 'low') this.wentLow = true;
-      this.events.push({ type: 'altitude', alt: p.alt });
-    }
-    const target = p.alt === 'low' ? 1 : 0;
-    p.altT += clamp(target - p.altT, -dt / ALT_SWITCH_TIME, dt / ALT_SWITCH_TIME);
-    // alçak irtifa zemini izler (tepelere çarpmaz); deniz üstünde sabit
-    const low = Math.max(ALT_LOW, coastHeight(p.x, p.z) + LOW_CLEARANCE);
-    const e = p.altT * p.altT * (3 - 2 * p.altT);
-    p.y = ALT_HIGH + (low - ALT_HIGH) * e;
   }
 
   private firePlayer(dt: number): void {
@@ -557,53 +727,36 @@ export class World {
     p.fireCd += this.baseCombat.fireInterval * rateMul;
     const munition: MunitionKind = p.overdriveTimer > 0 && this.baseCombat.munition === 'mam_c' ? 'mam_l' : this.baseCombat.munition;
 
-    const low = this.isLow;
+    // istasyon sırası: [-h0, +h0, -h1, +h1, ...]; her atışta ardışık n istasyon ateşlenir, işaretçi n ilerler
+    const stations: number[] = [];
+    for (const h of this.stats.hardpoints) stations.push(-h, h);
+    const n = Math.min(stations.length, this.stats.barrels + Math.min(3, this.baseCombat.salvo + p.tempSalvo));
+    const offs: number[] = [];
+    const styles: PlayerMunitionStyle[] = [];
     // perspektif: mermi ekranda dimdik gitsin (kenarlarda ortaya doğru eğilmesin, ekranın üst köşelerine de ulaşsın)
     const persp = (x: number, y: number, z: number) => x * screenSpread(z - this.scroll, y) * (BULLET_SPEED - this.scrollSpeed);
-    if (this.abilityId === 'fici_tonosu') {
-      const salvo = Math.min(3, this.baseCombat.salvo + p.tempSalvo);
-      const offsets =
-        salvo === 0
-          ? [this.shotIndex++ % 2 === 0 ? -1.05 : 1.05]
-          : salvo === 1
-            ? [-1.05, 1.05]
-            : salvo === 2
-              ? [-1.15, 0, 1.15]
-              : [-1.45, -0.75, 0.75, 1.45];
-      const guide = salvo <= 1 ? -0.45 : salvo === 2 ? -0.35 : -0.25;
-      for (const off of offsets) {
-        this.bullets.push({
-          x: p.x + off,
-          y: p.y - 0.3,
-          z: p.z + 0.15,
-          vx: off * guide + persp(p.x + off, p.y - 0.3, p.z + 0.15),
-          vz: BULLET_SPEED,
-          dmg: this.stats.bulletDamage,
-          life: BULLET_RANGE / BULLET_SPEED,
-          kind: munition,
-          low,
-        });
-      }
-    } else {
-      const bonus = Math.min(3, this.baseCombat.salvo + p.tempSalvo);
-      const n = this.stats.barrels + bonus;
-      const spread = Math.min(0.95, this.stats.barrelSpread);
-      for (let i = 0; i < n; i++) {
-        const off = n === 1 ? 0 : (i / (n - 1) - 0.5) * spread * (n - 1);
-        this.bullets.push({
-          x: p.x + off,
-          y: p.y,
-          z: p.z + 1.2,
-          vx: off * 0.45 + persp(p.x + off, p.y, p.z + 1.2),
-          vz: BULLET_SPEED,
-          dmg: this.stats.bulletDamage,
-          life: BULLET_RANGE / BULLET_SPEED,
-          kind: munition,
-          low,
-        });
-      }
+    for (let i = 0; i < n; i++) {
+      const idx = (this.hardpointCursor + i) % stations.length;
+      const off = stations[idx]!;
+      const style = this.stats.munitions[idx >> 1] ?? 'missile';
+      offs.push(off);
+      styles.push(style);
+      this.bullets.push({
+        x: p.x + off,
+        y: p.y - 0.3,
+        z: p.z + this.stats.hardpointZ,
+        vx: -off * ROCKET_CONVERGE + persp(p.x + off, p.y - 0.3, p.z + this.stats.hardpointZ),
+        vz: BULLET_SPEED,
+        dmg: this.stats.bulletDamage,
+        life: BULLET_RANGE / BULLET_SPEED,
+        kind: munition,
+        style,
+        age: 0,
+        bay: Math.abs(off) <= BAY_MAX_OFF,
+      });
     }
-    this.events.push({ type: 'fire' });
+    this.hardpointCursor = (this.hardpointCursor + n) % stations.length;
+    this.events.push({ type: 'fire', offs, styles });
   }
 
   private dropBomb(input: InputFrame, dt: number): void {
@@ -622,7 +775,7 @@ export class World {
     for (const b of this.bombs) {
       b.t += dt;
       if (b.t < BOMB_FALL) continue;
-      const y = Math.max(0, coastHeight(b.x, b.z));
+      const y = Math.max(0, coastHeight(b.x, b.z, this.terrain));
       this.events.push({ type: 'bombHit', x: b.x, y, z: b.z });
       for (const e of this.enemies) {
         if (e.hp <= 0 || e.def.layer === 'air') continue;
@@ -665,6 +818,8 @@ export class World {
     const cx = (ev.x ?? 0) * fs;
     const w = (ev.width ?? 8) * fs;
     const p = this.player;
+    const group = this.groupSeq++;
+    if (ev.drop) this.groupDrops.set(group, ev.drop);
     for (let i = 0; i < ev.count; i++) {
       const f = ev.count === 1 ? 0.5 : i / (ev.count - 1);
       let x = cx;
@@ -699,32 +854,30 @@ export class World {
         x = clamp(ev.count === 1 ? cx : cx + (f - 0.5) * w, -F.halfW * 0.8, F.halfW * 0.8);
         z = z0 + i * 4;
       } else if (ev.pattern === 'sea') {
-        z = z0 + i * 7;
-        // büyük gemi kıyıdan gövdesi kadar uzakta durur (adalara da girmez)
-        const want = ev.x === undefined ? coastX(z) - 0.7 - def.radius - this.rng.next() * 4 : cx;
-        const sx = this.findSpot(z, want, (xx) => landDist(xx, z) <= -(0.7 + def.radius), def.radius);
-        if (sx === null) continue;
-        x = sx;
+        // gruptaki gemiler arası z boşluğu: kendi boyu + 2
+        z = z0 + i * (hullHalfLen(def) * 2 + 2);
+        x = this.pickSeaLane(def, z);
       } else if (def.layer === 'ground') {
         // kara hedefleri: karada, kıyıdan gövdesi kadar içeride; grup x boyunca yayılır, z'de kademeli
         z = z0 + i * LAND_GAP;
         const margin = 2.5 + def.radius;
-        const want = ev.x === undefined ? coastX(z) + margin + 3 + this.rng.next() * 8 : cx + (ev.count === 1 ? 0 : (f - 0.5) * w);
+        const want = ev.x === undefined ? coastX(z, this.terrain) + margin + 3 + this.rng.next() * 8 : cx + (ev.count === 1 ? 0 : (f - 0.5) * w);
         // istenen yere en yakın, kıyıdan yeterince içerideki nokta (ana kara ya da ada)
-        const lx = this.findSpot(z, want, (xx) => landDist(xx, z) >= margin, def.radius);
+        const lx = this.findSpot(z, want, (xx) => landDist(xx, z, this.terrain) >= margin, def.radius);
         if (lx === null) continue; // kara ekranda yoksa atla
         x = lx;
         hz = -1;
       }
+      const fm = this.fireMul();
       const y =
-        def.layer === 'air' ? (def.behavior === 'pass' ? 7.5 : def.behavior === 'hover' ? 5.8 : 6.5) : def.layer === 'ground' ? Math.max(0, coastHeight(x, z)) : 0;
+        def.layer === 'air' ? (def.behavior === 'pass' ? 7.5 : def.behavior === 'hover' ? 5.8 : 6.5) : def.layer === 'ground' ? Math.max(0, coastHeight(x, z, this.terrain)) : 0;
       this.enemies.push({
         uid: this.uid++,
         def,
         x,
         y,
         z,
-        hp: def.hp,
+        hp: def.hp * this.tuning.hp,
         t: 0,
         baseX: x,
         phase: i * 0.55 + this.rng.next() * 6,
@@ -733,15 +886,69 @@ export class World {
         hx,
         hz,
         aim: Math.PI,
-        fireCd: def.fire ? def.fire.interval * (0.6 + this.rng.next()) : 0,
+        fireCd: def.fire && !def.weapons ? def.fire.interval * (0.6 + this.rng.next()) * fm : 0,
         pattern: ev.pattern,
         hitFlash: 1,
+        entered: false,
+        maxHp: def.hp * this.tuning.hp,
+        weapons: def.weapons?.map((w) => ({
+          cd: (w.delay ?? w.interval * (0.6 + this.rng.next())) * fm,
+          burstLeft: 0,
+          burstAngle: 0,
+          salvo: 0,
+        })),
+        bossState: def.boss ? 'approach' : undefined,
+        holdT: 0,
+        yaw: def.behavior === 'boat' ? 0 : undefined,
+        group: ev.drop ? group : undefined,
       });
       const be = (this.byEnemy[def.id] ??= [0, 0]);
       be[1]++;
       if (def.structure) this.structuresTotal++;
       else this.spawned++;
     }
+  }
+
+  /** atış aralığı çarpanı: harita zorluğu x harita başındaki seyreklik (easeLen mesafede 1'e iner) */
+  private fireMul(): number {
+    const t = this.tuning;
+    return t.fireInterval * (1 + (t.easeIn - 1) * Math.max(0, 1 - this.distance / t.easeLen));
+  }
+
+  /**
+   * Doğuşta gemi şeridi: şerit sınırından açık denize doğru rastgele payla; canlı gemiyle çakışıyorsa
+   * en çok BOAT_SPAWN_TRIES aday dener, hiçbiri uymazsa en boş olanı alır.
+   */
+  private pickSeaLane(def: EnemyDef, z: number): number {
+    const lo = -this.field.halfW + 0.5;
+    const hl = hullHalfLen(def);
+    const hw = hullHalfWid(def);
+    const hi = laneMaxX(z, def, this.field.halfW, this.terrain);
+    // adalar (MapDef.terrain): gövde karaya taşmasın
+    const seaOk = (x: number) => landDist(x, z, this.terrain) <= -(hw + 1);
+    let best = hi;
+    let bestClear = -Infinity;
+    for (let k = 0; k < BOAT_SPAWN_TRIES; k++) {
+      const x = Math.max(lo, hi - this.rng.next() * BOAT_SPAWN_SPREAD);
+      if (!seaOk(x)) continue;
+      let clear = Infinity;
+      for (const o of this.enemies) {
+        if (o.def.behavior !== 'boat' || o.hp <= 0) continue;
+        const ohl = hullHalfLen(o.def);
+        if (Math.abs(o.z - z) >= hl + ohl + 1) continue;
+        clear = Math.min(clear, Math.abs(o.x - x) - (hw + hullHalfWid(o.def) + 0.8));
+      }
+      if (clear > 0) return x;
+      if (clear > bestClear) {
+        bestClear = clear;
+        best = x;
+      }
+    }
+    if (bestClear === -Infinity && !seaOk(best)) {
+      // tüm adaylar adada: kıyıdan açığa doğru ilk deniz noktası
+      for (let x = hi; x >= lo; x -= 0.5) if (seaOk(x)) return x;
+    }
+    return best;
   }
 
   private moveEnemies(dt: number): void {
@@ -753,7 +960,7 @@ export class World {
       const oldX = e.x;
       switch (e.def.behavior) {
         case 'swarm': {
-          // tek başına dalış: oyuncuya doğru sınırlı dönüşle yönelir (kaçılabilir), geçince düz gider
+          // kamikaze dalış: oyuncunun üstüne sınırlı dönüşle yönelir (yana kayarak kaçılabilir), geçince düz gider
           const rel = e.z - p.z;
           const onScreen = e.z - this.scroll < F.spawnDz - 6;
           if (p.alive && onScreen && rel > 3) {
@@ -769,12 +976,14 @@ export class World {
           }
           e.x += e.hx * e.def.speed * dt;
           e.vz = e.hz * e.def.speed + this.scrollSpeed;
+          this.keepInField(e);
           break;
         }
         case 'pass': {
-          // ekrana göre kavisli dalışla çapraz uçuş
+          // ekrana göre kavisli dalışla çapraz uçuş. Kavis yönü giriş tarafına göre aynalanır: eskiden sol kenardan
+          // giren jetin ilk yarım periyodu onu dışarı iterdi (kenarda asılı kalıp yalnız burnu görünürdü).
           let cur = Math.atan2(e.hx, e.hz);
-          cur += Math.sin(e.t * 2.2 + e.phase) * 0.45 * dt;
+          cur += (e.baseX < 0 ? -1 : 1) * Math.sin(e.t * 2.2 + e.phase) * 0.45 * dt;
           const nhx = Math.sin(cur);
           const nhz = Math.cos(cur);
           if (nhz <= -0.3) {
@@ -783,6 +992,7 @@ export class World {
           }
           e.x += e.hx * e.def.speed * dt;
           e.vz = e.hz * e.def.speed + this.scrollSpeed;
+          this.keepInField(e);
           break;
         }
         case 'hover': {
@@ -808,16 +1018,27 @@ export class World {
         }
         case 'boat': {
           e.vz = this.scrollSpeed * 0.35 - e.def.speed * 0.2;
-          // kıyıya ve adalara çarpmadan denizde kal
-          const maxX = coastX(e.z) - e.def.radius + 0.1;
-          if (e.x > maxX) e.x = maxX;
-          let nx = e.x + Math.sin(e.t * 0.5 + e.phase) * 0.4 * dt;
-          const nz = e.z + e.vz * dt;
-          if (landDist(nx, nz) > -e.def.radius + 0.1) {
-            // kıyı kayıyor ya da ada önünde: karadan uzağa (denize) doğru kay; ekranla sürüklenmez
-            nx += (landDist(nx - 0.5, nz) < landDist(nx + 0.5, nz) ? -1 : 1) * 6 * dt;
+          if (e.def.boss) this.moveBoss(e, dt);
+          // yanal hız = yavaş salınım + zikzak; gemi yana kaymasın diye ileri hıza göre sınırlı
+          let lat = Math.sin(e.t * 0.5 + e.phase) * 0.4;
+          if (e.def.weave) {
+            // zikzak: yarı genlik = weave * BOAT_WEAVE_AMP; w gemi hızıyla artar ama sınırlı (yanal hız sınırında genlik görünür kalsın)
+            const w = Math.min(e.def.speed * 0.5, BOAT_WEAVE_W_MAX);
+            lat += e.def.weave * BOAT_WEAVE_AMP * w * Math.cos(w * e.t + e.phase);
           }
-          e.x = nx;
+          const latMax = Math.max(1, e.vz) * Math.tan(BOAT_MAX_YAW);
+          e.x += clamp(lat, -latMax, latMax) * dt;
+          this.separateBoat(e, dt);
+          // sabit dekor şeridine ve kıyıya girme (hareketten sonra, bu karedeki yeni z'ye göre)
+          e.x = Math.min(e.x, laneMaxX(e.z + e.vz * dt, e.def, F.halfW, this.terrain));
+          e.x = Math.max(e.x, -F.halfW + 0.5);
+          // adalar: gövde karaya girerse denize doğru kay (ekranla sürüklenmez)
+          {
+            const nz = e.z + e.vz * dt;
+            if (landDist(e.x, nz, this.terrain) > -e.def.radius + 0.1) {
+              e.x += (landDist(e.x - 0.5, nz, this.terrain) < landDist(e.x + 0.5, nz, this.terrain) ? -1 : 1) * 6 * dt;
+            }
+          }
           break;
         }
         case 'ground': {
@@ -825,11 +1046,11 @@ export class World {
           // (ada kıyısına gelince durur)
           const nx = e.x + Math.sin(e.t * 0.3 + e.phase) * 0.25 * dt;
           const nz = e.z - e.def.speed * dt;
-          if (landDist(nx, nz) >= 2 + e.def.radius) {
+          if (landDist(nx, nz, this.terrain) >= 2 + e.def.radius) {
             e.vz = -e.def.speed;
             e.x = nx;
           } else e.vz = 0;
-          e.y = Math.max(0, coastHeight(e.x, e.z + e.vz * dt));
+          e.y = Math.max(0, coastHeight(e.x, e.z + e.vz * dt, this.terrain));
           break;
         }
         case 'static':
@@ -838,10 +1059,18 @@ export class World {
       }
       e.z += e.vz * dt;
       e.vx = (e.x - oldX) / dt;
+      if (e.def.behavior === 'boat') {
+        // pruva gittiği yöne bakar (yumuşak)
+        const target = clamp(Math.atan2(e.vx, Math.max(0.5, e.vz)), -BOAT_YAW_CLAMP, BOAT_YAW_CLAMP);
+        const yaw = e.yaw ?? 0;
+        e.yaw = yaw + (target - yaw) * Math.min(1, dt * BOAT_YAW_RATE);
+      }
       // ateş: yalnızca ekrandayken; kurtarma helikopteri varsa bazen ona
       const visible = onScreen(e.x, e.y, e.z - this.scroll);
       const fire = e.def.fire;
-      if (fire && p.alive && visible) {
+      if (e.def.weapons && e.weapons && p.alive && visible && e.bossState !== 'leave') {
+        if (e.z - p.z > 2) this.fireWeapons(e, dt);
+      } else if (fire && !e.def.weapons && p.alive && visible) {
         const heli = this.rescues.find((h) => h.hp > 0 && h.state !== 'outbound');
         const tgt = e.def.layer !== 'air' || e.def.antiAir ? (heli && this.rng.next() < HELI_TARGET_CHANCE ? heli : p) : p;
         const ax = tgt.x - e.x;
@@ -852,50 +1081,227 @@ export class World {
         if (canShoot) {
           e.fireCd -= dt;
           if (e.fireCd <= 0) {
-            e.fireCd += fire.interval;
+            e.fireCd += fire.interval * this.fireMul();
             const l = Math.hypot(ax, az) || 1;
-            const s = fire.speed;
+            const s = fire.speed * this.tuning.bulletSpeed;
             const n = fire.shots ?? 1;
             const spread = fire.spread ?? 0;
             const base = Math.atan2(ax / l, az / l);
             for (let k = 0; k < n; k++) {
               const a = base + (n === 1 ? 0 : (k / (n - 1) - 0.5) * spread * (n - 1));
-              this.enemyBullets.push({ x: e.x, y: tgt.y, z: e.z, vx: Math.sin(a) * s, vz: Math.cos(a) * s + this.scrollSpeed * 0.5, dmg: fire.damage, life: 4, aa: e.def.antiAir });
+              this.enemyBullets.push({ x: e.x, y: tgt.y, z: e.z, vx: Math.sin(a) * s, vz: Math.cos(a) * s + this.scrollSpeed * 0.5, dmg: fire.damage, life: ENEMY_BULLET_LIFE, shot: fire.shot ?? 'shell', y0: muzzleY(e) });
             }
-            this.events.push({ type: 'enemyFire', x: e.x, z: e.z });
+            this.events.push({ type: 'enemyFire', x: e.x, z: e.z, wx: e.x, wz: e.z, weapon: 0 });
           }
         }
       }
     }
     const minZ = this.scroll + F.despawnDz;
     const maxX = F.halfW + 11;
-    this.enemies = this.enemies.filter((e) => e.z > minZ && Math.abs(e.x) < maxX && e.hp > 0);
+    const maxZ = this.scroll + F.spawnDz;
+    this.enemies = this.enemies.filter(
+      (e) => e.z > minZ && Math.abs(e.x) < maxX && e.hp > 0 && !(e.bossState === 'leave' && e.z > maxZ),
+    );
+  }
+
+  /** gemi çifti ayrışması: z'de örtüşen ve yana yakın olan çiftte küçük gemi öbüründen uzağa kayar */
+  /** gemi `dir` yönünde (−1 sol, +1 sağ) alan kenarına ya da sabit dekor şeridine dayalı mı */
+  private boatPinned(e: Enemy, dir: number): boolean {
+    if (dir < 0) return e.x <= -this.field.halfW + 0.55;
+    return e.x >= laneMaxX(e.z, e.def, this.field.halfW, this.terrain) - 0.05;
+  }
+
+  private separateBoat(e: Enemy, dt: number): void {
+    const hl = hullHalfLen(e.def);
+    const hw = hullHalfWid(e.def);
+    let dir = 0;
+    let hit = false;
+    for (const o of this.enemies) {
+      if (o === e || o.def.behavior !== 'boat' || o.hp <= 0) continue;
+      if (Math.abs(o.z - e.z) >= hl + hullHalfLen(o.def) + BOAT_SEP_PAD) continue;
+      const dx = e.x - o.x;
+      if (Math.abs(dx) >= hw + hullHalfWid(o.def) + BOAT_SEP_PAD) continue;
+      // yol verme sırası: boss yalnız başka boss'a; sonra küçük yarıçap; eşitse büyük uid
+      const eb = e.def.boss !== undefined;
+      const ob = o.def.boss !== undefined;
+      let yields = eb !== ob ? !eb : e.def.radius !== o.def.radius ? e.def.radius < o.def.radius : e.uid > o.uid;
+      // karşı gemi kaçacağı yönde duvara (alan kenarı ya da dekor şeridi) dayalıysa yol veren bu gemi olur
+      if (!yields && this.boatPinned(o, Math.abs(dx) < 1e-6 ? 1 : -Math.sign(dx))) yields = true;
+      if (!yields) continue;
+      hit = true;
+      dir += Math.abs(dx) < 1e-6 ? -1 : Math.sign(dx);
+    }
+    if (hit) e.x += (dir === 0 ? -1 : Math.sign(dir)) * BOAT_SEP_SPEED * dt;
+  }
+
+  /**
+   * Boss hareketi (e.vz'yi ayarlar): yaklaş -> ekranla birlikte bekle (dz sabit) -> final: ileri doğru çekil, mini: normal akışla aşağı kay.
+   * Bekleme konumu: oyuncu bölgesinin (maxDz) `hold` kadar önü.
+   */
+  private moveBoss(e: Enemy, dt: number): void {
+    const def = e.def;
+    const want = this.field.maxDz + (def.hold ?? 5);
+    const rel = e.z - this.scroll;
+    switch (e.bossState) {
+      case 'approach': {
+        const diff = rel - want;
+        if (diff <= 0.2) {
+          e.bossState = 'hold';
+          e.holdT = 0;
+          e.vz = this.scrollSpeed;
+          e.z = this.scroll + want - this.scrollSpeed * dt; // z += vz*dt ile tam dz'ye oturur
+        } else {
+          e.vz = this.scrollSpeed - clamp(diff * BOSS_APPROACH_GAIN, BOSS_APPROACH_MIN, BOSS_APPROACH_MAX);
+        }
+        break;
+      }
+      case 'hold': {
+        e.holdT = (e.holdT ?? 0) + dt;
+        e.vz = this.scrollSpeed;
+        e.z = this.scroll + want - this.scrollSpeed * dt;
+        if (e.holdT >= (def.holdTime ?? BOSS_HOLD_TIME[def.boss!])) e.bossState = def.boss === 'final' ? 'leave' : 'slide';
+        break;
+      }
+      case 'leave':
+        e.vz = this.scrollSpeed + BOSS_LEAVE_SPEED;
+        break;
+      default:
+        break; // slide: normal akış
+    }
+  }
+
+  /** namlu başına zamanlayıcı: desenlere göre mermi üretir; her salvo/seri mermisi bir enemyFire olayı verir */
+  private fireWeapons(e: Enemy, dt: number): void {
+    const defs = e.def.weapons!;
+    const hpRatio = e.hp / e.maxHp;
+    for (let i = 0; i < defs.length; i++) {
+      const w = defs[i]!;
+      const st = e.weapons![i]!;
+      st.cd -= dt;
+      if (st.cd > 0) continue;
+      // namlu ofseti geminin pruva açısıyla döner (yaw yoksa 0)
+      const yaw = e.yaw ?? 0;
+      const sy = Math.sin(yaw);
+      const cy = Math.cos(yaw);
+      const wx = e.x + w.at[0] * cy + w.at[1] * sy;
+      const wz = e.z - w.at[0] * sy + w.at[1] * cy;
+      const interval = w.interval * (w.enraged !== undefined && hpRatio < w.enraged ? ENRAGE_MUL : 1) * this.fireMul();
+      if (st.burstLeft > 0) {
+        this.enemyShot(e, wx, wz, st.burstAngle, w);
+        st.burstLeft--;
+        const gap = w.burstGap ?? 0.1;
+        st.cd += st.burstLeft > 0 ? gap : Math.max(gap, interval - ((w.burst ?? 3) - 1) * gap);
+      } else {
+        const n = w.shots ?? (w.pattern === 'ring' ? 8 : 3);
+        const aim = Math.atan2(this.player.x - wx, this.player.z - wz);
+        switch (w.pattern) {
+          case 'aimed':
+            this.enemyShot(e, wx, wz, aim, w);
+            st.cd += interval;
+            break;
+          case 'fan': {
+            const spread = w.spread ?? 0.3;
+            for (let k = 0; k < n; k++) this.enemyShot(e, wx, wz, aim + (n === 1 ? 0 : (k / (n - 1) - 0.5) * spread * (n - 1)), w);
+            st.cd += interval;
+            break;
+          }
+          case 'ring': {
+            const rot = st.salvo * RING_ROTATE;
+            for (let k = 0; k < n; k++) this.enemyShot(e, wx, wz, rot + (k * Math.PI * 2) / n, w);
+            st.cd += interval;
+            break;
+          }
+          case 'burst': {
+            const count = w.burst ?? 3;
+            const gap = w.burstGap ?? 0.1;
+            st.burstAngle = aim;
+            this.enemyShot(e, wx, wz, aim, w);
+            st.burstLeft = count - 1;
+            st.cd += count > 1 ? gap : interval;
+            break;
+          }
+        }
+        st.salvo++;
+      }
+      this.events.push({ type: 'enemyFire', x: e.x, z: e.z, wx, wz, weapon: i });
+    }
+  }
+
+  private enemyShot(e: Enemy, x: number, z: number, angle: number, w: WeaponDef): void {
+    const s = w.speed * this.tuning.bulletSpeed;
+    this.enemyBullets.push({
+      x,
+      y: this.player.y,
+      z,
+      vx: Math.sin(angle) * s,
+      vz: Math.cos(angle) * s + this.scrollSpeed * 0.5,
+      dmg: w.damage,
+      life: ENEMY_BULLET_LIFE,
+      shot: weaponShotKind(w),
+      y0: muzzleY(e),
+    });
+  }
+
+  /** ekrandaki canlı boss (final öncelikli); HUD can çubuğu için */
+  bossTarget(): { uid: number; enemy: string; hp: number; maxHp: number; boss: 'mini' | 'final' } | null {
+    let best: Enemy | null = null;
+    for (const e of this.enemies) {
+      if (!e.def.boss || e.hp <= 0 || e.bossState === 'leave') continue;
+      if (e.z - this.scroll >= this.field.spawnDz - 8) continue;
+      if (!best || (e.def.boss === 'final' && best.def.boss !== 'final')) best = e;
+    }
+    return best ? { uid: best.uid, enemy: best.def.id, hp: best.hp, maxHp: best.maxHp, boss: best.def.boss! } : null;
+  }
+
+  /** alana girmiş düşman yan kenardan taşarsa kenara yansır (dışarı çıkıp geri gelmez) */
+  private keepInField(e: Enemy): void {
+    const lim = this.field.halfW + EDGE_PAD;
+    if (!e.entered) {
+      if (Math.abs(e.x) <= lim) e.entered = true;
+      return;
+    }
+    if (Math.abs(e.x) > lim) {
+      const side = e.x > 0 ? 1 : -1;
+      e.x = side * lim;
+      if (e.hx * side > 0) e.hx = -e.hx;
+    }
   }
 
   private moveBullets(dt: number): void {
     const maxTurn = BULLET_SPEED * ROCKET_HOMING_TURN * dt;
+    const camZ = this.scroll + CAM_DZ;
     for (const b of this.bullets) {
       if (b.kind === 'mam_l') {
+        // güdüm ekranda görünen konuma göre: mermi, düşmanın düzlemine izdüşürülmüş yerinden hedefe yönelir
         let best: Enemy | null = null;
         let bestD2 = 36 * 36;
+        let bestDx = 0;
+        let bestDz = 0;
         for (const e of this.enemies) {
-          if (e.hp <= 0 || e.z <= b.z || !onScreen(e.x, e.y, e.z - this.scroll)) continue;
-          const d2 = (e.x - b.x) ** 2 + (e.z - b.z) ** 2;
+          if (e.hp <= 0 || !onScreen(e.x, e.y, e.z - this.scroll)) continue;
+          const t = (CAM_Y - e.y) / Math.max(1e-3, CAM_Y - b.y);
+          const px = b.x * t;
+          const pz = camZ + (b.z - camZ) * t;
+          if (e.z <= pz) continue;
+          const d2 = (e.x - px) ** 2 + (e.z - pz) ** 2;
           if (d2 < bestD2) {
             bestD2 = d2;
             best = e;
+            bestDx = e.x - px;
+            bestDz = e.z - pz;
           }
         }
         if (best) {
-          const dx = best.x - b.x;
-          const dz = Math.max(1, best.z - b.z);
-          const desiredVx = clamp((dx / dz) * b.vz, -BULLET_SPEED * 0.65, BULLET_SPEED * 0.65);
+          const desiredVx = clamp((bestDx / Math.max(1, bestDz)) * b.vz, -BULLET_SPEED * 0.65, BULLET_SPEED * 0.65);
           b.vx += clamp(desiredVx - b.vx, -maxTurn, maxTurn);
         }
       }
+      // hız rampası: bırakılan/ateşlenen mühimmat yumuşak hızlanır; menzil kat edilen yola göre (life de f ile azalır)
+      const f = b.age === undefined ? 1 : munitionSpeedFactor(b.style, b.age);
       b.x += b.vx * dt;
-      b.z += b.vz * dt;
-      b.life -= dt;
+      b.z += b.vz * f * dt;
+      b.life -= dt * f;
+      if (b.age !== undefined) b.age += dt;
       // ekrandan çıkan mermi yok olur: ekran dışındaki düşmana ulaşamaz
       if (!onScreen(b.x, b.y, b.z - this.scroll)) b.life = 0;
     }
@@ -921,7 +1327,7 @@ export class World {
   private addZone(ev: ZoneEvent): void {
     const F = this.field;
     const z = this.scroll + F.spawnDz;
-    const c = coastX(z);
+    const c = coastX(z, this.terrain);
     const maxX = F.halfW - ZONE_RADIUS;
     let x: number;
     if (ev.inland !== undefined) {
@@ -931,9 +1337,9 @@ export class World {
       x = c + 3 + ZONE_RADIUS;
       let best = Infinity;
       for (let xx = -maxX; xx <= maxX; xx += 0.5) {
-        const d = landDist(xx, z);
+        const d = landDist(xx, z, this.terrain);
         if (d < 3 + ZONE_RADIUS || d > 16) continue;
-        const h = Math.abs(coastHeight(xx, z) - 0.4) + Math.abs(xx) * 0.02; // ekran ortasına yakın olan tercih
+        const h = Math.abs(coastHeight(xx, z, this.terrain) - 0.4) + Math.abs(xx) * 0.02; // ekran ortasına yakın olan tercih
         if (h < best - 0.05) {
           best = h;
           x = xx;
@@ -941,7 +1347,7 @@ export class World {
       }
     }
     x = clamp(x, -F.halfW + ZONE_RADIUS, maxX);
-    this.zones.push({ id: this.uid++, type: ev.type, x, y: Math.max(0, coastHeight(x, z)), z, progress: 0, state: 'idle', active: false });
+    this.zones.push({ id: this.uid++, type: ev.type, x, y: Math.max(0, coastHeight(x, z, this.terrain)), z, progress: 0, state: 'idle', active: false });
   }
 
   private updateZones(dt: number): void {
@@ -949,7 +1355,7 @@ export class World {
     const minZ = this.scroll + this.field.despawnDz;
     this.holding = false;
     for (const zn of this.zones) {
-      const inside = p.alive && this.isLow && (p.x - zn.x) ** 2 + (p.z - zn.z) ** 2 < ZONE_RADIUS * ZONE_RADIUS;
+      const inside = p.alive && (p.x - zn.x) ** 2 + (p.z - zn.z) ** 2 < ZONE_RADIUS * ZONE_RADIUS;
       zn.active = false;
       if (zn.type === 'repair') {
         if (inside && p.hp < p.maxHp) {
@@ -959,7 +1365,7 @@ export class World {
           this.holding = true;
         }
       } else if (zn.state === 'idle') {
-        // sivil alanı: alçakta üstünde durunca işaretlenir; çıkınca ilerleme yavaşça geri gider
+        // sivil alanı: üstünde durunca işaretlenir; çıkınca ilerleme yavaşça geri gider
         zn.active = inside;
         if (inside) this.holding = true;
         zn.progress = clamp(zn.progress + (inside ? dt / CIVILIAN_HOLD : -dt / (CIVILIAN_HOLD * 2)), 0, 1);
@@ -1052,28 +1458,33 @@ export class World {
   // ---- çarpışma ve puan ----
 
   private collide(): void {
+    const camZ = this.scroll + CAM_DZ;
     for (const b of this.bullets) {
       for (const e of this.enemies) {
         if (e.hp <= 0) continue;
         // ekran dışındaki düşman vurulmaz
         if (!onScreen(e.x, e.y, e.z - this.scroll)) continue;
-        // yüksekten atılan mermi kara ve deniz hedeflerinin üstünden geçer
-        if (e.def.layer !== 'air' && !b.low) continue;
+        // ekranda düşmanın üstünde görünen mermi onu vurur: mermiyi kamera ışığı boyunca düşmanın yüksekliğine taşı
+        const t = (CAM_Y - e.y) / Math.max(1e-3, CAM_Y - b.y);
+        const px = b.x * t;
+        const pz = camZ + (b.z - camZ) * t;
         const r = e.def.radius + 0.25;
-        if (Math.abs(b.x - e.x) > r || Math.abs(b.z - e.z) > r) continue;
-        if ((b.x - e.x) ** 2 + (b.z - e.z) ** 2 > r * r) continue;
+        if (Math.abs(px - e.x) > r || Math.abs(pz - e.z) > r) continue;
+        if ((px - e.x) ** 2 + (pz - e.z) ** 2 > r * r) continue;
         b.life = 0;
         const dmg = this.opts.oneShot ? 1e9 : b.dmg;
         e.hp -= dmg;
         e.hitFlash = 0;
-        this.events.push({ type: 'hit', x: b.x, y: e.y, z: b.z });
+        // olay konumu izdüşürülmüş nokta: vuruş efekti düşmanın üstünde çıkar
+        this.events.push({ type: 'hit', x: px, y: e.y, z: pz });
         if (e.hp <= 0) this.kill(e);
-        if (b.kind === 'mam_t') {
-          this.events.push({ type: 'splash', x: b.x, y: e.y, z: b.z, r: ROCKET_SPLASH_R });
+        // alan hasarı: MAM-T (seviye 1) ve kalıcı MAM-L (seviye 2, güdümlü + alan). Overdrive'ın geçici MAM-L'si alan vurmaz.
+        if (b.kind === 'mam_t' || (b.kind === 'mam_l' && this.baseCombat.munition === 'mam_l')) {
+          this.events.push({ type: 'splash', x: px, y: e.y, z: pz, r: ROCKET_SPLASH_R });
           const sr2 = ROCKET_SPLASH_R * ROCKET_SPLASH_R;
           for (const other of this.enemies) {
             if (other === e || other.hp <= 0 || !onScreen(other.x, other.y, other.z - this.scroll)) continue;
-            if ((other.x - b.x) ** 2 + (other.z - b.z) ** 2 <= sr2) {
+            if ((other.x - px) ** 2 + (other.z - pz) ** 2 <= sr2) {
               other.hp -= dmg * 0.5;
               other.hitFlash = 0;
               if (other.hp <= 0) this.kill(other);
@@ -1107,6 +1518,15 @@ export class World {
 
     const p = this.player;
     if (!p.alive) return;
+    // kamikaze dron: oyuncuya değince patlar. Puan ve Öz vermez; fıçı tonosu ya da dokunulmazlık sırasında hasar da vermez.
+    for (const e of this.enemies) {
+      if (e.hp <= 0 || e.def.behavior !== 'swarm') continue;
+      if (!hitsPlayerShape(e.x - p.x, e.z - p.z, this.stats.hit, e.def.radius * DRONE_RAM_R_K)) continue;
+      e.hp = 0;
+      this.events.push({ type: 'kill', uid: e.uid, x: e.x, y: e.y, z: e.z, enemy: e.def.id, points: 0, mult: 1, big: false });
+      this.damagePlayer(DRONE_RAM_DMG);
+      if (!p.alive) return;
+    }
     if (p.rollTimer > 0) {
       const deflectR2 = BARREL_ROLL_DEFLECT_R * BARREL_ROLL_DEFLECT_R;
       for (const b of this.enemyBullets) {
@@ -1120,23 +1540,13 @@ export class World {
     }
     for (const b of this.enemyBullets) {
       if (b.life <= 0) continue;
-      if ((b.x - p.x) ** 2 + (b.z - p.z) ** 2 < (PLAYER_RADIUS + 0.2) ** 2) {
+      if (hitsPlayerShape(b.x - p.x, b.z - p.z, this.stats.hit, ENEMY_BULLET_HIT_R)) {
         b.life = 0;
-        const mul = b.aa ? (this.player.alt === 'low' ? AA_MUL_LOW : AA_MUL_HIGH) : 1;
-        this.damagePlayer(b.dmg * mul);
+        this.damagePlayer(b.dmg);
       }
     }
     this.enemyBullets = this.enemyBullets.filter((b) => b.life > 0);
-    for (const e of this.enemies) {
-      if (e.hp <= 0 || e.def.layer !== 'air') continue;
-      const r = e.def.radius + PLAYER_RADIUS;
-      if ((e.x - p.x) ** 2 + (e.z - p.z) ** 2 < r * r) {
-        // çarpışma: düşman yok olur, oyuncu hasar alır (puan verilmez)
-        e.hp = 0;
-        this.events.push({ type: 'kill', uid: e.uid, x: e.x, y: e.y, z: e.z, enemy: e.def.id, points: 0, mult: 1, big: false });
-        this.damagePlayer(15);
-      }
-    }
+    // dron dışındaki düşman gövdesi oyuncuya hasar vermez: yalnız düşman mermisi (tür kuralı)
   }
 
   private kill(e: Enemy): void {
@@ -1151,18 +1561,100 @@ export class World {
     else this.kills++;
     (this.byEnemy[e.def.id] ??= [0, 0])[0]++;
     this.events.push({ type: 'kill', uid: e.uid, x: e.x, y: e.y, z: e.z, enemy: e.def.id, points: pts, mult: this.multiplier, big: e.def.score >= 1000 });
-    const chance = e.def.score >= 400 ? 0.65 : 0.1;
+    this.rollPickupDrop(e);
+    // Öz rng'yi pickup zarlarından SONRA tüketir (pickup dizisi Öz'den etkilenmesin)
+    this.dropOz(e);
+  }
+
+  private rollPickupDrop(e: Enemy): void {
+    // garantili düşürme: grubun ilk öldürülen düşmanı, rastgele zar atılmadan
+    const guaranteed = e.group !== undefined ? this.groupDrops.get(e.group) : undefined;
+    if (guaranteed) {
+      this.groupDrops.delete(e.group!);
+      this.dropPickup(guaranteed, e);
+      return;
+    }
+    // rastgele düşürme: en az DROP_COOLDOWN sn arayla (bekleme sürerken zar atılmaz)
+    if (this.time - this.lastRandomDrop < DROP_COOLDOWN) return;
+    const chance = e.def.score >= 400 ? 0.5 : 0.08;
     if (this.rng.next() < chance) {
       const r = this.rng.next();
-      const kind: PickupKind = r < 0.45 ? 'weapon' : r < 0.78 ? 'overdrive' : 'heal';
-      this.pickups.push({
-        uid: this.uid++,
-        kind,
-        x: clamp(e.x, -this.field.halfW + 1, this.field.halfW - 1),
-        y: ALT_HIGH,
-        z: e.z,
-      });
+      this.lastRandomDrop = this.time;
+      // güdümlü (overdrive) seyrek: %15
+      this.dropPickup(r < 0.5 ? 'weapon' : r < 0.65 ? 'overdrive' : 'heal', e);
     }
+  }
+
+  private dropPickup(kind: PickupKind, e: Enemy): void {
+    this.pickups.push({
+      uid: this.uid++,
+      kind,
+      x: clamp(e.x, -this.field.halfW + 1, this.field.halfW - 1),
+      y: ALT_HIGH,
+      z: e.z,
+    });
+  }
+
+  /**
+   * Öz kristallerini düşmanın yerine saçar. Ortalama değer puanla orantılı (haritayla artar) ama her ölümde oynar:
+   * küçük düşmanlar çoğu zaman hiç bırakmaz. Kristaller her yöne dağılır.
+   */
+  private dropOz(e: Enemy): void {
+    const mean = ozDropValue(e.def.score, this.map.id);
+    const total = Math.round(mean * (1 + (this.ozRng.next() * 2 - 1) * ECONOMY.dropSpread) * (e.def.score < 100 ? this.ozRng.next() * 2 : 1));
+    if (total <= 0) return;
+    const n = Math.min(ECONOMY.maxCrystalsPerKill, total);
+    const x0 = clamp(e.x, -this.field.halfW + 1, this.field.halfW - 1);
+    let left = total;
+    for (let i = 0; i < n; i++) {
+      const v = i === n - 1 ? left : Math.floor(total / n);
+      left -= v;
+      const a = this.ozRng.next() * Math.PI * 2;
+      const sp = ECONOMY.scatterSpeed * (0.35 + this.ozRng.next() * 0.65);
+      this.crystals.push({ uid: this.uid++, x: x0, y: ALT_HIGH, z: e.z, vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, value: v });
+    }
+  }
+
+  /**
+   * Kristaller saçılıp durur ve dünyada sabit kalır (ekranla aşağı kayar). Kısa mıknatıs: uçak epey yaklaşınca
+   * (magnetRadius) kristal ona uçar ve toplanır; ekranın altından çıkan kaçmış sayılır.
+   */
+  private stepCrystals(dt: number): void {
+    const p = this.player;
+    const minZ = this.scroll + this.field.despawnDz;
+    const collect2 = ECONOMY.collectRadius ** 2;
+    const magnet2 = (ECONOMY.magnetRadius * this.baseCombat.magnetMul) ** 2;
+    const damp = Math.exp(-2.5 * dt);
+    const kept: OzCrystal[] = [];
+    for (const c of this.crystals) {
+      c.x += c.vx * dt;
+      c.z += c.vz * dt;
+      c.vx *= damp;
+      c.vz *= damp;
+      if (p.alive) {
+        const dx = p.x - c.x;
+        const dz = p.z - c.z;
+        const d2 = dx * dx + dz * dz;
+        if (d2 <= collect2) {
+          this.ozCollected += c.value;
+          this.events.push({ type: 'oz', value: c.value, x: c.x, y: c.y, z: c.z });
+          continue;
+        }
+        if (c.pulled || d2 <= magnet2) {
+          c.pulled = true;
+          // yakalanan kristal hızlanarak oyuncuya uçar (kaçamaz)
+          const d = Math.sqrt(d2) || 1;
+          const step = Math.min(d, (12 + this.scrollSpeed) * dt);
+          c.x += (dx / d) * step;
+          c.z += (dz / d) * step;
+          c.vx = 0;
+          c.vz = 0;
+        }
+      }
+      if (c.z > minZ) kept.push(c);
+      else this.ozMissed += c.value;
+    }
+    this.crystals = kept;
   }
 
   private stepPickups(dt: number): void {
@@ -1180,7 +1672,7 @@ export class World {
             if (this.baseCombat.salvo + p.tempSalvo < 3) p.tempSalvo++;
             else p.tempRateBoost = Math.min(3, p.tempRateBoost + 1);
           } else if (pk.kind === 'overdrive') {
-            p.overdriveTimer = 10;
+            p.overdriveTimer = OVERDRIVE_DURATION;
           } else {
             p.hp = Math.min(p.maxHp, p.hp + 30);
           }
@@ -1200,14 +1692,23 @@ export class World {
 
   private damagePlayer(dmg: number): void {
     const p = this.player;
-    // irtifa geçişinde ve fıçı tonosunda kısa dokunulmazlık
-    if (p.invuln > 0 || p.rollTimer > 0 || this.opts.god || this.switching) return;
+    // hasar sonrası ve fıçı tonosunda kısa dokunulmazlık
+    if (p.invuln > 0 || p.rollTimer > 0 || this.opts.god) return;
     p.hp = Math.max(0, p.hp - dmg);
     p.invuln = HIT_INVULN;
     this.damageTaken += dmg;
     this.chain = 0;
     this.multiplier = 1;
-    this.events.push({ type: 'playerHit', dmg });
+    // güç kaybı: önce salvo kademesi, yoksa atış hızı kademesi
+    let lostPower = false;
+    if (p.tempSalvo > 0) {
+      p.tempSalvo--;
+      lostPower = true;
+    } else if (p.tempRateBoost > 0) {
+      p.tempRateBoost--;
+      lostPower = true;
+    }
+    this.events.push({ type: 'playerHit', dmg, lostPower });
     if (p.hp <= 0) {
       p.alive = false;
       this.finish(false);
@@ -1227,8 +1728,15 @@ export class World {
   private checkEnd(): void {
     // haritanın sonuna gelindi, ekranda düşman ve süren kurtarma kalmadı (yavaş gemiler dahil); güvenlik sınırı +200
     if (this.distance < this.map.length) return;
-    const busy = this.enemies.length > 0 || this.rescues.length > 0 || this.bombs.length > 0;
-    if (this.nextSpawn >= this.map.spawns.length && (!busy || this.distance >= this.map.length + 200)) this.finish(true);
+    // boss yaşarken (ölene ya da geri çekilene dek) harita bitmez; güvenlik sınırı da onu kesmez
+    if (this.enemies.some((e) => e.def.boss && e.hp > 0)) return;
+    if (this.nextSpawn < this.map.spawns.length) return;
+    // aynı karede ölenler listeden bir sonraki adımda düşer: onları sayma. Süren kurtarma ve düşen bomba da bekletir.
+    // Ekrandaki Öz kristalleri de bekletir: son düşmandan düşenler toplanabilsin (toplanır ya da ekrandan çıkar).
+    const busy = this.enemies.some((e) => e.hp > 0) || this.rescues.length > 0 || this.bombs.length > 0 || this.crystals.length > 0;
+    if (busy && this.distance < this.map.length + 200) return;
+    this.enemies = this.enemies.filter((e) => e.hp > 0);
+    this.finish(true);
   }
 
   private finish(cleared: boolean): void {
@@ -1255,6 +1763,8 @@ export class World {
       bestMultiplier: this.bestMultiplier,
       breakdown,
       medals,
+      oz: this.ozCollected,
+      ozMissed: this.ozMissed,
     };
   }
 }

@@ -7,7 +7,7 @@
 Mevcut oyunda `SCROLL_SPEED = 6.0` birim/sn iken:
 - `jet.speed = 4.7`, `swarm_drone.speed = 4.4` değerindedir.
 - `e.vz = e.hz * e.def.speed + SCROLL_SPEED` formülü nedeniyle burunları aşağı (`hz < 0`) bakan jet ve dronlar zemine göre **geriye doğru kaymakta (`vz > 0`)**, bu da havada iple asılıymış hissi vermektedir.
-- Ayrıca [renderer.ts](file:///c:/Users/103018/Desktop/Baykar_Projeler/Sky-Force-Game/apps/client/src/render/renderer.ts) içinde tüm hava düşmanları sabit `0.12` burun eğimiyle, yan yatış (`bank`) sadece keskin dönüşlerde tetiklenerek donuk görünmektedir.
+- Ayrıca [renderer.ts](../../../apps/client/src/render/renderer.ts) içinde tüm hava düşmanları sabit `0.12` burun eğimiyle, yan yatış (`bank`) sadece keskin dönüşlerde tetiklenerek donuk görünmektedir.
 
 ## 2. Yaklaşımlar
 - **Yaklaşım 1 — Gerçek Uçuş Hızı + Kavisli Manevra + 3B Dinamizm (Seçilen):**

@@ -1,11 +1,14 @@
-import { BOMB_COOLDOWN, SIM_DT, World, setTerrain, aircraftById, buyUpgrade as purchaseUpgrade, mapById, unlockAircraft, unlockBlocker, type RunResult, type UpgradeKey, type WorldEvent } from '@gokpence/shared';
+import { AIRCRAFT, BOMB_COOLDOWN, CHAPTERS, MAPS, OVERDRIVE_DURATION, SIM_DT, World, aircraftById, applyRunRewards, buyUpgrade as purchaseUpgrade, enemyById, isMapUnlocked, mapById, markCleared, setTerrain, storyFor, unlockAircraft, upgradesUnlocked, HANGAR_TUTORIAL, unlockBlocker, type RunResult, type StoryLine, type UpgradeKey, type WorldEvent } from '@gokpence/shared';
+import { sfx, type BoomSize } from '../audio/sfx';
 import { DEV_AVAILABLE, devBus, devFlags, gameSpeed, isUnlockAll, type DevCommand } from '../dev/dev';
 import { Input, bindWebViewPause } from '../input/input';
 import type { Renderer } from '../render/renderer';
+import { PICKUP_STYLE } from '../render/textures';
 import { store } from '../state';
 import { Floaters } from '../ui/floaters';
 import { VISIBLE_WIDTH, field } from './layout';
-import { ui, type UiState } from './uiStore';
+import { RadioDirector } from './radio';
+import { ui, type StoryItem, type StoryView, type UiState } from './uiStore';
 
 /**
  * Oyun akışı: menü → giriş (kamera uçuşu + bant) → oyun → çıkış (ağır çekim) → sonuç → menü.
@@ -20,19 +23,47 @@ const TOAST_MIN = 1.6;
 
 type Phase = 'menu' | 'intro' | 'playing' | 'outro' | 'result';
 
+/**
+ * Hit-stop süreleri (sn, gerçek zaman). Yalnız istemcinin step çağırma zamanlamasını etkiler;
+ * World'e dokunulmaz, simülasyon deterministik kalır.
+ */
+const HITSTOP = { kill: 0.06, bigKill: 0.09, boss: 0.22, playerHit: 0.05, max: 0.3 };
+/** Bu yarıçaptan büyük düşmanlar "büyük gemi" sayılır (hücumbotu 2.3, korvet 3.4, fırkateyn 4.2, muhrip 5.2) */
+const MID_RADIUS = 2.2;
+const BIG_RADIUS = 3.4;
+
 export class Controller {
   private world: World | null = null;
   private phase: Phase = 'menu';
   private phaseT = 0;
   private acc = 0;
+  /** kalan hit-stop süresi (sn); >0 iken World.step çağrılmaz ve acc'ye zaman eklenmez */
+  private freeze = 0;
+  /** bu karenin gerçek süresi (duraklatılmışsa 0): hit-stop sayacı yalnız bununla azalır */
+  private freezeDt = 0;
+  /** HUD'da gösterilen boss'un uid'i (0 = yok); uyarı sesi yalnız yeni boss belirince çalar */
+  private bossUid = 0;
   private timeScale = 1;
   private hudT = 0;
+  /** HUD görev göstergeleri (World.liveMissions) ~5 Hz: kalan süre */
+  private goalT = 0;
+  /** art arda Öz toplama sırası (ses perdesi): son toplamadan beri geçen gerçek zaman */
+  private ozChain = 0;
+  private ozLast = -10;
   private fpsT = 0;
   private frames = 0;
   private toastT = 0;
   private toastId = 0;
   readonly input: Input;
   private floaters: Floaters;
+  /** görev içi telsiz (haritanın hikâyesi varsa) */
+  private radio: RadioDirector | null = null;
+  /** sıradaki hikâye ekranları ve bitince yapılacak iş */
+  private storyQueue: StoryView[] = [];
+  private storyThen: (() => void) | null = null;
+  private storySeq = 0;
+  /** harita ilk kez temizlenince sonuç ekranından çıkarken gösterilecek ara anlatım */
+  private pendingInterlude: StoryView | null = null;
 
   constructor(private r: Renderer, stage: HTMLElement) {
     this.input = new Input(stage, () => VISIBLE_WIDTH / Math.max(1, stage.clientWidth));
@@ -41,17 +72,36 @@ export class Controller {
     devBus.addEventListener('refresh', () => this.r.applyFlags());
     window.addEventListener('keydown', (e) => {
       const scr = ui.get().screen;
-      if (e.code === 'Escape' && (scr === 'hangar' || scr === 'map')) this.closeScreen();
+      if (scr === 'hangar' && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) this.hangarStep(e.code === 'ArrowLeft' ? -1 : 1);
+      else if (e.code === 'Escape' && scr === 'hangar' && ui.get().hangarSheet) ui.set({ hangarSheet: false });
+      else if (e.code === 'Escape' && (scr === 'hangar' || scr === 'map')) this.closeScreen();
       else if (e.code === 'Escape' || e.code === 'KeyP') this.togglePause();
     });
     bindWebViewPause(window, document, () => {
       if (this.phase === 'playing' && !ui.get().paused) this.setPaused(true);
     });
+    sfx.init();
+  }
+
+  // ------------------------------------------------------------ ses
+
+  get muted(): boolean {
+    return sfx.isMuted();
+  }
+
+  setMuted(m: boolean): void {
+    sfx.setMuted(m);
+  }
+
+  toggleMute(): boolean {
+    return sfx.toggleMute();
   }
 
   start(): void {
     const id = store.profile.selectedAircraft;
     this.r.setAircraft(id);
+    // menü manzarası: sıradaki haritanın teması (kıyı, hava); görev başında değişirse arazi yeniden kurulur
+    this.r.setTheme(mapById(this.nextMapId()).theme);
     this.r.setCameraMode('menu', true);
     ui.set({ screen: 'menu', aircraft: id });
     this.r.engine.runRenderLoop(() => this.tick());
@@ -77,10 +127,36 @@ export class Controller {
     ui.set({ aircraft: id });
   }
 
+  /** Hangarda sağ/sol ok: sıradaki uçağa geç (kilitliler de gezilir, siluet görünür). */
+  hangarStep(dir: -1 | 1): void {
+    if (this.phase !== 'menu' || ui.get().screen !== 'hangar') return;
+    const i = AIRCRAFT.findIndex((a) => a.id === ui.get().aircraft);
+    const next = AIRCRAFT[(i + dir + AIRCRAFT.length) % AIRCRAFT.length]!;
+    this.selectAircraft(next.id);
+    this.r.hangarSwap(dir);
+  }
+
   /** Menünün üstünde hangar / harita ekranı (yalnızca menüdeyken). */
   openScreen(s: 'hangar' | 'map'): void {
     if (this.phase !== 'menu') return;
-    ui.set({ screen: s });
+    // geliştirmeler açıldıktan sonra hangara ilk girişte Ece'nin tanıtımı (bir kez); bitince geliştirme paneli açık gelir
+    if (s === 'hangar' && upgradesUnlocked(store.profile) && this.firstTime('tut:hangar')) {
+      this.playStory([this.view('dialog', HANGAR_KICKER, 'Kristal dolabı', HANGAR_TUTORIAL.map(lineItem))], () =>
+        ui.set({ screen: 'hangar', hangarSheet: store.profile.unlocked.includes(ui.get().aircraft) }),
+      );
+      return;
+    }
+    ui.set({ screen: s, hangarSheet: false });
+  }
+
+  /** Ana menüde hangar düğmesine odak: geliştirmeler açıldı ama Ece'nin tanıtımı henüz izlenmedi */
+  hangarCoach(): boolean {
+    return upgradesUnlocked(store.profile) && !store.profile.storySeen.includes('tut:hangar');
+  }
+
+  /** Geliştirmeler açık mı (Ece katıldı mı) */
+  upgradesOpen(): boolean {
+    return upgradesUnlocked(store.profile);
   }
 
   closeScreen(): void {
@@ -108,11 +184,53 @@ export class Controller {
     return true;
   }
 
-  startMission(mapId = '1-1'): void {
+  /** Oynanabilir haritaların sırası: CHAPTERS'taki haritalardan MAPS'te olanlar (düz liste) */
+  mapOrder(): string[] {
+    return CHAPTERS.flatMap((ch) => ch.maps).filter((id) => MAPS.some((m) => m.id === id));
+  }
+
+  /** Harita açık mı: bir önceki harita temizlendiyse; geliştirici/ekip sürümünde "hepsini aç" bayrağıyla hepsi açık */
+  isMapUnlocked(id: string): boolean {
+    return isUnlockAll() || isMapUnlocked(store.profile, id, this.mapOrder());
+  }
+
+  /** Menüdeki varsayılan görev: temizlenmemiş ilk (= açık) harita; hepsi temizse sonuncusu. Geliştirici bayrağından bağımsız. */
+  nextMapId(): string {
+    const order = this.mapOrder();
+    return order.find((id) => !store.profile.cleared.includes(id)) ?? order[order.length - 1]!;
+  }
+
+  /** Sonuç ekranı: harita temizlendiyse ve sıradaki harita açıksa kimliği (yoksa null) */
+  mapAfter(mapId: string): string | null {
+    const order = this.mapOrder();
+    const next = order[order.indexOf(mapId) + 1];
+    if (!next || !store.profile.cleared.includes(mapId) || !this.isMapUnlocked(next)) return null;
+    return next;
+  }
+
+  /** Sonuç ekranından doğrudan sıradaki haritaya geç */
+  playNext(mapId: string): void {
+    this.afterResult(() => {
+      this.leaveResult();
+      this.startMission(mapId);
+    });
+  }
+
+  /** Görev düğmesi */
+  startMission(mapId = this.nextMapId()): void {
     if (this.phase !== 'menu') return;
+    if (!this.isMapUnlocked(mapId) || !this.isUnlocked(ui.get().aircraft)) return;
+    this.playStory(this.preMissionStory(mapId), () => this.launchMission(mapId));
+  }
+
+  launchMission(mapId: string): void {
+    if (this.phase !== 'menu') return;
+    if (!this.isMapUnlocked(mapId)) return;
     const map = mapById(mapId);
     const id = ui.get().aircraft;
     if (!this.isUnlocked(id)) return;
+    // harita teması: profil/hava değiştiyse arazi yeniden kurulur (giriş animasyonunun arkasında), aynıysa dokunulmaz
+    this.r.setTheme(map.theme);
     this.r.resetWorld();
     this.world = new World(map, id, {
       god: DEV_AVAILABLE && devFlags.god,
@@ -122,22 +240,23 @@ export class Controller {
       upgrades: store.profile.upgrades[id],
     });
     const ac = aircraftById(id);
+    const st = storyFor(mapId);
+    this.radio = st ? new RadioDirector(st, (line) => ui.set({ radio: line })) : null;
     this.acc = 0;
+    this.resetFeedback();
     this.timeScale = 1;
     this.setPhase('intro');
     this.r.setCameraMode('game');
     ui.set({
       screen: 'intro',
       result: null,
+      rewards: null,
       banner: { title: `${map.id} · ${map.name.toLocaleUpperCase('tr')}`, sub: `${ac.name} · Bölüm ${map.chapter}: Kıyı`, tone: 'info' },
       hud: this.hudSnapshot(this.world),
       toast: null,
+      radio: null,
+      story: null,
     });
-  }
-
-  /** Ekrandaki ▲/▼ düğmesi */
-  toggleAltitude(): void {
-    if (this.phase === 'playing' && !ui.get().paused) this.input.toggleAltitude();
   }
 
   /** Ekrandaki bomba düğmesi */
@@ -158,19 +277,34 @@ export class Controller {
   }
 
   backToMenu(): void {
+    this.afterResult(() => this.leaveResult());
+  }
+
+  /** Sonuç ekranından çıkış: bekleyen ara anlatım varsa önce o gösterilir */
+  private afterResult(then: () => void): void {
+    if (this.phase !== 'result') return;
+    const v = this.pendingInterlude;
+    this.pendingInterlude = null;
+    if (v) this.playStory([v], then);
+    else then();
+  }
+
+  private leaveResult(): void {
     if (this.phase !== 'result') return;
     this.world = null;
+    this.resetFeedback();
     setTerrain(null); // menü: düz sahil
     this.floaters.clear();
     this.setPhase('menu');
     this.r.setCameraMode('menu');
-    ui.set({ screen: 'menu', banner: null });
+    ui.set({ screen: 'menu', banner: null, story: null });
   }
 
   quitMission(): void {
     if (!this.world || (this.phase !== 'playing' && this.phase !== 'intro')) return;
     this.setPaused(false);
     this.world = null;
+    this.resetFeedback();
     setTerrain(null);
     this.input.enabled = false;
     this.floaters.clear();
@@ -179,7 +313,8 @@ export class Controller {
     this.r.setCameraMode('menu');
     this.toastT = 0;
     this.toastQueue.length = 0;
-    ui.set({ screen: 'menu', banner: null, toast: null });
+    this.radio = null;
+    ui.set({ screen: 'menu', banner: null, toast: null, radio: null });
   }
 
   togglePause(): void {
@@ -219,12 +354,21 @@ export class Controller {
     const paused = ui.get().paused;
     const dt = paused ? 0 : raw * gameSpeed();
     this.phaseT += raw;
+    this.freezeDt = paused ? 0 : raw;
 
     switch (this.phase) {
       case 'menu':
-      case 'result':
-        this.r.showcase(raw);
+      case 'result': {
+        const s = ui.get();
+        // hangar tanıtımı sırasında da kamera hangarda kalır
+        const inHangar = this.phase === 'menu' && (s.screen === 'hangar' || (s.screen === 'story' && s.story?.kicker === HANGAR_KICKER));
+        this.r.setHangar(inHangar);
+        if (inHangar) {
+          this.r.setPlayerLocked(!store.profile.unlocked.includes(s.aircraft));
+          this.r.hangar(raw);
+        } else this.r.showcase(raw);
         break;
+      }
       case 'intro':
         this.stepWorld(dt, false);
         if (this.phaseT > INTRO_TIME) {
@@ -232,12 +376,23 @@ export class Controller {
           this.input.enabled = true;
           this.input.reset();
           ui.set({ screen: 'game', banner: null });
-          this.toast('SHIFT: alçal · kara ve deniz hedefleri yalnızca alçaktan vurulur · B: bomba');
+          this.toast('BOŞLUK: fıçı tonosu · B: bomba');
+          this.radio?.trigger('mapStart');
         }
         break;
       case 'playing':
         this.stepWorld(dt, true);
-        if (this.world?.finished) this.beginOutro();
+        if (this.radio && this.world) {
+          this.radio.watch(this.world);
+          this.radio.update(paused ? 0 : raw);
+        }
+        if (this.world?.finished) {
+          // kazanınca ara sinema yok: doğrudan görev raporu. Düşünce patlama ve ağır çekim kalır.
+          if (this.world.result?.cleared) {
+            this.input.enabled = false;
+            this.showResult();
+          } else this.beginOutro();
+        }
         break;
       case 'outro': {
         // ağır çekimden normale dön
@@ -260,6 +415,21 @@ export class Controller {
   private stepWorld(dt: number, withInput: boolean): void {
     const w = this.world;
     if (!w) return;
+    // Hit-stop: dondurma süresince World.step çağrılmaz VE acc'ye zaman eklenmez (dt atılır);
+    // böylece bitişte birikmiş adımlar patlamaz. Render (partikül, kamera sarsıntısı) sürer.
+    const frozen = this.freeze > 0;
+    if (frozen) this.freeze = Math.max(0, this.freeze - this.freezeDt);
+    else this.runSteps(w, dt, withInput);
+    const hdt = frozen ? this.freezeDt : dt;
+    this.hudT -= hdt;
+    if (this.hudT <= 0 || w.finished) {
+      this.hudT = 1 / 30;
+      ui.set({ hud: this.hudSnapshot(w), boss: this.bossSnapshot(w) });
+    }
+  }
+
+
+  private runSteps(w: World, dt: number, withInput: boolean): void {
     this.acc += dt;
     let steps = 0;
     while (this.acc >= SIM_DT && steps < 8) {
@@ -279,16 +449,44 @@ export class Controller {
       steps++;
     }
     this.r.sync(w, dt);
-    this.hudT -= dt;
-    if (this.hudT <= 0 || w.finished) {
-      this.hudT = 1 / 30;
-      ui.set({ hud: this.hudSnapshot(w) });
+  }
+
+  /** Simülasyonu en az `sec` sn dondurur; üst üste binerse en uzunu alınır, toplam HITSTOP.max ile sınırlı. */
+  private hitStop(sec: number): void {
+    this.freeze = Math.min(HITSTOP.max, Math.max(this.freeze, sec));
+  }
+
+  private resetFeedback(): void {
+    this.freeze = 0;
+    this.bossUid = 0;
+    this.goalT = 0;
+    this.ozChain = 0;
+    ui.set({ boss: null, missions: [] });
+  }
+
+  /** Aktif boss'un HUD bilgisi (yoksa null). Yeni boss belirince uyarı sirenini çalar. */
+  private bossSnapshot(w: World): UiState['boss'] {
+    const b = w.finished ? null : w.bossTarget();
+    if (!b) {
+      this.bossUid = 0;
+      return null;
     }
+    if (b.uid !== this.bossUid) {
+      this.bossUid = b.uid;
+      sfx.bossWarning();
+    }
+    return { uid: b.uid, name: enemyById(b.enemy).name, kind: b.boss, frac: b.maxHp > 0 ? Math.max(0, Math.min(1, b.hp / b.maxHp)) : 0 };
   }
 
   private hudSnapshot(w: World): UiState['hud'] {
     const p = w.player;
     const ac = aircraftById(ui.get().aircraft);
+    // görev göstergeleri: liveMissions() birkaç dizi kurar, bu yüzden ~5 Hz
+    if (this.goalT <= 0 || w.finished) {
+      this.goalT = 0.2;
+      ui.set({ missions: w.liveMissions() });
+    }
+    this.goalT -= 1 / 30;
     return {
       score: w.score,
       multiplier: w.multiplier,
@@ -300,10 +498,9 @@ export class Controller {
       abilityReady: p.abilityCd <= 0 && p.rollTimer <= 0,
       abilityCdFrac: p.abilityMaxCd > 0 ? Math.max(0, Math.min(1, p.abilityCd / p.abilityMaxCd)) : 0,
       abilityActive: p.rollTimer > 0,
-      overdriveFrac: Math.max(0, Math.min(1, p.overdriveTimer / 10)),
-      low: p.alt === 'low',
-      altT: p.altT,
+      overdriveFrac: Math.max(0, Math.min(1, p.overdriveTimer / OVERDRIVE_DURATION)),
       bombCd: p.bombCd / BOMB_COOLDOWN,
+      oz: Math.floor(w.ozCollected),
     };
   }
 
@@ -312,13 +509,62 @@ export class Controller {
     for (const ev of w.events) {
       if (ev.type === 'kill' && ev.points > 0) this.floaters.add(ev.x, ev.y + 1, ev.z, ev.points, ev.mult, ev.big);
       if (ev.type === 'pickup') {
-        const label = ev.kind === 'weapon' ? 'SİLAH +1' : ev.kind === 'overdrive' ? 'GÜDÜMLÜ 10s' : '+30 GÖVDE';
-        this.floaters.addText(ev.x, ev.y + 1.2, ev.z, label, 'floater hot loot');
+        this.floaters.addText(ev.x, ev.y + 1.2, ev.z, PICKUP_STYLE[ev.kind].label, `floater pk-${ev.kind}`);
       }
-      if (ev.type === 'playerHit') ui.set({ hitPulse: ui.get().hitPulse + 1 });
+      if (ev.type === 'playerHit') {
+        ui.set({ hitPulse: ui.get().hitPulse + 1 });
+        if (ev.lostPower) this.floaters.addText(w.player.x, w.player.y + 1.4, w.player.z, 'GÜÇ KAYBI', 'floater lost');
+      }
       if (ev.type === 'zone') this.zoneEvent(ev);
+      this.radio?.onEvent(ev);
       if (ev.type === 'missionTarget') this.toast(`◆ GÖREV HEDEFİ: ${ev.name.toLocaleUpperCase('tr')} · sarı işaretli`, 'win');
       if (ev.type === 'section') this.toast(ev.hint ? `${ev.name.toLocaleUpperCase('tr')} · ${ev.hint}` : ev.name.toLocaleUpperCase('tr'));
+      this.feedback(w, ev);
+    }
+  }
+
+  /** x dünya koordinatını -1..1 stereo pan'a çevirir (hafif, en çok ±0.7). */
+  private pan(x: number): number {
+    return Math.max(-1, Math.min(1, x / field.halfW)) * 0.7;
+  }
+
+  /** Olay → ses + hit-stop eşlemesi (renderer.handleEvents'ten bağımsız). */
+  private feedback(w: World, ev: WorldEvent): void {
+    switch (ev.type) {
+      case 'fire':
+        sfx.playerShot(this.pan(w.player.x));
+        break;
+      case 'hit':
+        sfx.enemyHit(this.pan(ev.x));
+        break;
+      case 'enemyFire':
+        sfx.enemyShot(this.pan(ev.wx));
+        break;
+      case 'oz': {
+        // art arda toplamada perde yükselir; ses katmanı zaten ~12/sn ile sınırlar
+        const now = performance.now() / 1000;
+        this.ozChain = now - this.ozLast < 0.4 ? this.ozChain + 1 : 0;
+        this.ozLast = now;
+        sfx.oz(this.pan(ev.x), this.ozChain);
+        break;
+      }
+      case 'playerHit':
+        sfx.playerHurt();
+        this.hitStop(HITSTOP.playerHit);
+        break;
+      case 'kill': {
+        const def = enemyById(ev.enemy);
+        if (def.boss) {
+          sfx.bossDeath(this.pan(ev.x));
+          this.hitStop(HITSTOP.boss);
+          break;
+        }
+        const size: BoomSize = def.radius >= BIG_RADIUS ? 2 : def.radius >= MID_RADIUS || ev.big ? 1 : 0;
+        sfx.explosion(size, this.pan(ev.x));
+        if (size === 2) this.hitStop(HITSTOP.bigKill);
+        else if (size === 1) this.hitStop(HITSTOP.kill);
+        break;
+      }
     }
   }
 
@@ -343,6 +589,8 @@ export class Controller {
   private beginOutro(): void {
     const res = this.world!.result!;
     this.input.enabled = false;
+    this.radio = null;
+    ui.set({ radio: null });
     this.setPhase('outro');
     this.timeScale = 0.2;
     if (!res.cleared) {
@@ -366,22 +614,105 @@ export class Controller {
     const prev = p.bestScore[res.mapId] ?? 0;
     const newBest = res.score > prev;
     if (newBest) p.bestScore[res.mapId] = res.score;
+    // ödüller yalnızca yeni kazanılan madalyaları sayar: önceki liste birleştirmeden önce alınır
+    const rewards = applyRunRewards(p, res, p.medals[res.mapId] ?? []);
     // madalyalar kalıcı: daha önce kazanılanlar korunur
     const won = new Set(p.medals[res.mapId] ?? []);
     for (const m of res.medals) if (m.done) won.add(m.id);
     p.medals[res.mapId] = [...won];
+    // kazanılan harita sıradaki haritanın kilidini açar (yinelenmez)
+    if (res.cleared) markCleared(p, res.mapId);
     p.stats.runs++;
     p.stats.kills += res.kills;
     store.save();
     this.setPhase('result');
+    this.resetFeedback();
     // görevden kalan düşmanlar sonuç ekranında havada asılı kalmasın
     this.r.clearEnemies();
     this.r.setCameraMode('menu');
     this.floaters.clear();
     this.toastT = 0;
     this.toastQueue.length = 0;
-    ui.set({ toast: null });
-    ui.set({ screen: 'result', banner: null, result: res, bestScore: Math.max(prev, res.score), newBest });
+    this.radio = null;
+    ui.set({ toast: null, radio: null });
+    ui.set({ banner: null, result: res, rewards, bestScore: Math.max(prev, res.score), newBest, profileRev: ui.get().profileRev + 1 });
+    this.pendingInterlude = res.cleared ? this.interludeOnce(res.mapId) : null;
+    this.playStory(this.reportStory(res), () => ui.set({ screen: 'result' }));
+  }
+
+  // ------------------------------------------------------------ hikâye
+
+  /** Hikâye ekranlarını sırayla gösterir; boşsa `then` hemen çalışır */
+  private playStory(views: StoryView[], then: () => void): void {
+    if (!views.length) {
+      ui.set({ story: null });
+      then();
+      return;
+    }
+    this.storyQueue = views.slice(1);
+    this.storyThen = then;
+    ui.set({ screen: 'story', story: views[0]! });
+  }
+
+  /** Hikâye ekranı bitti (oyuncu son satırı geçti) */
+  storyNext(): void {
+    const next = this.storyQueue.shift();
+    if (next) {
+      ui.set({ story: next });
+      return;
+    }
+    this.storySkip();
+  }
+
+  /** Kalan hikâye ekranlarının hepsini atla */
+  storySkip(): void {
+    const then = this.storyThen;
+    this.storyQueue = [];
+    this.storyThen = null;
+    ui.set({ story: null });
+    then?.();
+  }
+
+  private view(kind: StoryView['kind'], kicker: string, title: string, items: StoryItem[]): StoryView {
+    return { id: ++this.storySeq, kind, kicker, title, items };
+  }
+
+  /** Bir kez gösterilecek parça: ilk seferde görüldü işaretlenir ve true döner */
+  private firstTime(key: string): boolean {
+    const seen = store.profile.storySeen;
+    if (seen.includes(key)) return false;
+    seen.push(key);
+    store.save();
+    return true;
+  }
+
+  /** Görev öncesi: önsöz (oyunun başında bir kez), ara anlatım (haritada bir kez), brifing (her sefer) */
+  private preMissionStory(mapId: string): StoryView[] {
+    const st = storyFor(mapId);
+    if (!st) return [];
+    const map = mapById(mapId);
+    const out: StoryView[] = [];
+    if (st.prologue?.length && this.firstTime('prologue')) out.push(this.view('cards', 'ÖNSÖZ', 'Gökpençe', st.prologue.map((text) => ({ text }))));
+    if (st.preInterlude && this.firstTime(`pre:${mapId}`)) out.push(this.view('prose', 'ARA ANLATIM', st.preInterlude.title, st.preInterlude.paragraphs.map((text) => ({ text }))));
+    out.push(this.view('dialog', `BRİFİNG · ${map.id}`, map.name, st.briefing.map(lineItem)));
+    return out;
+  }
+
+  /** Görev sonu: kazanınca kapanış telsizi + rapor, kaybedince rapor */
+  private reportStory(res: RunResult): StoryView[] {
+    const st = storyFor(res.mapId);
+    if (!st) return [];
+    const map = mapById(res.mapId);
+    if (!res.cleared) return [this.view('dialog', `GÖREV RAPORU · ${map.id}`, map.name, st.lose.map(lineItem))];
+    const clear = st.radio.find((c) => c.on === 'mapClear')?.lines ?? [];
+    const items: StoryItem[] = [...clear.map((l) => ({ who: l.who, text: l.text, radio: true })), ...st.win.map(lineItem)];
+    return [this.view('dialog', `GÖREV RAPORU · ${map.id}`, map.name, items)];
+  }
+
+  private interludeOnce(mapId: string): StoryView | null {
+    const st = storyFor(mapId);
+    if (!st?.interlude || !this.firstTime(`int:${mapId}`)) return null;
+    return this.view('prose', 'ARA ANLATIM', st.interlude.title, st.interlude.paragraphs.map((text) => ({ text })));
   }
 
   private devCommand(c: DevCommand): void {
@@ -405,3 +736,6 @@ export class Controller {
     }
   }
 }
+
+const lineItem = (l: StoryLine): StoryItem => ({ who: l.who, text: l.text });
+const HANGAR_KICKER = 'HANGAR';

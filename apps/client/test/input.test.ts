@@ -52,7 +52,7 @@ function pointerEvent(
 }
 
 describe('Input (mobil dokunmatik joystick)', () => {
-  it('ilk parmakla joystick ekseni üretir, ikinci dokunma irtifa değiştirir ama joystiği bozmaz', () => {
+  it('ilk parmakla joystick ekseni üretir, ikinci dokunma joystiği bozmaz', () => {
     const { el, input } = createHarness();
     el.dispatchEvent(pointerEvent('pointerdown', 1, 100, 200));
     el.dispatchEvent(pointerEvent('pointerdown', 2, 300, 400));
@@ -63,11 +63,9 @@ describe('Input (mobil dokunmatik joystick)', () => {
     const f = input.frame();
     expect(f.axisX).toBeCloseTo(1, 5);
     expect(f.axisZ).toBeCloseTo(0, 5);
-    expect(f.altToggle).toBe(true);
 
-    // tek seferlik irtifa komutu bir sonraki karede tüketilir, joystick ekseni sürer
+    // joystick ekseni sonraki karede de sürer
     const f2 = input.frame();
-    expect(f2.altToggle).toBe(false);
     expect(f2.axisX).toBeCloseTo(1, 5);
   });
 
@@ -83,7 +81,6 @@ describe('Input (mobil dokunmatik joystick)', () => {
     const afterReset = input.frame();
     expect(afterReset.axisX).toBe(0);
     expect(afterReset.axisZ).toBe(0);
-    expect(afterReset.altToggle).toBe(false);
     expect(afterReset.bomb).toBe(false);
 
     // Arka plandan döndükten sonra yeni dokunma sorunsuz çalışır

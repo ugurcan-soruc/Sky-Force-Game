@@ -9,10 +9,13 @@ import {
   ENEMIES,
   FIELD,
   MAPS,
+  OVERDRIVE_DURATION,
   UPGRADES,
   World,
   aircraftById,
   buyUpgrade,
+  upgradesUnlocked,
+  UPGRADES_UNLOCK_MAP,
   coastX,
   createProfile,
   effectiveCombatStats,
@@ -29,7 +32,7 @@ import {
 
 const idle: InputFrame = { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
 
-function run(map: MapDef, input: (w: World) => InputFrame, opts = {}, maxSteps = 60 * 200): World {
+function run(map: MapDef, input: (w: World) => InputFrame, opts = {}, maxSteps = 60 * 300): World {
   const w = new World(map, 'tb2', opts);
   for (let i = 0; i < maxSteps && !w.finished; i++) w.step(input(w));
   return w;
@@ -185,6 +188,35 @@ describe('hareket', () => {
     expect(w.finished).toBe(true);
     expect(w.score).toBeGreaterThan(10000);
   });
+
+  it('hava düşmanları alana girdikten sonra yan kenardan taşıp geri gelmez', () => {
+    const lim = FIELD.halfW + 0.5 + 1e-6;
+    const w = new World(mapById('1-1'), 'tb2', { god: true });
+    const entered = new Set<number>();
+    const left = new Set<number>();
+    for (let i = 0; i < 60 * 200 && !w.finished; i++) {
+      const p = w.player;
+      const t = w.enemies.filter((e) => e.z > p.z + 1).sort((a, b) => a.z - b.z)[0];
+      const dx = t ? t.x - p.x : -p.x;
+      w.step({ ...idle, axisX: Math.max(-1, Math.min(1, dx * 0.5)) });
+      for (const e of w.enemies) {
+        if (e.def.layer !== 'air') continue;
+        const rel = e.z - w.scroll;
+        if (rel < FIELD.despawnDz || rel > FIELD.spawnDz) continue;
+        const out = Math.abs(e.x) > lim;
+        if (!out) {
+          entered.add(e.uid);
+          // kenardan çıkıp ayrılan (helikopter çıkışı) geri dönmemeli
+          expect(left.has(e.uid)).toBe(false);
+        } else if (entered.has(e.uid)) {
+          // yalnızca helikopterin bilinçli çıkışı alanı terk edebilir
+          expect(e.def.behavior).toBe('hover');
+          left.add(e.uid);
+        }
+      }
+    }
+    expect(entered.size).toBeGreaterThan(20);
+  });
 });
 
 describe('düşman davranışı', () => {
@@ -198,7 +230,7 @@ describe('düşman davranışı', () => {
     const w = new World(mapById('1-1'), 'tb2', { god: true });
     const seen = new Set<number>();
     let seenJet = false;
-    for (let i = 0; i < 60 * 300 && !w.finished; i++) {
+    for (let i = 0; i < 60 * 400 && !w.finished; i++) {
       w.step(idle);
       for (const e of w.enemies) {
         if (seen.has(e.uid)) continue;
@@ -282,7 +314,9 @@ describe('düşman davranışı', () => {
       for (const e of w.enemies) e.hp = 1e9;
       const before = w.enemyBullets.length;
       w.step(idle);
-      max = Math.max(max, w.enemyBullets.length - before);
+      // yalnız yelpaze namlusunun (weapon 0) tek başına ateşlediği kareler: aynı karedeki seri mermisi sayıyı bozmasın
+      const fired = w.events.filter((ev) => ev.type === 'enemyFire').map((ev) => (ev as { weapon: number }).weapon);
+      if (fired.length === 1 && fired[0] === 0) max = Math.max(max, w.enemyBullets.length - before);
     }
     expect(max).toBe(3);
   });
@@ -376,6 +410,7 @@ describe('özel yetenek: TB2 fıçı tonosu', () => {
       x: w.player.x,
       y: w.player.y,
       z: w.player.z,
+      maxHp: 10,
       hp: 10,
       t: 0,
       baseX: w.player.x,
@@ -424,21 +459,27 @@ describe('özel yetenek: TB2 fıçı tonosu', () => {
     expect(wRight.player.x).toBeLessThan(0);
   });
 
-  it('TB2 roketleri Sv 0 da burundan değil bir sol bir sağ kanat altından sırayla ateşler', () => {
+  it('TB2 roketleri Sv 0 da burundan değil sol ve sağ kanat altından birer tane ateşler', () => {
+    const [h0] = aircraftById('tb2').stats.hardpoints;
     const w = new World(mapById('1-1'), 'tb2');
-    // 1. atış: sol kanat altı
     for (let i = 0; i < 10 && w.bullets.length < 1; i++) w.step(idle);
-    expect(w.bullets.length).toBe(1);
-    const first = w.bullets[0]!;
-    expect(first.x - w.player.x).toBeLessThanOrEqual(-0.9);
-    expect(first.z - w.player.z).toBeLessThan(1.0);
-    expect(first.y).toBeLessThan(w.player.y);
-
-    // 2. atış (~0.36s sonra): sağ kanat altı
-    for (let i = 0; i < 30 && w.bullets.length < 2; i++) w.step(idle);
     expect(w.bullets.length).toBe(2);
-    const second = w.bullets[1]!;
-    expect(second.x - w.player.x).toBeGreaterThanOrEqual(0.9);
+    const [left, right] = w.bullets as [typeof w.bullets[0], typeof w.bullets[0]];
+    expect(left!.x - w.player.x).toBeCloseTo(-h0!, 1);
+    expect(right!.x - w.player.x).toBeCloseTo(h0!, 1);
+    expect(left!.z - w.player.z).toBeLessThan(1.0);
+    expect(left!.y).toBeLessThan(w.player.y);
+  });
+
+  it('her uçak ilk atışta yalnız bir sol bir sağ roket bırakır', () => {
+    for (const id of ['tb2', 'tb3', 'akinci', 'kizilelma']) {
+      const w = new World(mapById('1-1'), id);
+      for (let i = 0; i < 20 && w.bullets.length < 1; i++) w.step(idle);
+      expect(w.bullets.length).toBe(2);
+      expect(w.bullets[0]!.x - w.player.x).toBeLessThan(0);
+      expect(w.bullets[1]!.x - w.player.x).toBeGreaterThan(0);
+      expect(aircraftById(id).stats.fireInterval).toBeGreaterThanOrEqual(0.2);
+    }
   });
 
   it('salvo: 3 yükseltmesi 4lü kanat salvosu, mam_l güdüm ve mam_t alan hasarı uygular', () => {
@@ -449,8 +490,8 @@ describe('özel yetenek: TB2 fıçı tonosu', () => {
     // mam_l güdüm: öndeki düşmana doğru x yönünde yönelir, arkadakine dönmez
     const wHom = new World(mapById('1-1'), 'tb2', { upgrades: { munition: 1 } });
     wHom.enemies.push(
-      { uid: 800, def: enemyById('swarm_drone'), x: -8, y: wHom.player.y, z: wHom.player.z - 2, hp: 50, t: 0, baseX: -8, phase: 0, vx: 0, vz: 0, hx: 0, hz: -1, fireCd: 10, pattern: 'line', hitFlash: 1, aim: Math.PI },
-      { uid: 801, def: enemyById('swarm_drone'), x: 5, y: wHom.player.y, z: wHom.player.z + 14, hp: 50, t: 0, baseX: 5, phase: 0, vx: 0, vz: 0, hx: 0, hz: -1, fireCd: 10, pattern: 'line', hitFlash: 1, aim: Math.PI },
+      { uid: 800, def: enemyById('swarm_drone'), x: -8, y: wHom.player.y, z: wHom.player.z - 2, maxHp: 50, hp: 50, t: 0, baseX: -8, phase: 0, vx: 0, vz: 0, hx: 0, hz: -1, fireCd: 10, pattern: 'line', hitFlash: 1, aim: Math.PI },
+      { uid: 801, def: enemyById('swarm_drone'), x: 5, y: wHom.player.y, z: wHom.player.z + 14, maxHp: 50, hp: 50, t: 0, baseX: 5, phase: 0, vx: 0, vz: 0, hx: 0, hz: -1, fireCd: 10, pattern: 'line', hitFlash: 1, aim: Math.PI },
     );
     wHom.bullets.push({ x: 0, y: wHom.player.y, z: wHom.player.z + 2, vx: 0, vz: 42, dmg: 2, life: 1, kind: 'mam_l' });
     wHom.step(idle);
@@ -459,9 +500,9 @@ describe('özel yetenek: TB2 fıçı tonosu', () => {
     // mam_t alan hasarı: birincil hedefe vurunca yakındaki canlı düşman %50 alan hasarı alır, ölü düşman tekrar vurulmaz
     const wSpl = new World(mapById('1-1'), 'tb2', { upgrades: { munition: 2 } });
     wSpl.enemies.push(
-      { uid: 802, def: enemyById('swarm_drone'), x: 0, y: wSpl.player.y, z: 20, hp: 10, t: 0, baseX: 0, phase: 0, vx: 0, vz: 0, hx: 0, hz: -1, fireCd: 10, pattern: 'line', hitFlash: 1, aim: Math.PI },
-      { uid: 803, def: enemyById('swarm_drone'), x: 2, y: wSpl.player.y, z: 20, hp: 10, t: 0, baseX: 2, phase: 0, vx: 0, vz: 0, hx: 0, hz: -1, fireCd: 10, pattern: 'line', hitFlash: 1, aim: Math.PI },
-      { uid: 804, def: enemyById('swarm_drone'), x: 1, y: wSpl.player.y, z: 20, hp: 0, t: 0, baseX: 1, phase: 0, vx: 0, vz: 0, hx: 0, hz: -1, fireCd: 10, pattern: 'line', hitFlash: 1, aim: Math.PI },
+      { uid: 802, def: enemyById('swarm_drone'), x: 0, y: wSpl.player.y, z: 20, maxHp: 10, hp: 10, t: 0, baseX: 0, phase: 0, vx: 0, vz: 0, hx: 0, hz: -1, fireCd: 10, pattern: 'line', hitFlash: 1, aim: Math.PI },
+      { uid: 803, def: enemyById('swarm_drone'), x: 2, y: wSpl.player.y, z: 20, maxHp: 10, hp: 10, t: 0, baseX: 2, phase: 0, vx: 0, vz: 0, hx: 0, hz: -1, fireCd: 10, pattern: 'line', hitFlash: 1, aim: Math.PI },
+      { uid: 804, def: enemyById('swarm_drone'), x: 1, y: wSpl.player.y, z: 20, maxHp: 0, hp: 0, t: 0, baseX: 1, phase: 0, vx: 0, vz: 0, hx: 0, hz: -1, fireCd: 10, pattern: 'line', hitFlash: 1, aim: Math.PI },
     );
     wSpl.bullets.push({ x: 0, y: wSpl.player.y, z: 20, vx: 0, vz: 42, dmg: 4, life: 1, kind: 'mam_t' });
     wSpl.step(idle);
@@ -489,7 +530,7 @@ describe('oyun içi drop sistemi', () => {
     expect(wMax.player.tempRateBoost).toBe(1);
   });
 
-  it('overdrive drop 10 sn güdümlü roket verir, heal drop +30 Gövde yeniler ve maxHp ile sınırlanır', () => {
+  it('overdrive drop OVERDRIVE_DURATION sn güdümlü roket verir, heal drop +30 Gövde yeniler ve maxHp ile sınırlanır', () => {
     const w = new World(mapById('1-1'), 'tb2');
     w.player.hp = 60;
     w.pickups.push(
@@ -497,7 +538,7 @@ describe('oyun içi drop sistemi', () => {
       { uid: 4, kind: 'heal', x: w.player.x, y: w.player.y, z: w.player.z },
     );
     w.step(idle);
-    expect(w.player.overdriveTimer).toBeCloseTo(10, 1);
+    expect(w.player.overdriveTimer).toBeCloseTo(OVERDRIVE_DURATION, 1);
     expect(w.player.hp).toBe(90);
 
     // full HP sınırını aşmaz
@@ -510,18 +551,25 @@ describe('oyun içi drop sistemi', () => {
 describe('hangar yükseltmeleri', () => {
   it('Öz yeterliyse yükseltme alır, yetersiz Öz veya maks seviyede reddeder', () => {
     const p = createProfile('u1', 0);
-    p.oz = 1000;
-    expect(UPGRADES.length).toBe(3);
-    expect(upgradeLevel(p, 'tb2', 'fireRate')).toBe(0);
-    expect(upgradeCost('fireRate', 0)).toBe(500);
-
-    expect(buyUpgrade(p, 'tb2', 'fireRate')).toBe(true);
-    expect(p.oz).toBe(500);
-    expect(upgradeLevel(p, 'tb2', 'fireRate')).toBe(1);
-
-    // sonraki seviye 1200 Öz -> yetersiz
+    p.oz = 500;
+    // geliştirmeler Ece katılınca (1-3) açılır
+    expect(upgradesUnlocked(p)).toBe(false);
     expect(buyUpgrade(p, 'tb2', 'fireRate')).toBe(false);
     expect(p.oz).toBe(500);
+    p.cleared.push(UPGRADES_UNLOCK_MAP);
+    expect(upgradesUnlocked(p)).toBe(true);
+    // 5 kategori (Ana Silah, Gövde, Mühimmat, Destek, Yetenek), 6 yükseltme
+    expect(new Set(UPGRADES.map((u) => u.category)).size).toBe(5);
+    expect(upgradeLevel(p, 'tb2', 'fireRate')).toBe(0);
+    expect(upgradeCost('fireRate', 0)).toBe(250);
+
+    expect(buyUpgrade(p, 'tb2', 'fireRate')).toBe(true);
+    expect(p.oz).toBe(250);
+    expect(upgradeLevel(p, 'tb2', 'fireRate')).toBe(1);
+
+    // sonraki seviye 600 Öz -> yetersiz
+    expect(buyUpgrade(p, 'tb2', 'fireRate')).toBe(false);
+    expect(p.oz).toBe(250);
     expect(upgradeLevel(p, 'tb2', 'fireRate')).toBe(1);
 
     // maks seviyede satın alma reddedilir
@@ -542,7 +590,7 @@ describe('hangar yükseltmeleri', () => {
     const lvMax = effectiveCombatStats(base, { fireRate: 2, salvo: 3, munition: 2 });
     expect(lvMax.fireInterval).toBeCloseTo(base.fireInterval * 0.85 * 0.85, 6);
     expect(lvMax.salvo).toBe(3);
-    expect(lvMax.munition).toBe('mam_t');
+    expect(lvMax.munition).toBe('mam_l');
   });
 });
 
@@ -552,7 +600,7 @@ describe('ateş', () => {
     w.enemies.length = 0;
     const p = w.player;
     const mk = (uid: number, x: number, dz: number) => ({
-      uid, def: enemyById('helicopter'), x, y: 5.8, z: w.scroll + dz, hp: 50, t: 0, baseX: x, phase: 0,
+      uid, def: enemyById('helicopter'), x, y: 5.8, z: w.scroll + dz, hp: 50, maxHp: 50, t: 0, baseX: x, phase: 0,
       vx: 0, vz: 0, hx: 0, hz: -1, fireCd: 99, pattern: 'line' as const, hitFlash: 1, aim: Math.PI,
     });
     for (let i = 0; i < 90; i++) {

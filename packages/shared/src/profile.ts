@@ -16,9 +16,13 @@ export interface Profile {
   upgrades: Record<string, Record<string, number>>;
   /** harita kimliği → en iyi puan */
   bestScore: Record<string, number>;
+  /** tamamlanmış (cleared) harita kimlikleri; sıradaki haritanın kilidini açar */
+  cleared: string[];
   /** harita kimliği → kazanılmış madalya kimlikleri */
   medals: Record<string, string[]>;
   selectedAircraft: string;
+  /** görülmüş hikâye parçaları (önsöz, ara anlatımlar): bir kez gösterilir */
+  storySeen: string[];
   stats: { runs: number; kills: number };
 }
 
@@ -34,8 +38,10 @@ export function createProfile(id: string, now: number): Profile {
     unlocked: ['tb2'],
     upgrades: {},
     bestScore: {},
+    cleared: [],
     medals: {},
     selectedAircraft: 'tb2',
+    storySeen: [],
     stats: { runs: 0, kills: 0 },
   };
 }
@@ -52,7 +58,10 @@ export function migrateProfile(raw: unknown, id: string, now: number): Profile {
     unlocked: Array.isArray(r.unlocked) && r.unlocked.length ? [...r.unlocked] : base.unlocked,
     upgrades: { ...(r.upgrades ?? {}) },
     bestScore: { ...(r.bestScore ?? {}) },
+    // eski kayıtta bestScore'u olan haritalar cleared sayılmaz: boş başlar
+    cleared: Array.isArray(r.cleared) ? r.cleared.filter((x): x is string => typeof x === 'string') : [],
     medals: { ...(r.medals ?? {}) },
+    storySeen: Array.isArray(r.storySeen) ? r.storySeen.filter((x): x is string => typeof x === 'string') : [],
     stats: { ...base.stats, ...(r.stats ?? {}) },
   };
 }
@@ -72,4 +81,19 @@ export function unlockAircraft(p: Profile, ac: { id: string; unlock: { pilotLeve
   p.unlocked.push(ac.id);
   p.selectedAircraft = ac.id;
   return true;
+}
+
+/**
+ * Harita kilidi (saf): `order` sırasının ilk haritası hep açık; diğerleri bir önceki harita `cleared` içindeyse açık.
+ * Sırada olmayan harita kimliği kapalı sayılır.
+ */
+export function isMapUnlocked(p: Pick<Profile, 'cleared'>, mapId: string, order: readonly string[]): boolean {
+  const i = order.indexOf(mapId);
+  if (i < 0) return false;
+  return i === 0 || p.cleared.includes(order[i - 1]!);
+}
+
+/** Kazanılan haritayı `cleared` listesine ekler (yinelenmez); sıradaki haritanın kilidi açılır. */
+export function markCleared(p: Pick<Profile, 'cleared'>, mapId: string): void {
+  if (!p.cleared.includes(mapId)) p.cleared.push(mapId);
 }

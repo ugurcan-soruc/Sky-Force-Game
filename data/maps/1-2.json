@@ -1,0 +1,81 @@
+{
+  "id": "1-2",
+  "chapter": 1,
+  "name": "Balıkçı Koyu",
+  "biome": "coast",
+  "length": 777,
+  "seed": 1102,
+  "theme": {
+    "sky": "morning",
+    "coast": { "offset": 3.4, "amp": 1.25, "freq": 0.6154, "phase": 910.0 },
+    "decor": { "village": 1.6, "piers": 2 }
+  },
+  "missions": [
+    { "type": "killPct", "value": 1 },
+    { "type": "noDamage" },
+    { "type": "destroyAll", "enemy": "gunboat" },
+    { "type": "rescueAll" }
+  ],
+  "spawns": [
+    { "at": 34, "enemy": "swarm_drone", "pattern": "line", "count": 4, "x": 0, "width": 6 },
+    { "at": 52, "enemy": "swarm_drone", "pattern": "snake", "count": 4, "x": -3 },
+    { "at": 70, "enemy": "swarm_drone", "pattern": "line", "count": 4, "x": 3, "width": 8, "drop": "weapon" },
+    { "at": 88, "enemy": "patrol_boat", "pattern": "sea", "count": 1 },
+    { "at": 106, "enemy": "swarm_drone", "pattern": "v", "count": 5, "x": 0, "width": 10 },
+    { "at": 125, "enemy": "swarm_drone", "pattern": "snake", "count": 5, "x": 4 },
+    { "at": 143, "enemy": "swarm_drone", "pattern": "line", "count": 5, "x": 0, "width": 12 },
+    { "at": 171, "enemy": "patrol_boat", "pattern": "sea", "count": 2 },
+    { "at": 179, "enemy": "swarm_drone", "pattern": "snake", "count": 5, "x": -4 },
+    { "at": 197, "enemy": "patrol_boat", "pattern": "sea", "count": 2 },
+    { "at": 208, "enemy": "patrol_boat", "pattern": "sea", "count": 3 },
+    { "at": 229, "enemy": "jet", "pattern": "pair", "count": 2, "x": 0 },
+    { "at": 242, "enemy": "swarm_drone", "pattern": "v", "count": 6, "x": 0, "width": 12 },
+    { "at": 348, "enemy": "swarm_drone", "pattern": "snake", "count": 6, "x": 3 },
+    { "at": 356, "enemy": "aa_gun", "pattern": "land", "count": 1, "x": 5 },
+    { "at": 364, "enemy": "swarm_drone", "pattern": "line", "count": 6, "x": 0, "width": 14 },
+    { "at": 364, "enemy": "depot", "pattern": "land", "count": 2, "x": 6, "width": 3 },
+    { "at": 379, "enemy": "patrol_boat", "pattern": "sea", "count": 2 },
+    { "at": 387, "enemy": "bunker", "pattern": "land", "count": 1, "x": 5 },
+    { "at": 395, "enemy": "helicopter", "pattern": "line", "count": 1, "x": 3 },
+    { "at": 411, "enemy": "swarm_drone", "pattern": "v", "count": 7, "x": 0, "width": 12, "drop": "overdrive" },
+    { "at": 418, "enemy": "depot", "pattern": "land", "count": 1, "x": 6 },
+    { "at": 426, "enemy": "patrol_boat", "pattern": "sea", "count": 3 },
+    { "at": 442, "enemy": "swarm_drone", "pattern": "snake", "count": 6, "x": -4 },
+    { "at": 457, "enemy": "gunboat", "pattern": "sea", "count": 1 },
+    { "at": 473, "enemy": "swarm_drone", "pattern": "line", "count": 7, "x": 0, "width": 14 },
+    { "at": 489, "enemy": "jet", "pattern": "pair", "count": 2, "x": 0 },
+    { "at": 504, "enemy": "patrol_boat", "pattern": "sea", "count": 3 },
+    { "at": 520, "enemy": "swarm_drone", "pattern": "snake", "count": 7, "x": 4 },
+    { "at": 535, "enemy": "patrol_boat", "pattern": "sea", "count": 2 },
+    { "at": 551, "enemy": "helicopter", "pattern": "line", "count": 1, "x": -3 },
+    { "at": 567, "enemy": "swarm_drone", "pattern": "v", "count": 8, "x": 0, "width": 14 },
+    { "at": 582, "enemy": "patrol_boat", "pattern": "sea", "count": 3 },
+    { "at": 598, "enemy": "swarm_drone", "pattern": "snake", "count": 7, "x": -3 },
+    { "at": 613, "enemy": "gunboat", "pattern": "sea", "count": 1 },
+    { "at": 629, "enemy": "swarm_drone", "pattern": "line", "count": 8, "x": 0, "width": 14 },
+    { "at": 645, "enemy": "patrol_boat", "pattern": "sea", "count": 3 },
+    { "at": 660, "enemy": "jet", "pattern": "pair", "count": 3, "x": 0 },
+    { "at": 676, "enemy": "swarm_drone", "pattern": "snake", "count": 8, "x": 4 },
+    { "at": 691, "enemy": "patrol_boat", "pattern": "sea", "count": 2 },
+    { "at": 707, "enemy": "swarm_drone", "pattern": "v", "count": 8, "x": 0, "width": 14 },
+    { "at": 730, "enemy": "corvette", "pattern": "sea", "count": 2 }
+  ],
+  "terrain": {
+    "coast": [
+      { "at": 0, "shift": 0 },
+      { "at": 286, "shift": 0 },
+      { "at": 320, "shift": -7 },
+      { "at": 512, "shift": -7 },
+      { "at": 546, "shift": 0 },
+      { "at": 1227, "shift": 0 }
+    ]
+  },
+  "zones": [
+    { "at": 288, "type": "civilians" }
+  ],
+  "sections": [
+    { "at": 0, "name": "Koy ağzı" },
+    { "at": 260, "name": "İskele", "hint": "balıkçıları kurtar" },
+    { "at": 478, "name": "Koyun içi" }
+  ]
+}

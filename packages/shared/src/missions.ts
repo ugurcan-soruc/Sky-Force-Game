@@ -19,7 +19,6 @@ export interface MissionStats {
   civilianZones: number;
   helisLost: number;
   repairUsed: boolean;
-  wentLow: boolean;
   bombsUsed: number;
   bestMultiplier: number;
 }
@@ -51,7 +50,7 @@ export function missionId(m: MissionDef): string {
 export function missionLabel(m: MissionDef): string {
   switch (m.type) {
     case 'killPct':
-      return `Düşmanların ${pct(m.value)}'ini yok et`;
+      return m.value >= 1 ? 'Düşmanların tamamını yok et' : `Düşmanların ${pct(m.value)}'ini yok et`;
     case 'noDamage':
       return 'Hasar almadan bitir';
     case 'structuresPct':
@@ -64,8 +63,6 @@ export function missionLabel(m: MissionDef): string {
       return 'Kurtarma helikopterini kayıpsız koru';
     case 'noRepair':
       return 'Tamir noktası kullanmadan bitir';
-    case 'highOnly':
-      return 'Yalnızca yüksek irtifada bitir';
     case 'noBomb':
       return 'Hiç bomba kullanma';
     case 'chain':
@@ -109,10 +106,6 @@ export function evaluateMission(m: MissionDef, s: MissionStats): MissionResult {
       break;
     case 'noRepair':
       ok = !s.repairUsed;
-      progress = ok ? 'tutuyor' : 'bozuldu';
-      break;
-    case 'highOnly':
-      ok = !s.wentLow;
       progress = ok ? 'tutuyor' : 'bozuldu';
       break;
     case 'noBomb':

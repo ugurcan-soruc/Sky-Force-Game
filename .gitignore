@@ -16,5 +16,15 @@ apps/client/public/models/**/*.bin
 apps/client/public/textures/ground/*
 # manifest.json kalır: hangi modelin hangi ayarla (boy, dönüş, ışık) ekleneceğinin kaydı.
 # Dosyalar yoksa oyun yine açılır; eksik modellerin yerine kodla çizilen yer tutucular ya da boş zemin gelir.
+
+# test/py caches
+.vitest/
+__pycache__/
+*.pyc
 graphify-out/
 CLAUDE.md
+
+# ---- hikâye referansları git'e girmez (ham kaynaklar, araştırma notları, touchstone kataloğu)
+docs/hikaye/_kaynaklar/
+docs/hikaye/gokpence/refs/
+docs/hikaye/touchstones/

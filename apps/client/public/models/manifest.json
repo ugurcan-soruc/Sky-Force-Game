@@ -3,145 +3,303 @@
     "tb2": {
       "file": "tb2.glb",
       "size": 4.4,
-      "rotY": 4.71238898038469,
+      "rotY": 0,
       "y": 0,
-      "source": "tb2.glb"
+      "source": "tb2_blender.glb"
     },
     "swarm_drone": {
       "file": "swarm_drone.glb",
       "size": 1.8,
       "rotY": 0,
       "y": 0,
-      "source": "swarm_drone.glb"
+      "source": "swarm_drone_blender.glb"
     },
     "tb3": {
       "file": "tb3.glb",
-      "size": 3.9,
-      "rotY": 4.71238898038469,
+      "size": 5.1,
+      "rotY": 0,
       "y": 0,
-      "source": "tb3.glb"
+      "source": "tb3_blender.glb"
+    },
+    "akinci": {
+      "file": "akinci.glb",
+      "size": 6.4,
+      "rotY": 0,
+      "y": 0,
+      "source": "akinci_blender.glb"
+    },
+    "kizilelma": {
+      "file": "kizilelma.glb",
+      "size": 4.4,
+      "rotY": 0,
+      "y": 0,
+      "source": "kizilelma_blender.glb"
     },
     "jet": {
       "file": "jet.glb",
-      "size": 2.8,
-      "rotY": 4.71238898038469,
+      "size": 3.4,
+      "rotY": 0,
       "y": 0,
-      "source": "fighter_jet.glb"
+      "source": "jet_blender.glb"
+    },
+    "helicopter": {
+      "file": "helicopter.glb",
+      "size": 3.8,
+      "rotY": 0,
+      "y": 0,
+      "source": "helicopter_blender.glb"
     },
     "gunboat": {
       "file": "gunboat.glb",
       "size": 3.6,
-      "rotY": 4.71238898038469,
-      "y": 0.8,
-      "source": "patrol-boat.glb"
+      "rotY": 0,
+      "y": 0.449,
+      "source": "gunboat_blender.glb"
     },
-    "akinci": {
-      "file": "akinci.glb",
-      "size": 5.6,
+    "corvette": {
+      "file": "corvette.glb",
+      "size": 6,
+      "rotY": 0,
+      "y": 0.709,
+      "source": "corvette_blender.glb"
+    },
+    "patrol_boat": {
+      "file": "patrol_boat.glb",
+      "size": 2.4,
+      "rotY": 0,
+      "y": 0.307,
+      "source": "patrol_boat_blender.glb"
+    },
+    "frigate": {
+      "file": "frigate.glb",
+      "size": 7.5,
+      "rotY": 0,
+      "y": 0.838,
+      "source": "frigate_blender.glb"
+    },
+    "destroyer": {
+      "file": "destroyer.glb",
+      "size": 9.4,
+      "rotY": 0,
+      "y": 0.941,
+      "source": "destroyer_blender.glb"
+    },
+    "rescue_heli": {
+      "file": "rescue_heli.glb",
+      "size": 3.8,
       "rotY": 4.71238898038469,
       "y": 0,
-      "source": "akinci.glb"
+      "source": "rescue_heli.glb"
     },
-    "kizilelma": {
-      "file": "kizilelma.glb",
-      "size": 3.4,
-      "rotY": 4.71238898038469,
+    "tank": {
+      "file": "tank.glb",
+      "size": 3,
+      "rotY": 0,
       "y": 0,
-      "source": "kizilelma.glb"
+      "source": "tank_blender.glb"
+    },
+    "civilian": {
+      "file": "civilian.glb",
+      "size": 4,
+      "rotY": 0,
+      "y": 0,
+      "source": "civilian.glb"
+    },
+    "aa_gun": {
+      "file": "aa_gun.glb",
+      "size": 2.4,
+      "rotY": 0,
+      "y": 0,
+      "source": "aa_gun_blender.glb"
+    },
+    "bunker": {
+      "file": "bunker.glb",
+      "size": 3.2,
+      "rotY": 0,
+      "y": 0,
+      "source": "bunker_blender.glb"
+    },
+    "radar": {
+      "file": "radar.glb",
+      "size": 2.8,
+      "rotY": 0,
+      "y": 0,
+      "source": "radar_blender.glb"
+    },
+    "depot": {
+      "file": "depot.glb",
+      "size": 3,
+      "rotY": 0,
+      "y": 0,
+      "source": "depot_blender.glb"
     }
   },
   "decor": {
+    "olive": [
+      {
+        "file": "decor/olive_1.glb",
+        "source": "olive_1_blender.glb"
+      },
+      {
+        "file": "decor/olive_2.glb",
+        "source": "olive_2_blender.glb"
+      },
+      {
+        "file": "decor/olive_3.glb",
+        "source": "olive_3_blender.glb"
+      }
+    ],
+    "cypress": [
+      {
+        "file": "decor/cypress_1.glb",
+        "source": "cypress_1_blender.glb"
+      },
+      {
+        "file": "decor/cypress_2.glb",
+        "source": "cypress_2_blender.glb"
+      }
+    ],
     "palm": [
       {
         "file": "decor/palm_1.glb",
-        "source": "palm_1.glb"
+        "source": "palm_1_blender.glb"
+      },
+      {
+        "file": "decor/palm_2.glb",
+        "source": "palm_2_blender.glb"
       }
     ],
     "bush": [
       {
         "file": "decor/bush_1.glb",
-        "source": "bush_1.glb"
+        "source": "bush_1_blender.glb"
       },
       {
         "file": "decor/bush_2.glb",
-        "source": "bush_2.glb"
-      }
-    ],
-    "tower": [
-      {
-        "file": "decor/tower_1.glb",
-        "source": "tower_1.glb"
+        "source": "bush_2_blender.glb"
       },
       {
-        "file": "decor/tower_2.glb",
-        "source": "tower_2.glb"
-      }
-    ],
-    "fishingBoat": [
-      {
-        "file": "decor/fishingBoat_1.glb",
-        "source": "fishingBoat_1.glb"
-      },
-      {
-        "file": "decor/fishingBoat_2.glb",
-        "source": "fishingBoat_2.glb"
-      }
-    ],
-    "cliff": [
-      {
-        "file": "decor/cliff_1.glb",
-        "source": "cliff_1.glb"
-      },
-      {
-        "file": "decor/cliff_2.glb",
-        "source": "cliff_2.glb"
-      },
-      {
-        "file": "decor/cliff_3.glb",
-        "source": "rock_formation.glb",
-        "aydinlat": 100
-      }
-    ],
-    "olive": [
-      {
-        "file": "decor/olive_2.glb",
-        "source": "olive_2.glb"
-      }
-    ],
-    "house": [
-      {
-        "file": "decor/house_1.glb",
-        "source": "house_1.glb"
-      }
-    ],
-    "mosque": [
-      {
-        "file": "decor/mosque_1.glb",
-        "source": "mosque_1.glb",
-        "light": 0.5
-      },
-      {
-        "file": "decor/mosque_2.glb",
-        "source": "mosque_2.glb"
-      }
-    ],
-    "wreck": [
-      {
-        "file": "decor/wreck_1.glb",
-        "source": "wreck_1.glb",
-        "simplifyError": 1
-      }
-    ],
-    "pier": [
-      {
-        "file": "decor/pier_1.glb",
-        "source": "pier_1.glb"
+        "file": "decor/bush_3.glb",
+        "source": "bush_3_blender.glb"
       }
     ],
     "rock": [
       {
         "file": "decor/rock_1.glb",
-        "source": "small_rock.glb"
+        "source": "rock_1_blender.glb"
+      },
+      {
+        "file": "decor/rock_2.glb",
+        "source": "rock_2_blender.glb"
+      },
+      {
+        "file": "decor/rock_3.glb",
+        "source": "rock_3_blender.glb"
+      }
+    ],
+    "cliff": [
+      {
+        "file": "decor/cliff_1.glb",
+        "source": "cliff_1_blender.glb"
+      },
+      {
+        "file": "decor/cliff_2.glb",
+        "source": "cliff_2_blender.glb"
+      },
+      {
+        "file": "decor/cliff_3.glb",
+        "source": "cliff_3_blender.glb"
+      }
+    ],
+    "house": [
+      {
+        "file": "decor/house_1.glb",
+        "source": "house_1_blender.glb"
+      },
+      {
+        "file": "decor/house_2.glb",
+        "source": "house_2_blender.glb"
+      },
+      {
+        "file": "decor/house_3.glb",
+        "source": "house_3_blender.glb"
+      },
+      {
+        "file": "decor/house_5.glb",
+        "source": "house_5.glb"
+      },
+      {
+        "file": "decor/house_6.glb",
+        "source": "house_6.glb"
+      },
+      {
+        "file": "decor/house_7.glb",
+        "source": "house_7.glb"
+      },
+      {
+        "file": "decor/house_8.glb",
+        "source": "house_8.glb"
+      }
+    ],
+    "houseDome": [
+      {
+        "file": "decor/houseDome_1.glb",
+        "source": "houseDome_1_blender.glb"
+      },
+      {
+        "file": "decor/houseDome_2.glb",
+        "source": "houseDome_2_blender.glb"
+      }
+    ],
+    "mosque": [
+      {
+        "file": "decor/mosque_1.glb",
+        "source": "mosque_1_blender.glb"
+      },
+      {
+        "file": "decor/mosque_2.glb",
+        "source": "mosque_2_blender.glb"
+      }
+    ],
+    "tower": [
+      {
+        "file": "decor/tower_1.glb",
+        "source": "tower_1_blender.glb"
+      },
+      {
+        "file": "decor/tower_2.glb",
+        "source": "tower_2_blender.glb"
+      },
+      {
+        "file": "decor/tower_3.glb",
+        "source": "tower_3.glb",
+        "scale": 0.6
+      }
+    ],
+    "pier": [
+      {
+        "file": "decor/pier_1.glb",
+        "source": "pier_1_blender.glb"
+      },
+      {
+        "file": "decor/pier_2.glb",
+        "source": "pier_2_blender.glb"
+      }
+    ],
+    "fishingBoat": [
+      {
+        "file": "decor/fishingBoat_1.glb",
+        "source": "fishingBoat_1_blender.glb"
+      },
+      {
+        "file": "decor/fishingBoat_2.glb",
+        "source": "fishingBoat_2_blender.glb"
+      }
+    ],
+    "wreck": [
+      {
+        "file": "decor/wreck_1.glb",
+        "source": "wreck_1_blender.glb"
       }
     ]
   }

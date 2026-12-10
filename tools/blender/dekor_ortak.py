@@ -1,0 +1,343 @@
+"""Doğa dekoru (zeytin, servi, palmiye, çalı, kaya, uçurum) için ortak yardımcılar.
+Koordinat: Blender'ın kendi düzeni (x, y yatay; z yukarı). Dekor simetrik olduğundan lib.F kullanılmaz.
+Taban z=0 civarında, merkez x=y=0. Oyun dekoru tepeden pişirir: taç/gövde silüeti ve renk ayrımı önemli."""
+import math
+import random
+
+import bmesh
+from mathutils import Matrix, Vector
+
+import lib
+
+
+def begin(taban, varyant):
+    """Koleksiyon + kök kurar. Kök adı '<TABAN>_<varyant>' (export_ucaklar bu adla bulur)."""
+    ad = f'{taban}_{varyant}'
+    col = lib.fresh_collection('DK_' + ad)
+    rt = lib.root(ad, col)
+    return ad, col, rt
+
+
+def finish(ad, rt, parts):
+    """Parçaları tek mesh'te birleştirir; build() dönüş sözlüğü."""
+    gov = lib.join(parts, ad + '_govde')
+    gov.parent = rt
+    return {'tris': lib.tris(list(rt.children_recursive)), 'dims': lib.dims(rt)}
+
+
+def noise3(rnd, k=5, fmin=1.2, fmax=3.2):
+    """Düzgün, yönden bağımlı gürültü: f(p) -> [-1, 1]. Topak topak taç ve kaya yüzeyi için."""
+    terms = []
+    for _ in range(k):
+        d = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1)))
+        if d.length < 0.1:
+            d = Vector((1, 0, 0))
+        terms.append((d.normalized() * rnd.uniform(fmin, fmax), rnd.uniform(0, 6.283), rnd.uniform(0.5, 1.0)))
+    tot = sum(t[2] for t in terms)
+
+    def f(p):
+        return sum(a * math.sin(w.dot(p) + ph) for w, ph, a in terms) / tot
+    return f
+
+
+def duz(ob):
+    """Yüzleri düz gölgeli yapar (köşeli kaya/uçurum)."""
+    for p in ob.data.polygons:
+        p.use_smooth = False
+    return ob
+
+
+def boya(ob, fn):
+    """Yüz başına malzeme indeksi: fn(merkez, normal) -> indeks."""
+    for p in ob.data.polygons:
+        p.material_index = fn(p.center, p.normal)
+    return ob
+
+
+def blob(name, c, rad, m, col, parent, seed, seg=12, rings=7, gurultu=0.18, kose=0.0, zmin=None, yaw=0.0,
+         yuz_duz=False):
+    """Düzensiz yuvarlak küme (gürültülü elipsoid). rad=(rx, ry, rz); zmin: tabanı bu z'ye kırpar."""
+    rnd = random.Random(seed)
+    nf = noise3(rnd)
+    cy, sy = math.cos(yaw), math.sin(yaw)
+
+    def pt(d):
+        k = 1 + gurultu * nf(d) + (rnd.uniform(-kose, kose) if kose else 0.0)
+        x, y, z = d.x * rad[0] * k, d.y * rad[1] * k, d.z * rad[2] * k
+        p = Vector((c[0] + x * cy - y * sy, c[1] + x * sy + y * cy, c[2] + z))
+        if zmin is not None:
+            p.z = max(p.z, zmin)
+        return p
+
+    verts = [pt(Vector((0, 0, 1)))]
+    for j in range(1, rings):
+        th = math.pi * j / rings
+        for i in range(seg):
+            ph = 2 * math.pi * i / seg
+            verts.append(pt(Vector((math.sin(th) * math.cos(ph), math.sin(th) * math.sin(ph), math.cos(th)))))
+    verts.append(pt(Vector((0, 0, -1))))
+    bot = len(verts) - 1
+    faces = [(0, 1 + i, 1 + (i + 1) % seg) for i in range(seg)]
+    for j in range(rings - 2):
+        o = 1 + j * seg
+        for i in range(seg):
+            faces.append((o + i, o + seg + i, o + seg + (i + 1) % seg, o + (i + 1) % seg))
+    o = 1 + (rings - 2) * seg
+    faces += [(o + i, bot, o + (i + 1) % seg) for i in range(seg)]
+    ob = lib.mk(name, verts, faces, m, col, parent, sharp=60)
+    return duz(ob) if yuz_duz else ob
+
+
+def sweep(name, pts, radii, m, col, parent, n=8, sharp=55):
+    """Yol boyunca değişken yarıçaplı boru (gövde, dal). Yarıçap 0 olan uç sivri biter."""
+    P = [Vector(p) for p in pts]
+    T = []
+    for i in range(len(P)):
+        a = P[max(i - 1, 0)]
+        b = P[min(i + 1, len(P) - 1)]
+        T.append((b - a).normalized())
+    ref = Vector((0, 0, 1)) if abs(T[0].z) < 0.9 else Vector((1, 0, 0))
+    u = T[0].cross(ref).normalized()
+    verts, rings = [], []
+    for p, t, r in zip(P, T, radii):
+        u = u - t * u.dot(t)
+        if u.length < 1e-6:
+            u = t.orthogonal()
+        u = u.normalized()
+        v = t.cross(u)
+        if r < 1e-5:
+            rings.append([len(verts)])
+            verts.append(p)
+            continue
+        ring = []
+        for k in range(n):
+            a = 2 * math.pi * k / n
+            ring.append(len(verts))
+            verts.append(p + (u * math.cos(a) + v * math.sin(a)) * r)
+        rings.append(ring)
+    faces = []
+    for r0, r1 in zip(rings, rings[1:]):
+        if len(r0) == 1 and len(r1) == 1:
+            continue
+        if len(r0) == 1:
+            faces += [(r0[0], r1[(i + 1) % n], r1[i]) for i in range(n)]
+        elif len(r1) == 1:
+            faces += [(r0[i], r0[(i + 1) % n], r1[0]) for i in range(n)]
+        else:
+            faces += [(r0[i], r0[(i + 1) % n], r1[(i + 1) % n], r1[i]) for i in range(n)]
+    if len(rings[0]) > 1:
+        faces.append(tuple(reversed(rings[0])))
+    if len(rings[-1]) > 1:
+        faces.append(tuple(rings[-1]))
+    return lib.mk(name, verts, faces, m, col, parent, sharp=sharp)
+
+
+def hull(name, pts, m, col, parent, sharp=60):
+    """Nokta bulutunun dışbükey zarfı: köşeli, yüzlü kaya. Düz gölgeli döner."""
+    bm = bmesh.new()
+    for p in pts:
+        bm.verts.new(p)
+    res = bmesh.ops.convex_hull(bm, input=bm.verts[:], use_existing_faces=False)
+    fs = [g for g in res['geom'] if isinstance(g, bmesh.types.BMFace)]
+    idx, verts, faces = {}, [], []
+    for f in fs:
+        for v in f.verts:
+            if v not in idx:
+                idx[v] = len(verts)
+                verts.append(v.co.copy())
+        faces.append(tuple(idx[v] for v in f.verts))
+    bm.free()
+    return duz(lib.mk(name, verts, faces, m, col, parent, sharp=sharp))
+
+
+def tas(name, c, rad, m, col, parent, seed, npts=50, zmin=0.0, ztop=None, yaw=0.0, aralik=(0.8, 1.0)):
+    """Köşeli taş: elipsoid içinde rastgele noktaların dışbükey zarfı; alt kırpılır (zemine oturur),
+    ztop verilirse üst düzleştirilir (kireçtaşı blok)."""
+    rnd = random.Random(seed)
+    cy, sy = math.cos(yaw), math.sin(yaw)
+    pts = []
+    for _ in range(npts):
+        d = Vector((rnd.gauss(0, 1), rnd.gauss(0, 1), rnd.gauss(0, 1)))
+        if d.length < 1e-3:
+            continue
+        d = d.normalized() * rnd.uniform(*aralik)
+        x, y, z = d.x * rad[0], d.y * rad[1], d.z * rad[2]
+        p = Vector((c[0] + x * cy - y * sy, c[1] + x * sy + y * cy, c[2] + z))
+        p.z = max(p.z, zmin)
+        if ztop is not None:
+            p.z = min(p.z, ztop)
+        pts.append(p)
+    return hull(name, pts, m, col, parent)
+
+
+# ---------------------------------------------------------------- yapı yardımcıları (ev, cami, kule, iskele, tekne)
+# Hepsi Blender koordinatında (x, y yatay; z yukarı). m: tek malzeme ya da liste; mi: yüz grubu → malzeme indeksi.
+
+def _yaw(p, yaw, c):
+    """Noktayı c çevresinde yaw kadar döndürür (yalnız x, y)."""
+    cy, sy = math.cos(yaw), math.sin(yaw)
+    return Vector((c[0] + (p[0] - c[0]) * cy - (p[1] - c[1]) * sy, c[1] + (p[0] - c[0]) * sy + (p[1] - c[1]) * cy, p[2]))
+
+
+def indeksle(ob, fm):
+    """Yüzlere sırayla malzeme indeksi yazar (lib.mk yüz sırasını korur)."""
+    for p, k in zip(ob.data.polygons, fm):
+        p.material_index = k
+    return ob
+
+
+def prizma(name, xy, z0, z1, m, col, parent, mi=(0, 0), sharp=30):
+    """Düşey prizma: xy çokgeni z0..z1 arası. mi=(yan, kapak) malzeme indeksleri."""
+    n = len(xy)
+    verts = [(x, y, z0) for x, y in xy] + [(x, y, z1) for x, y in xy]
+    faces = [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))]
+    fm = [mi[1], mi[1]]
+    for i in range(n):
+        j = (i + 1) % n
+        faces.append((i, j, n + j, n + i))
+        fm.append(mi[0])
+    return indeksle(lib.mk(name, verts, faces, m, col, parent, sharp=sharp), fm)
+
+
+def blok(name, x, y, z, m, col, parent, yaw=0.0, c=(0.0, 0.0), mi=(0, 0)):
+    """Eksen hizalı kutu: x=(x0,x1), y=(y0,y1), z=(z0,z1). yaw verilirse c çevresinde döner."""
+    pts = [_yaw((a, b, 0), yaw, c) for a, b in ((x[0], y[0]), (x[1], y[0]), (x[1], y[1]), (x[0], y[1]))]
+    return prizma(name, [(p.x, p.y) for p in pts], z[0], z[1], m, col, parent, mi=mi)
+
+
+def kutu(name, c, s, m, col, parent, yaw=0.0, mi=(0, 0)):
+    """Taban merkezi c=(x, y, z0), boyut s=(sx, sy, yükseklik); kendi merkezi çevresinde yaw döner."""
+    return blok(name, (c[0] - s[0] / 2, c[0] + s[0] / 2), (c[1] - s[1] / 2, c[1] + s[1] / 2), (c[2], c[2] + s[2]),
+                m, col, parent, yaw=yaw, c=(c[0], c[1]), mi=mi)
+
+
+def donel(name, prof, n, m, col, parent, c=(0.0, 0.0, 0.0), mi=None, sharp=50, rot=0.0, kapali=False, kapak=None):
+    """Dönel gövde: prof=[(yarıçap, z)] noktaları düşey eksen etrafında n dilimle döndürülür. r=0 olan uç sivri biter.
+    mi: parça başına malzeme indeksi (len(prof)-1). kapali=True: profil başa bağlanır (halka/simit kesiti).
+    kapak: (alt, üst) malzeme indeksi; r>0 uçlar düz kapatılır (kapali iken kapak yok)."""
+    verts, rings = [], []
+    for r, z in prof:
+        if r < 1e-6:
+            rings.append([len(verts)])
+            verts.append(Vector((c[0], c[1], c[2] + z)))
+            continue
+        ring = []
+        for k in range(n):
+            a = rot + 2 * math.pi * k / n
+            ring.append(len(verts))
+            verts.append(Vector((c[0] + r * math.cos(a), c[1] + r * math.sin(a), c[2] + z)))
+        rings.append(ring)
+    pairs = list(zip(rings, rings[1:]))
+    if kapali:
+        pairs.append((rings[-1], rings[0]))
+    faces, fm = [], []
+    for i, (r0, r1) in enumerate(pairs):
+        k0 = mi[i] if mi else 0
+        if len(r0) == 1 and len(r1) == 1:
+            continue
+        for k in range(n):
+            j = (k + 1) % n
+            if len(r0) == 1:
+                faces.append((r0[0], r1[j], r1[k]))
+            elif len(r1) == 1:
+                faces.append((r0[k], r0[j], r1[0]))
+            else:
+                faces.append((r0[k], r0[j], r1[j], r1[k]))
+            fm.append(k0)
+    if not kapali:
+        kp = kapak or ((mi[0] if mi else 0), (mi[-1] if mi else 0))
+        if len(rings[0]) > 1:
+            faces.append(tuple(reversed(rings[0])))
+            fm.append(kp[0])
+        if len(rings[-1]) > 1:
+            faces.append(tuple(rings[-1]))
+            fm.append(kp[1])
+    return indeksle(lib.mk(name, verts, faces, m, col, parent, sharp=sharp), fm)
+
+
+def kubbe(name, c, r, m, col, parent, h=None, n=16, halka=8, sharp=75, mi=0):
+    """Yarım küre kubbe: taban merkezi c=(x, y, z0), yarıçap r, yükseklik h (varsayılan 0.92 r)."""
+    h = h or r * 0.92
+    prof = [(r * math.cos(math.pi / 2 * i / halka), h * math.sin(math.pi / 2 * i / halka)) for i in range(halka)]
+    prof.append((0.0, h))
+    return donel(name, prof, n, m, col, parent, c=c, mi=[mi] * (len(prof) - 1), sharp=sharp, kapak=(mi, mi))
+
+
+def alem(name, c, olcek, m, col, parent, mi=0):
+    """Kubbe/külah alemi: boyun, büyük küre, küçük küre, ucu sivri; taban merkezi c, ~1.05*olcek yüksekliğinde."""
+    s = olcek
+    prof = [(0.06 * s, 0), (0.05 * s, 0.30 * s), (0.17 * s, 0.38 * s), (0.17 * s, 0.50 * s), (0.06 * s, 0.58 * s),
+            (0.09 * s, 0.66 * s), (0.09 * s, 0.76 * s), (0.0, 1.05 * s)]
+    return donel(name, prof, 8, m, col, parent, c=c, mi=[mi] * (len(prof) - 1), sharp=60)
+
+
+def kirma(name, c, hx, hy, z0, H, mats, col, parent, rows=6, yaw=0.0, kalin=0.14, lip=0.05):
+    """Kiremit kırma çatı (dört yüzlü, 45° kalça). Saçak dikdörtgeni yarı boyutları hx>hy, saçak z0, mahya z0+H.
+    mats=[açık, koyu, kenar]: -y/-x yüzleri açık (ışık), +y/+x koyu (gölge); kiremit sırası basamakları ve saçak
+    bandı kenar renginde. Döner: [çatı, mahya]."""
+    r = hx - hy
+    verts, faces, fm = [], [], []
+
+    def P(x, y, z):
+        verts.append(_yaw((c[0] + x, c[1] + y, z), yaw, c))
+        return len(verts) - 1
+
+    def halka(t, dz):
+        hxt, hyt, z = hx - hy * t, hy * (1 - t), z0 + H * t + dz
+        if hyt < 1e-6:
+            a, b = P(-r, 0, z), P(r, 0, z)
+            return [a, b, b, a]
+        return [P(-hxt, -hyt, z), P(hxt, -hyt, z), P(hxt, hyt, z), P(-hxt, hyt, z)]
+
+    def bagla(a, b, idx):
+        for s in range(4):
+            q = (a[s], a[(s + 1) % 4], b[(s + 1) % 4], b[s])
+            d = tuple(v for i, v in enumerate(q) if v != q[i - 1])
+            if len(d) >= 3:
+                faces.append(d)
+                fm.append(idx[s])
+    yan = (0, 1, 1, 0)  # ön, sağ, arka, sol
+    alt = [P(-hx, -hy, z0 - kalin), P(hx, -hy, z0 - kalin), P(hx, hy, z0 - kalin), P(-hx, hy, z0 - kalin)]
+    faces.append(tuple(reversed(alt)))
+    fm.append(2)
+    prev = halka(0.0, 0.0)
+    bagla(alt, prev, (2, 2, 2, 2))
+    for i in range(rows):
+        lo = halka(i / rows, lip if i else 0.0) if i else prev
+        if i:
+            bagla(prev, lo, (2, 2, 2, 2))
+        up = halka((i + 1) / rows, 0.0)
+        bagla(lo, up, yan)
+        prev = up
+    roof = indeksle(lib.mk(name, verts, faces, mats, col, parent, sharp=25), fm)
+    mahya = kutu(name + '_mahya', (c[0], c[1], z0 + H - 0.03), (2 * r + 0.4, 0.22, 0.14), mats[2], col, parent, yaw=yaw)
+    return [roof, mahya]
+
+
+def don(parts, euler, ofs=(0.0, 0.0, 0.0)):
+    """Parçaların köşelerini origin çevresinde Euler (XYZ, radyan) döndürüp ofs kadar kaydırır."""
+    M = Matrix.Translation(Vector(ofs)) @ Matrix.Rotation(euler[2], 4, 'Z') @ Matrix.Rotation(euler[1], 4, 'Y') @ \
+        Matrix.Rotation(euler[0], 4, 'X')
+    for p in parts:
+        p.data.transform(M)
+
+
+def sinir(parts):
+    """Parça köşelerinin sınır kutusu: (min Vector, max Vector)."""
+    lo = Vector((1e9, 1e9, 1e9))
+    hi = Vector((-1e9, -1e9, -1e9))
+    for p in parts:
+        for v in p.data.vertices:
+            lo = Vector((min(lo.x, v.co.x), min(lo.y, v.co.y), min(lo.z, v.co.z)))
+            hi = Vector((max(hi.x, v.co.x), max(hi.y, v.co.y), max(hi.z, v.co.z)))
+    return lo, hi
+
+
+def bitir(ad, rt, parts, merkez=True):
+    """finish() gibi, ama önce parçaları x=y=0 etrafında ortalar (z'ye dokunmaz). Parçalar köke bağlı, dönüşsüz olmalı."""
+    parts = [p for p in parts if p is not None]
+    if merkez:
+        lo, hi = sinir(parts)
+        for p in parts:
+            p.data.transform(Matrix.Translation(Vector((-(lo.x + hi.x) / 2, -(lo.y + hi.y) / 2, 0.0))))
+    return finish(ad, rt, parts)

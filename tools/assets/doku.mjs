@@ -5,8 +5,8 @@
 //   --kirp=0.15  kenarlardan bu oranda kırp (Megascans gibi kenarı lekeli dokular)
 //   --ayna       2×2 aynalayarak döşenebilir yap (dikişsiz; desen simetrik olur)
 //   --karsitlik=2.4  ortalama korunarak karşıtlığı artır (ince kum gibi düşük karşıtlıklı dokular pişirmede kaybolur)
-// Örnek: npm run doku -- grass assets/raw/realtime_grass.glb Material
-//        npm run doku -- pebbles assets/raw/beach_sand_with_pebbles.glb Beach_Sand_With_Pebbles_weosabwga_Mid 1024 --kirp=0.15 --ayna
+// Örnek: npm run doku -- grass assets/raw/grass.glb Material
+//        npm run doku -- pebbles assets/raw/pebbles.glb Beach_Sand_With_Pebbles_weosabwga_Mid 1024 --kirp=0.15 --ayna
 //        npm run doku -- sand .cache/acilan/beach_sand/Textures/T_vletdha_2K_B.png "" 1024 --karsitlik=2.4
 // Çıktı: apps/client/public/textures/ground/<ad>.jpg  (+ döşeme denetimi için .cache/<ad>_2x2.jpg)
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';

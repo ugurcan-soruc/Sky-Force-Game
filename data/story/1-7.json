@@ -1,0 +1,262 @@
+{
+  "map": "1-7",
+  "briefing": [
+    {
+      "text": "*Güneşli bir sabah. Çaylak tezgâhın başında ıslık çalıyor; tezgâhın köşesinde Deniz'in bıraktığı, çocuk eliyle çizilmiş bir uçak resmi duruyor.*"
+    },
+    {
+      "who": "kontrol",
+      "text": "Komutanım, bugünkü hedef kıyı yolunun sonundaki balıkhane. Fabrikada ve rıhtımda işçiler mahsur. Öz fabrikanın binalarını da kendine üs yapmış."
+    },
+    {
+      "who": "koca",
+      "text": "Balıkhane ha! Ha ha! Akşama balık var demek!"
+    },
+    {
+      "who": "caylak",
+      "text": "Koca abi, fabrikada Öz var, balık değil!"
+    },
+    {
+      "who": "ece",
+      "text": "*camlı dolabın önünden kalkıyor; gözlerinin altı mor* Komutanım, bir şey söylemem lazım. Son haftalarda topladığımız kristaller... her seferinde biraz daha büyük geliyor. Bugün bunu kendi gözümle görmek istiyorum."
+    },
+    {
+      "who": "usta",
+      "text": "*gözlüğünün üstünden Ece'ye bakıyor* Uyumadınız mı doktor?"
+    },
+    {
+      "who": "ece",
+      "text": "Uyurum. Sonra."
+    }
+  ],
+  "radio": [
+    {
+      "on": "mapStart",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Gökpençe filosu, hedefimiz balıkhane. İşçileri kurtaracak, fabrikadaki Öz yapılarını yıkacağız. Doktor Ece kristalleri yakından görmek istiyor; çekirdekleri patlattığınızda kameralara dikkat edin."
+        },
+        {
+          "who": "koca",
+          "text": "Anlaşıldı kontrol! Kameralar bende, roketler komutanımda!"
+        },
+        {
+          "who": "caylak",
+          "text": "Emredersiniz komutanım! Uçak pırıl pırıl, bugün çok iyi uçacak!"
+        },
+        {
+          "who": "usta",
+          "text": "Kanadınız kırılmasın çocuklar."
+        }
+      ]
+    },
+    {
+      "on": "section:Balıkhane",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Balıkhanenin binaları Öz'ün elinde. Depoları ve sığınakları yıkarsak fabrikayı ondan geri almış oluruz."
+        },
+        {
+          "who": "koca",
+          "text": "Anlaşıldı. Fabrikayı balıkçılara geri veriyoruz!"
+        }
+      ]
+    },
+    {
+      "on": "section:Siviller",
+      "lines": [
+        {
+          "who": "kurtarma",
+          "text": "Kurtarma, kıyı yolunun üstünde! Komutanım, dört kişi var. Bir de kedileri var, kediyi de alıyorum, kimse itiraz etmesin!"
+        }
+      ]
+    },
+    {
+      "on": "section:Körfez",
+      "lines": [
+        {
+          "who": "ece",
+          "text": "Komutanım, şu botun çekirdeğine bakın... Bu kadar küçük bir teknede bu kadar büyük bir çekirdek olmamalı."
+        },
+        {
+          "who": "kontrol",
+          "text": "Ne kadar büyük doktor? Defterime yazmam lazım."
+        },
+        {
+          "who": "ece",
+          "text": "İki katı. Büyüyor Kontrol."
+        }
+      ]
+    },
+    {
+      "on": "section:İşçiler",
+      "lines": [
+        {
+          "who": "kurtarma",
+          "text": "Kurtarma yine iş başında! Komutanım, rıhtımda on iki işçi var. İki seferde alırım, biraz sabır!"
+        },
+        {
+          "who": "koca",
+          "text": "Sen işine bak Kurtarma, iki sefer de olsa üç sefer de olsa arkandayım."
+        }
+      ]
+    },
+    {
+      "on": "bossAppear",
+      "enemy": "frigate",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Fırkateyn göründü komutanım. Körfezin çıkışında."
+        },
+        {
+          "who": "ece",
+          "text": "Bacaya nişan alın ama bu sefer daha uzun sürecek. Çekirdek büyüdükçe daha derine gömülüyor."
+        },
+        {
+          "who": "koca",
+          "text": "Derinse derin doktor hanım! Biz de daha çok atarız!"
+        }
+      ]
+    },
+    {
+      "on": "bossHalf",
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Derin dediniz doktor hanım, biz de kazdık! Az kaldı komutanım!"
+        }
+      ]
+    },
+    {
+      "on": "mapClear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Fırkateyn battı. Balıkhane ve rıhtım temiz. Görev başarılı."
+        },
+        {
+          "who": "koca",
+          "text": "Akşam balık var dediğimi kimse unutmasın! Elinize sağlık komutanım!"
+        },
+        {
+          "who": "caylak",
+          "text": "Elinize sağlık komutanım! Kurtarma, kedi iyi mi?"
+        },
+        {
+          "who": "ece",
+          "text": "Teşekkür ederim komutanım. Kristalleri hangara getirin lütfen. Hepsini."
+        },
+        {
+          "who": "usta",
+          "text": "Doktor, bu akşam biraz uyuyun. Kristaller sabaha kaçmaz."
+        }
+      ]
+    },
+    {
+      "on": "pickup:weapon",
+      "optional": true,
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Silah paketi! Komutanım, fabrikanın çatısını bile delip geçer!"
+        }
+      ]
+    },
+    {
+      "on": "pickup:heal",
+      "optional": true,
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Onarım paketi! Alın komutanım, gövde bayram etsin!"
+        }
+      ]
+    },
+    {
+      "on": "ozMilestone",
+      "optional": true,
+      "lines": [
+        {
+          "who": "ece",
+          "text": "Bu kristaller... Hepsini ayrı bir kutuya koyacağım komutanım. Tartmam gerekiyor."
+        }
+      ]
+    },
+    {
+      "on": "lowHp",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Komutanım, gövde zorlanıyor. Biraz geri çekilin, ben etrafı temizleyeyim."
+        }
+      ]
+    },
+    {
+      "on": "noDamageBroken",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Yara izleri yiğidin nişanesidir komutanım. Devam!"
+        }
+      ]
+    }
+  ],
+  "win": [
+    {
+      "text": "*Uçak piste iniyor. Kurtarma'nın helikopterinden işçiler iniyor; en sonda bir kedi, bir işçinin kucağında.*"
+    },
+    {
+      "who": "kontrol",
+      "text": "Balıkhane temiz komutanım. On altı işçi ve bir kedi güvende."
+    },
+    {
+      "who": "caylak",
+      "text": "*kediyi sevmeye koşuyor* Kedi de güvende!"
+    },
+    {
+      "who": "ece",
+      "text": "*kristal kutusunu iki eliyle taşıyor, kutu ağır* Komutanım, bu akşam size bir şey göstereceğim."
+    },
+    {
+      "who": "koca",
+      "text": "Ha ha ha! Önce balık doktor hanım! Sonra ne isterseniz!"
+    }
+  ],
+  "lose": [
+    {
+      "text": "*Uçak sarsılarak iniyor; kanadında yeşil bir leke var.*"
+    },
+    {
+      "who": "caylak",
+      "text": "*lekeye bakıp kaşlarını çatıyor* Bu ne? Kristal tozu mu? Hemen temizlerim komutanım."
+    },
+    {
+      "who": "ece",
+      "text": "Dokunma kızım! Önce ben bakayım."
+    },
+    {
+      "who": "kontrol",
+      "text": "Kurtarma ilk grubu aldı. Rıhtımdakiler hâlâ orada."
+    },
+    {
+      "who": "kurtarma",
+      "text": "Rıhtımdakilere söz verdim! Kurtarma sözünden dönmez, yarın ilk sefer onlara!"
+    }
+  ],
+  "interlude": {
+    "title": "Terazi",
+    "paragraphs": [
+      "Ece akşam yemeğinden sonra Koca'dan mutfak terazisini istedi. Koca \"Balığı tartacaksanız ben tarttım zaten,\" dedi ama teraziyi getirdi.",
+      "Ece kristalleri tek tek tarttı. İlk haftanın kristallerini, sonra bugünküleri. Kontrol her sayıyı defterine yazdı.",
+      "İş bitince Kontrol sayıları alt alta topladı, bir süre baktı ve defteri Ece'ye çevirdi.",
+      "Ece sayılara bakmadı. Bugünün en büyük kristalini avucuna alıp lambanın ışığına tuttu.",
+      "\"Büyüyor,\" dedi. \"Onardıkça büyüyor.\"",
+      "Usta masanın öbür ucundan uçağın gövdesindeki küçük, sönük yeşil ışığa baktı ve çayını soğumaya bıraktı."
+    ]
+  }
+}

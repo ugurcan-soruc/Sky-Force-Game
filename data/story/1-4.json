@@ -1,0 +1,250 @@
+{
+  "map": "1-4",
+  "briefing": [
+    {
+      "text": "*Hangarın kapısı rüzgârla sarsılıyor. Tonozun tepesinde yağmur davul gibi çalıyor. Masadaki çay bardakları her şimşekte titriyor.*"
+    },
+    {
+      "who": "kontrol",
+      "text": "Komutanım, sahil karakolu iki gündür fırtınanın içinde. Karakolda mahsur kalanlar var; Kurtarma onlara ancak biz yol açarsak ulaşabilir."
+    },
+    {
+      "who": "kontrol",
+      "text": "Fırtına hattı da etkileyecek. Telsizde parazit olursa paniğe gerek yok, ben buradayım."
+    },
+    {
+      "who": "caylak",
+      "text": "Bu havada uçmak... *pencereye bakıp yutkunuyor* Uçak rüzgâra dayanır komutanım. B-ben dayanır mıyım, onu bilmiyorum."
+    },
+    {
+      "who": "koca",
+      "text": "Ha ha ha! Sen istasyonda oturuyorsun çaylak, rüzgâr sana ne yapacak? Ama korkma, ben de yanındayım."
+    },
+    {
+      "who": "ece",
+      "text": "*camlı dolabın önünde, tüplere bakıyor* Fırtınalı havada Öz'ün makinelerini hiç görmedim. Gözünüzü dört açın komutanım. Ne görürseniz bana anlatın."
+    },
+    {
+      "who": "usta",
+      "text": "*pencereden dışarı, yağmura bakıyor* Ben fırtınada uçarken rüzgârı dinlerdim. Ne zaman döneceğini önceden söyler."
+    }
+  ],
+  "radio": [
+    {
+      "on": "mapStart",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Gökpençe filosu, hat parazitli ama hepinizi duyuyorum. Hedefimiz sahil karakolu. Fırtınanın içinden geçeceğiz, benden ayrılmayın."
+        },
+        {
+          "who": "koca",
+          "text": "Bu da fırtına mı komutanım? Ben bundan beterlerini güvertede gördüm. Emriniz başımız üstüne!"
+        },
+        {
+          "who": "caylak",
+          "text": "E-emredersiniz komutanım... Şimşek çakınca gözlerimi kapatmamaya çalışacağım!"
+        },
+        {
+          "who": "usta",
+          "text": "Kanadınız kırılmasın çocuklar."
+        }
+      ]
+    },
+    {
+      "on": "firstSight:helicopter",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Komutanım, düşman helikopterleri garip davranıyor. Rüzgârdan değil... sanki birbirlerini duyamıyorlar."
+        },
+        {
+          "who": "ece",
+          "text": "Fırtına onun sesini bozuyor olabilir. Öz makinelerine ağ üzerinden ulaşır. Parazit varsa..."
+        },
+        {
+          "who": "kontrol",
+          "text": "Not ediyorum doktor."
+        }
+      ]
+    },
+    {
+      "on": "section:Mahsur kalanlar",
+      "lines": [
+        {
+          "who": "kurtarma",
+          "text": "Kurtarma, karakolun üstünde! Rüzgâr beni sağa sola savuruyor ama Kurtarma sözünden dönmez! Komutanım, altı kişi var, biraz bekleyin!"
+        },
+        {
+          "who": "koca",
+          "text": "Kurtarma, sen sivillere bak. Gökyüzü bende."
+        },
+        {
+          "who": "kurtarma",
+          "text": "Altısı da içeride! Kurtarma çıkıyor!"
+        }
+      ]
+    },
+    {
+      "on": "chainHigh",
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Heyt be! Arka arkaya dördünü birden! Komutanım, fırtına bile sizi durduramıyor!"
+        }
+      ]
+    },
+    {
+      "on": "bossAppear",
+      "enemy": "frigate",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Fırkateyn göründü komutanım. Arkasında bir tane daha var. Görev hedefimiz ikisi de."
+        },
+        {
+          "who": "koca",
+          "text": "Bunlar... bunlar Ege'nin fırkateynleri. Bir zamanlar aynı limanda yatardık."
+        },
+        {
+          "who": "ece",
+          "text": "Aynı limanda mı? Donanmada mıydınız Koca Bey?"
+        },
+        {
+          "who": "koca",
+          "text": "Ha ha! Eski hikâye doktor hanım. Hadi komutanım, bacaya!"
+        }
+      ]
+    },
+    {
+      "on": "bossHalf",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Şimşek çaktığı anda gözü söndü. Bir saniyeliğine. Gördünüz mü?"
+        },
+        {
+          "who": "ece",
+          "text": "Gördüm. Kontrol, bunu da yaz lütfen."
+        }
+      ]
+    },
+    {
+      "on": "mapClear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "İki fırkateyn de battı. Karakoldakiler güvende. Görev başarılı. Bugün... çok şey öğrendik."
+        },
+        {
+          "who": "koca",
+          "text": "Fırtına dindi, biz hâlâ buradayız! Heyt be, elinize sağlık komutanım!"
+        },
+        {
+          "who": "caylak",
+          "text": "Gözlerimi hiç kapatmadım komutanım! Neredeyse hiç!"
+        },
+        {
+          "who": "ece",
+          "text": "Teşekkür ederim komutanım. Bugün gördüğümüz şey belki her şeyi değiştirecek."
+        },
+        {
+          "who": "usta",
+          "text": "Rüzgâr bugün bizden yanaydı. Bir dahakine o kadar cömert olmayabilir."
+        }
+      ]
+    },
+    {
+      "on": "pickup:weapon",
+      "optional": true,
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Silah paketi! Fırtınada bile tam isabet komutanım!"
+        }
+      ]
+    },
+    {
+      "on": "pickup:heal",
+      "optional": true,
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Onarım paketi geldi! Rüzgârın yaptığı hasarı kapatır!"
+        }
+      ]
+    },
+    {
+      "on": "ozMilestone",
+      "optional": true,
+      "lines": [
+        {
+          "who": "ece",
+          "text": "Kristaller birikiyor komutanım. Dolabımda yer açmam gerekecek."
+        }
+      ]
+    },
+    {
+      "on": "lowHp",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Komutanım, gövde zorlanıyor. Rüzgârı arkanıza alın, ben etrafı kollarım."
+        }
+      ]
+    }
+  ],
+  "win": [
+    {
+      "text": "*Uçak yağmurun altında piste iniyor; kanatlarından sular süzülüyor. Hangarın içinde Kontrol hâlâ defterinin başında, yazıyor.*"
+    },
+    {
+      "who": "kontrol",
+      "text": "Karakol temiz komutanım. Altı kişi kurtarıldı. *kalemini bırakmadan* Bir de... Öz'ün fırtınada zayıfladığını gördük."
+    },
+    {
+      "who": "ece",
+      "text": "*Kontrol'ün omzunun üstünden deftere bakıyor* Belki de ilk kez ona bir şey söyleyebilecek bir yol bulduk."
+    },
+    {
+      "who": "caylak",
+      "text": "*uçağın altından çıkıyor, sırılsıklam* Uçak tamam! Ben değilim ama uçak tamam!"
+    },
+    {
+      "who": "koca",
+      "text": "Ha ha ha! Çaylak, sen uçaktan daha ıslaksın! Kimse şuna bir havlu versin!"
+    }
+  ],
+  "lose": [
+    {
+      "text": "*Uçak rüzgârın içinde yalpalayarak iniyor. Kanat ucundan duman çıkıyor.*"
+    },
+    {
+      "who": "caylak",
+      "text": "*kanat ucuna dokunup elini çekiyor* Yanmış. Rüzgâr dinsin, ilk iş onu değiştiririm komutanım."
+    },
+    {
+      "who": "kontrol",
+      "text": "Kurtarma karakoldakilerin bir kısmını aldı. Kalanlar sığınakta, güvendeler."
+    },
+    {
+      "who": "koca",
+      "text": "Fırtına bir gün diner komutanım, biz dinmeyiz. Yarın yine kalkarız evelallah."
+    },
+    {
+      "who": "usta",
+      "text": "Fırtınaya kızılmaz. Beklenir, sonra yine uçulur."
+    }
+  ],
+  "interlude": {
+    "title": "Fırtına notu",
+    "paragraphs": [
+      "Fırtına gece yarısına kadar dinmedi. Hangarda herkes yatmıştı; bir tek Kontrol'ün masasındaki lamba yanıyordu.",
+      "Ece elinde iki bardak çayla geldi, birini defterin yanına bıraktı ve karşısına oturdu. Kontrol başını kaldırmadan \"Teşekkür ederim,\" dedi.",
+      "Defterin açık sayfasında saatler, şimşekler ve fırkateynin gözünün söndüğü anlar alt alta yazılıydı. Ece sayfaya uzun süre baktı, sonra kalemi Kontrol'den rica etti ve en alta küçük bir soru işareti çizdi.",
+      "Kontrol soru işaretine baktı. Silmedi.",
+      "Sabaha karşı ikisi de masada uyuyakalmıştı. Koca onları öyle buldu, üstlerine birer battaniye örttü ve kahvaltıyı her zamankinden sessiz hazırladı."
+    ]
+  }
+}

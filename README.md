@@ -1,14 +1,16 @@
 # Gökpençe
 
-Dikey (9:16, mobil) ekranda oynanan 2.5B dikey kaydırmalı web shooter: harita ekranda yukarı akar.
+Dikey (9:16) ekranda, NSosyal mobil WebView'ı hedefleyen 2.5B dikey kaydırmalı web shooter: harita ekranda yukarı akar. Telefonda tam ekran; masaüstü tarayıcıda ortada 9:16 çerçevede açılır.
 
 - **Konu:** Gökyüzünde beliren uzaylı **Kovan**, insanlığın makinelerini ele geçirdi. Enfekte olmamış son Baykar filosuyla kıyıdan Kovan'ın köküne uzanan 50 haritalık kampanyada savaşırsın.
 - **Oynanış:**
   - Ateş otomatik, uçak parmağı takip eder.
+  - TB2'nin yeteneği **Fıçı Tonosu**: 0,65 sn'lik 360° yatış; bu sürede dokunulmazsın ve yakındaki (3,5 birim) düşman mermileri savrulur, bekleme 6 sn. Tetikleme: ekrana çift dokunuş, Space/Shift ya da HUD'daki sağ alt buton.
+  - Düşman düşünce **drop** düşebilir: silah (+1 roket salvosu), overdrive (10 sn güdümlü + daha seri atış), onarım (+30 gövde).
   - Her haritada 4 görev madalyası var.
-  - Düşmanlar Öz düşürür; Öz ile uçağa özel geliştirmeler alınır.
+  - Hangar'da Öz ile TB2'ye üç geliştirme alınır: atış hızı, roket sayısı, mühimmat (MAM-C, MAM-L, MAM-T). Öz ve pilot XP kazanma henüz yok (görev sonunda yalnızca en iyi puan kaydedilir); bu yüzden geliştirmeler şimdilik fiilen alınamıyor.
 
-Tasarım ve yol haritası: [docs/MVP_PLAN.md](docs/MVP_PLAN.md) · Değişiklikler: [docs/CHANGELOG.md](docs/CHANGELOG.md) · Asset promptları: [docs/ASSET_PROMPTS.md](docs/ASSET_PROMPTS.md)
+Tasarım ve yol haritası: [docs/MVP_PLAN.md](docs/MVP_PLAN.md) · Değişiklikler: [docs/CHANGELOG.md](docs/CHANGELOG.md) · Asset promptları: [docs/ASSET_PROMPTS.md](docs/ASSET_PROMPTS.md) · Tasarım belgeleri ve uygulama planları: [docs/superpowers/](docs/superpowers/)
 
 ## Komutlar
 
@@ -57,12 +59,12 @@ Git'te yalnızca **tarifler** var:
 
 ```
 data/                 denge verisi (JSON): uçaklar, düşmanlar, puan, bölümler, haritalar (maps/<id>.json)
-packages/shared/      render'dan bağımsız, deterministik oyun mantığı (sim/: dünya, arazi fonksiyonları)
+packages/shared/      render'dan bağımsız, deterministik oyun mantığı (sim/: dünya, arazi fonksiyonları; upgrades.ts: Hangar geliştirme kataloğu ve satın alma)
 apps/client/
   src/render/         Babylon.js: sahne, arazi, su shader'ı, bulutlar, modeller, efektler, post-processing
   src/ui/             React + Motion: menü, HUD, görev bandı, sonuç, duraklatma
   src/game/           akış denetleyicisi (menü → giriş → oyun → çıkış → sonuç) ve arayüz deposu
-  src/input/          sürükleme + klavye
+  src/input/          sürükleme, çift dokunuş, klavye
   src/platform/       sosyal platform köprüsü (PlatformAdapter; varsayılan localStorage)
   src/dev/            geliştirici paneli
   public/models/      GLB modeller + manifest.json
@@ -70,6 +72,7 @@ assets/raw/           ham modeller ve dokular (git'te yok)
 assets/dokular.json   zemin dokularının tarifi
 tools/assets/         model/doku ekleme, aydınlatma, yeniden üretim (varliklar)
 tools/paket/          paketleme
+docs/superpowers/     specs/ (tasarım belgeleri) ve plans/ (uygulama planları)
 ```
 
 **Dünya düzeni** (`packages/shared/src/sim/constants.ts`):
@@ -81,5 +84,6 @@ tools/paket/          paketleme
 `npm run dev` ortamında sol üstteki **DEV** butonuyla açılır. Oyuncu sürümünde yoktur.
 - Ölümsüzlük, tek vuruş, oyun hızı, hepsini öldür, haritayı bitir.
 - **Tüm uçakları aç (görünüm):** kilitli uçaklar seçilip oynanabilir, kayıt değişmez.
-- Bulut yoğunluğu (0 = kapalı), bloom, kamera yüksekliği/mesafesi/FOV, Babylon Inspector.
+- FPS sayacı, bulut yoğunluğu (0 = kapalı), bloom, kamera yüksekliği/mesafesi, Babylon Inspector. FOV kaydırıcısı dikey kamerada etkisiz: görüş açısı `VISIBLE_WIDTH`'ten hesaplanır.
+- Dekor ayarları (gölge, çimen/kum/çakıl dokusu), profili sıfırlama.
 - Konsolda `__game`, `__renderer`, `__store`. `__game.advance(saniye)` zamanı sabit adımla ilerletir.

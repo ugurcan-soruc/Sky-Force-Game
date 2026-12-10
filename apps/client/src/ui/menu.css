@@ -171,3 +171,66 @@
     gap: 6px;
   }
 }
+
+/* hangar odak tanıtımı: her yer kararır, yalnız hangar düğmesi aydınlık */
+.coach {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: auto;
+}
+.coach-hole {
+  position: absolute;
+  padding: 0;
+  background: transparent;
+  border: 2px solid rgba(255, 213, 106, 0.95);
+  border-radius: 6px;
+  box-shadow: 0 0 0 200vmax rgba(2, 7, 14, 0.8), 0 0 18px rgba(255, 213, 106, 0.8);
+  cursor: pointer;
+  animation: coach-pulse 1.4s ease-in-out infinite;
+}
+@keyframes coach-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 200vmax rgba(2, 7, 14, 0.8), 0 0 10px rgba(255, 213, 106, 0.5);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 0 200vmax rgba(2, 7, 14, 0.8), 0 0 26px rgba(255, 213, 106, 1);
+    transform: scale(1.04);
+  }
+}
+.coach-tip {
+  position: absolute;
+  max-width: min(78cqw, 340px);
+  padding: 10px 12px 12px;
+  font-size: clamp(13px, 3.6cqw, 16px);
+  font-weight: 600;
+  line-height: 1.35;
+  color: #f2f8ff;
+  background: rgba(4, 12, 22, 0.95);
+  border: 1px solid rgba(185, 164, 255, 0.6);
+  border-top: 3px solid #b9a4ff;
+  pointer-events: none;
+}
+.coach-who {
+  display: block;
+  margin-bottom: 4px;
+  font-family: var(--f-head);
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  color: #b9a4ff;
+}
+.coach-arrow {
+  position: absolute;
+  left: 22px;
+  bottom: -16px;
+  color: #ffd56a;
+  font-size: 14px;
+  animation: coach-bob 0.9s ease-in-out infinite alternate;
+}
+@keyframes coach-bob {
+  to {
+    transform: translateY(4px);
+  }
+}

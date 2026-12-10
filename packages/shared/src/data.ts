@@ -1,16 +1,47 @@
 import aircraftJson from '../../../data/aircraft.json';
 import chaptersJson from '../../../data/chapters.json';
+import economyJson from '../../../data/economy.json';
 import enemiesJson from '../../../data/enemies.json';
 import scoringJson from '../../../data/scoring.json';
 import map11 from '../../../data/maps/1-1.json';
-import type { AircraftDef, ChapterDef, EnemyDef, MapDef, ScoringConfig } from './types';
+import map12 from '../../../data/maps/1-2.json';
+import map13 from '../../../data/maps/1-3.json';
+import map14 from '../../../data/maps/1-4.json';
+import map15 from '../../../data/maps/1-5.json';
+import map16 from '../../../data/maps/1-6.json';
+import map17 from '../../../data/maps/1-7.json';
+import map18 from '../../../data/maps/1-8.json';
+import map19 from '../../../data/maps/1-9.json';
+import map110 from '../../../data/maps/1-10.json';
+import type { StoryDef, StoryLine } from './story';
+import story11 from '../../../data/story/1-1.json';
+import story12 from '../../../data/story/1-2.json';
+import story13 from '../../../data/story/1-3.json';
+import story14 from '../../../data/story/1-4.json';
+import story15 from '../../../data/story/1-5.json';
+import story16 from '../../../data/story/1-6.json';
+import story17 from '../../../data/story/1-7.json';
+import story18 from '../../../data/story/1-8.json';
+import story19 from '../../../data/story/1-9.json';
+import story110 from '../../../data/story/1-10.json';
+import hangarStory from '../../../data/story/hangar.json';
+import type { AircraftDef, ChapterDef, EconomyConfig, EnemyDef, MapDef, ScoringConfig } from './types';
 
 export const AIRCRAFT: readonly AircraftDef[] = aircraftJson as AircraftDef[];
 export const ENEMIES: readonly EnemyDef[] = enemiesJson as EnemyDef[];
 export const CHAPTERS: readonly ChapterDef[] = chaptersJson as ChapterDef[];
 export const SCORING: ScoringConfig = scoringJson as ScoringConfig;
+export const ECONOMY: EconomyConfig = economyJson as EconomyConfig;
 /** Yapılmış haritalar. Yeni harita: data/maps/<id>.json + buraya bir satır. */
-export const MAPS: readonly MapDef[] = [map11 as MapDef];
+export const MAPS: readonly MapDef[] = [map11, map12, map13, map14, map15, map16, map17, map18, map19, map110] as MapDef[];
+
+/** Haritaların hikâyesi (data/story, `npm run hikaye` ile docs/hikaye'den üretilir). */
+export const STORIES: readonly StoryDef[] = [story11, story12, story13, story14, story15, story16, story17, story18, story19, story110] as StoryDef[];
+/** Haritanın hikâyesi (yoksa null) */
+export const storyFor = (mapId: string): StoryDef | null => STORIES.find((s) => s.map === mapId) ?? null;
+
+/** Hangar tanıtımı: Ece geliştirmeleri anlatır, Çaylak takar (1-3'ten sonra hangara ilk girişte) */
+export const HANGAR_TUTORIAL: readonly StoryLine[] = hangarStory.lines as StoryLine[];
 
 function byId<T extends { id: string }>(list: readonly T[], id: string, what: string): T {
   const x = list.find((i) => i.id === id);

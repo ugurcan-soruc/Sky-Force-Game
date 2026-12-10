@@ -1,0 +1,261 @@
+/* ---------- konuşmacı rozeti (görseller gelene kadar baş harf) */
+.sp-badge {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  font-family: var(--f-head);
+  font-weight: 700;
+  font-size: 19px;
+  color: #06121c;
+  background: var(--sp);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--sp) 55%, transparent);
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+.sp-badge.small {
+  width: 28px;
+  height: 28px;
+  font-size: 14px;
+}
+
+/* ---------- görev içi telsiz: üstte, boss barının altında; dokunuşu engellemez */
+.radio {
+  position: absolute;
+  /* puanın hemen altı: üst boşluk + "Puan" etiketi + puan yazısı + küçük ara */
+  top: calc(max(10px, env(safe-area-inset-top)) + 22px + clamp(28px, 9cqw, 48px));
+  left: 3cqw;
+  z-index: 3;
+  /* sağdaki görev listesine değmesin */
+  width: min(66cqw, 520px);
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+  padding: 7px 12px 8px 9px;
+  background: linear-gradient(90deg, rgba(4, 12, 22, 0.5), rgba(4, 12, 22, 0.18));
+  border-left: 3px solid var(--sp);
+  pointer-events: none;
+}
+.radio-name {
+  font-family: var(--f-head);
+  font-weight: 700;
+  font-size: clamp(11px, 1.4cqw, 14px);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--sp);
+}
+.radio-text {
+  margin-top: 1px;
+  font-size: clamp(14px, 2.1cqw, 19px);
+  font-weight: 600;
+  line-height: 1.22;
+  color: var(--ink);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+.radio-text em,
+.dlg-text em,
+.story em {
+  font-style: italic;
+  opacity: 0.8;
+}
+
+/* ---------- hikâye ekranı */
+.story {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  padding: max(16px, env(safe-area-inset-top)) 5cqw max(18px, env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, rgba(2, 7, 14, 0.78) 0%, rgba(2, 7, 14, 0.35) 38%, rgba(2, 7, 14, 0.88) 100%);
+  cursor: pointer;
+}
+.story-cards,
+.story-prose {
+  background: rgba(2, 6, 12, 0.6);
+}
+.story-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.story-kicker {
+  font-family: var(--f-head);
+  font-size: 12px;
+  letter-spacing: 0.24em;
+  color: var(--cyan);
+}
+.story-title {
+  font-family: var(--f-head);
+  font-weight: 700;
+  font-size: clamp(22px, 6cqw, 34px);
+  letter-spacing: 0.04em;
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+.story-skip {
+  flex: none;
+  padding: 7px 12px;
+  font-family: var(--f-head);
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--panel-edge);
+  cursor: pointer;
+}
+
+/* önsöz kartları */
+.story-cards {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  margin: 12px -5cqw 0;
+  padding: 0 9cqw;
+}
+.story-cards p {
+  margin: 0;
+  font-size: clamp(19px, 5cqw, 26px);
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: center;
+  color: #f2f8ff;
+  text-wrap: pretty;
+}
+
+/* ara anlatım: paragraflar birikir */
+.story-prose {
+  flex: 1;
+  overflow-y: auto;
+  margin: 12px -5cqw 0;
+  padding: 2cqh 8cqw 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.story-prose p {
+  margin: 0 0 0.8em;
+  font-size: clamp(16px, 4.2cqw, 21px);
+  font-weight: 500;
+  line-height: 1.45;
+  color: #e6eef6;
+  text-wrap: pretty;
+}
+.story-prose p:not(:last-child) {
+  opacity: 0.62;
+}
+
+/* brifing / rapor: alt kutu (görsel roman) */
+.story-dialog {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+}
+.dlg {
+  --sp: var(--cyan);
+  position: relative;
+  width: 100%;
+  min-height: 25cqh;
+  padding: 14px 16px 16px;
+  background: rgba(4, 12, 22, 0.9);
+  border: 1px solid color-mix(in srgb, var(--sp) 45%, transparent);
+  border-top: 3px solid var(--sp);
+}
+.dlg.radio-line {
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 4px), rgba(4, 12, 22, 0.9);
+}
+.dlg.narration {
+  border-color: rgba(255, 255, 255, 0.14);
+  border-top-color: rgba(255, 255, 255, 0.3);
+  font-style: italic;
+  font-size: clamp(13px, 3.5cqw, 17px);
+  line-height: 1.4;
+  color: #c9d6e2;
+}
+.dlg-who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.dlg-name {
+  font-family: var(--f-head);
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sp);
+}
+.dlg-tag {
+  margin-left: auto;
+  padding: 2px 7px;
+  font-family: var(--f-head);
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  color: var(--sp);
+  border: 1px solid currentColor;
+}
+.dlg-text {
+  font-size: clamp(14px, 3.7cqw, 18px);
+  font-weight: 600;
+  line-height: 1.38;
+  color: #f2f8ff;
+  text-wrap: pretty;
+}
+
+.story-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 10px;
+  font-size: 12px;
+  color: rgba(233, 247, 255, 0.55);
+}
+.story-next {
+  color: var(--cyan);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.story-next.on {
+  opacity: 1;
+  animation: story-bob 1s ease-in-out infinite;
+}
+@keyframes story-bob {
+  50% {
+    transform: translateY(3px);
+  }
+}
+
+/* sahne yönergesi: konuşmadan ayrı satır, küçük ve soluk */
+.stage-dir {
+  /* konuşmanın içinde, iki parçasının arasında kalır */
+  display: inline;
+  font-size: 0.85em;
+  font-weight: 500;
+  font-style: italic;
+  letter-spacing: 0.01em;
+  color: rgba(200, 216, 230, 0.62);
+}
+.radio-text .stage-dir {
+  font-size: 0.88em;
+}
+
+/* diyalogda GEÇ: metin kutusunun dışında, sağ üst köşesinin üstünde */
+.dlg > .story-skip {
+  position: absolute;
+  right: -1px;
+  bottom: 100%;
+  margin-bottom: 10px;
+  padding: 8px 14px;
+  font-size: 13px;
+  color: #fff;
+  background: rgba(4, 12, 22, 0.85);
+  border-color: rgba(95, 242, 255, 0.55);
+}
+
+/* yazı makinesi: henüz yazılmamış harfler yer tutar ama görünmez */
+.ghost {
+  visibility: hidden;
+}
