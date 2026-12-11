@@ -171,7 +171,7 @@ describe('spiral', () => {
   it('kabul edilmeyen salvo (kaçış kapalı) ne mermi ne rezerv bırakır', () => {
     const { w, step } = arena([gun({ pattern: 'spiral', arms: 4, shots: 4, turn: 0.3, burstGap: 0.1, speed: 3.6, interval: 3, delay: 0.1 })], { escape: true });
     // ekranı baştan başa kapatan, oyuncuya yaklaşan mermi sırası: model zaten kapalı, hiçbir yeni salvo kabul edilemez (sıra 20 karede değmez)
-    for (let x = -9; x <= 9; x += 1.5) w.enemyBullets.push({ x, y: 0, z: w.player.z + 6, vx: 0, vz: SCROLL_SPEED - 3, dmg: 1, life: 4 });
+    for (let x = -14; x <= 14; x += 2) w.enemyBullets.push({ x, y: 0, z: w.player.z + 6, vx: 0, vz: SCROLL_SPEED - 3, dmg: 1, life: 4 });
     expect(w.escapeOpen()).toBe(false);
     for (let i = 0; i < 20; i++) step();
     expect(w.fireStats.salvos).toBe(0);
@@ -274,8 +274,8 @@ describe('homing (güdümlü füze)', () => {
 
 // ---------------------------------------------------------------------------------------------------------------------
 describe('beam ve blast', () => {
-  const beamW = gun({ pattern: 'beam', speed: 0, damage: 15, interval: 30, delay: 0.1, warn: 1, dur: 1, width: 1.8 });
-  const blastW = gun({ pattern: 'blast', speed: 0, damage: 12, interval: 30, delay: 0.1, warn: 1, dur: 0.4, radius: 3 });
+  const beamW = gun({ pattern: 'beam', speed: 0, damage: 1, interval: 30, delay: 0.1, warn: 1, dur: 1, width: 1.8 });
+  const blastW = gun({ pattern: 'blast', speed: 0, damage: 1, interval: 30, delay: 0.1, warn: 1, dur: 0.4, radius: 3 });
 
   function untilHazard(a: Arena): Hazard {
     for (let i = 0; i < 600; i++) {

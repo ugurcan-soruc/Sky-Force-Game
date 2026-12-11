@@ -151,25 +151,49 @@ body {
   /* düşen ödül yazısı: okunabilsin diye ~1,5 sn tam görünür kalır */
   animation: floatLoot 2s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
 }
-/* boss parça etiketi: parçanın yanında (sağ üst), tek düğüm; opaklığı JS söndürür */
+/* boss parça etiketi + mini can çubuğu */
 .ptag {
   position: absolute;
   transform: translate(14px, -130%);
-  padding: 1px 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 2px 6px 3px;
   font-family: var(--f-mono);
   font-size: clamp(11px, 3cqw, 15px);
   color: #fff;
-  background: rgba(2, 8, 16, 0.65);
+  background: rgba(2, 8, 16, 0.78);
   border-left: 2px solid var(--amber);
+  border-radius: 2px;
   text-shadow: 0 1px 2px #000;
   white-space: nowrap;
+}
+.ptag-bar {
+  width: 40px;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 1px;
+  overflow: hidden;
+}
+.ptag-fill {
+  height: 100%;
+  background: var(--amber);
+  transition: width 0.08s linear;
+}
+.ptag-fill[data-tier='mid'] {
+  background: #ff7c2b;
+}
+.ptag-fill[data-tier='low'] {
+  background: var(--red);
 }
 .ptag.broken {
   font-family: var(--f-head);
   font-weight: 700;
   letter-spacing: 0.1em;
   color: #ffd6d0;
+  background: rgba(90, 14, 14, 0.85);
   border-left-color: var(--red);
+  box-shadow: 0 0 10px rgba(255, 77, 94, 0.55);
 }
 @keyframes floatLoot {
   0% { opacity: 0; transform: translate(-50%, -30%) scale(0.6); }

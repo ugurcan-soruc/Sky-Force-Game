@@ -90,10 +90,10 @@ describe('bekleme bölgeleri', () => {
     const map = testMap({ zones: [{ at: 1, type: 'repair' }] });
     const w = new World(map, 'tb2');
     steps(w, lead(w)); // bölge oyuncuya yaklaşsın
-    w.player.hp = 40;
+    w.player.hp = 3;
     expect(w.repairUsed).toBe(false);
     hover(w, 'repair', 90);
-    expect(w.player.hp).toBeGreaterThan(40);
+    expect(w.player.hp).toBeGreaterThan(3);
     expect(w.repairUsed).toBe(true);
   });
 
@@ -101,7 +101,7 @@ describe('bekleme bölgeleri', () => {
     const map = testMap({ zones: [{ at: 1, type: 'repair' }] });
     const w = new World(map, 'tb2');
     steps(w, lead(w));
-    w.player.hp = 10;
+    w.player.hp = 1;
     hover(w, 'repair', 60);
     // durdu: bölge ekranda yerinde kalır, oyuncu orada bekleyebilir
     const s0 = w.scroll;

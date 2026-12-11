@@ -24,9 +24,9 @@ const idle: InputFrame = { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
  */
 function wall(noEscapeCheck: boolean) {
   const w = new World(emptyMap(), 'tb2', { noEscapeCheck });
-  const weapons: WeaponDef[] = [{ at: [0, 0], interval: 1, speed: 8, damage: 1, pattern: 'fan', shots: 9, spread: 0.1, delay: 0.2 }];
+  const weapons: WeaponDef[] = [{ at: [0, 0], interval: 1, speed: 8, damage: 1, pattern: 'fan', shots: 9, spread: 0.12, delay: 0.2 }];
   const def: EnemyDef = { ...enemyById('gunboat'), behavior: 'hover', fire: null, hp: 1e9, weapons };
-  const xs = [-8, 0, 8];
+  const xs = [-9.5, 0, 9.5];
   const R = 24;
   const ships: Enemy[] = xs.map((x, i) => ({
     uid: 900 + i, def, aim: Math.PI, x, y: 0, z: w.player.z + Math.sqrt(R * R - x * x), hp: 1e9, maxHp: 1e9, t: 0, baseX: x, phase: 0, vx: 0, vz: 0, hx: 0, hz: -1,

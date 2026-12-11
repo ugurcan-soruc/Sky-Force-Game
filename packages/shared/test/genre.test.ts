@@ -77,9 +77,9 @@ describe('A) gövde teması hasar vermez', () => {
     const w = new World(mapOf([]), 'tb2', { god: false });
     w.step(idle);
     const p = w.player;
-    w.enemyBullets.push({ x: p.x, y: p.y, z: p.z, vx: 0, vz: 0, dmg: 10, life: 1, shot: 'shell' });
+    w.enemyBullets.push({ x: p.x, y: p.y, z: p.z, vx: 0, vz: 0, dmg: 1, life: 1, shot: 'shell' });
     internals(w).collide();
-    expect(p.hp).toBe(p.maxHp - 10);
+    expect(p.hp).toBe(p.maxHp - 1);
   });
 
   for (const startX of [-8, 0, 8]) {

@@ -736,4 +736,17 @@ describe('boss hareketi', () => {
     const b = watch('bomber', 60 * 25).log.map((l) => `${l.x.toFixed(6)}:${l.z.toFixed(6)}`).join(',');
     expect(a).toBe(b);
   });
+
+  it('salvoGap: aynı karede hazır olan birden fazla boss silahı mermi duvarı örmek yerine kademeli ateşler', () => {
+    const { w, e } = holdWorld('frigate', 1);
+    // ilk 4 silahı aynı anda hazır et
+    for (let k = 0; k < 4; k++) e.weapons![k]!.cd = 0;
+    e.salvoGap = 0;
+    e.volleyT = 0;
+    w.events = [];
+    w.step(idle);
+    const firstFrameFires = evs(w, 'enemyFire').length;
+    expect(firstFrameFires).toBeLessThanOrEqual(1);
+    expect(e.salvoGap).toBeGreaterThan(0);
+  });
 });

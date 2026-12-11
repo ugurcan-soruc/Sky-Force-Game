@@ -159,8 +159,8 @@ describe('gemi sınıfları (veri)', () => {
   });
 
   it('boss ateş yoğunluğu (mermi x hasar / sn, ritim dahil) ritim öncesi tasarımdan %30-50 az ama tehditkâr; salvolar tek ana yığılmaz', () => {
-    // ritimli ateş (volley) öncesi tasarım: normal ve öfkeli
-    const PRE = { frigate: [37.3, 54.2], destroyer: [59.1, 85.2] } as const;
+    // ritimli ateş (volley) öncesi tasarım (1 bar = 1 hasar ölçeğine oranlı): normal ve öfkeli
+    const PRE = { frigate: [8.3, 12.0], destroyer: [13.1, 18.9] } as const;
     const density = (id: string, rage: boolean) => {
       const d = enemyById(id);
       const raw = d.weapons!.filter((w) => w.from === undefined && w.down === undefined).reduce((n, w) => {

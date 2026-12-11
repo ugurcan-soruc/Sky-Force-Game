@@ -1,4 +1,5 @@
 import './babylonSideEffects';
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
 import { Constants } from '@babylonjs/core/Engines/constants';
 import { Engine } from '@babylonjs/core/Engines/engine';
@@ -20,7 +21,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { ParticleSystem } from '@babylonjs/core/Particles/particleSystem';
 import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline';
 import { Scene } from '@babylonjs/core/scene';
-import { ALT_HIGH, BARREL_ROLL_DURATION, PLAYER_VISUAL_SCALE, BOMB_FALL, aircraftById, VIEW_CENTER_DZ, SCROLL_SPEED, VIEW_ZOOM, ZONE_RADIUS, coastHeight, coastX, type Bomb, type Enemy, type EnemyDef, type Pickup, type PickupKind, type World, type WorldEvent, type Zone } from '@gokpence/shared';
+import { ALT_HIGH, BARREL_ROLL_DURATION, PLAYER_VISUAL_SCALE, BOMB_FALL, aircraftById, VIEW_CENTER_DZ, SCROLL_SPEED, VIEW_ZOOM, ZONE_RADIUS, coastHeight, coastX, landDist, type Bomb, type Bullet, type Enemy, type EnemyDef, type Pickup, type PickupKind, type World, type WorldEvent, type Zone } from '@gokpence/shared';
 import { devFlags } from '../dev/dev';
 import { VISIBLE_WIDTH } from '../game/layout';
 import { CHAPTERS, ENEMIES, resolveTerrainProfile, type Clearing, type MapTheme } from '@gokpence/shared';
@@ -28,7 +29,8 @@ import { skyPreset, type SkyPreset } from './atmosphere';
 import { DEFAULT_RAGE_AT, RAGE_FLASH_DECAY, coreLevels, pulseRate, rageAmount, rageCoreColor, rageThreshold, rageVeinColor } from './bossCore';
 import { paletteForChapter, hexToRgb, shotHalo } from './palette';
 import { Clouds } from './clouds';
-import { buildPartViews, type PartView } from './bossParts';
+import { buildPartViews, createDetachedPart, partRingColor, stepDetachedPart, type DetachedPartState, type PartView } from './bossParts';
+import { buildBossCoreRing, clonePartMeshesIntoDetached, decoratePartViews } from './bossPartVisuals';
 import { Fx, type Trail } from './fx';
 import { HazardFx } from './hazards';
 import { BossCues } from './bossCues';
@@ -51,6 +53,13 @@ let FOG_DENSITY = 0.0055;
 type CamMode = 'menu' | 'game';
 
 type BossKind = 'mini' | 'final' | null;
+
+interface TurretTip {
+  node: TransformNode;
+  tipLocal: Vector3;
+  px: number;
+  pz: number;
+}
 
 interface EnemyView {
   model: EnemyModel;
@@ -102,6 +111,21 @@ interface EnemyView {
   /** parçalı boss: çekirdek fazı karışımı 0..1 (e.core bayrağına yumuşak geçiş); 'core' parlamasının oynayıp oynamadığı */
   coreMix: number;
   coreBurst: boolean;
+  /** çekirdek fazında açılan hedef halkası */
+  coreRing?: Mesh;
+  coreRingMat?: StandardMaterial;
+  /** taret namlu ucu bilgileri (render: gerçek 3B namlu ucundan ateş) */
+  turretTips: TurretTip[];
+  /** def.weapons sırasıyla (veya def.fire[0]) eşleşen taret namlu ucu */
+  weaponTips: (TurretTip | null)[];
+}
+
+interface DetachedPartView {
+  state: DetachedPartState;
+  root: TransformNode;
+  smoke: Trail | null;
+  fire: Trail | null;
+  seed: number;
 }
 
 /** Boss'un çekirdek görünümü: klon malzemeler, çekirdek merkezi (kök yerel uzayı, ölçeksiz), öfke eşiği (hp oranı). */
@@ -278,6 +302,7 @@ export class Renderer {
   private warmQ: EnemyDef[] = [];
   private warmMap: unknown = null;
   private sinking: Sinking[] = [];
+  private detachedParts: DetachedPartView[] = [];
   /** bölüm paletinden türeyen boss öfke renkleri (setChapter) */
   private coreRage = new Color3(1, 0.3, 0.06);
   private veinRage = new Color3(1, 0.3, 0.85);
@@ -873,7 +898,7 @@ export class Renderer {
     this.syncPickups(world.pickups);
     this.oz.sync(world.crystals, this.time);
     this.fx.playerBullets.sync(world.bullets);
-    this.fx.enemyBullets.sync(world.enemyBullets, this.onShotExpire);
+    this.fx.enemyBullets.sync(world.enemyBullets, this.onShotExpire, this.bulletMuzzle);
     // yer/ışın tehlikeleri: ışın oyuncu uçuş düzleminin biraz altında çizilir (uçak üstte kalır)
     this.hazardFx.sync(world.hazards, world.frame, world.scroll, p.y - 0.6, this.time);
     // sarf malzemeleri: kalkan sim zamanlayıcısından (olaya bağımlı değil)
@@ -961,7 +986,7 @@ export class Renderer {
 
   // ------------------------------------------------------------ boss parçaları / çekirdek / füze olayları
 
-  /** Boss parçası koptu: bağlı taret düğümleri gizlenir, parça noktasında patlama; duman/alev izi sync'te sürer. */
+  /** Boss parçası koptu: parça 3B olarak gövdeden ayrılıp duman/alev bırakarak savrulur, patlama oynar. */
   bossPartDestroyed(ev: { uid: number; enemy: string; part: string; x: number; y: number; z: number }): void {
     const v = this.views.get(ev.uid);
     const part = v?.parts?.find((q) => q.id === ev.part);
@@ -969,16 +994,21 @@ export class Renderer {
     if (v && part) {
       if (part.boomed) return;
       part.boomed = true;
-      if (!part.hidden) this.hidePart(part);
       this.partPoint(v, part, pos);
+      if (!part.hidden) {
+        this.spawnDetachedPart(v, part);
+        this.hidePart(part);
+      }
     }
     const r = part?.radius ?? 1.2;
-    const size = Math.min(4, 1.8 + r * 1.1);
+    const size = Math.min(4.2, 2.0 + r * 1.15);
     this.fx.explode(pos, size, { chain: false });
-    this.fx.hit(pos, 12);
-    this.fx.debris(pos, size * 0.45, 10);
-    this.fx.ring(this.tmpV.set(pos.x, 0.1, pos.z), 3 + r * 2.2, WARM, 0.6);
-    this.kick(0.25, 0.6);
+    this.fx.flash(pos, 10 + r * 2);
+    this.fx.flare(pos, 2.4 + r * 0.6);
+    this.fx.hit(pos, 16);
+    this.fx.debris(pos, size * 0.5, 14);
+    this.fx.ring(this.tmpV.set(pos.x, Math.max(0.12, pos.y - 0.4), pos.z), 3.4 + r * 2.4, WARM, 0.65);
+    this.kick(0.28, 0.65);
   }
 
   /** Boss evresi: 'core' = çekirdek açıldı (parlama + halka; çekirdek nabzı sync'te e.core'dan gelir). 'hold' için görsel yok. */
@@ -1025,10 +1055,13 @@ export class Renderer {
     this.kick(0.35, 0.6);
   }
 
-  /** Boss uyarısı: 'weapon' = namlu ön ışıması, 'charge'/'dive' = boss önünde yön oku. */
+  /** Boss uyarısı: 'weapon' = namlu ön ışıması + nişan çizgisi, 'charge'/'dive' = boss önünde yön oku. */
   private bossWarn(ev: Extract<WorldEvent, { type: 'bossWarn' }>): void {
-    if (ev.kind === 'weapon') this.bossCues.weapon(ev.uid, ev.x, ev.y, ev.z, ev.warn, this.views.get(ev.uid));
-    else this.bossCues.move(ev.uid, ev.warn);
+    if (ev.kind === 'weapon') {
+      this.bossCues.weapon(ev.uid, ev.x, ev.y, ev.z, ev.warn, this.views.get(ev.uid), { pattern: ev.pattern, tx: ev.tx, tz: ev.tz });
+    } else {
+      this.bossCues.move(ev.uid, ev.warn);
+    }
   }
 
   /** Güdümlü düşman füzesi vurulup düştü: küçük patlama. */
@@ -1049,6 +1082,61 @@ export class Renderer {
   private hidePart(p: PartView): void {
     p.hidden = true;
     for (const n of p.nodes) n.setEnabled(false);
+    p.ring?.setEnabled(false);
+    p.crater?.setEnabled(true);
+  }
+
+  /** Kopan parçayı 3B klonlayıp fiziksel savrulma + alev/duman iziyle fırlatır. */
+  private spawnDetachedPart(v: EnemyView, p: PartView): void {
+    const pos = this.partPoint(v, p, new Vector3());
+    const root = new TransformNode(`detached_${v.kind}_${p.id}_${Math.round(this.time * 100)}`, this.scene);
+    root.position.copyFrom(pos);
+    clonePartMeshesIntoDetached(this.scene, p, root, FLASH_WARM);
+    const seed = Math.round(Math.abs(p.lx * 37 + p.lz * 73 + this.time * 100));
+    const state = createDetachedPart(pos, { x: v.x, y: v.y, z: v.z }, { vx: v.vx, vz: v.vz }, p.radius, seed);
+    const smoke = this.fx.acquireTrail(false);
+    const fire = this.fx.acquireTrail(true);
+    this.detachedParts.push({ state, root, smoke, fire, seed });
+  }
+
+  /** Havada savrulan boss parçalarını günceller; suya/yere çarpınca sıçrama veya ikincil patlama oynatır. */
+  private updateDetachedParts(dt: number): void {
+    for (let i = this.detachedParts.length - 1; i >= 0; i--) {
+      const d = this.detachedParts[i]!;
+      const s = d.state;
+      const surfaceY = Math.max(0, coastHeight(s.x, s.z));
+      const hit = stepDetachedPart(s, dt, surfaceY);
+      d.root.position.set(s.x, s.y, s.z);
+      d.root.rotation.set(s.rx, s.ry, s.rz);
+      if (d.smoke) this.fx.setTrail(d.smoke, d.root.position, 14, 0.55 + s.radius * 0.16, 'black');
+      if (d.fire) this.fx.setTrail(d.fire, d.root.position, 10, 0.32 + s.radius * 0.1);
+      if (hit) {
+        if (d.smoke) this.fx.releaseTrail(d.smoke);
+        if (d.fire) this.fx.releaseTrail(d.fire);
+        const p = this.tmpP.set(s.x, Math.max(0.15, s.y), s.z);
+        if (landDist(s.x, s.z) < 0 && s.y <= 0.45) {
+          this.fx.splash(this.tmpV.set(s.x, 0.1, s.z), 0.55 + s.radius * 0.35);
+          this.fx.ring(this.tmpV.set(s.x, 0.1, s.z), 2.4 + s.radius * 1.8, FOAM, 0.75);
+          this.fx.hit(p, 8);
+        } else {
+          this.fx.explode(p, 1.5 + s.radius * 0.6, { chain: false });
+          this.fx.debris(p, 0.9 + s.radius * 0.35, 10);
+          this.fx.ring(this.tmpV.set(s.x, Math.max(0.12, s.y), s.z), 2.8 + s.radius * 1.7, WARM, 0.6);
+          this.kick(0.14, 0.4);
+        }
+        d.root.dispose();
+        this.detachedParts.splice(i, 1);
+      }
+    }
+  }
+
+  private clearDetachedParts(): void {
+    for (const d of this.detachedParts) {
+      if (d.smoke) this.fx.releaseTrail(d.smoke);
+      if (d.fire) this.fx.releaseTrail(d.fire);
+      d.root.dispose();
+    }
+    this.detachedParts.length = 0;
   }
 
   /** Koparılmış parçanın izi: kara duman + küçük alev, parça noktasında (boss ölene ya da görsel havuza dönene dek). */
@@ -1081,28 +1169,68 @@ export class Renderer {
     this.dropPartTrails(v);
     v.coreMix = 0;
     v.coreBurst = false;
+    v.coreRing?.setEnabled(false);
     if (!v.parts) return;
+    const [cr, cg, cb] = partRingColor(1);
     for (const p of v.parts) {
       for (const n of p.nodes) n.setEnabled(true);
+      p.ring?.setEnabled(true);
+      p.ring?.scaling.setAll(1);
+      p.ringMat?.emissiveColor.set(cr, cg, cb);
+      p.crater?.setEnabled(false);
       p.hidden = false;
       p.boomed = false;
+      p.hpFrac = 1;
+      p.sparkCd = 0;
     }
   }
 
   /**
    * Her kare (parçalı boss): sim durumundan türer: parça canlı değilse düğümler gizli (olay kaçsa da), koparılmış parçalarda iz sürer.
-   * İlk karede zaten kopuk parçalar sessiz kabul edilir (patlama oynamaz).
+   * Canlı parçalarda halka rengi/nabzı ve düşük canda kıvılcım güncellenir.
    */
-  private syncParts(v: EnemyView, e: Enemy, fresh: boolean): void {
+  private syncParts(v: EnemyView, e: Enemy, fresh: boolean, dt: number): void {
     const ps = v.parts!;
     const st = e.parts;
     for (let i = 0; i < ps.length; i++) {
       const p = ps[i]!;
-      if (st && st[i] && !st[i]!.alive && !p.hidden) {
+      const pst = st?.[i];
+      if (pst && !pst.alive && !p.hidden) {
         this.hidePart(p);
         if (fresh) p.boomed = true;
       }
-      if (p.hidden) this.burnPart(v, p);
+      if (p.hidden) {
+        this.burnPart(v, p);
+        continue;
+      }
+      if (pst && pst.maxHp > 0) {
+        p.hpFrac = Math.max(0, Math.min(1, pst.hp / pst.maxHp));
+      }
+      if (p.ring && p.ringMat) {
+        const [cr, cg, cb] = partRingColor(p.hpFrac);
+        p.ringMat.emissiveColor.set(cr, cg, cb);
+        const speed = p.hpFrac < 0.35 ? 14 : 5;
+        const amp = p.hpFrac < 0.35 ? 0.12 : 0.05;
+        const sc = 1 + amp * Math.sin(this.time * speed + i * 1.4);
+        p.ring.scaling.setAll(sc);
+        p.ringMat.alpha = p.hpFrac < 0.35 ? 0.72 + 0.25 * Math.sin(this.time * 16) : p.hpFrac < 0.7 ? 0.76 : 0.52;
+      }
+      if (p.hpFrac < 0.45) {
+        p.sparkCd -= dt;
+        if (p.sparkCd <= 0) {
+          p.sparkCd = 0.22 + p.hpFrac * 0.4;
+          this.fx.hit(this.partPoint(v, p, this.tmpP), 3);
+        }
+      }
+    }
+    if (v.coreRing && v.coreRingMat) {
+      const coreOn = e.core === true;
+      v.coreRing.setEnabled(coreOn);
+      if (coreOn) {
+        const pulse = 1 + 0.12 * Math.sin(this.time * 11);
+        v.coreRing.scaling.setAll(pulse);
+        v.coreRingMat.alpha = 0.65 + 0.3 * Math.sin(this.time * 13);
+      }
     }
     if (fresh && e.core === true) v.coreBurst = true;
   }
@@ -1148,15 +1276,52 @@ export class Renderer {
     }
   }
 
+  /** merminin ilk karesinde 3B namlu ucunu döndürür (Fx.enemyBullets.sync geri çağrısı; tahsis yok) */
+  private readonly bulletMuzzle = (b: Bullet, out: Vector3): boolean =>
+    this.resolveMuzzleTip(b.srcUid, b.srcWeapon, b.x, b.z, b.vx, b.vz, out);
+
   private onEnemyFire(ev: Extract<WorldEvent, { type: 'enemyFire' }>): void {
-    const v = this.nearestView(ev.x, ev.z, Infinity);
+    const v = ev.uid !== undefined ? this.views.get(ev.uid) : this.nearestView(ev.x, ev.z, Infinity);
     const sea = !!v && v.sea;
-    const y = v ? (v.sea ? v.y + v.deckY : v.y) : 0.5;
-    const pos = this.tmpP.set(ev.wx, y, ev.wz);
+    const pos = this.tmpP;
+    if (!this.resolveMuzzleTip(ev.uid, ev.weapon, ev.wx, ev.wz, this.playerPos.x - ev.wx, this.playerPos.z - ev.wz, pos)) {
+      const y = v ? (v.sea ? v.y + v.deckY : v.y) : 0.5;
+      pos.set(ev.wx, y, ev.wz);
+    }
     // namlu parlaması: büyük sıcak flaş + kıvılcım + küçük duman (mermi çekirdeğiyle aynı sarı-beyaz)
     this.fx.flare(pos, sea ? 2.1 : 1.5);
     this.fx.hit(pos, sea ? 4 : 3);
     this.fx.puff(pos, sea ? 0.7 : 0.45, 2);
+  }
+
+  /** Düşmanın gerçek 3B namlu ucu koordinatını hesaplar; dönen taret yoksa gövde/burun yüksekliğine döner. */
+  private resolveMuzzleTip(
+    uid: number | undefined,
+    weapon: number | undefined,
+    wx: number,
+    wz: number,
+    dirX: number,
+    dirZ: number,
+    out: Vector3,
+  ): boolean {
+    const v = uid !== undefined ? this.views.get(uid) : this.nearestView(wx, wz, 8);
+    if (!v) return false;
+    let tip: TurretTip | null = weapon !== undefined ? (v.weaponTips[weapon] ?? null) : null;
+    if (!tip && weapon === undefined && v.turretTips.length === 1) tip = v.turretTips[0]!;
+    if (tip && tip.node.isEnabled()) {
+      this.refreshWorld(tip.node);
+      Vector3.TransformCoordinatesToRef(tip.tipLocal, tip.node.getWorldMatrix(), out);
+      return true;
+    }
+    if (!v.sea && !v.ground && v.kind === 'helicopter') {
+      const len = Math.hypot(dirX, dirZ);
+      const nx = len > 1e-4 ? dirX / len : 0;
+      const nz = len > 1e-4 ? dirZ / len : -1;
+      out.set(v.x + nx * 1.45, v.y - 0.15, v.z + nz * 1.45);
+      return true;
+    }
+    out.set(wx, v.sea ? v.y + v.deckY : v.ground ? v.y + 0.8 : v.y, wz);
+    return true;
   }
 
   /** düşman mermisi ömrünü doldurunca küçük sönme kıvılcımı (Fx.enemyBullets.sync geri çağrısı; kare başına tahsis yok) */
@@ -1186,9 +1351,11 @@ export class Renderer {
       this.fx.hit(pos, 10);
       this.kick(0.08, 0.3);
     } else {
-      // orta: ateş topu + flaş + halka + enkaz
+      // orta/ağır: ateş topu + anlık flaş + kıvılcım + şok halkası + enkaz
       const size = Math.max(1.5, Math.min(3, r * 1.75));
       this.fx.explode(pos, size, { chain: false });
+      this.fx.flash(pos, 4 + size * 1.8);
+      this.fx.hit(pos, Math.min(14, 6 + Math.round(r * 2)));
       this.fx.ring(pos, 3 + size * 1.3);
       this.fx.debris(pos, size * 0.6, 10);
       // büyük patlama (iri hedef) daha sert sarsar
@@ -1655,7 +1822,7 @@ export class Renderer {
         }
       }
       this.updateDamage(v, e);
-      if (v.parts) this.syncParts(v, e, fresh);
+      if (v.parts) this.syncParts(v, e, fresh, dt);
       this.placeShadow(v.shadow, e.x, e.y, e.z, e.def.layer === 'air', e.def.layer === 'air' ? 0.9 : 1, v.model.root.rotation.y, e.def.layer === 'ground' ? GROUND_SHADOW_H : 0);
       if (this.missionTargets.has(e.def.id)) {
         v.marker ??= this.buildMarker(e.def.radius * 1.3);
@@ -1830,13 +1997,104 @@ export class Renderer {
     const bossCore = boss ? this.setupBossCore(meshes, kind, baseScale, def.weapons) : undefined;
     // parçalı boss: taret düğümleri parçalara eşlenir (kök hâlâ orijinde, dönüşsüz); eşleşmeyen parça yalnız patlama + duman alır
     const partY = sea ? deckY / baseScale : def.layer === 'ground' ? (def.radius * 0.4) / baseScale : 0.2;
-    const parts = def.parts && def.parts.length > 0 ? buildPartViews(def.parts, model.root, model.turrets, baseScale, partY) : undefined;
+    const partDrivers = model.partNodes?.length ? [...model.turrets, ...model.partNodes] : model.turrets;
+    const parts = def.parts && def.parts.length > 0 ? buildPartViews(def.parts, model.root, partDrivers, baseScale, partY) : undefined;
+    if (parts) decoratePartViews(this.scene, model.root, parts, baseScale, kind);
+    const coreRing =
+      parts && def.core
+        ? buildBossCoreRing(
+            this.scene,
+            model.root,
+            new Vector3(def.core.at[0] / baseScale, partY, def.core.at[1] / baseScale),
+            def.core.radius,
+            baseScale,
+            kind,
+          )
+        : undefined;
+    const turretTips = this.computeTurretTips(model.root, model.turrets);
+    const weaponTips = this.mapWeaponTips(def, turretTips, parts);
     return {
       model, shadow, meshes, kind, radius: def.radius, sea, ground: def.layer === 'ground', boss, baseScale, len, width, cx, cz, deckY, yaw: 0,
-      bossCore, pulse: 0, enraged: false, rageFlash: 0, parts, coreMix: 0, coreBurst: false,
+      bossCore, pulse: 0, enraged: false, rageFlash: 0, parts, coreMix: 0, coreBurst: false, coreRing: coreRing?.mesh, coreRingMat: coreRing?.mat,
+      turretTips, weaponTips,
       x: 0, y: 0, z: 0, vx: 0, vz: 0, punchT: 0, flashState: 0, flashAt: -10, smoke: null, fire: null,
       along: (Math.random() - 0.5) * 0.4, side: (Math.random() - 0.5) * 0.25,
     };
+  }
+
+  /** Her taret düğümü için dönme ekseni ve yerel +Z namlu ucunu çıkarır (kök orijinde, dönüşsüz). */
+  private computeTurretTips(root: TransformNode, turrets: readonly TransformNode[]): TurretTip[] {
+    if (turrets.length === 0) return [];
+    root.computeWorldMatrix(true);
+    const ro = root.getAbsolutePosition();
+    const invT = new Matrix();
+    const locM = new Matrix();
+    const out: TurretTip[] = [];
+    for (const t of turrets) {
+      this.refreshWorld(t);
+      const ta = t.getAbsolutePosition();
+      t.getWorldMatrix().invertToRef(invT);
+      let maxZ = -Infinity;
+      const children = t.getChildMeshes();
+      const scan = (withTipY: boolean): { tipY: number } => {
+        let sumY = 0;
+        let cnt = 0;
+        for (const me of children) {
+          const pos = me.getVerticesData(VertexBuffer.PositionKind);
+          if (!pos) continue;
+          me.computeWorldMatrix(true);
+          me.getWorldMatrix().multiplyToRef(invT, locM);
+          const m = locM.m;
+          for (let i = 0; i < pos.length; i += 3) {
+            const x = pos[i]!;
+            const y = pos[i + 1]!;
+            const z = pos[i + 2]!;
+            const lz = x * m[2]! + y * m[6]! + z * m[10]! + m[14]!;
+            if (!withTipY) {
+              if (lz > maxZ) maxZ = lz;
+            } else if (lz >= maxZ - 0.18) {
+              const ly = x * m[1]! + y * m[5]! + z * m[9]! + m[13]!;
+              sumY += ly;
+              cnt++;
+            }
+          }
+        }
+        return { tipY: cnt > 0 ? sumY / cnt : 0.3 };
+      };
+      scan(false);
+      const tipLocal = maxZ > -Infinity ? new Vector3(0, scan(true).tipY, maxZ) : new Vector3(0, 0.3, 1);
+      out.push({ node: t, tipLocal, px: ta.x - ro.x, pz: ta.z - ro.z });
+    }
+    return out;
+  }
+
+  /** Silah tanımlarını (veya `fire` düşmanlarında tek tareti) karşılık gelen taret ucuna bağlar. */
+  private mapWeaponTips(def: EnemyDef, tips: readonly TurretTip[], parts?: readonly PartView[]): (TurretTip | null)[] {
+    if (tips.length === 0) return [];
+    if (!def.weapons) return def.fire ? [tips[0]!] : [];
+    const maxMatch = Math.max(2.2, def.radius * 0.55);
+    return def.weapons.map((w) => {
+      if (w.pattern === 'ring' || w.pattern === 'spiral' || w.pattern === 'beam' || w.pattern === 'blast' || w.pattern === 'mine' || w.pattern === 'flank') {
+        return null;
+      }
+      if (w.part && parts) {
+        const pv = parts.find((p) => p.id === w.part);
+        if (pv) {
+          const hit = tips.find((t) => pv.nodes.includes(t.node));
+          if (hit) return hit;
+        }
+      }
+      let best: TurretTip | null = null;
+      let bd = maxMatch;
+      for (const t of tips) {
+        const d = Math.hypot(t.px - w.at[0], t.pz - w.at[1]);
+        if (d < bd) {
+          bd = d;
+          best = t;
+        }
+      }
+      return best;
+    });
   }
 
   private release(v: EnemyView): void {
@@ -2103,6 +2361,7 @@ export class Renderer {
         this.sinking.splice(i, 1);
       }
     }
+    this.updateDetachedParts(dt);
     this.updateWakes();
     this.updateCamera(dt);
   }
@@ -2160,6 +2419,7 @@ export class Renderer {
       this.release(s.view);
     }
     this.sinking = [];
+    this.clearDetachedParts();
     this.consumableFx.clear();
     this.syncZones([]);
     this.syncBombs([]);

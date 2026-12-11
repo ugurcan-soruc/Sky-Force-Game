@@ -7,7 +7,7 @@ ortasında büyük yeşil çekirdek (zırhlı kolar içinde; f=-0.94 = halka ate
 Koordinat (x, f, z): pruva +f; gövde f=±4.15 (bbox merkezi f=0), yerel birim = model birimi (en uzun kenar 8.3)."""
 import lib
 from askeri_ortak import gemi_mats, gemi_kapak, gemi_baba, govde_z, slats
-from boss_ortak import gun_turret, tube
+from boss_ortak import gun_turret, make_part, tube
 from gemi_ortak import blk, cyl, sph, ribbon, begin, finish, add, arc_block, flat, hazard
 from boss_gorunum import gemi_ek_mats, gemi_dalga, kirmizi_isik
 import gemi_ortak as G
@@ -110,23 +110,44 @@ def build(offset=(0, 0, 0)):
         blk(f'periskop_bas_{s}', [(2.3, 0.07, -0.2, 0.0, 0.5 * s), (2.42, 0.06, -0.19, -0.02, 0.5 * s)], m_dark)
         # kule yan havalandırma ızgarası (kule_alt yan yüzü)
         blk(f'kule_izgara_{s}', [(0.58, 0.015, -0.2, 0.55, 0.78 * s), (0.92, 0.015, -0.2, 0.55, 0.74 * s)], m_dark)
-        # pruva torpido kovanı kapakları: koyu kapak + çelik çerçeve + yeşil harp ucu
-        x = BOW_X * s
-        zb = top_z(BOW_F) - 0.04
-        blk(f'pruva_kapak_{s}', [(zb, 0.25, BOW_F - 0.38, BOW_F + 0.34, x), (zb + 0.12, 0.23, BOW_F - 0.36, BOW_F + 0.32, x)],
-            m_dark)
-        for j, dx in enumerate((-0.27, 0.27)):  # yan çerçeve çıtaları
-            blk(f'pruva_cerceve{j}_{s}', [(zb + 0.1, 0.022, BOW_F - 0.4, BOW_F + 0.36, x + dx),
-                                          (zb + 0.17, 0.022, BOW_F - 0.4, BOW_F + 0.36, x + dx)], m_ust)
-        for j, df in enumerate((-0.4, 0.36)):  # ön/arka çerçeve çıtası
-            blk(f'pruva_cerceve_b{j}_{s}', [(zb + 0.1, 0.27, BOW_F + df - 0.02, BOW_F + df + 0.02, x),
-                                            (zb + 0.17, 0.27, BOW_F + df - 0.02, BOW_F + df + 0.02, x)], m_ust)
-        for j, df in enumerate((-0.2, 0.0, 0.2)):  # kapak çıtaları
-            blk(f'pruva_hat{j}_{s}', [(zb + 0.115, 0.2, BOW_F + df - 0.015, BOW_F + df + 0.015, x),
-                                      (zb + 0.14, 0.2, BOW_F + df - 0.015, BOW_F + df + 0.015, x)], m_ust)
-        sph(f'pruva_harp_{s}', (x, BOW_F + 0.22, zb + 0.14), 0.12, m_hot, seg=8, rings=4, scale=(1, 1.2, 0.8))
     add(lib.wing('kule_kanat', [(0.7, 1.15, 0.92, 0.95, 0.1), (1.55, 0.72, 0.92, 0.55, 0.08)], m_ust, col, rt,
                  lower=1.0))
+
+    # --- pruva torpido kovanı modülü (parca_tubes: gövdeye bağlanmaz, kopabilir)
+    zb = top_z(BOW_F) - 0.04
+    def p_blk(name, levels, mat):
+        vs, rs = [], []
+        for lv in levels:
+            z, hx, fa, ff = lv[:4]
+            cx = lv[4] if len(lv) > 4 else 0.0
+            rg = []
+            for x, f in ((cx - hx, fa), (cx + hx, fa), (cx + hx, ff), (cx - hx, ff)):
+                rg.append(len(vs))
+                vs.append(lib.F(x, f, z))
+            rs.append(rg)
+        fs = []
+        for r0, r1 in zip(rs, rs[1:]):
+            for k in range(4):
+                fs.append((r0[k], r0[(k + 1) % 4], r1[(k + 1) % 4], r1[k]))
+        fs.append(tuple(rs[0]))
+        fs.append(tuple(reversed(rs[-1])))
+        return lib.mk(name, vs, fs, mat, col, rt, sharp=38)
+
+    tubes_parts = [p_blk('pruva_kopru', [(zb - 0.02, 0.66, BOW_F - 0.44, BOW_F + 0.40, 0.0), (zb + 0.08, 0.62, BOW_F - 0.42, BOW_F + 0.38, 0.0)], m_hull)]
+    for s in (1, -1):
+        x = BOW_X * s
+        tubes_parts.append(p_blk(f'pruva_kapak_{s}', [(zb + 0.04, 0.25, BOW_F - 0.38, BOW_F + 0.34, x), (zb + 0.16, 0.23, BOW_F - 0.36, BOW_F + 0.32, x)], m_dark))
+        for j, dx in enumerate((-0.27, 0.27)):
+            tubes_parts.append(p_blk(f'pruva_cerceve{j}_{s}', [(zb + 0.12, 0.024, BOW_F - 0.4, BOW_F + 0.36, x + dx),
+                                                               (zb + 0.20, 0.024, BOW_F - 0.4, BOW_F + 0.36, x + dx)], m_ust))
+        for j, df in enumerate((-0.4, 0.36)):
+            tubes_parts.append(p_blk(f'pruva_cerceve_b{j}_{s}', [(zb + 0.12, 0.27, BOW_F + df - 0.02, BOW_F + df + 0.02, x),
+                                                                 (zb + 0.20, 0.27, BOW_F + df - 0.02, BOW_F + df + 0.02, x)], m_ust))
+        for j, df in enumerate((-0.2, 0.0, 0.2)):
+            tubes_parts.append(p_blk(f'pruva_hat{j}_{s}', [(zb + 0.14, 0.2, BOW_F + df - 0.015, BOW_F + df + 0.015, x),
+                                                           (zb + 0.17, 0.2, BOW_F + df - 0.015, BOW_F + df + 0.015, x)], m_ust))
+        tubes_parts.append(lib.sphere(f'pruva_harp_{s}', (x, BOW_F + 0.22, zb + 0.17), 0.12, m_hot, col, rt, seg=8, rings=4, scale=(1, 1.2, 0.8)))
+    make_part('tubes', (0.0, BOW_F, zb + 0.08), tubes_parts)
 
     # --- büyük yeşil çekirdek: koyu yuva + kubbe + zırh koları ve çapraz bağlar
     cyl('cekirdek_yuva', (0, CORE_F), zt - 0.06, zt + 0.1, 0.66, 0.6, m_dark, n=10)
@@ -137,12 +158,13 @@ def build(offset=(0, 0, 0)):
     blk('cekirdek_bag_f', [(zt + 0.4, 0.022, CORE_F - 0.5, CORE_F + 0.5), (zt + 0.44, 0.022, CORE_F - 0.5, CORE_F + 0.5)], m_ust)
     blk('cekirdek_bag_x', [(zt + 0.4, 0.5, CORE_F - 0.022, CORE_F + 0.022), (zt + 0.44, 0.5, CORE_F - 0.022, CORE_F + 0.022)], m_ust)
 
-    # --- sırtta 2x4 VLS kapak ızgarası (silah istasyonu) + çerçeve
-    blk('silo_cerceve', [(zt - 0.02, 0.62, -3.6, -1.75), (zt + 0.08, 0.6, -3.55, -1.8)], m_dark)
-    for r, f in enumerate((-2.0, -2.45, -2.9, -3.35)):
+    # --- sırtta 2x4 VLS kapak ızgarası (parca_vls: kopabilir dikey fırlatma bataryası)
+    vls_parts = [p_blk('silo_cerceve', [(zt - 0.02, 0.64, -3.35, -1.55), (zt + 0.10, 0.62, -3.30, -1.60)], m_dark)]
+    for r, f in enumerate((-1.80, -2.23, -2.66, -3.09)):
         for c, x in enumerate((-0.31, 0.31)):
-            blk(f'silo_{r}_{c}', [(zt + 0.07, 0.24, f - 0.19, f + 0.19, x), (zt + 0.15, 0.22, f - 0.17, f + 0.17, x)], m_ust)
-            blk(f'silo_kol_{r}_{c}', [(zt + 0.15, 0.05, f - 0.03, f + 0.03, x), (zt + 0.17, 0.05, f - 0.03, f + 0.03, x)], m_warn)
+            vls_parts.append(p_blk(f'silo_{r}_{c}', [(zt + 0.09, 0.24, f - 0.18, f + 0.18, x), (zt + 0.18, 0.22, f - 0.16, f + 0.16, x)], m_ust))
+            vls_parts.append(p_blk(f'silo_kol_{r}_{c}', [(zt + 0.18, 0.06, f - 0.035, f + 0.035, x), (zt + 0.21, 0.06, f - 0.035, f + 0.035, x)], m_warn))
+    make_part('vls', (0.0, -2.15, zt + 0.10), vls_parts)
 
     # --- tehlike şeritleri (sırt) + ışıklar: pruva kapaklarının arkası, kule önü/arkası, VLS önü
     for k, f in enumerate((2.75, 1.85)):

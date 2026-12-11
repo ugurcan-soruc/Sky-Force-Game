@@ -9,7 +9,7 @@
   "theme": {
     "sky": "dusk",
     "coast": { "offset": 6, "amp": 0.9, "freq": 1, "phase": 1800 },
-    "decor": { "village": 0.1, "trees": 0.3, "rocks": 2, "piers": 0.3 }
+    "decor": { "village": 0.22, "trees": 0.4, "rocks": 2, "piers": 0.45 }
   },
   "terrain": {
     "coast": [
@@ -60,9 +60,10 @@
       {"at": 820, "shift": 3}
     ],
     "islands": [
-      {"at": 259, "x": -10, "r": 9},
-      {"at": 306, "x": -10, "r": 11},
-      {"at": 350, "x": -10, "r": 9},
+      {"at": 135, "x": -10, "r": 5.5},
+      {"at": 259, "x": -8.5, "r": 9.5},
+      {"at": 306, "x": -7.5, "r": 10.5},
+      {"at": 350, "x": -8.5, "r": 9.5},
       {"at": 636, "x": -6, "r": 9}
     ]
   },
@@ -99,22 +100,22 @@
     {"at": 159, "enemy": "gunboat", "pattern": "sea", "count": 1},
     {"at": 173, "enemy": "swarm_drone", "pattern": "snake", "count": 7, "x": -3},
     {"at": 178, "enemy": "patrol_boat", "pattern": "sea", "count": 2},
-    {"at": 196, "enemy": "aa_gun", "pattern": "land", "count": 1, "x": -8},
-    {"at": 199, "enemy": "bunker", "pattern": "land", "count": 1, "x": -8},
-    {"at": 202, "enemy": "radar", "pattern": "land", "count": 1, "x": -8},
+    {"at": 196, "enemy": "aa_gun", "pattern": "land", "count": 1, "x": -6.5},
+    {"at": 199, "enemy": "bunker", "pattern": "land", "count": 1, "x": -6.5},
+    {"at": 202, "enemy": "radar", "pattern": "land", "count": 1, "x": -6.5},
     {"at": 208, "enemy": "jet", "pattern": "line", "count": 2, "x": 2},
     {"at": 222, "enemy": "swarm_drone", "pattern": "v", "count": 10, "x": 0, "width": 14, "entry": "arc", "side": 1},
     {"at": 223, "enemy": "gunboat", "pattern": "sea", "count": 1},
     {"at": 227, "enemy": "swarm_drone", "pattern": "line", "count": 7, "x": 2, "width": 12},
-    {"at": 241, "enemy": "aa_gun", "pattern": "land", "count": 1, "x": -8},
-    {"at": 244, "enemy": "bunker", "pattern": "land", "count": 2, "x": -9, "width": 4},
-    {"at": 250, "enemy": "depot", "pattern": "land", "count": 1, "x": -8},
+    {"at": 241, "enemy": "aa_gun", "pattern": "land", "count": 1, "x": -6},
+    {"at": 244, "enemy": "bunker", "pattern": "land", "count": 2, "x": -6.5, "width": 4},
+    {"at": 250, "enemy": "depot", "pattern": "land", "count": 1, "x": -6},
     {"at": 253, "enemy": "jet", "pattern": "pair", "count": 2, "x": -3},
     {"at": 267, "enemy": "patrol_boat", "pattern": "sea", "count": 2},
     {"at": 270, "enemy": "swarm_drone", "pattern": "snake", "count": 7, "x": -3, "entry": "arc", "side": -1},
-    {"at": 286, "enemy": "aa_gun", "pattern": "land", "count": 1, "x": -8},
-    {"at": 289, "enemy": "bunker", "pattern": "land", "count": 1, "x": -8},
-    {"at": 292, "enemy": "depot", "pattern": "land", "count": 1, "x": -8},
+    {"at": 286, "enemy": "aa_gun", "pattern": "land", "count": 1, "x": -6.5},
+    {"at": 289, "enemy": "bunker", "pattern": "land", "count": 1, "x": -6.5},
+    {"at": 292, "enemy": "depot", "pattern": "land", "count": 1, "x": -6.5},
     {"at": 306, "enemy": "corvette", "pattern": "sea", "count": 1},
     {"at": 309, "enemy": "swarm_drone", "pattern": "stagger", "count": 10, "x": 0, "width": 14, "entry": "arc", "side": -1},
     {"at": 325, "enemy": "gunboat", "pattern": "sea", "count": 1},

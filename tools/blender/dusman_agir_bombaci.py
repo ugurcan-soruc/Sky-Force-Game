@@ -10,7 +10,7 @@ oyun at = (x, f - center_f) * (manifest boyu / en uzun kenar). Betik bunu kurulu
 (AT_* tablosu oyun birimi); build() `guns` ve `game_at` ile doğrulama çıktısı verir. Boy ~25 m, açıklık ~28 m."""
 import lib
 from askeri_ortak import _AF_TOP, cyl, kanat_cizgi, seam, slats
-from boss_ortak import box, gun_turret, make_turret, top_z, tube
+from boss_ortak import box, gun_turret, make_part, make_turret, top_z, tube
 from hava_ortak import egzoz, fuze_asma, hava_mats, isik, parilti
 from lib import F
 
@@ -154,7 +154,7 @@ def build(offset=(0, 0, 0)):
                            (ff - 4.0) if k == 0 else (ff - 2.4), zc + r - 0.03, 4, dark, col, rt, h=0.07, fill=0.5)
             parts += egzoz(f'egzoz_{s}_{k}', ex * s, fr, zc, r * 0.74, M, col, rt, n=10, alev=0.8)
 
-    # sırt: bomba bölmesi kapak hattı (çift kapak) + tehlike şeridi, enine hatlar, zırh plakaları
+    # sırt: enine hatlar, zırh plakaları, tehlike şeridi (bomba bölmesi kapakları ayrı parça olarak eklenir)
     def sirt_hat(name, f_list, x, r=0.03):
         parts.append(tube(name, [(x, f, _gz(f, x) + 0.014) for f in f_list], r, dark, col, rt, n=4))
 
@@ -163,16 +163,12 @@ def build(offset=(0, 0, 0)):
         return govde_z(secs, f, x, 2.8)
 
     for s in (1, -1):
-        sirt_hat(f'bomba_hat_{s}', (5.0, 4.0, 3.0, 2.0, 1.0, 0.0, -1.0), 1.25 * s, 0.035)
         sirt_hat(f'sirt_yan_{s}', (-7.0, -8.3, -9.4), 0.55 * s)
         for j in range(8):
             f = 4.7 - j * 0.65
             bx = 1.9 * s
             zt_ = _gz(f, bx)
             parts.append(box(f'bomba_serit_{s}_{j}', bx - 0.12, bx + 0.12, f - 0.3, f, zt_ - 0.02, zt_ + 0.04, accent, col, rt))
-    for nm, f in (('bomba_on', 5.0), ('bomba_arka', -1.0)):
-        parts.append(tube(nm, [(x, f, _gz(f, x) + 0.014) for x in (-1.25, -0.6, 0, 0.6, 1.25)], 0.035, dark, col, rt, n=4))
-    parts.append(tube('bomba_orta', [(0, f, _gz(f, 0) + 0.014) for f in (5.0, 3.0, 1.0, -1.0)], 0.03, dark, col, rt, n=4))
     for i, (f0, f1) in enumerate(((7.0, 5.6), (-0.4, -1.3))):
         fm = (f0 + f1) / 2
         parts.append(box(f'zirh_sirt_{i}', -0.8, 0.8, f1, f0, top_z(secs, fm) - 0.12, top_z(secs, fm) + 0.05, shade, col, rt,
@@ -240,6 +236,20 @@ def build(offset=(0, 0, 0)):
     ]
     kor = lib.join(kor, NAME + '_cekirdek')
     kor.parent = rt
+
+    # kopabilir zırhlı bomba bölmesi (parca_bomb_bay -> AT_BOMBA)
+    bx, bf = sc(*AT_BOMBA)
+    zb = top_z(secs, bf) - 0.06
+    bomb_at = (bx, bf, zb)
+    bparts = [
+        box('bb_cerceve', -1.42, 1.42, bf - 1.55, bf + 1.55, zb - 0.16, zb + 0.12, dark, col, rt),
+        box('bb_kapak_l', -1.28, -0.07, bf - 1.38, bf + 1.38, zb + 0.10, zb + 0.34, body2, col, rt, shrink_f1=0.94),
+        box('bb_kapak_r', 0.07, 1.28, bf - 1.38, bf + 1.38, zb + 0.10, zb + 0.34, body2, col, rt, shrink_f1=0.94),
+        box('bb_kilit', -0.18, 0.18, bf - 1.30, bf + 1.30, zb + 0.28, zb + 0.42, steel, col, rt),
+        box('bb_serit_on', -1.10, 1.10, bf + 1.16, bf + 1.32, zb + 0.32, zb + 0.40, accent, col, rt),
+        box('bb_serit_arka', -1.10, 1.10, bf - 1.32, bf - 1.16, zb + 0.32, zb + 0.40, accent, col, rt),
+    ]
+    make_part('bomb_bay', bomb_at, bparts)
 
     # taret altı sabit halkalar (gövdeye ait) ve taretler
     tur, game_at = {}, {}

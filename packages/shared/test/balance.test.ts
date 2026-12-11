@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ENEMIES,
   OVERDRIVE_DURATION,
+  SIM_DT,
   World,
   enemyById,
   mapById,
@@ -230,5 +232,41 @@ describe('overdrive süresi', () => {
     w.pickups.push({ uid: 1, kind: 'overdrive', x: w.player.x, y: w.player.y, z: w.player.z });
     w.step(idle);
     expect(w.player.overdriveTimer).toBeCloseTo(OVERDRIVE_DURATION, 1);
+  });
+});
+
+describe('tek vuruşta 1 can barı & namlu ucu doğuşu', () => {
+  it('tüm düşman silahları ve temas hasarı 1 vurur; tek mermi oyuncudan tam 1 can düşürür', () => {
+    for (const def of ENEMIES) {
+      if (def.fire) expect(def.fire.damage, def.id).toBe(1);
+      if (def.contact !== undefined) expect(def.contact, `${def.id}.contact`).toBe(1);
+      for (const w of def.weapons ?? []) expect(w.damage, `${def.id}/${w.pattern}`).toBe(1);
+    }
+    const w = new World(mapOf([]), 'tb2');
+    const hp0 = w.player.hp;
+    w.enemyBullets.push({ x: w.player.x, y: w.player.y, z: w.player.z, vx: 0, vz: 0, dmg: enemyById('patrol_boat').weapons![0]!.damage, life: 1 });
+    w.step(idle);
+    expect(w.player.hp).toBe(hp0 - 1);
+  });
+
+  it('silah namlu ofseti (muzzle) olan düşman mermiyi namlu ucundan çıkarır, srcUid/srcWeapon ve enemyFire.uid taşır', () => {
+    const w = new World(mapOf([{ at: 0, enemy: 'gunboat', pattern: 'sea', count: 1, x: 0 }]), 'tb2', { god: true, noEscapeCheck: true });
+    for (let i = 0; i < 60 * 10; i++) {
+      for (const e of w.enemies) e.hp = 1e9;
+      w.step(idle);
+      const fire = w.events.find((ev): ev is Extract<WorldEvent, { type: 'enemyFire' }> => ev.type === 'enemyFire');
+      if (fire && w.enemyBullets.length > 0) {
+        const b = w.enemyBullets.at(-1)!;
+        // adım içinde updateBullets b'yi 1 kare (SIM_DT) ilerletir; doğuş anını geri al
+        const sx = b.x - b.vx * SIM_DT;
+        const sz = b.z - b.vz * SIM_DT;
+        const distFromPivot = Math.hypot(sx - fire.wx, sz - fire.wz);
+        expect(fire.uid).toBe(b.srcUid);
+        expect(b.srcWeapon).toBe(0);
+        expect(distFromPivot).toBeCloseTo(enemyById('gunboat').weapons![0]!.muzzle!, 3);
+        return;
+      }
+    }
+    throw new Error('gunboat did not fire');
   });
 });

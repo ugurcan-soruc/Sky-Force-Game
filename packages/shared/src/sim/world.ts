@@ -27,6 +27,7 @@ import {
   BARREL_ROLL_DURATION,
   BULLET_RANGE,
   BULLET_SPEED,
+  BOSS_SALVO_GAP,
   CAM_DZ,
   CAM_Y,
   DRAG_MAX_MUL,
@@ -476,6 +477,8 @@ export interface Enemy {
   weapons?: WeaponState[];
   /** boss evresi: approach (yaklaşıyor) -> hold (ölene kadar bekler; süreyle çıkmaz) */
   bossState?: 'approach' | 'hold';
+  /** boss: iki silah salvosu arasındaki bekleme (sn; eşzamanlı mermi duvarlarını önler) */
+  salvoGap?: number;
   /** ritimli ateş (def.volley): mevcut döngü içindeki süre (0..on = ateş, sonrası = sessiz) */
   volleyT?: number;
   /** tank: köy/kıyı kenarında yana kayma yönü (-1 sol, 1 sağ, 0 serbest) */
@@ -607,6 +610,9 @@ export interface Bullet {
   coreUid?: number;
   /** yalnız düşman mermisi: çıkış (namlu) yüksekliği; render ilk anlarda bundan `y`ye yükseltir */
   y0?: number;
+  /** yalnız düşman mermisi: ateşleyen düşman uid'i ve silah indeksi (render: gerçek namlu ucu hizası) */
+  srcUid?: number;
+  srcWeapon?: number;
   /** yalnız güdümlü düşman füzesi (homing silahı): sınırlı sayıda yeniden nişan; vurulabilir (`hp`) */
   homing?: HomingState;
   /** yalnız güdümlü düşman füzesi: kalan can; oyuncu mermisi hasarıyla düşer, <= 0 olunca füze düşer (`missileDown`) */
@@ -723,7 +729,7 @@ export type WorldEvent =
    * boss büyük saldırı / hareket uyarısı: `warn` sn sonra saldırı başlar. kind 'weapon': pattern/weapon alanları dolu (x, z = namlu);
    * 'charge' ve 'dive': öne atılma / dalış öncesi geri çekilme (x, z = boss). Render ön ışıma / işaret gösterebilir.
    */
-  | { type: 'bossWarn'; uid: number; enemy: string; kind: 'weapon' | 'charge' | 'dive'; warn: number; weapon?: number; pattern?: WeaponPattern; x: number; y: number; z: number }
+  | { type: 'bossWarn'; uid: number; enemy: string; kind: 'weapon' | 'charge' | 'dive'; warn: number; weapon?: number; pattern?: WeaponPattern; x: number; y: number; z: number; tx?: number; tz?: number }
   /** oyuncu mermisi güdümlü düşman füzesini düşürdü (x, y, z: füzenin konumu) */
   | { type: 'missileDown'; x: number; y: number; z: number }
   /** boss öldü: Öz yağmuru başladı (x, y, z: boss konumu; count: saçılan kristal sayısı; value: yağmurun toplam Özü). Normal kristal saçılmasına ek */
@@ -735,8 +741,8 @@ export type WorldEvent =
   | { type: 'playerHit'; dmg: number; lostPower: boolean }
   /** offs: bu atışta mühimmat çıkan istasyonların x ofsetleri (uçak merkezine göre); styles: aynı sırada istasyon stili */
   | { type: 'fire'; offs: number[]; styles: PlayerMunitionStyle[] }
-  /** x, z: geminin merkezi; wx, wz: namlunun dünya konumu; weapon: silah indeksi (eski `fire` için 0) */
-  | { type: 'enemyFire'; x: number; z: number; wx: number; wz: number; weapon: number }
+  /** x, z: geminin merkezi; wx, wz: namlunun dünya konumu; weapon: silah indeksi (eski `fire` için 0); uid: ateşleyen düşman */
+  | { type: 'enemyFire'; uid?: number; x: number; z: number; wx: number; wz: number; weapon: number }
   | { type: 'bombDrop'; id: number }
   | { type: 'bombHit'; x: number; y: number; z: number }
   /** kalkan açıldı (on: true) / süresi bitti (on: false); durum oyuncudan okunur: player.shieldTimer */
@@ -2085,7 +2091,7 @@ export class World {
             buf.length = 0;
             for (let k = 0; k < n; k++) {
               const a = base + (n === 1 ? 0 : (k / (n - 1) - 0.5) * spread * (n - 1));
-              buf.push({ x: ox, y: tgt.y, z: oz, vx: Math.sin(a) * s, vz: Math.cos(a) * s + this.scrollSpeed * 0.5, dmg: fire.damage, life: ENEMY_BULLET_LIFE, shot: fire.shot ?? 'shell', y0: muzzleY(e) });
+              buf.push({ x: ox, y: tgt.y, z: oz, vx: Math.sin(a) * s, vz: Math.cos(a) * s + this.scrollSpeed * 0.5, dmg: fire.damage, life: ENEMY_BULLET_LIFE, shot: fire.shot ?? 'shell', y0: muzzleY(e), srcUid: e.uid, srcWeapon: 0 });
             }
             this.dedupeShots(buf);
             if (!this.opts.noEscapeCheck && !this.escapeAccepts(buf)) {
@@ -2097,7 +2103,7 @@ export class World {
               this.fireStats.salvos++;
               this.escapeFired(e);
               this.emitShots(buf);
-              this.events.push({ type: 'enemyFire', x: e.x, z: e.z, wx: ox, wz: oz, weapon: 0 });
+              this.events.push({ type: 'enemyFire', uid: e.uid, x: e.x, z: e.z, wx: ox, wz: oz, weapon: 0 });
             }
           }
         }
@@ -2589,6 +2595,8 @@ export class World {
     const downN = e.parts ? e.parts.reduce((n, s) => n + (s.alive ? 0 : 1), 0) : 0;
     // evre tempo çarpanı ve parça kırılınca kısa süreli öfke
     const paceMul = (boss ? BOSS_STAGE_RATE[stage - 1]! : 1) * ((e.rageT ?? 0) > 0 ? BOSS_PART_RAGE_MUL : 1);
+    if (boss && (e.salvoGap ?? 0) > 0) e.salvoGap = Math.max(0, e.salvoGap! - dt);
+    const stagger = boss && defs.length > 1;
     const volley = e.def.volley;
     if (volley) {
       // sessiz fazda hiç ateş yok ve cd'ler azalmaz (taretlerin kademeli zamanlaması korunur)
@@ -2613,6 +2621,11 @@ export class World {
         st.cd = 0;
         continue;
       }
+      // boss silahları aynı anda duvar örmesin: başka bir taret az önce ateşlediyse kısa nefes payı bekle
+      if (stagger && (e.salvoGap ?? 0) > 0 && st.warnLeft === undefined && !st.warned) {
+        st.cd = 0;
+        continue;
+      }
       // namlu ofseti geminin pruva açısıyla döner (yaw yoksa 0)
       const [wx, wz] = localToWorld(e, w.at, WORLD_TMP);
       const rage = parted ? coreRage : w.enraged !== undefined && hpRatio < w.enraged;
@@ -2623,7 +2636,7 @@ export class World {
         if (st.warnLeft === undefined) {
           st.warnLeft = w.warn;
           st.cd = 0;
-          this.events.push({ type: 'bossWarn', uid: e.uid, enemy: e.def.id, kind: 'weapon', warn: w.warn, weapon: i, pattern: w.pattern, x: wx, y: e.y, z: wz });
+          this.events.push({ type: 'bossWarn', uid: e.uid, enemy: e.def.id, kind: 'weapon', warn: w.warn, weapon: i, pattern: w.pattern, x: wx, y: e.y, z: wz, tx: this.player.x, tz: this.player.z });
           continue;
         }
         st.warnLeft -= dt;
@@ -2647,9 +2660,10 @@ export class World {
         }
         this.fireStats.salvos++;
         this.escapeFired(e);
+        if (stagger) e.salvoGap = BOSS_SALVO_GAP[stage - 1]!;
         st.cd += interval;
         st.salvo++;
-        this.events.push({ type: 'enemyFire', x: e.x, z: e.z, wx, wz, weapon: i });
+        this.events.push({ type: 'enemyFire', uid: e.uid, x: e.x, z: e.z, wx, wz, weapon: i });
         continue;
       }
       const buf = this.shotBuf;
@@ -2780,6 +2794,7 @@ export class World {
         }
         this.fireStats.salvos++;
         this.escapeFired(e);
+        for (const sh of buf) sh.srcWeapon = i;
         this.emitShots(buf);
         const reserved = this.reserveShots(buf, e, i);
         switch (w.pattern) {
@@ -2810,24 +2825,27 @@ export class World {
         }
         st.salvo++;
         st.warned = false;
+        if (stagger) e.salvoGap = BOSS_SALVO_GAP[stage - 1]!;
       }
-      this.events.push({ type: 'enemyFire', x: e.x, z: e.z, wx, wz, weapon: i });
+      this.events.push({ type: 'enemyFire', uid: e.uid, x: e.x, z: e.z, wx, wz, weapon: i });
     }
   }
 
   /** tek düşman mermisi (silah tanımından); tamponlara konur, atılana dek World'e eklenmez */
   private makeShot(e: Enemy, x: number, z: number, angle: number, w: WeaponDef): PendingBullet {
     const s = w.speed * this.tuning.bulletSpeed;
+    const mz = w.muzzle ?? 0;
     return {
-      x,
+      x: x + Math.sin(angle) * mz,
       y: this.player.y,
-      z,
+      z: z + Math.cos(angle) * mz,
       vx: Math.sin(angle) * s,
       vz: Math.cos(angle) * s + this.scrollSpeed * 0.5,
       dmg: w.damage,
       life: ENEMY_BULLET_LIFE,
       shot: weaponShotKind(w),
       y0: muzzleY(e),
+      srcUid: e.uid,
     };
   }
 
@@ -2922,7 +2940,7 @@ export class World {
       }
       this.enemyBullets.push(r.bullet);
       this.fireStats.shots++;
-      this.events.push({ type: 'enemyFire', x: e.x, z: e.z, wx: r.bullet.x, wz: r.bullet.z, weapon: r.weapon });
+      this.events.push({ type: 'enemyFire', uid: e.uid, x: e.x, z: e.z, wx: r.bullet.x, wz: r.bullet.z, weapon: r.weapon });
     }
     q.length = k;
   }
@@ -4050,7 +4068,8 @@ export class World {
           } else if (pk.kind === 'overdrive') {
             p.overdriveTimer = OVERDRIVE_DURATION;
           } else if (pk.kind === 'heal') {
-            p.hp = Math.min(p.maxHp, p.hp + 30);
+            const healAmt = Math.max(1, Math.round(p.maxHp * 0.3));
+            p.hp = Math.min(p.maxHp, p.hp + healAmt);
           } else if (p.consumables[pk.kind] < this.caps[pk.kind]) {
             p.consumables[pk.kind]++;
           } else {

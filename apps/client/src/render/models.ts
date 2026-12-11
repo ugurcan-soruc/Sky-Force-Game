@@ -248,7 +248,7 @@ export function setEnemyLightGain(g: number): void {
 }
 
 /** düşman kontur kalınlığı (dünya birimi; ~2-3 piksel), rengi ve konturlanacak en küçük ağ boyu */
-export const ENEMY_OUTLINE_WIDTH = 0.05;
+export const ENEMY_OUTLINE_WIDTH = 0.06;
 const ENEMY_OUTLINE_COLOR = new Color3(0.015, 0.02, 0.035);
 const ENEMY_OUTLINE_MIN = 0.5;
 
@@ -681,6 +681,8 @@ export interface EnemyModel {
   afterburner?: AbstractMesh;
   /** `taret_*` düğümleri (GLB): renderer her kare oyuncuya çevirir; yoksa boş */
   turrets: TransformNode[];
+  /** `parca_*` düğümleri (GLB): dönmeyen kopabilir boss modülleri (bomba bölmesi, VLS, torpido kovanı...) */
+  partNodes?: TransformNode[];
   /** dönen taret (kara hedefleri): nişan açısıyla döndürülür */
   turret?: TransformNode;
 }
@@ -705,7 +707,7 @@ let rotorBlurMat: StandardMaterial | null = null;
  * (yan eksen, kuyruk rotoru) düğümlerini dönen parçaya çevirir, `kovan_damar` / `kovan_cekirdek` malzemelerini
  * ortak nabız malzemesiyle değiştirir, `nozul` düğümü varsa art yakıcı alevini oraya takar.
  */
-function setupGlbEnemy(root: TransformNode, scene: Scene): { spinners: AbstractMesh[]; afterburner?: AbstractMesh; turrets: TransformNode[] } {
+function setupGlbEnemy(root: TransformNode, scene: Scene): { spinners: AbstractMesh[]; afterburner?: AbstractMesh; turrets: TransformNode[]; partNodes: TransformNode[] } {
   const { veins, core } = infectionMats(scene);
   for (const m of root.getChildMeshes()) {
     const n = m.material?.name ?? '';
@@ -773,7 +775,10 @@ function setupGlbEnemy(root: TransformNode, scene: Scene): { spinners: AbstractM
       t.rotationQuaternion = null;
     }
   }
-  return { spinners, afterburner, turrets };
+  // parca_*: dönmeyen ama boss parçasına bağlı ayrılabilir modüller (bomba bölmesi, torpido kovanı, VLS...)
+  const isPartNode = (n: { name: string } | null) => !!n && /(^|_)parca_/i.test(n.name);
+  const partNodes = root.getDescendants(false).filter((n) => isPartNode(n) && !isPartNode(n.parent)) as TransformNode[];
+  return { spinners, afterburner, turrets, partNodes };
 }
 
 /** Kara hedefleri ve yapılar: Kovan'ın ele geçirdiği askerî araç ve tesisler (yer tutucu). */

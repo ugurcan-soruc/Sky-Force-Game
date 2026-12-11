@@ -82,6 +82,16 @@ def make_turret(name, at, parts):
     return ob
 
 
+def make_part(name, at, parts):
+    """parts (mutlak betik koordinatıyla kurulmuş nesneler) tek `parca_<name>` statik parça nesnesine birleşir;
+    orijin `at` = (x, f, z) noktasına taşınır (taret gibi dönmez, oyun `parca_*` adıyla eşler ve koparır)."""
+    ob = lib.join(parts, f'parca_{name}')
+    p = F(*at)
+    ob.data.transform(Matrix.Translation(ob.location - p))
+    ob.location = p
+    return ob
+
+
 def gun_turret(name, at, k, m_body, m_dark, col, parent, barrels=2, blen=2.2, spacing=0.34, dome_z=0.2):
     """Küçük/orta top kulesi: taban halkası + kubbe + namlular (+f). k: ölçek. at = (x, f, z) güverte."""
     x, f, z = at

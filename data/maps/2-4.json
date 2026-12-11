@@ -9,17 +9,16 @@
   "theme": {
     "sky": "storm",
     "coast": { "offset": 8.8, "amp": 0.4, "freq": 0.8, "phase": 1500 },
-    "decor": { "village": 0.1, "trees": 0.25, "rocks": 2.5, "piers": 0.4 }
+    "decor": { "village": 0.22, "trees": 0.4, "rocks": 2.4, "piers": 0.45 }
   },
   "terrain": {
     "coast": [
       {"at": 0, "shift": -0.5},
       {"at": 150, "shift": -0.5},
-      {"at": 255, "shift": 2.2},
-      {"at": 269, "shift": 2},
-      {"at": 283, "shift": 1.4},
-      {"at": 297, "shift": 0.8},
-      {"at": 311, "shift": 0.5},
+      {"at": 240, "shift": -7.2},
+      {"at": 265, "shift": -7.5},
+      {"at": 305, "shift": -7.5},
+      {"at": 330, "shift": -2.0},
       {"at": 359, "shift": 0},
       {"at": 373, "shift": 0.1},
       {"at": 387, "shift": 0.7},
@@ -44,10 +43,10 @@
       {"at": 780, "shift": -0.5}
     ],
     "islands": [
-      {"at": 283, "x": -11.5, "r": 10},
-      {"at": 387, "x": -11.5, "r": 10},
+      {"at": 160, "x": -11, "r": 5.5},
+      {"at": 387, "x": -6.0, "r": 9.5},
       {"at": 550, "x": -10, "r": 12},
-      {"at": 586, "x": -11.5, "r": 10},
+      {"at": 586, "x": -7.5, "r": 10.5},
       {"at": 640, "x": -10, "r": 12}
     ]
   },
@@ -85,9 +84,9 @@
     {"at": 185, "enemy": "dart_drone", "pattern": "v", "count": 4, "x": -3, "width": 12, "entry": "arc", "side": -1},
     {"at": 188, "enemy": "submarine", "pattern": "sea", "count": 1},
     {"at": 191, "enemy": "dart_drone", "pattern": "line", "count": 5, "x": 3, "width": 12},
-    {"at": 214, "enemy": "sam_site", "pattern": "land", "count": 1, "x": -8.4},
-    {"at": 220, "enemy": "bunker", "pattern": "land", "count": 1, "x": -8.4},
-    {"at": 226, "enemy": "radar", "pattern": "land", "count": 1, "x": -8.4},
+    {"at": 214, "enemy": "sam_site", "pattern": "land", "count": 1, "x": 7.5},
+    {"at": 220, "enemy": "bunker", "pattern": "land", "count": 1, "x": 7.5},
+    {"at": 226, "enemy": "radar", "pattern": "land", "count": 1, "x": 7.5},
     {"at": 229, "enemy": "interceptor", "pattern": "line", "count": 2, "x": 2},
     {"at": 232, "enemy": "dart_drone", "pattern": "snake", "count": 5, "x": -2, "entry": "arc", "side": -1},
     {"at": 250, "enemy": "corvette", "pattern": "sea", "count": 1},
@@ -98,9 +97,9 @@
     {"at": 287, "enemy": "dart_drone", "pattern": "snake", "count": 5, "x": 3},
     {"at": 290, "enemy": "submarine", "pattern": "sea", "count": 1},
     {"at": 293, "enemy": "interceptor", "pattern": "pair", "count": 2, "x": 0, "entry": "arc"},
-    {"at": 318, "enemy": "sam_site", "pattern": "land", "count": 1, "x": -8.4},
-    {"at": 324, "enemy": "bunker", "pattern": "land", "count": 1, "x": -8.4},
-    {"at": 330, "enemy": "bunker", "pattern": "land", "count": 1, "x": -8.4},
+    {"at": 318, "enemy": "sam_site", "pattern": "land", "count": 1, "x": -4.0},
+    {"at": 324, "enemy": "bunker", "pattern": "land", "count": 1, "x": -4.0},
+    {"at": 330, "enemy": "bunker", "pattern": "land", "count": 1, "x": -4.0},
     {"at": 333, "enemy": "dart_drone", "pattern": "v", "count": 5, "x": -3, "width": 12, "entry": "arc", "side": -1},
     {"at": 336, "enemy": "tiltrotor", "pattern": "pair", "count": 2, "x": 0, "width": 12, "entry": "arc"},
     {"at": 356, "enemy": "dart_drone", "pattern": "line", "count": 5, "x": 2, "width": 12},
@@ -121,8 +120,8 @@
     {"at": 467, "enemy": "interceptor", "pattern": "pair", "count": 2, "x": 0, "entry": "arc"},
     {"at": 492, "enemy": "dart_drone", "pattern": "v", "count": 4, "x": 0, "width": 10, "drop": "heal"},
     {"at": 496, "enemy": "dart_drone", "pattern": "snake", "count": 4, "x": -3, "entry": "arc", "side": -1},
-    {"at": 520, "enemy": "sam_site", "pattern": "land", "count": 1, "x": -8.4},
-    {"at": 526, "enemy": "radar", "pattern": "land", "count": 1, "x": -8.4},
+    {"at": 520, "enemy": "sam_site", "pattern": "land", "count": 1, "x": -6.5},
+    {"at": 526, "enemy": "radar", "pattern": "land", "count": 1, "x": -6.5},
     {"at": 529, "enemy": "tiltrotor", "pattern": "pair", "count": 2, "x": 3, "width": 12},
     {"at": 532, "enemy": "dart_drone", "pattern": "v", "count": 5, "x": -3, "width": 12, "entry": "arc", "side": -1},
     {"at": 535, "enemy": "interceptor", "pattern": "line", "count": 2, "x": 2},

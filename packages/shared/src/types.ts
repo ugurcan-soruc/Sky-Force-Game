@@ -78,6 +78,8 @@ export interface WeaponDef {
   speed: number;
   damage: number;
   pattern: WeaponPattern;
+  /** namlu ucu ileri ofseti (oyun birimi): mermiyi nişan yönünde bu kadar ileriden çıkarır */
+  muzzle?: number;
   shots?: number;
   /** fan: komşu mermiler arası açı (radyan) */
   spread?: number;

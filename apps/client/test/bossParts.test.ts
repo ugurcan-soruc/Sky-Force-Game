@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { PART_NODE_REACH, assignPartNodes } from '../src/render/bossParts';
+import {
+  DETACH_MAX_AGE,
+  PART_NODE_REACH,
+  assignPartNodes,
+  createDetachedPart,
+  partRingColor,
+  stepDetachedPart,
+} from '../src/render/bossParts';
 import { hazardPhase, warnProgress } from '../src/render/hazards';
 
 describe('boss parça eşleme', () => {
@@ -55,5 +62,56 @@ describe('tehlike evresi ve uyarı ilerlemesi', () => {
     expect(warnProgress(0, 10, 70)).toBe(0);
     // onAt == warnAt: bölme sıfır olmaz
     expect(warnProgress(5, 5, 5)).toBe(0);
+  });
+});
+
+describe('kopan boss parçası fiziği ve görsel renk', () => {
+  it('parça boss merkezinden dışa doğru ve yukarı ivmeyle fırlar, 3 eksende döner', () => {
+    const s = createDetachedPart(
+      { x: 2.3, y: 1.5, z: 22 },
+      { x: 0, y: 0, z: 20 },
+      { vx: 1, vz: -0.5 },
+      1.2,
+      42,
+    );
+    expect(s.vx).toBeGreaterThan(2);
+    expect(s.vy).toBeGreaterThan(5);
+    expect(Math.abs(s.avx)).toBeGreaterThan(0);
+    expect(Math.abs(s.avy)).toBeGreaterThan(0);
+    expect(Math.abs(s.avz)).toBeGreaterThan(0);
+    expect(s.impacted).toBe(false);
+  });
+
+  it('yerçekimiyle aşağı düşer, havadayken false, su/yere değdiğinde true ve impacted=true döner', () => {
+    const s = createDetachedPart({ x: -2, y: 2, z: 18 }, { x: 0, y: 0, z: 18 }, { vx: 0, vz: 0 }, 1, 7);
+    let hit = false;
+    let steps = 0;
+    while (!hit && steps < 300) {
+      hit = stepDetachedPart(s, 1 / 60, 0);
+      steps++;
+    }
+    expect(hit).toBe(true);
+    expect(s.impacted).toBe(true);
+    expect(s.y).toBe(0);
+    expect(steps).toBeGreaterThan(10);
+    // ikinci çağrı tekrar impacted döner
+    expect(stepDetachedPart(s, 1 / 60, 0)).toBe(true);
+  });
+
+  it('çok yüksekte kalsa bile DETACH_MAX_AGE süresinde temizlenir', () => {
+    const s = createDetachedPart({ x: 0, y: 90, z: 10 }, { x: 0, y: 90, z: 10 }, { vx: 0, vz: 0 }, 1, 1);
+    let hit = false;
+    for (let t = 0; t < DETACH_MAX_AGE + 0.2; t += 0.1) {
+      hit = stepDetachedPart(s, 0.1, -100);
+      if (hit) break;
+    }
+    expect(hit).toBe(true);
+    expect(s.impacted).toBe(true);
+  });
+
+  it('partRingColor can oranına göre kehribar -> turuncu -> kırmızı döner', () => {
+    expect(partRingColor(1)[1]).toBeGreaterThan(0.6);
+    expect(partRingColor(0.5)[1]).toBeLessThan(0.55);
+    expect(partRingColor(0.2)[1]).toBeLessThan(0.25);
   });
 });

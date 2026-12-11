@@ -363,10 +363,11 @@ class InstancedBullets {
   }
 
   /**
-   * yaw verilmezse merminin (vx, vz) yönü kullanılır; dy: yalnız görsel y ofseti, pitch: burun aşağı eğim (rad, + = aşağı).
+   * yaw verilmezse merminin (vx, vz) yönü kullanılır; dy: yalnız görsel y ofseti, pitch: burun aşağı eğim (rad, + = aşağı),
+   * dx/dz: ilk karelerde namlu ucu hizası için geçici yatay ofset.
    * Dönüş = RotationX(pitch) x RotationY(yaw) (satır vektör düzeni).
    */
-  push(b: Bullet, yaw = Math.atan2(b.vx, b.vz), dy = 0, pitch = 0): void {
+  push(b: Bullet, yaw = Math.atan2(b.vx, b.vz), dy = 0, pitch = 0, dx = 0, dz = 0): void {
     if ((this.n + 1) * 16 > this.buf.length) {
       const nb = new Float32Array(this.buf.length * 2);
       nb.set(this.buf);
@@ -392,9 +393,9 @@ class InstancedBullets {
     m[o + 9] = -sx;
     m[o + 10] = cx * c;
     m[o + 11] = 0;
-    m[o + 12] = b.x;
+    m[o + 12] = b.x + dx;
     m[o + 13] = b.y + dy;
-    m[o + 14] = b.z;
+    m[o + 14] = b.z + dz;
     m[o + 15] = 1;
     this.n++;
   }
@@ -478,8 +479,8 @@ class MissileTrails {
     this.n = 0;
   }
 
-  /** füze b; dy: mermi ağıyla aynı görsel y ofseti */
-  push(b: Bullet, dy: number): void {
+  /** füze b; dx/dy/dz: mermi ağıyla aynı görsel namlu ofseti */
+  push(b: Bullet, dy: number, dx = 0, dz = 0): void {
     const sp = Math.hypot(b.vx, b.vz);
     if (sp < 1e-4) return;
     if ((this.n + 1) * 16 > this.buf.length) {
@@ -505,9 +506,9 @@ class MissileTrails {
     m[o + 9] = 0;
     m[o + 10] = c * MTRAIL_LEN;
     m[o + 11] = 0;
-    m[o + 12] = b.x - s * MTRAIL_LEN * 0.5;
+    m[o + 12] = b.x + dx - s * MTRAIL_LEN * 0.5;
     m[o + 13] = b.y + dy - 0.05;
-    m[o + 14] = b.z - c * MTRAIL_LEN * 0.5;
+    m[o + 14] = b.z + dz - c * MTRAIL_LEN * 0.5;
     m[o + 15] = 1;
     this.n++;
   }
@@ -518,8 +519,8 @@ class MissileTrails {
   }
 }
 
-/** düşman mermisinin namlu yüksekliğinden uçuş irtifasına yükselme süresi (sn; yalnız görsel) */
-const ENEMY_RISE_T = 0.35;
+/** düşman mermisinin gerçek 3B namlu ucundan uçuş yoluna oturma süresi (sn; yalnız görsel) */
+const ENEMY_RISE_T = 0.28;
 /** füze kuyruk lambası yanıp sönme hızı (Hz) */
 const LAMP_HZ = 2.6;
 /** ömrü bu değerin altına inen mermi sönme kıvılcımı verir (sim adımı ~1/60 sn: son kare); kare başına üst sınır */
@@ -537,6 +538,9 @@ class EnemyBullets {
   private readonly lampMat: StandardMaterial;
   /** güdümlü füzelerin (homing) duman izi */
   private readonly trails: MissileTrails;
+  /** ilk karede yakalanan 3B namlu ucu farkı: [offX, tipY, offZ] */
+  private readonly spawnOff = new WeakMap<Bullet, readonly [number, number, number] | null>();
+  private readonly tipTmp = new Vector3();
   private t = 0;
 
   constructor(scene: Scene) {
@@ -569,7 +573,7 @@ class EnemyBullets {
   }
 
   /** onExpire: ömrü bitmek üzere olan mermi için (x, y, z) — yalnız görsel sönme kıvılcımı; kare başına en çok EXPIRE_MAX */
-  sync(list: readonly Bullet[], onExpire?: (x: number, y: number, z: number) => void): void {
+  sync(list: readonly Bullet[], onExpire?: (x: number, y: number, z: number) => void, lookupTip?: (b: Bullet, out: Vector3) => boolean): void {
     this.tracer.begin();
     this.shell.begin();
     this.missile.begin();
@@ -579,33 +583,50 @@ class EnemyBullets {
     let expired = 0;
     for (let i = 0; i < list.length; i++) {
       const b = list[i]!;
-      // sim'de mermi oyuncu irtifasında doğar; görselde ilk anlarda namlu yüksekliğinden yumuşakça yükselir
-      // (gemiden çıkan mermi ekranda geminin ~4 birim üstünde belirmesin)
+      let off = this.spawnOff.get(b);
+      if (off === undefined) {
+        if (lookupTip && lookupTip(b, this.tipTmp)) {
+          off = [this.tipTmp.x - b.x, this.tipTmp.y, this.tipTmp.z - b.z] as const;
+        } else {
+          off = null;
+        }
+        this.spawnOff.set(b, off);
+      }
+      // sim'de mermi uçuş düzleminde ilerler; ilk anlarda gerçek 3B namlu ucundan yumuşakça uçuş yoluna oturur
       const age = ENEMY_BULLET_LIFE - b.life;
+      let dx = 0;
       let dy = 0;
-      if (b.y0 !== undefined && age < ENEMY_RISE_T) {
+      let dz = 0;
+      if (age < ENEMY_RISE_T) {
         const k = Math.max(0, age) / ENEMY_RISE_T;
-        dy = (b.y0 - b.y) * (1 - k * k * (3 - 2 * k));
+        const smooth = 1 - k * k * (3 - 2 * k);
+        if (off) {
+          dx = off[0] * smooth;
+          dy = (off[1] - b.y) * smooth;
+          dz = off[2] * smooth;
+        } else if (b.y0 !== undefined) {
+          dy = (b.y0 - b.y) * smooth;
+        }
       }
       if (onExpire && b.life < EXPIRE_LIFE && expired < EXPIRE_MAX) {
         expired++;
-        onExpire(b.x, b.y + dy, b.z);
+        onExpire(b.x + dx, b.y + dy, b.z + dz);
       }
       switch (b.shot) {
         case 'tracer':
-          this.tracer.push(b, undefined, dy);
+          this.tracer.push(b, undefined, dy, 0, dx, dz);
           break;
         case 'missile':
-          this.missile.push(b, undefined, dy);
-          this.lamp.push(b, undefined, dy);
-          if (b.homing) this.trails.push(b, dy);
+          this.missile.push(b, undefined, dy, 0, dx, dz);
+          this.lamp.push(b, undefined, dy, 0, dx, dz);
+          if (b.homing) this.trails.push(b, dy, dx, dz);
           break;
         case 'flak':
-          this.flak.push(b, this.t * 2.4 + b.x * 1.7 + b.z * 0.9, dy);
+          this.flak.push(b, this.t * 2.4 + b.x * 1.7 + b.z * 0.9, dy, 0, dx, dz);
           break;
         default:
           // shot tanımsızsa 'shell'
-          this.shell.push(b, undefined, dy);
+          this.shell.push(b, undefined, dy, 0, dx, dz);
       }
     }
     this.tracer.end();

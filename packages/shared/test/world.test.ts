@@ -578,17 +578,17 @@ describe('oyun içi drop sistemi', () => {
     expect(wMax.player.tempRateBoost).toBe(1);
   });
 
-  it('overdrive drop OVERDRIVE_DURATION sn güdümlü roket verir, heal drop +30 Gövde yeniler ve maxHp ile sınırlanır', () => {
+  it('overdrive drop OVERDRIVE_DURATION sn güdümlü roket verir, heal drop gövdeyi orantılı yeniler ve maxHp ile sınırlanır', () => {
     const w = new World(mapById('1-1'), 'tb2');
     w.player.abilityCd = 0; // başlangıç şarjı atlanır
-    w.player.hp = 60;
+    w.player.hp = 4;
     w.pickups.push(
       { uid: 3, kind: 'overdrive', x: w.player.x, y: w.player.y, z: w.player.z },
       { uid: 4, kind: 'heal', x: w.player.x, y: w.player.y, z: w.player.z },
     );
     w.step(idle);
     expect(w.player.overdriveTimer).toBeCloseTo(OVERDRIVE_DURATION, 1);
-    expect(w.player.hp).toBe(90);
+    expect(w.player.hp).toBe(4 + Math.max(1, Math.round(w.player.maxHp * 0.3)));
 
     // full HP sınırını aşmaz
     w.pickups.push({ uid: 5, kind: 'heal', x: w.player.x, y: w.player.y, z: w.player.z });

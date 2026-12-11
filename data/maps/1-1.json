@@ -6,9 +6,9 @@
   "length": 660,
   "seed": 1101,
   "theme": {
-    "decor": { "village": 0.12, "trees": 0.3, "piers": 0.25 }
+    "decor": { "village": 0.28, "trees": 0.5, "rocks": 0.8, "piers": 0.45 }
   },
-  "tuning": { "hp": 0.92, "fireInterval": 0.95, "bulletSpeed": 1.0 },
+  "tuning": { "hp": 0.92, "fireInterval": 1.04, "bulletSpeed": 0.94, "easeIn": 1.35, "easeLen": 260 },
   "terrain": {
     "coast": [
       {"at": 0, "shift": 6},
@@ -25,7 +25,9 @@
       {"at": 840, "shift": 0}
     ],
     "islands": [
-      {"at": 362, "x": -3, "r": 8}
+      {"at": 130, "x": -9.5, "r": 5.5},
+      {"at": 362, "x": -3, "r": 8},
+      {"at": 580, "x": 8.5, "r": 5}
     ]
   },
   "sections": [
@@ -46,7 +48,7 @@
     {"at": 52, "enemy": "swarm_drone", "pattern": "snake", "count": 5, "x": -3, "entry": "arc", "side": -1},
     {"at": 72, "enemy": "gunboat", "pattern": "sea", "count": 1, "x": 0},
     {"at": 95, "enemy": "gunboat", "pattern": "sea", "count": 1, "x": 4},
-    {"at": 120, "enemy": "swarm_drone", "pattern": "stagger", "count": 4, "x": 2, "width": 10},
+    {"at": 120, "enemy": "swarm_drone", "pattern": "v", "count": 5, "x": 1, "width": 10, "drop": "weapon"},
     {"at": 139, "enemy": "helicopter", "pattern": "line", "count": 1, "x": -3, "entry": "arc", "side": -1},
     {"at": 150, "enemy": "swarm_drone", "pattern": "snake", "count": 5, "x": 0},
     {"at": 165, "enemy": "jet", "pattern": "pair", "count": 2, "x": 0},
@@ -54,7 +56,7 @@
     {"at": 190, "enemy": "depot", "pattern": "land", "count": 2, "x": 5, "width": 3},
     {"at": 198, "enemy": "aa_gun", "pattern": "land", "count": 1, "x": 4},
     {"at": 225, "enemy": "bunker", "pattern": "land", "count": 1, "x": 6},
-    {"at": 251, "enemy": "swarm_drone", "pattern": "snake", "count": 5, "x": 0},
+    {"at": 251, "enemy": "swarm_drone", "pattern": "v", "count": 5, "x": 0, "width": 10, "entry": "arc", "side": -1},
     {"at": 272, "enemy": "swarm_drone", "pattern": "stagger", "count": 4, "x": 0, "width": 10, "entry": "arc", "side": 1},
     {"at": 285, "enemy": "jet", "pattern": "pair", "count": 2, "x": 0},
     {"at": 297, "enemy": "aa_gun", "pattern": "land", "count": 1, "x": -3},

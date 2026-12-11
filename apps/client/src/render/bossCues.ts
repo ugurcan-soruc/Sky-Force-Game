@@ -17,19 +17,30 @@ import type { FxTextures } from './textures';
  */
 
 const GLOW_CAP = 8;
+const AIM_CAP = 8;
 const ARROW_CAP = 2;
 /** namlu ışıması en büyük boyutu (dünya birimi) */
 const GLOW_MAX = 3.4;
+/** nişan ışını boyu (birim) */
+const AIM_LEN = 30;
 /** yön okunun eni ve boyu */
 const ARROW_W = 3.2;
 const ARROW_L = 16;
 const GLOW_COLOR = new Color3(1, 0.35, 0.6);
+const AIM_COLOR = new Color3(1, 0.26, 0.14);
+const AIM_WIDE_COLOR = new Color3(1, 0.48, 0.14);
 const ARROW_COLOR = new Color3(1, 0.5, 0.2);
 const SHIELD_COLOR = new Color3(0.4, 0.85, 1);
 /** kalkan toplam alfa tavanı (kenarda fresnel ile çarpılır, merkez ~saydam) */
 const SHIELD_MAX_ALPHA = 0.55;
 
 export type CueLookup = (uid: number) => { x: number; y: number; z: number; radius: number } | undefined;
+
+export interface WeaponCueOpts {
+  pattern?: string;
+  tx?: number;
+  tz?: number;
+}
 
 interface GlowCue {
   mesh: Mesh;
@@ -45,6 +56,21 @@ interface GlowCue {
   follow: boolean;
 }
 
+interface AimCue {
+  mesh: Mesh;
+  mat: StandardMaterial;
+  on: boolean;
+  t: number;
+  dur: number;
+  uid: number;
+  ox: number;
+  oy: number;
+  oz: number;
+  ang: number;
+  baseWidth: number;
+  follow: boolean;
+}
+
 interface ArrowCue {
   mesh: Mesh;
   mat: StandardMaterial;
@@ -52,6 +78,35 @@ interface ArrowCue {
   t: number;
   dur: number;
   uid: number;
+}
+
+/** Nişan uyarı şeridi dokusu: kenarlarda yumuşak, ortada keskin lazer çekirdeği, ileri doğru incelip söner. */
+function aimTexture(scene: Scene): DynamicTexture {
+  const t = new DynamicTexture('tx_boss_aim', { width: 64, height: 128 }, scene, true);
+  const ctx = t.getContext() as CanvasRenderingContext2D;
+  ctx.clearRect(0, 0, 64, 128);
+  const gx = ctx.createLinearGradient(0, 0, 64, 0);
+  gx.addColorStop(0, 'rgba(255,60,30,0)');
+  gx.addColorStop(0.28, 'rgba(255,70,40,0.28)');
+  gx.addColorStop(0.5, 'rgba(255,235,200,0.95)');
+  gx.addColorStop(0.72, 'rgba(255,70,40,0.28)');
+  gx.addColorStop(1, 'rgba(255,60,30,0)');
+  ctx.fillStyle = gx;
+  ctx.fillRect(0, 0, 64, 128);
+  ctx.globalCompositeOperation = 'destination-in';
+  const gy = ctx.createLinearGradient(0, 0, 0, 128);
+  gy.addColorStop(0, 'rgba(255,255,255,0.08)');
+  gy.addColorStop(0.4, 'rgba(255,255,255,0.55)');
+  gy.addColorStop(0.95, 'rgba(255,255,255,0.95)');
+  gy.addColorStop(1, 'rgba(255,255,255,0.2)');
+  ctx.fillStyle = gy;
+  ctx.fillRect(0, 0, 64, 128);
+  ctx.globalCompositeOperation = 'source-over';
+  t.hasAlpha = true;
+  t.update();
+  t.wrapU = Texture.CLAMP_ADDRESSMODE;
+  t.wrapV = Texture.CLAMP_ADDRESSMODE;
+  return t;
 }
 
 /** Aşağı (oyuncuya, -z) bakan şevron deseni; doku üstü = +z olduğundan şevronlar tuvalde aşağı bakar. */
@@ -98,6 +153,7 @@ function addMat(scene: Scene, name: string, tex: Texture, color: Color3): Standa
 
 export class BossCues {
   private glows: GlowCue[] = [];
+  private aims: AimCue[] = [];
   private arrows: ArrowCue[] = [];
   private shieldMesh: Mesh;
   private shieldMat: StandardMaterial;
@@ -113,6 +169,17 @@ export class BossCues {
       const mat = addMat(scene, `bossGlowMat${i}`, tx.pickupGlow, GLOW_COLOR);
       mesh.material = mat;
       this.glows.push({ mesh, mat, on: false, t: 0, dur: 1, uid: 0, ox: 0, oy: 0, oz: 0, follow: false });
+    }
+    const aimTx = aimTexture(scene);
+    for (let i = 0; i < AIM_CAP; i++) {
+      const mesh = MeshBuilder.CreatePlane(`bossAim${i}`, { size: 1 }, scene);
+      mesh.rotation.x = Math.PI / 2;
+      mesh.isPickable = false;
+      mesh.isVisible = false;
+      mesh.alphaIndex = 1099;
+      const mat = addMat(scene, `bossAimMat${i}`, aimTx, AIM_COLOR);
+      mesh.material = mat;
+      this.aims.push({ mesh, mat, on: false, t: 0, dur: 1, uid: 0, ox: 0, oy: 0, oz: 0, ang: Math.PI, baseWidth: 0.45, follow: false });
     }
     const atx = arrowTexture(scene);
     for (let i = 0; i < ARROW_CAP; i++) {
@@ -154,9 +221,11 @@ export class BossCues {
     this.shieldMesh.material = this.shieldMat;
   }
 
-  /** Büyük saldırı ön ışıması: namlu konumunda `warn` sn boyunca büyür (boss varsa onunla birlikte taşınır). */
-  weapon(uid: number, x: number, y: number, z: number, warn: number, boss?: { x: number; y: number; z: number }): void {
+  /** Büyük saldırı ön ışıması ve (yönlü saldırılarda) hedef hattı çizgisi: namluda `warn` sn boyunca büyür. */
+  weapon(uid: number, x: number, y: number, z: number, warn: number, boss?: { x: number; y: number; z: number }, opts?: WeaponCueOpts): void {
     const g = this.glows.find((c) => !c.on) ?? this.glows.reduce((a, c) => (c.t / c.dur > a.t / a.dur ? c : a));
+    const p = opts?.pattern;
+    const dir = p === 'aimed' || p === 'burst' || p === 'fan' || p === 'flank' || p === 'sweep';
     g.on = true;
     g.t = 0;
     g.dur = Math.max(0.2, warn);
@@ -165,7 +234,24 @@ export class BossCues {
     g.ox = boss ? x - boss.x : x;
     g.oy = boss ? y - boss.y : y;
     g.oz = boss ? z - boss.z : z;
+    g.mat.emissiveColor.copyFrom(dir ? AIM_WIDE_COLOR : GLOW_COLOR);
     g.mesh.isVisible = true;
+    if (dir && opts?.tx !== undefined && opts?.tz !== undefined) {
+      const a = this.aims.find((c) => !c.on) ?? this.aims.reduce((best, c) => (c.t / c.dur > best.t / best.dur ? c : best));
+      const wide = p === 'fan' || p === 'flank' || p === 'sweep';
+      a.on = true;
+      a.t = 0;
+      a.dur = Math.max(0.2, warn);
+      a.uid = uid;
+      a.follow = !!boss;
+      a.ox = g.ox;
+      a.oy = g.oy;
+      a.oz = g.oz;
+      a.ang = Math.atan2(opts.tx - x, opts.tz - z);
+      a.baseWidth = wide ? 1.85 : 0.55;
+      a.mat.emissiveColor.copyFrom(wide ? AIM_WIDE_COLOR : AIM_COLOR);
+      a.mesh.isVisible = true;
+    }
   }
 
   /** Atılma / dalış işareti: boss önünde oyuncuya doğru uzanan yön oku. */
@@ -221,6 +307,28 @@ export class BossCues {
       // sona doğru hızlanan titreşim: saldırı anı yaklaştıkça göz çarpar
       g.mat.alpha = Math.min(1, 0.35 + 0.65 * u) * (0.8 + 0.2 * Math.sin(time * (10 + 26 * u)));
     }
+    for (const ac of this.aims) {
+      if (!ac.on) continue;
+      ac.t += dt;
+      const u = warnFrac(ac.t, ac.dur);
+      const b = lookup(ac.uid);
+      if (ac.t >= ac.dur || (ac.follow && !b)) {
+        ac.on = false;
+        ac.mesh.isVisible = false;
+        continue;
+      }
+      const mx = b ? b.x + ac.ox : ac.ox;
+      const my = (b ? b.y + ac.oy : ac.oy) + 0.25;
+      const mz = b ? b.z + ac.oz : ac.oz;
+      const w = ac.baseWidth * (1.2 - 0.55 * u);
+      const sx = Math.sin(ac.ang);
+      const cz = Math.cos(ac.ang);
+      ac.mesh.position.set(mx + sx * (AIM_LEN / 2), my, mz + cz * (AIM_LEN / 2));
+      ac.mesh.rotation.set(Math.PI / 2, ac.ang, 0);
+      ac.mesh.scaling.set(w, AIM_LEN, 1);
+      const pulse = u > 0.72 ? 0.72 + 0.28 * Math.sin(time * 40) : 0.78 + 0.22 * Math.sin(time * 14);
+      ac.mat.alpha = (0.32 + 0.62 * u) * pulse;
+    }
     for (const a of this.arrows) {
       if (!a.on) continue;
       a.t += dt;
@@ -241,6 +349,10 @@ export class BossCues {
     for (const g of this.glows) {
       g.on = false;
       g.mesh.isVisible = false;
+    }
+    for (const ac of this.aims) {
+      ac.on = false;
+      ac.mesh.isVisible = false;
     }
     for (const a of this.arrows) {
       a.on = false;

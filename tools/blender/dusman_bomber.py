@@ -7,7 +7,7 @@ kubbesi (kovan_cekirdek). Boy ~22.5 m, açıklık ~23.6 m."""
 import lib
 from askeri_ortak import cyl, govde_z, kanat_cizgi, seam, slats
 from boss_gorunum import boss_mats, serit_kutular
-from boss_ortak import box, gun_turret, top_z, tube
+from boss_ortak import box, gun_turret, make_part, top_z, tube
 from lib import F
 
 NAME = 'BOMBER'
@@ -214,8 +214,24 @@ def build(offset=(0, 0, 0)):
         parts.append(cyl(f'halka_kanat_{s}', tw[0], tw[1], tw[2] - 0.2, tw[2] - 0.03, 0.62 * 0.9 + 0.12, accent, col, rt,
                          n=12))
 
+    # bomba bölmesi (ayrı kopabilir modül: parca_bomb_bay; çekirdeğin hemen arkasında sırta oturur)
     gov = lib.join(parts + silah, NAME + '_govde')
     gov.parent = rt
+
+    d_bb = lib.dims(rt)
+    k_bb = 11.0 / max(d_bb['span_x'], d_bb['len_f'], d_bb['h_z'])
+    f_bomb = 0.6 / k_bb + d_bb['center_f']
+    zb = top_z(secs, f_bomb) - 0.04
+    bomb_at = (0.0, f_bomb, zb)
+    bparts = [
+        box('bb_cerceve', -1.05, 1.05, f_bomb - 1.38, f_bomb + 0.28, zb - 0.16, zb + 0.08, dark, col, rt),
+        box('bb_kapak_l', -0.95, -0.05, f_bomb - 1.26, f_bomb + 0.16, zb + 0.05, zb + 0.24, body2, col, rt, shrink_f1=0.92),
+        box('bb_kapak_r', 0.05, 0.95, f_bomb - 1.26, f_bomb + 0.16, zb + 0.05, zb + 0.24, body2, col, rt, shrink_f1=0.92),
+        box('bb_mentese', -0.14, 0.14, f_bomb - 1.22, f_bomb + 0.12, zb + 0.2, zb + 0.30, steel, col, rt),
+        box('bb_serit_on', -0.82, 0.82, f_bomb + 0.02, f_bomb + 0.14, zb + 0.22, zb + 0.28, accent, col, rt),
+        box('bb_serit_arka', -0.82, 0.82, f_bomb - 1.24, f_bomb - 1.12, zb + 0.22, zb + 0.28, accent, col, rt),
+    ]
+    make_part('bomb_bay', bomb_at, bparts)
 
     # savunma taretleri (ayrı düğüm; orijin dikey dönme ekseni, namlu +f)
     tur = {}

@@ -253,9 +253,9 @@ export class BattleBackdrop implements ChunkListener {
             this.writeBillboard(this.glow, s.x + (s.seed - 0.7) * s.r, s.y + 0.25, s.z + (0.5 - s.seed) * s.r, 0.7, 0.7, 0, 1, 0.38, 0.1, 0.25 + 0.35 * pulse, 1.2);
           }
         } else {
-          // yağ lekesi: koyu mavi-siyah, kenarda daha açık ince hale
-          this.writeFlat(this.scorch, s.x, s.y, s.z, s.r * 2.6, s.r * 2.1, yaw, 0.05, 0.08, 0.12, 0.28);
-          this.writeFlat(this.scorch, s.x, s.y + 0.01, s.z, s.r * 1.6, s.r * 1.3, yaw + 0.7, 0.02, 0.03, 0.045, 0.62);
+          // yağ lekesi: koyu mavi-siyah, kenarda daha açık ince hale (denizde abartısız kalsın)
+          this.writeFlat(this.scorch, s.x, s.y, s.z, s.r * 2.4, s.r * 1.9, yaw, 0.04, 0.07, 0.11, 0.18);
+          this.writeFlat(this.scorch, s.x, s.y + 0.01, s.z, s.r * 1.5, s.r * 1.2, yaw + 0.7, 0.02, 0.03, 0.045, 0.38);
         }
       }
     }
@@ -282,13 +282,17 @@ export class BattleBackdrop implements ChunkListener {
       const u = fract(time / e.life + e.phase);
       const zr = this.wrapZ(e.z0, 0.9, time, anchorZ);
       const xr = this.wrapX(e.x0, 1.2, time) + Math.sin(time * 1.7 + i * 2.3) * e.sway * u;
+      const z = anchorZ + zr;
+      // kıvılcımlar yalnızca kara şeridi üstünde görünür (açık denizde ateş böceği gibi ışıldamasın)
+      const landMask = smooth(1.5, 5.5, landDist(xr, z));
+      if (landMask < 0.02) continue;
       const edge = smooth(Z_LO, Z_LO + 8, zr) * (1 - smooth(Z_LO + Z_SPAN - 10, Z_LO + Z_SPAN, zr)) * (1 - smooth(X_HALF - 5, X_HALF, Math.abs(xr)));
       const flicker = 0.65 + 0.35 * Math.sin(time * 19 + i * 5.1);
-      const a = smooth(0, 0.08, u) * (1 - smooth(0.55, 1, u)) * flicker * edge;
+      const a = smooth(0, 0.08, u) * (1 - smooth(0.55, 1, u)) * flicker * edge * landMask * 0.65;
       if (a < 0.02) continue;
       const y = 0.5 + e.rise * u;
       const sz = e.size * (1.1 - 0.6 * u);
-      this.writeBillboard(this.glow, xr, y, anchorZ + zr, sz, sz, 0, 1, 0.42 + 0.35 * (1 - u), 0.1, a, 1.5);
+      this.writeBillboard(this.glow, xr, y, z, sz, sz, 0, 1, 0.42 + 0.35 * (1 - u), 0.1, a, 1.15);
     }
   }
 
@@ -341,21 +345,25 @@ export class BattleBackdrop implements ChunkListener {
     for (let s = 0; s < TRACE_STREAMS; s++) {
       // yaylım ateşi: dönüşümlü aktif pencereler (hep açık değil)
       if (fract(time / 9 + s * 0.27) > 0.55) continue;
-      const side = s % 2 === 0 ? 1 : -1;
-      const x0 = side * (9 + s * 1.6);
+      const x0 = 10.5 + s * 1.9;
       const zr0 = 18 + s * 5.5;
-      const vx = -side * (1.2 + 0.5 * s);
+      // yalnızca kara üstündeki uzak iz mermisi yayları (denizden ışık fışkırmasın)
+      if (landDist(x0, anchorZ + zr0) < 2.5) continue;
+      const vx = -(1.1 + 0.45 * s);
       const vz = 2 + s * 0.4;
       for (let j = 0; j < TRACE_DOTS; j++) {
         const u = fract(time / T + j / TRACE_DOTS + s * 0.31);
         for (let k = 0; k < TRACE_TAIL; k++) {
           const t = u * T - k * 0.07;
           if (t < 0) continue;
+          const px = x0 + vx * t;
+          const pz = anchorZ + zr0 + vz * t;
+          if (landDist(px, pz) < 1) continue;
           const uu = t / T;
-          const a = 0.85 * smooth(0, 0.08, uu) * (1 - smooth(0.82, 1, uu)) * (1 - 0.32 * k);
+          const a = 0.45 * smooth(0, 0.08, uu) * (1 - smooth(0.82, 1, uu)) * (1 - 0.32 * k);
           if (a < 0.02) continue;
-          const sz = 0.26 * (1 - 0.22 * k);
-          this.writeBillboard(this.glow, x0 + vx * t, 0.3 + vy * t - 0.5 * g * t * t, anchorZ + zr0 + vz * t, sz, sz, 0, 1, 0.78, 0.36, a, 1.3);
+          const sz = 0.2 * (1 - 0.22 * k);
+          this.writeBillboard(this.glow, px, 0.3 + vy * t - 0.5 * g * t * t, pz, sz, sz, 0, 1, 0.78, 0.36, a, 0.85);
         }
       }
     }

@@ -7,8 +7,6 @@ import { stageMarkPercents } from './bossFx';
 import { fmt, useRolling } from './hooks';
 import './hud.css';
 
-const SEGMENTS = 12;
-
 const STAGE_MARKS = stageMarkPercents();
 
 const BOSS_WARN = { mini: 'UYARI', final: 'BÜYÜK TEHDİT' } as const;
@@ -163,8 +161,9 @@ export function Hud({ c }: { c: Controller }) {
   const boss = useUi((s) => s.boss);
   const outro = useUi((s) => s.screen === 'outro');
   const shown = useRolling(hud.score);
-  const hpFrac = hud.maxHp ? hud.hp / hud.maxHp : 0;
-  const lit = Math.ceil(hpFrac * SEGMENTS);
+  const segCount = Math.max(1, Math.round(hud.maxHp || 8));
+  const lit = Math.min(segCount, Math.max(0, Math.ceil(hud.hp)));
+  const hpFrac = segCount ? lit / segCount : 0;
   return (
     <motion.div className={`hud${boss ? ' has-boss' : ''}${outro ? ' outro' : ''}`} initial="hidden" animate="show" exit="exit">
       <motion.div
@@ -229,9 +228,12 @@ export function Hud({ c }: { c: Controller }) {
         }}
       >
         <div className="hull panel">
-          <div className="label">Gövde</div>
+          <div className="hull-head">
+            <div className="label">Gövde</div>
+            <div className="hull-count mono">{lit}/{segCount}</div>
+          </div>
           <div className="segs">
-            {Array.from({ length: SEGMENTS }, (_, i) => (
+            {Array.from({ length: segCount }, (_, i) => (
               <span
                 key={i}
                 className={i < lit ? (hpFrac < 0.3 ? "on crit" : "on") : ""}

@@ -42,14 +42,14 @@ export const WATER_TUNING = {
  *  - slick: yakıt/yağ lekesi eşiği (küçük = daha çok), slickAmt: koyuluk, slickReach: kıyıdan etki uzaklığı (birim)
  */
 export const WAR_SEA = {
-  sat: 0.6,
-  gain: 0.65,
-  foamDirt: [0.82, 0.78, 0.68],
-  glint: 0.4,
+  sat: 0.78,
+  gain: 0.78,
+  foamDirt: [0.92, 0.93, 0.94],
+  glint: 0.42,
   caustic: 0.35,
-  slick: 0.6,
-  slickAmt: 0.75,
-  slickReach: 22,
+  slick: 0.65,
+  slickAmt: 0.3,
+  slickReach: 16,
   /** kıyı sığlığı: turkuaz renk (savaş tonuna çekilmez), karışım gücü ve kıyıdan etki uzaklığı (birim) */
   shore: [0.1, 0.46, 0.44],
   shoreAmt: 0.75,
@@ -395,16 +395,9 @@ void main() {
   float spec = (pow(sunAmt, 140.0) * 2.2 + pow(sunAmt, 36.0) * 0.25) * GLINT;
   col += vec3(1.0, 0.95, 0.82) * uSunCol * spec * (1.0 - slick * 0.5);
 
-  // seyrek pırıltılar (glitter)
-  vec2 gp = p * 4.5;
-  vec2 gc = floor(gp);
-  float gr = hash12(gc);
-  float ph = fract(t * 0.6 + gr * 7.3);
-  float twinkle = smoothstep(0.0, 0.04, ph) * (1.0 - smoothstep(0.04, 0.22, ph));
-  float gon = step(0.93, hash12(gc + 17.0));
-  float gshape = 1.0 - smoothstep(0.0, 0.5, length(fract(gp) - 0.5));
-  float glitter = gon * twinkle * gshape * (0.25 + 0.75 * pow(sunAmt, 6.0));
-  col += vec3(1.0, 0.97, 0.88) * uSunCol * glitter * 2.0 * GLINT * (1.0 - smoothstep(50.0, 110.0, dist)) * smoothstep(0.5, 3.0, d);
+  // dalga sırtlarında sürekli güneş parıltısı (ızgara tabanlı noktasal parıltılar yok; temiz okyanus yansıması)
+  float crestSheen = pow(sunAmt, 64.0) * 0.45 * smoothstep(0.15, 0.75, crest) * GLINT * (1.0 - slick * 0.6) * smoothstep(0.5, 3.0, d);
+  col += vec3(1.0, 0.96, 0.86) * uSunCol * crestSheen;
 
   // --- köpükler ---
   // kıyı dalga bantları

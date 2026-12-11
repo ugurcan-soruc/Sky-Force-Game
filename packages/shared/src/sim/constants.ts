@@ -69,7 +69,7 @@ export function screenSpread(dz: number, y: number): number {
 }
 
 /** Uçuş irtifasında ekranda görünen genişlik (dünya birimi). Render kamerası FOV'u buna göre seçer (her dikey oranda). */
-export const VISIBLE_WIDTH = 26;
+export const VISIBLE_WIDTH = 29;
 /** Simülasyonun varsaydığı ekran oranı (genişlik/yükseklik). Daha uzun telefonlar üstte biraz daha fazla görür. */
 export const SCREEN_ASPECT = 9 / 16;
 
@@ -98,11 +98,11 @@ export function onScreen(x: number, y: number, dz: number): boolean {
   const { sx, sy } = screenPoint(x, y, dz);
   return Math.abs(sx) <= 1 && Math.abs(sy) <= 1;
 }
-/** oyuncu uçağı ekran kenarına bu kadar yaklaşabilir (kanat ucu kenara değer) */
-export const PLAYER_EDGE = 1;
+/** oyuncu uçağı ekran kenarına bu kadar yaklaşabilir (kanat ucu kenara yakın, sıkışmadan manevra yapabilsin) */
+export const PLAYER_EDGE = 0.65;
 
 /** klavye: hız çarpanı (uçağın hızına göre) ve hızlanma keskinliği (1/sn; 25 → tam hıza ~0,04 sn) */
-export const KEY_SPEED_MUL = 1.2;
+export const KEY_SPEED_MUL = 1.3;
 export const KEY_ACCEL = 25;
 /** sürükleme: kare başına en fazla bu hızla (uçak hızına göre) */
 export const DRAG_MAX_MUL = 2.3;
@@ -227,15 +227,18 @@ export const ENEMY_BULLET_BUDGET = 20;
 /** boss dahil toplam düşman mermisi üst sınırı: aşacak salvo (bekleyen seri mermileri dahil) ertelenir */
 export const ENEMY_BULLET_TOTAL_CAP = 40;
 
+/** Boss'un iki farklı silah salvosu arasındaki asgari bekleme (sn; evre 1/2/3): aynı karede duvar oluşmasını önler. */
+export const BOSS_SALVO_GAP: readonly [number, number, number] = [0.48, 0.38, 0.28];
+
 // ---- kaçış garantisi (World.escapeOpen): oyuncunun yanal kaçabileceği yol her salvodan sonra açık kalır ----
 // Model sim'in kendisidir: kare kare (SIM_DT), isabet her karede hitsPlayerShape ile; ufuk bilinen her merminin (rezerve seri dahil)
 // ömrünün sonudur. Ayrıklaştırma payı yoktur (zaman ve x ızgarası yok); aşağıdaki pay yalnız oyuncu hassasiyeti içindir.
 /** tepki gecikmesi (sn): salvo kabulünde bu süre boyunca oyuncu yerinde sayılır */
-export const ESCAPE_REACT = 0.2;
+export const ESCAPE_REACT = 0.24;
 /** kaçış hızı: oyuncunun yanal klavye hızının oranı */
-export const ESCAPE_SPEED_MUL = 0.8;
+export const ESCAPE_SPEED_MUL = 0.76;
 /** isabet şekline eklenen güvenlik payı (birim) */
-export const ESCAPE_MARGIN = 0.25;
+export const ESCAPE_MARGIN = 0.34;
 /**
  * pay, şimdiki kareden itibaren bu sürede (sn) 0'dan ESCAPE_MARGIN'e doğrusal büyür: şimdiki konum kesin bilinir, belirsizlik
  * zamanla artar. Pay zamanla azalmadığı için kare ilerledikçe aynı yolun istenen payı küçülür (yol geçerli kalır) ve
