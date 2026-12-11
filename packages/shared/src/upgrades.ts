@@ -23,14 +23,14 @@ export interface UpgradeDef {
 }
 
 export const UPGRADES: readonly UpgradeDef[] = [
-  { key: 'fireRate', category: 'weapon', name: 'Atış Hızı', desc: 'Roket atış aralığını %15 kısaltır', costs: [500, 1200, 2500, 5000] },
-  { key: 'salvo', category: 'weapon', name: 'Roket Sayısı', desc: 'Tekli → Çift → Üçlü → Dörtlü kanat salvosu', costs: [800, 2000, 4500] },
-  { key: 'wingGun', category: 'weapon', name: 'Kanat Topları', desc: 'İki kanat topu → atış hızı +%30 → hasar +%40 ve hafif yelpaze', costs: [900, 2200, 4800] },
-  { key: 'hull', category: 'hull', name: 'Gövde Zırhı', desc: 'Azami gövde dayanımı her seviyede +%20', costs: [600, 1500, 3500] },
-  { key: 'munition', category: 'munition', name: 'Mühimmat Tipi', desc: 'MAM-C → Güdümlü MAM-L → Alan Hasarlı MAM-T', costs: [1500, 4000] },
-  { key: 'magnet', category: 'support', name: 'Öz Mıknatısı', desc: 'Kristal çekme menzili her seviyede +%25', costs: [400, 1000, 2400] },
-  { key: 'abilityCd', category: 'ability', name: 'Yetenek Bekleme', desc: 'Yetenek bekleme süresi her seviyede %15 kısalır', costs: [1000, 2500, 5000] },
-  { key: 'shield', category: 'consumable', name: 'Kalkan', desc: 'Kısa süre hasar almazsın, değen mermiler silinir', costs: [1500, 3000, 6000] },
+  { key: 'fireRate', category: 'weapon', name: 'Atış Hızı', desc: 'Roket atış aralığını %15 kısaltır', costs: [250, 600, 1250, 2500] },
+  { key: 'salvo', category: 'weapon', name: 'Roket Sayısı', desc: 'Tekli → Çift → Üçlü → Dörtlü kanat salvosu', costs: [400, 1000, 2250] },
+  { key: 'wingGun', category: 'weapon', name: 'Kanat Topları', desc: 'İki kanat topu → atış hızı +%30 → hasar +%40 ve hafif yelpaze', costs: [450, 1100, 2400] },
+  { key: 'hull', category: 'hull', name: 'Gövde Zırhı', desc: 'Azami gövde dayanımı her seviyede +%20', costs: [300, 750, 1750] },
+  { key: 'munition', category: 'munition', name: 'Mühimmat Tipi', desc: 'MAM-C → Alan Hasarlı MAM-T → Güdümlü MAM-L (alan hasarı korunur)', costs: [1500, 3000] },
+  { key: 'magnet', category: 'support', name: 'Öz Mıknatısı', desc: 'Kristal çekme menzili her seviyede +%25', costs: [200, 500, 1200] },
+  { key: 'abilityCd', category: 'ability', name: 'Yetenek Bekleme', desc: 'Yetenek bekleme süresi her seviyede %15 kısalır', costs: [500, 1250, 2500] },
+  { key: 'shield', category: 'consumable', name: 'Kalkan', desc: 'Kısa süre hasar almazsın, değen mermiler silinir', costs: [750, 1500, 3000] },
 ];
 
 export const UPGRADE_CATEGORY_NAMES: Record<UpgradeCategory, string> = {
@@ -57,7 +57,15 @@ export function upgradeCost(key: UpgradeKey, level: number): number | null {
   return level >= 0 && level < costs.length ? costs[level]! : null;
 }
 
+/** Geliştirmeler Ece filoya katılınca açılır: 1-3'te kurtarılır, kristal işini o düzene sokar (hikâye) */
+export const UPGRADES_UNLOCK_MAP = '1-3';
+
+export function upgradesUnlocked(p: Profile): boolean {
+  return p.cleared.includes(UPGRADES_UNLOCK_MAP);
+}
+
 export function buyUpgrade(p: Profile, aircraftId: string, key: UpgradeKey): boolean {
+  if (!upgradesUnlocked(p)) return false;
   if (!p.unlocked.includes(aircraftId)) return false;
   const lv = upgradeLevel(p, aircraftId, key);
   const cost = upgradeCost(key, lv);
@@ -127,7 +135,7 @@ export function effectiveCombatStats(
   const rateLv = lv('fireRate');
   const salvoLv = lv('salvo');
   const munLv = lv('munition');
-  const munition: MunitionKind = munLv === 0 ? 'mam_c' : munLv === 1 ? 'mam_l' : 'mam_t';
+  const munition: MunitionKind = munLv === 0 ? 'mam_c' : munLv === 1 ? 'mam_t' : 'mam_l';
   return {
     fireInterval: base.fireInterval * 0.85 ** rateLv,
     salvo: salvoLv,

@@ -637,7 +637,8 @@ describe('boss ölümünde Öz yağmuru', () => {
     const all = w.crystals.reduce((s, c) => s + c.value, 0);
     expect(all).toBeGreaterThan(0);
     const before = w.ozCollected;
-    for (let i = 0; i < 120 && !w.finished; i++) w.step(idle);
+    // ekrandaki yağmur toplanana/ekrandan çıkana dek harita bitmez (checkEnd crystals beklemesi): bitene dek koş
+    for (let i = 0; i < 60 * 60 && !w.finished; i++) w.step(idle);
     expect(w.finished).toBe(true);
     expect(w.result!.cleared).toBe(true);
     expect(w.crystals).toHaveLength(0);

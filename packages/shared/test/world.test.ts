@@ -21,6 +21,8 @@ import {
   World,
   aircraftById,
   buyUpgrade,
+  upgradesUnlocked,
+  UPGRADES_UNLOCK_MAP,
   coastX,
   createProfile,
   effectiveCombatStats,
@@ -37,7 +39,7 @@ import {
 
 const idle: InputFrame = { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
 
-function run(map: MapDef, input: (w: World) => InputFrame, opts = {}, maxSteps = 60 * 200): World {
+function run(map: MapDef, input: (w: World) => InputFrame, opts = {}, maxSteps = 60 * 300): World {
   const w = new World(map, 'tb2', opts);
   for (let i = 0; i < maxSteps && !w.finished; i++) w.step(input(w));
   return w;
@@ -600,19 +602,25 @@ describe('oyun içi drop sistemi', () => {
 describe('hangar yükseltmeleri', () => {
   it('Öz yeterliyse yükseltme alır, yetersiz Öz veya maks seviyede reddeder', () => {
     const p = createProfile('u1', 0);
-    p.oz = 1000;
+    p.oz = 500;
+    // geliştirmeler Ece katılınca (1-3) açılır
+    expect(upgradesUnlocked(p)).toBe(false);
+    expect(buyUpgrade(p, 'tb2', 'fireRate')).toBe(false);
+    expect(p.oz).toBe(500);
+    p.cleared.push(UPGRADES_UNLOCK_MAP);
+    expect(upgradesUnlocked(p)).toBe(true);
     // 6 kategori (Ana Silah, Gövde, Mühimmat, Destek, Yetenek, Sarf)
     expect(new Set(UPGRADES.map((u) => u.category)).size).toBe(6);
     expect(upgradeLevel(p, 'tb2', 'fireRate')).toBe(0);
-    expect(upgradeCost('fireRate', 0)).toBe(500);
+    expect(upgradeCost('fireRate', 0)).toBe(250);
 
     expect(buyUpgrade(p, 'tb2', 'fireRate')).toBe(true);
-    expect(p.oz).toBe(500);
+    expect(p.oz).toBe(250);
     expect(upgradeLevel(p, 'tb2', 'fireRate')).toBe(1);
 
-    // sonraki seviye 1200 Öz -> yetersiz
+    // sonraki seviye 600 Öz -> yetersiz
     expect(buyUpgrade(p, 'tb2', 'fireRate')).toBe(false);
-    expect(p.oz).toBe(500);
+    expect(p.oz).toBe(250);
     expect(upgradeLevel(p, 'tb2', 'fireRate')).toBe(1);
 
     // maks seviyede satın alma reddedilir
@@ -633,7 +641,7 @@ describe('hangar yükseltmeleri', () => {
     const lvMax = effectiveCombatStats(base, { fireRate: 2, salvo: 3, munition: 2 });
     expect(lvMax.fireInterval).toBeCloseTo(base.fireInterval * 0.85 * 0.85, 6);
     expect(lvMax.salvo).toBe(3);
-    expect(lvMax.munition).toBe('mam_t');
+    expect(lvMax.munition).toBe('mam_l');
   });
 });
 

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { World, coastX, enemyById, landDist, mapById, setTerrain, validateMissions, type InputFrame } from '../src';
+import { World, coastX, enemyById, landDist, mapById, setTerrain, setTerrainProfile, validateMissions, type InputFrame } from '../src';
 
 const idle: InputFrame = { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
 
@@ -28,17 +28,19 @@ describe('1-1 bölüm tasarımı', () => {
   it('bölümler: açık deniz, sahil, ada, kasaba; ada denizin ortasında kara', () => {
     const map = mapById('1-1');
     setTerrain(map.terrain, 0);
-    expect(landDist(0, 60)).toBeLessThan(0); // açık deniz: ekran ortası su
-    expect(Math.abs(landDist(0, 230))).toBeLessThan(12); // sahil: kıyı ekranda
-    expect(landDist(-3, 362)).toBeGreaterThan(5); // ada merkezi kara
-    expect(landDist(-3, 362 - 30)).toBeLessThan(0); // adanın önü deniz
-    expect(landDist(0, 520)).toBeGreaterThan(3); // kasaba: ekranın ortası kara
-    expect(landDist(-12, 520)).toBeLessThan(0); // kasaba: solda kıyı görünür
+    setTerrainProfile(map.theme?.coast);
+    expect(landDist(0, 78)).toBeLessThan(0); // açık deniz: ekran ortası su
+    expect(Math.abs(landDist(0, 299))).toBeLessThan(12); // sahil: kıyı ekranda
+    expect(landDist(-3, 469)).toBeGreaterThan(5); // ada merkezi kara
+    expect(landDist(-3, 469 - 39)).toBeLessThan(0); // adanın önü deniz
+    expect(landDist(0, 676)).toBeGreaterThan(3); // kasaba: ekranın ortası kara
+    expect(landDist(-12, 676)).toBeLessThan(0); // kasaba: solda kıyı görünür
   });
 
   it('dikey ekran: kıyı çizgisi harita boyunca ekranın içinde kalır', () => {
     const map = mapById('1-1');
     setTerrain(map.terrain, 0);
+    setTerrainProfile(map.theme?.coast);
     // dikey kamera zeminde ekranın altında ±12,7, ortasında ±14,6 birim gösterir
     for (let z = 0; z <= map.length + 60; z += 5) {
       expect(Math.abs(coastX(z)), `z=${z}`).toBeLessThan(12.5);

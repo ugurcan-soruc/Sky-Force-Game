@@ -248,7 +248,8 @@ describe('gemi dışı boss: bekleme, yön, ateş, çıkış', () => {
       expect(w.kills).toBe(1);
       expect(w.killScore - score0).toBeGreaterThanOrEqual(def.score);
       expect(w.bossTarget()).toBeNull();
-      for (let i = 0; i < 5; i++) w.step(idle);
+      // ekrandaki Öz yağmuru toplanana/ekrandan çıkana dek harita bitmez (checkEnd crystals beklemesi): kısa bir üst sınırla bekle
+      for (let i = 0; i < 60 * 60 && !w.finished; i++) w.step(idle);
       expect(w.finished).toBe(true);
       expect(w.result?.cleared).toBe(true);
     });

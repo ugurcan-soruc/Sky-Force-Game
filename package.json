@@ -25,7 +25,9 @@
     "aydinlat": "node tools/assets/aydinlat.mjs",
     "varliklar": "node tools/assets/yeniden.mjs",
     "balance": "node tools/balans/rapor.mjs",
-    "zorluk": "node tools/balans/zorluk.mjs"
+    "zorluk": "node tools/balans/zorluk.mjs",
+    "ilerleme": "node tools/balans/ilerleme.mjs",
+    "hikaye": "node tools/hikaye/donustur.mjs"
   },
   "devDependencies": {
     "@gltf-transform/cli": "^4.5.1",

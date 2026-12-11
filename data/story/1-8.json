@@ -1,0 +1,247 @@
+{
+  "map": "1-8",
+  "briefing": [
+    {
+      "text": "*Hangarın kapısı açık ama dışarısı görünmüyor; sis pistin ucunu yutmuş. Kontrol masaya büyük bir kâğıt sermiş, kurşun kalemle bir şeyler çiziyor.*"
+    },
+    {
+      "who": "kontrol",
+      "text": "Komutanım, bugünkü hedef Sis Adaları. Adaların arasında Öz'ün radarları var, köy adasında da siviller. Sorun şu: sis yüzünden ekranlarım neredeyse hiçbir şey göstermiyor."
+    },
+    {
+      "who": "caylak",
+      "text": "O zaman... nasıl yolu bulacağız?"
+    },
+    {
+      "who": "kontrol",
+      "text": "*kâğıdı komutana doğru çeviriyor; adalar, rotalar, küçük saat işaretleri* Ekranlara hiç güvenmedim zaten. Erzurum'da kar fırtınasında elektrik kesildiğinde böyle çalışırdık. Ben size yolu söyleyeceğim."
+    },
+    {
+      "who": "koca",
+      "text": "Ha ha ha! Kontrol, sen bu defterle gemi bile yürütürsün!"
+    },
+    {
+      "who": "ece",
+      "text": "*kâğıda eğiliyor* Radarların yerlerini de işaretlemişsiniz... Bu çizgiler nereye gidiyor?"
+    },
+    {
+      "who": "kontrol",
+      "text": "Henüz bilmiyorum doktor. Bugün öğreneceğiz."
+    }
+  ],
+  "radio": [
+    {
+      "on": "mapStart",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Gökpençe filosu, sisin içindeyiz. Ekranlara değil sesime güvenin. Hedefimiz radarlar ve köy adasındaki siviller."
+        },
+        {
+          "who": "koca",
+          "text": "Anlaşıldı kontrol! Sen yolu söyle, biz gideriz!"
+        },
+        {
+          "who": "caylak",
+          "text": "E-emredersiniz komutanım. Sis... sis sevmiyorum ama Kontrol abla varken korkmam."
+        },
+        {
+          "who": "usta",
+          "text": "Kanadınız kırılmasın çocuklar."
+        }
+      ]
+    },
+    {
+      "on": "section:Birinci ada",
+      "lines": [
+        {
+          "who": "usta",
+          "text": "Sisin içinde göz yanıltır. Kontrol ne derse onu yapın. Ben de zamanında böyle sağ kaldım."
+        }
+      ]
+    },
+    {
+      "on": "section:Radar adası",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Komutanım, radarları görüyorum. Garip... bu radarlar denize bakmıyor. Hepsi karaya dönük."
+        },
+        {
+          "who": "ece",
+          "text": "Karaya mı? Öz neden karaya baksın ki?"
+        },
+        {
+          "who": "kontrol",
+          "text": "Doğuya doktor. Hepsi doğuya bakıyor. Not ediyorum."
+        }
+      ]
+    },
+    {
+      "on": "section:Köy adası",
+      "lines": [
+        {
+          "who": "kurtarma",
+          "text": "Kurtarma, köy adasının üstünde... sanırım! Komutanım, hiçbir şey göremiyorum! Kontrol, beni sivillere götür!"
+        },
+        {
+          "who": "kontrol",
+          "text": "Kurtarma, saat 2 istikametine dön. Düz devam et... dur. Şimdi alçal. Siviller tam altında."
+        },
+        {
+          "who": "kurtarma",
+          "text": "Gördüm! Gördüm! Sekiz kişi, hepsi burada! Kontrol, sen bir harikasın!"
+        }
+      ]
+    },
+    {
+      "on": "bossAppear",
+      "enemy": "frigate",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Fırkateyn sisten çıkıyor komutanım! Saat 12!"
+        },
+        {
+          "who": "caylak",
+          "text": "Şurada! Sisin içinde yeşil bir ışık var, baca orası!"
+        }
+      ]
+    },
+    {
+      "on": "bossHalf",
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Heyt be! Sisin içinde bile bacayı tutturdunuz komutanım!"
+        }
+      ]
+    },
+    {
+      "on": "section:Son ada",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Son radar sustu. Ama... sinyal hâlâ gidiyor. Adalardan değil artık. Daha derinden. Karaya doğru."
+        },
+        {
+          "who": "ece",
+          "text": "Bir yeri çağırıyor."
+        }
+      ]
+    },
+    {
+      "on": "mapClear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Bütün radarlar yıkıldı. Siviller güvende. Görev başarılı. ...Hangara dönün komutanım. Çizmem gereken bir şey var."
+        },
+        {
+          "who": "koca",
+          "text": "Bugünün kahramanı kontrol! Bu akşam ilk çay ona!"
+        },
+        {
+          "who": "caylak",
+          "text": "Sisten çıktık! Kontrol abla, sen olmasan kaybolurduk!"
+        },
+        {
+          "who": "usta",
+          "text": "Kontrol, sende pilot gözü var kızım. Bunu benden duy."
+        }
+      ]
+    },
+    {
+      "on": "pickup:weapon",
+      "optional": true,
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Sisin içinde parlayan şu şey... silah paketi! Alın komutanım!"
+        }
+      ]
+    },
+    {
+      "on": "pickup:heal",
+      "optional": true,
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Onarım paketi! Komutanım alın, sis gövdeyi ıslatmış!"
+        }
+      ]
+    },
+    {
+      "on": "ozMilestone",
+      "optional": true,
+      "lines": [
+        {
+          "who": "ece",
+          "text": "Kristaller burada da büyük. Kontrol, bunu da yaz lütfen."
+        }
+      ]
+    },
+    {
+      "on": "lowHp",
+      "optional": true,
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Komutanım, gövde hasarlı. Saat 6 istikametine çekilin, orası temiz."
+        }
+      ]
+    }
+  ],
+  "win": [
+    {
+      "text": "*Uçak sisin içinden pistin ışıklarına doğru iniyor. Kontrol daha motor susmadan masadaki kâğıdın başına geçmiş.*"
+    },
+    {
+      "who": "kontrol",
+      "text": "Sis Adaları temiz komutanım. Sekiz kişi güvende. *kâğıda bir çizgi çekiyor* Ve radarların hepsi aynı yere bakıyordu."
+    },
+    {
+      "who": "ece",
+      "text": "*kâğıdın üstüne eğiliyor* Doğu... Anadolu'nun içi."
+    },
+    {
+      "who": "caylak",
+      "text": "Orada ne var ki?"
+    },
+    {
+      "who": "usta",
+      "text": "*çayını yudumluyor* Bunu öğreneceğiz kızım. Ama bugün değil."
+    }
+  ],
+  "lose": [
+    {
+      "text": "*Uçak sisin içinden zar zor çıkıp iniyor.*"
+    },
+    {
+      "who": "caylak",
+      "text": "Sis kanatlara su doldurmuş. Bu gece kuruturum, sabaha hazır."
+    },
+    {
+      "who": "kontrol",
+      "text": "Köy adasındakileri alamadık. Sis yarın da sürerse yine ben götüreceğim."
+    },
+    {
+      "who": "koca",
+      "text": "Kontrol yolu biliyorsa biz kaybolmayız komutanım."
+    },
+    {
+      "who": "usta",
+      "text": "Sis kalkar. Sabır."
+    }
+  ],
+  "interlude": {
+    "title": "Çizgi",
+    "paragraphs": [
+      "O gece Kontrol, defterinin son sayfasını yırtmadan çevirdi ve arka kapağın içine bir harita çizdi.",
+      "Önce kıyıyı çizdi; sonra Sahil Hattı'nı, Balıkçı Koyu'nu, Liman Ağzı'nı, fırtınayı ve sisi. Her birinin yanına küçük bir tarih yazdı.",
+      "En son, Sis Adaları'ndan doğuya doğru ince bir çizgi çekti. Çizgi kâğıdın kenarına kadar gitti ve orada durdu, çünkü kâğıt bitmişti.",
+      "Ece bir süre arkasında durup baktı. \"Kâğıt yetmiyor,\" dedi.",
+      "Kontrol başını kaldırmadı. \"Yarın daha büyüğünü bulurum.\""
+    ]
+  }
+}

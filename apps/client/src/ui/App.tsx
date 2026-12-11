@@ -6,6 +6,7 @@ import { HitFlash, Hud, PauseOverlay } from './Hud';
 import { Menu } from './Menu';
 import { Hangar, MapScreen } from './Panels';
 import { Banner, Boot, Fps, Letterbox, Result } from './Screens';
+import { StoryScreen } from './Story';
 
 export function App({ c }: { c: Controller }) {
   const screen = useUi((s) => s.screen);
@@ -20,6 +21,7 @@ export function App({ c }: { c: Controller }) {
       <AnimatePresence>{screen === 'hangar' && <Hangar key="hangar" c={c} />}</AnimatePresence>
       <AnimatePresence>{screen === 'map' && <MapScreen key="map" c={c} />}</AnimatePresence>
       <AnimatePresence>{screen === 'result' && <Result key="result" c={c} />}</AnimatePresence>
+      <AnimatePresence>{screen === 'story' && <StoryScreen key="story" c={c} />}</AnimatePresence>
       <PauseOverlay c={c} />
       <AnimatePresence>{screen === 'boot' && <Boot key="boot" />}</AnimatePresence>
       <Fps />

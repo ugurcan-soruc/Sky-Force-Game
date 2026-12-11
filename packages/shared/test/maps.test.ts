@@ -3,8 +3,11 @@ import { reapBosses } from './boss.helpers';
 import { CHAPTERS, MAPS, World, coastX, createProfile, enemyById, isMapUnlocked, mapById, migrateProfile, resolveTuning, setTerrain, setTerrainProfile, validateMissions, type InputFrame } from '../src';
 
 const idle: InputFrame = { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
-const IDS = ['1-1', '1-2', '1-3', '1-4', '1-5'];
+const IDS = ['1-1', '1-2', '1-3', '1-4', '1-5', '1-6', '1-7', '1-8', '1-9', '1-10'];
 const CH2 = ['2-1', '2-2', '2-3', '2-4', '2-5'];
+/** ilk yarı (1-1…1-5) ve ikinci yarı (1-6…1-10): ikinci yarı 1-5 sonrası bir nefeslikle yeniden tırmanır */
+const FIRST = IDS.slice(0, 5);
+const SECOND = IDS.slice(5);
 /** 1-1 kendi kurallarıyla (map.test.ts) ayrı; kurgu kuralları 1-2 ve sonrasındaki tüm haritalara uygulanır */
 const KURGU = [...IDS.slice(1), ...CH2];
 const ALL = [...IDS, ...CH2];
@@ -19,7 +22,7 @@ const CH2_ROSTER = ['dart_drone', 'interceptor', 'tiltrotor', 'torpedo_boat', 's
 const threat = (id: string) => mapById(id).spawns.reduce((s, e) => s + THREAT[e.enemy]! * e.count, 0);
 
 describe('Bölüm 1 ve 2 haritaları', () => {
-  it('MAPS 10 harita, sırayla 1-1 … 1-5, 2-1 … 2-5; chapters.json ile aynı sıra', () => {
+  it('MAPS 15 harita, sırayla 1-1 … 1-10, 2-1 … 2-5; chapters.json ile aynı sıra', () => {
     expect(MAPS.map((m) => m.id)).toEqual(ALL);
     expect(CHAPTERS.find((c) => c.id === 1)!.maps).toEqual(IDS);
     expect(CHAPTERS.find((c) => c.id === 2)!.maps).toEqual(CH2);
@@ -32,77 +35,60 @@ describe('Bölüm 1 ve 2 haritaları', () => {
   });
 
   // 1-1 PR #2'nin uzun tanıtım haritası (kendi kuralları map.test.ts'te); artış 1-2'den itibaren
-  it('uzunluk ve toplam tehdit 1-2 den itibaren her haritada öncekinden fazla; tehdit yoğunluğu (tehdit / uzunluk) artar', () => {
-    for (let i = 2; i < IDS.length; i++) {
-      expect(mapById(IDS[i]!).length).toBeGreaterThan(mapById(IDS[i - 1]!).length);
-      expect(threat(IDS[i]!)).toBeGreaterThan(threat(IDS[i - 1]!));
+  it('uzunluk ve toplam tehdit her yarıda (1-2…1-5, 1-6…1-10) öncekinden fazla; tehdit yoğunluğu (tehdit / uzunluk) artar', () => {
+    for (const [ids, from] of [[FIRST, 2], [SECOND, 1]] as const) {
+      for (let i = from; i < ids.length; i++) {
+        expect(mapById(ids[i]!).length, ids[i]).toBeGreaterThan(mapById(ids[i - 1]!).length);
+        expect(threat(ids[i]!), ids[i]).toBeGreaterThan(threat(ids[i - 1]!));
+        if (ids === SECOND || i >= 3) expect(threat(ids[i]!) / mapById(ids[i]!).length, ids[i]).toBeGreaterThan(threat(ids[i - 1]!) / mapById(ids[i - 1]!).length);
+      }
     }
-    for (let i = 3; i < IDS.length; i++) {
-      expect(threat(IDS[i]!) / mapById(IDS[i]!).length).toBeGreaterThan(threat(IDS[i - 1]!) / mapById(IDS[i - 1]!).length);
+    // ikinci yarı ilk yarının sonundan yoğun başlamaz (nefeslik) ama 1-10, 1-5 kadar uzun ya da uzundur
+    expect(threat('1-6') / mapById('1-6').length).toBeLessThan(threat('1-5') / mapById('1-5').length);
+    expect(mapById('1-10').length).toBeGreaterThan(mapById('1-5').length);
+  });
+
+  it('1-1 dışında her haritada kara hedefi (yapı) ve arazi var; sivil bölgesi yok (kurtarma kaldırıldı)', () => {
+    for (const id of IDS.slice(1)) {
+      const m = mapById(id);
+      expect(m.spawns.some((s) => enemyById(s.enemy).structure), id).toBe(true);
+      expect((m.zones ?? []).every((z) => z.type === 'repair'), id).toBe(true);
+      expect(m.terrain, id).toBeDefined();
     }
   });
 
-  it('yeniden tasarım: toplam tehdit eski (tekdüze) haritalardan en çok %20 fazla, en az %25 az değil (zorluk raporu 2026-12: ağır atıcılar azaltıldı; başlangıç seviyeleri 1-1..1-4 kolaylaştırıldı)', () => {
-    const OLD: Record<string, number> = { '1-2': 218, '1-3': 285, '1-4': 320, '1-5': 413 };
-    for (const [id, old] of Object.entries(OLD)) {
-      expect(threat(id), id).toBeGreaterThanOrEqual(old * 0.75);
-      expect(threat(id), id).toBeLessThanOrEqual(old * 1.2);
-    }
-  });
+  const bossSpawns = (id: string) => mapById(id).spawns.filter((s) => enemyById(s.enemy).boss);
+  const bosses = (id: string) => bossSpawns(id).map((s) => s.enemy);
 
-  const bossSpawns =(id: string) => mapById(id).spawns.filter((s) => enemyById(s.enemy).boss);
-  const countOf = (id: string, enemy: string) => mapById(id).spawns.filter((s) => s.enemy === enemy).reduce((n, s) => n + s.count, 0);
-
-  it('boss düzeni (plan §1 Kıyı): 1-1 ağır helikopter, 1-2 kuşatma tankı, 1-3 fırkateyn + 2 hücumbot, 1-4 korvet hattı + bombardıman uçağı, 1-5 ikiz fırkateyn + muhrip', () => {
-    const bosses = (id: string) => bossSpawns(id).map((s) => s.enemy);
-    // her haritanın SON boss türü planla aynı (hava / kara / gemi / hava / gemi)
-    expect(IDS.map((id) => bosses(id).at(-1))).toEqual(['gunship', 'siege_tank', 'frigate', 'bomber', 'destroyer']);
-    expect(bosses('1-1')).toEqual(['gunship']);
-    expect(bosses('1-2')).toEqual(['siege_tank']);
+  it('boss düzeni: 1-1/1-2 boss yok; 1-3 bir, 1-4 iki fırkateyn; 1-5 fırkateyn + son muhrip; 1-6 yok, 1-7/1-8 bir, 1-9 iki fırkateyn, 1-10 fırkateyn + son muhrip', () => {
+    expect(bosses('1-1')).toEqual([]);
+    expect(bosses('1-2')).toEqual([]);
     expect(bosses('1-3')).toEqual(['frigate']);
-    // boss son büyük olay: ondan sonra yalnız kısa bir kapanış (<= 4 grup, toplam tehdit <= 20), boss yok
-    for (const id of IDS) {
-      const sp = mapById(id).spawns;
-      const li = sp.reduce((last, s, i) => (enemyById(s.enemy).boss ? i : last), -1);
-      const tail = sp.slice(li + 1);
-      expect(tail.length, `${id} kapanış grupları`).toBeLessThanOrEqual(4);
-      expect(tail.reduce((n, s) => n + THREAT[s.enemy]! * s.count, 0), `${id} kapanış tehdidi`).toBeLessThanOrEqual(20);
-      expect(tail.some((s) => enemyById(s.enemy).boss), id).toBe(false);
-    }
-    // 1-3: korvet filosu ortada (2 korvet), sonda 2 hücumbot öncü + fırkateyn
-    // (hücumbotlar boss'tan önce gelir: boss beklerken arkasından inen gemi gövdesine değiyordu)
-    const s3 = mapById('1-3').spawns;
-    const mid3 = s3.filter((s) => s.enemy === 'corvette' && s.at > 0.25 * mapById('1-3').length && s.at < 0.75 * mapById('1-3').length);
-    expect(mid3.reduce((n, s) => n + s.count, 0)).toBeGreaterThanOrEqual(2);
-    const f3 = s3.findIndex((s) => s.enemy === 'frigate');
-    expect(s3.slice(f3 - 3, f3).filter((s) => s.enemy === 'gunboat').reduce((n, s) => n + s.count, 0)).toBe(2);
-    expect(s3.slice(f3 + 1).filter((s) => s.enemy === 'gunboat')).toEqual([]);
-    // 1-4: sonda tek bombardıman uçağı (gemi boss yok); ortadaki fırkateynin yerinde iki korvet (zorluk 1-3 ten sonra gelir)
-    expect(bosses('1-4')).toEqual(['bomber']);
-    expect(bossSpawns('1-4').map((s) => s.count)).toEqual([1]);
-    expect(countOf('1-4', 'frigate')).toBe(0);
-    const s4 = mapById('1-4').spawns;
-    const mid4 = s4.filter((s) => s.enemy === 'corvette' && s.at > 0.5 * mapById('1-4').length && s.at < 0.75 * mapById('1-4').length);
-    expect(mid4.reduce((n, s) => n + s.count, 0)).toBe(2);
-    // 1-5: ortada ikiz fırkateyn (toplam 2), sonda muhrip, sonrasında devriye botu eşlikleri
+    expect(bosses('1-4')).toEqual(['frigate', 'frigate']);
     const b5 = bosses('1-5');
     expect(b5.at(-1)).toBe('destroyer');
-    expect(countOf('1-5', 'frigate')).toBe(2);
-    expect(countOf('1-5', 'destroyer')).toBe(1);
+    expect(b5.filter((b) => b === 'frigate').length).toBeGreaterThanOrEqual(1);
     const s5 = mapById('1-5').spawns;
+    expect(s5.filter((s) => s.enemy === 'frigate').reduce((n, s) => n + s.count, 0)).toBe(2);
+    // eşlik: muhripten sonra devriye botları gelir
     const di = s5.findIndex((s) => s.enemy === 'destroyer');
     expect(s5.slice(di + 1).some((s) => s.enemy === 'patrol_boat')).toBe(true);
-    expect(s5.at(-1)!.enemy).toBe('patrol_boat');
-    // ortadaki ikiz fırkateyn son boss değil
-    expect(s5.find((s) => s.enemy === 'frigate')!.at).toBeLessThan(0.75 * mapById('1-5').length);
+    expect(bosses('1-6')).toEqual([]);
+    expect(bosses('1-7')).toEqual(['frigate']);
+    expect(bosses('1-8')).toEqual(['frigate']);
+    expect(bosses('1-9')).toEqual(['frigate', 'frigate']);
+    expect(bosses('1-10')).toEqual(['frigate', 'destroyer']);
   });
 
-  it('son boss spawn ı haritanın son %15 inde; boss tan sonra harita bitecek kadar yol var', () => {
-    for (const id of KURGU) {
-      const m = mapById(id);
+  it('Bölüm 2: son boss spawn ı haritanın son %15 inde; tüm haritalarda spawn lar harita bitmeden biter', () => {
+    // Bölüm 1 de boss yeri (dev düzeni: ortada boss olabilir, bazı haritalarda hiç yok) serbest
+    for (const id of CH2) {
       const last = bossSpawns(id).at(-1)!;
-      expect(last.at, id).toBeGreaterThanOrEqual(0.85 * m.length);
-      expect(last.at, id).toBeLessThan(m.length);
+      expect(last.at, id).toBeGreaterThanOrEqual(0.85 * mapById(id).length);
+    }
+    for (const id of ALL) {
+      const m = mapById(id);
+      for (const s of bossSpawns(id)) expect(s.at, id).toBeLessThan(m.length);
       expect(Math.max(...m.spawns.map((s) => s.at)), id).toBeLessThan(m.length);
     }
   });
@@ -115,10 +101,11 @@ describe('Bölüm 1 ve 2 haritaları', () => {
     const STRUCT = ['bunker', 'radar', 'depot'];
     const AIR = ['swarm_drone', 'jet', 'helicopter', 'dart_drone', 'interceptor', 'tiltrotor'];
 
-    it('her haritada >= 6 adlandırılmış kesit; at artan; ilk kesit harita başında; ipuçları kısa', () => {
+    it('her haritada adlandırılmış kesitler (Bölüm 1 >= 3, Bölüm 2 >= 6); at artan; ilk kesit harita başında; ipuçları kısa', () => {
       for (const id of KURGU) {
         const secs = mapById(id).sections ?? [];
-        expect(secs.length, id).toBeGreaterThanOrEqual(6);
+        // Bölüm 1 kesit sayısı dev düzeninde (1-2..1-5 üç dört kesit); Bölüm 2 kurgu kesitleri >= 6
+        expect(secs.length, id).toBeGreaterThanOrEqual(CH2.includes(id) ? 6 : 3);
         expect(secs.length, id).toBeLessThanOrEqual(10);
         expect(secs[0]!.at, id).toBe(0);
         for (let i = 0; i < secs.length; i++) {
@@ -131,11 +118,12 @@ describe('Bölüm 1 ve 2 haritaları', () => {
       }
     });
 
-    it('terrain.coast tanımlı ve harita boyunca kıyı ekranda kalır; kıyı biçimi haritadan haritaya farklı', () => {
+    it('terrain.coast tanımlı (Bölüm 2 >= 6 anahtar) ve harita boyunca kıyı ekranda kalır; kıyı biçimi haritadan haritaya farklı', () => {
       const shapes = new Set<string>();
       for (const id of KURGU) {
         const m = mapById(id);
-        expect(m.terrain?.coast.length, id).toBeGreaterThanOrEqual(6);
+        // Bölüm 1: dev kıyı düzeni (1-8 adalar haritası iki anahtarlı düz kıyı + adalar)
+        expect(m.terrain?.coast.length, id).toBeGreaterThanOrEqual(CH2.includes(id) ? 6 : 2);
         const ats = m.terrain!.coast.map((k) => k.at);
         expect(ats, id).toEqual([...ats].sort((a, b) => a - b));
         new World(m, 'tb2'); // tema profili + arazi etkin olur
@@ -156,9 +144,9 @@ describe('Bölüm 1 ve 2 haritaları', () => {
         expect(sp.some((s) => STRUCT.includes(s.enemy)), id).toBe(true);
         expect(sp.some((s) => AIR.includes(s.enemy)), id).toBe(true);
         expect(sp.some((s) => s.pattern === 'sea'), id).toBe(true);
-        // kara hedefi haritanın yalnız bir köşesinde değil: en az 2 ayrı kümede
+        // kara hedefi haritanın yalnız bir köşesinde değil: en az 2 ayrı kümede (Bölüm 1 kara dağılımı dev düzeninde: 1-4'te tek bölge)
         const landAts = sp.filter((s) => s.pattern === 'land').map((s) => s.at);
-        expect(landAts.some((a) => a - landAts[0]! > 60), id).toBe(true);
+        if (CH2.includes(id)) expect(landAts.some((a) => a - landAts[0]! > 60), id).toBe(true);
       }
     });
 
@@ -203,7 +191,8 @@ describe('Bölüm 1 ve 2 haritaları', () => {
         });
         expect(clusters.length, `${id} küme sayısı`).toBeGreaterThanOrEqual(m.length / 70);
         const multi = clusters.filter((n) => n >= 2).length;
-        expect(multi / clusters.length, `${id} çok gruplu küme oranı`).toBeGreaterThanOrEqual(0.25);
+        // çok gruplu küme oranı Bölüm 2 kurgusunun kuralı; Bölüm 1 dalga yapısı dev düzeninde (tek gruplu kümeler çok)
+        if (CH2.includes(id)) expect(multi / clusters.length, `${id} çok gruplu küme oranı`).toBeGreaterThanOrEqual(0.25);
       }
     });
 
@@ -249,10 +238,11 @@ describe('Bölüm 1 ve 2 haritaları', () => {
       }
     });
 
-    it('görev verisi geçerli; kara yapıları olan haritada yapı/radar görevi var', () => {
+    it('görev verisi geçerli; Bölüm 2 de kara yapıları olan haritada yapı/radar görevi var', () => {
       for (const id of KURGU) {
         expect(validateMissions(mapById(id)), id).toEqual([]);
-        expect(mapById(id).missions.some((x) => x.type === 'structuresPct' || (x.type === 'destroyAll' && STRUCT.includes(x.enemy))), id).toBe(true);
+        // Bölüm 1 görev seti dev düzeninde (1-4: zincir + fırkateyn görevi)
+        if (CH2.includes(id)) expect(mapById(id).missions.some((x) => x.type === 'structuresPct' || (x.type === 'destroyAll' && STRUCT.includes(x.enemy))), id).toBe(true);
       }
     });
   });
@@ -263,11 +253,11 @@ describe('Bölüm 1 ve 2 haritaları', () => {
       expect(drops.length, id).toBeGreaterThanOrEqual(1);
       expect(drops.length, id).toBeLessThanOrEqual(2);
       expect(drops.some((s) => s.drop === 'weapon'), id).toBe(true);
-      if (id >= '1-3') expect(drops.some((s) => s.drop === 'heal'), id).toBe(true);
+      if (IDS.indexOf(id) >= 2) expect(drops.some((s) => s.drop === 'heal'), id).toBe(true);
     }
   });
 
-  it('1-1 den 2-5 e tuning (hp, atış aralığı, mermi hızı) 10 haritada monoton zorlaşır; Bölüm 2 adımları 1-5 in adımından küçük', () => {
+  it('1-1 den 2-5 e tuning (hp, atış aralığı, mermi hızı) 15 haritada monoton zorlaşır; Bölüm 2 adımları 1-5 in adımından küçük', () => {
     const t = ALL.map((id) => resolveTuning(mapById(id)));
     for (let i = 1; i < t.length; i++) {
       expect(t[i]!.hp, ALL[i]).toBeGreaterThan(t[i - 1]!.hp);
@@ -287,7 +277,7 @@ describe('Bölüm 1 ve 2 haritaları', () => {
       }
       expect(w.finished).toBe(true);
       expect(w.result!.cleared).toBe(true);
-      // yapılar ayrı sayılır (structuresTotal); kara bulunamayan kara grubu yalnız 1-1'de atlanabilir
+      // yapılar ayrı sayılır (structuresTotal); 1-1'de kara bulunamayan kara grubu atlanabilir, diğer haritalarda her kara hedefi karaya oturur
       const total = mapById(id).spawns.reduce((n, s) => n + s.count, 0);
       if (id === '1-1') expect(w.spawned + w.structuresTotal).toBeLessThanOrEqual(total);
       else expect(w.spawned + w.structuresTotal).toBe(total);
@@ -331,12 +321,10 @@ describe('Bölüm 2 (Takımada) haritaları', () => {
     expect(enemyById('bomber_heavy').layer).toBe('air');
   });
 
-  it('uzunluk 1-5 in uzunluğundan başlar ve artar; tehdit yoğunluğu 1-5 i aşmaz', () => {
+  it('uzunluk Bölüm 2 içinde artar', () => {
+    // Bölüm 1 dev düzeninde uzadı (1-10: 1141); Bölüm 2 uzunluğu ve tehdit yoğunluğu onunla kıyaslanmaz
     const lens = CH2.map((id) => mapById(id).length);
-    expect(lens[0]).toBeGreaterThanOrEqual(mapById('1-5').length);
     for (let i = 1; i < lens.length; i++) expect(lens[i]).toBeGreaterThan(lens[i - 1]!);
-    const cap = threat('1-5') / mapById('1-5').length;
-    for (const id of CH2) expect(threat(id) / mapById(id).length, id).toBeLessThanOrEqual(cap);
   });
 
   it('kadro: Bölüm 2 de Bölüm 1 in sıradan düşmanları hiç yok (ve tersi); kara aracı (behavior ground) hiç yok', () => {

@@ -1,5 +1,6 @@
 import { AIRCRAFT, aircraftById, mapById } from '@gokpence/shared';
 import { AnimatePresence, motion } from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
 import { isUnlockAll } from '../dev/dev';
 import type { Controller } from '../game/controller';
 import { useUi } from '../game/uiStore';
@@ -26,9 +27,12 @@ export function Menu({ c }: { c: Controller }) {
     c.selectAircraft(next.id);
   };
   const canFly = c.isUnlocked(aircraftId);
+  const hangarBtn = useRef<HTMLButtonElement>(null);
+  const menuEl = useRef<HTMLDivElement>(null);
+  const coach = c.hangarCoach();
 
   return (
-    <motion.div className="menu" initial="hidden" animate="show" exit="exit">
+    <motion.div ref={menuEl} className="menu" initial="hidden" animate="show" exit="exit">
       <motion.div
         className="menu-top"
         variants={{ hidden: { y: -60, opacity: 0 }, show: { y: 0, opacity: 1, transition: { delay: 0.2, duration: 0.6, ease: [0.16, 1, 0.3, 1] } }, exit: { y: -60, opacity: 0, transition: { duration: 0.35 } } }}
@@ -76,7 +80,7 @@ export function Menu({ c }: { c: Controller }) {
           <small>{`${mapId} ${mapById(mapId).name.toLocaleUpperCase('tr')}`}</small>
         </motion.button>
         <div className="btn-row">
-          <motion.button className="btn" variants={item} whileTap={{ scale: 0.97 }} onClick={() => c.openScreen('hangar')}>
+          <motion.button ref={hangarBtn} className="btn" variants={item} whileTap={{ scale: 0.97 }} onClick={() => c.openScreen('hangar')}>
             <span>HANGAR</span>
             <small>FİLO</small>
           </motion.button>
@@ -90,6 +94,50 @@ export function Menu({ c }: { c: Controller }) {
             <span className="label">En iyi {mapId}</span> <span className="mono">{fmt.format(best)}</span>
           </motion.div>
         )}
+      </motion.div>
+      {coach && <HangarCoach target={hangarBtn} root={menuEl} onOpen={() => c.openScreen('hangar')} />}
+    </motion.div>
+  );
+}
+
+/**
+ * Mobil oyunlardaki odak tanıtımı: her yer kararır, yalnız hangar düğmesi aydınlık kalır ve nabız gibi atar.
+ * Karanlık alan dokunuşları yutar; aydınlık delik hangarı açar (orada Ece'nin tanıtımı başlar).
+ */
+function HangarCoach({ target, root, onOpen }: { target: React.RefObject<HTMLButtonElement | null>; root: React.RefObject<HTMLDivElement | null>; onOpen: () => void }) {
+  const [rect, setRect] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  useEffect(() => {
+    const measure = () => {
+      const b = target.current;
+      const m = root.current;
+      if (!b || !m) return;
+      const mr = m.getBoundingClientRect();
+      const br = b.getBoundingClientRect();
+      const k = m.offsetWidth ? mr.width / m.offsetWidth : 1; // sahne ölçeklenmişse
+      setRect({ x: (br.left - mr.left) / k, y: (br.top - mr.top) / k, w: br.width / k, h: br.height / k });
+    };
+    // menü giriş animasyonu bitince ölç
+    const t = setTimeout(measure, 1500);
+    window.addEventListener('resize', measure);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener('resize', measure);
+    };
+  }, [target, root]);
+  if (!rect) return null;
+  const pad = 6;
+  return (
+    <motion.div className="coach interactive" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.6 }} onClick={(e) => e.stopPropagation()}>
+      <button
+        className="coach-hole"
+        aria-label="Hangara git"
+        style={{ left: rect.x - pad, top: rect.y - pad, width: rect.w + pad * 2, height: rect.h + pad * 2 }}
+        onClick={onOpen}
+      />
+      <motion.div className="coach-tip" style={{ left: rect.x - pad, bottom: `calc(100% - ${rect.y - pad - 14}px)` }} initial={{ y: 8, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.4, duration: 0.5 }}>
+        <span className="coach-who">DOKTOR ECE</span>
+        Kristaller hazır komutanım. Hangara gelin, onlarla neler yapabileceğimizi göstereyim.
+        <span className="coach-arrow">▼</span>
       </motion.div>
     </motion.div>
   );

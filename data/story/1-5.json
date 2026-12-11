@@ -1,0 +1,267 @@
+{
+  "map": "1-5",
+  "briefing": [
+    {
+      "text": "*Alacakaranlık. Hangarın kapısından içeri turuncu bir ışık vuruyor. Koca, herkese çay dağıtıyor; her zamanki gibi gülerek.*"
+    },
+    {
+      "who": "kontrol",
+      "text": "Komutanım, Öz kıyıdaki gemileri tek bir yerde toplamış. Korvetler, iki fırkateyn ve bir kıyı bataryası. Bataryanın arkasındaki sığınakta siviller var."
+    },
+    {
+      "who": "kontrol",
+      "text": "*defterine bakıp bir an duraksıyor* Filonun başında bir muhrip var. Gövdesindeki ad okunuyor: *Karayel*."
+    },
+    {
+      "text": "*Koca'nın elindeki demlik havada duruyor. Bir saniye. Sonra son bardağı da dolduruyor.*"
+    },
+    {
+      "who": "koca",
+      "text": "Muhrip ha... Ha ha. Güzel gemidir muhrip. Batırması zor olur."
+    },
+    {
+      "who": "usta",
+      "text": "*Koca'ya uzun uzun bakıyor. Sonra komutana dönüyor* Bugün uzun bir gün olacak komutanım."
+    }
+  ],
+  "radio": [
+    {
+      "on": "mapStart",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Gökpençe filosu, bugün Öz'ün kıyıdaki bütün filosuyla karşı karşıyayız. Önce korvetler, sonra sığınaktaki siviller. Sonra... filonun başındaki gemiler."
+        },
+        {
+          "who": "koca",
+          "text": "Hazırım komutanım."
+        },
+        {
+          "who": "caylak",
+          "text": "E-emredersiniz komutanım! Korvetler, iki fırkateyn, bir batarya... T-tamam, saydım, korkmuyorum!"
+        },
+        {
+          "who": "usta",
+          "text": "Kanadınız kırılmasın çocuklar. Hepinizinki."
+        }
+      ]
+    },
+    {
+      "on": "firstSight:corvette",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Korvetler saat 12 istikametinde. Görev hedefimiz hepsi."
+        },
+        {
+          "who": "koca",
+          "text": "Anlaşıldı. Hedefler bende."
+        }
+      ]
+    },
+    {
+      "on": "section:Sığınak",
+      "lines": [
+        {
+          "who": "kurtarma",
+          "text": "Kurtarma geldi! Sığınağın kapısı açık, komutanım. Yedi kişi var, içlerinde iki çocuk. Biraz bekleyin, hepsini alıyorum!"
+        },
+        {
+          "who": "koca",
+          "text": "Acele etme Kurtarma. Çocukları sıkı tut. Batarya bende."
+        }
+      ]
+    },
+    {
+      "on": "section:Filo hattı",
+      "lines": [
+        {
+          "who": "usta",
+          "text": "Filo hattı dizilmiş gemi demek. Baştakini batırırsanız arkadakiler birbirine girer."
+        },
+        {
+          "who": "koca",
+          "text": "Doğru söylüyor komutanım."
+        }
+      ]
+    },
+    {
+      "on": "bossAppear",
+      "enemy": "frigate",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Fırkateyn göründü komutanım. Muhribin önünü kapatıyor."
+        },
+        {
+          "who": "ece",
+          "text": "Muhribi koruyor. Önce onu batırın komutanım, muhrip açıkta kalsın."
+        }
+      ]
+    },
+    {
+      "on": "bossAppear",
+      "enemy": "destroyer",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Muhrip göründü. *Karayel*. Komutanım, filonun son gemisi bu."
+        },
+        {
+          "who": "koca",
+          "text": "... Komutanım. Makine dairesi orta güvertenin altında. Kazanlar sancak tarafında. Çekirdek de oradadır, güç oradan geliyor. ... Ben biliyorum."
+        },
+        {
+          "who": "kontrol",
+          "text": "...Anlaşıldı Koca. Orta güverte, sancak tarafı."
+        },
+        {
+          "who": "koca",
+          "text": "İşimize bakalım."
+        }
+      ]
+    },
+    {
+      "on": "bossHalf",
+      "enemy": "destroyer",
+      "lines": [
+        {
+          "who": "usta",
+          "text": "Koca. İstersen hedefleri bugün ben söyleyeyim."
+        },
+        {
+          "who": "koca",
+          "text": "Sağ ol Usta. Ama bu benim işim."
+        },
+        {
+          "who": "koca",
+          "text": "Hadi güzelim... Yoruldun artık. Bırak da dinlen."
+        }
+      ]
+    },
+    {
+      "on": "mapClear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Muhrip battı. Görünürde düşman birliği yok. Görev başarılı."
+        },
+        {
+          "who": "kontrol",
+          "text": "...Koca? Duyuyor musun?"
+        },
+        {
+          "who": "koca",
+          "text": "Buradayım kontrol. Elinize sağlık komutanım."
+        },
+        {
+          "who": "caylak",
+          "text": "Sığınaktakilerin hepsi... güvende, değil mi?"
+        }
+      ]
+    },
+    {
+      "on": "pickup:weapon",
+      "optional": true,
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Silah paketi komutanım! Bugün buna çok ihtiyacımız var!"
+        }
+      ]
+    },
+    {
+      "on": "pickup:heal",
+      "optional": true,
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Onarım paketi! Gövdeyi toparlar, alın komutanım!"
+        }
+      ]
+    },
+    {
+      "on": "ozMilestone",
+      "optional": true,
+      "lines": [
+        {
+          "who": "ece",
+          "text": "Filo büyük, kristaller de çok. Hepsini dikkatle toplayın komutanım."
+        }
+      ]
+    },
+    {
+      "on": "lowHp",
+      "optional": true,
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Komutanım, uçak çok yoruldu! Lütfen dikkat edin, lütfen!"
+        }
+      ]
+    },
+    {
+      "on": "noDamageBroken",
+      "optional": true,
+      "lines": [
+        {
+          "who": "usta",
+          "text": "Bir çizik. Devam edin."
+        }
+      ]
+    }
+  ],
+  "win": [
+    {
+      "text": "*Uçak son ışıkla birlikte piste iniyor. Yer istasyonundaki koltuklardan biri, motor daha susmadan boşalıyor. Koca, kimseye bakmadan hangarın kapısından çıkıp gidiyor.*"
+    },
+    {
+      "who": "kontrol",
+      "text": "*Koca'nın arkasından bakıyor, sonra defterine dönüyor* Kıyıdaki filo dağıtıldı komutanım. Sığınaktaki yedi kişi güvende."
+    },
+    {
+      "who": "caylak",
+      "text": "*kanatları yokluyor* Uçak sağlam komutanım. Bugün tek çizik yok. Garip..."
+    },
+    {
+      "who": "ece",
+      "text": "*camlı dolaba yeni kristalleri koyarken* Muhribin çekirdeği çok büyüktü. Uzun zamandır onarıyormuş."
+    },
+    {
+      "who": "usta",
+      "text": "Bırakın onu bu akşam. Kendi gelir."
+    }
+  ],
+  "lose": [
+    {
+      "text": "*Ufukta hâlâ bir muhribin karaltısı var. Uçak sarsılarak iniyor.*"
+    },
+    {
+      "who": "ece",
+      "text": "Muhribin çekirdeği hiç görmediğim kadar büyük. Başka bir yol bulmamız lazım."
+    },
+    {
+      "who": "kontrol",
+      "text": "Sığınaktakiler güvende. Ama filo hâlâ kıyıda."
+    },
+    {
+      "who": "koca",
+      "text": "*uzun süre ufka bakıyor* Yarın komutanım. Yarın."
+    },
+    {
+      "who": "usta",
+      "text": "Bazı işler bir günde bitmez."
+    }
+  ],
+  "interlude": {
+    "title": "Uğurlama",
+    "paragraphs": [
+      "Muhrip battığında Koca telsizde tek kelime etmemişti. O akşam sofrayı da kurmadı. Mutfakta Usta çorbayı karıştırdı, kimse bir şey sormadı.",
+      "Gece yarısı Çaylak onu pistin ucunda buldu. Koca'nın elinde iki bardak çay vardı; birini denize doğru, korkuluğun üstüne bırakmıştı.",
+      "Çaylak hiçbir şey sormadı. Yanına oturdu ve denize baktı.",
+      "\"On iki yıl,\" dedi Koca bir süre sonra, kimseye bakmadan. \"Bir gün bile yarı yolda bırakmadı beni.\"",
+      "Çaylak başını salladı. Bildiğini söylemedi.",
+      "Sabah Koca herkesten önce kalkıp kahvaltıyı hazırladı. Gülüşü yerindeydi. Bardak ise korkuluğun üstünde, güneşin altında duruyordu."
+    ]
+  }
+}

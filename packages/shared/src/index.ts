@@ -1,5 +1,6 @@
 export * from './types';
 export * from './data';
+export * from './story';
 export * from './rng';
 export * from './profile';
 export * from './missions';

@@ -6,6 +6,7 @@ import { useUi, type BossState } from '../game/uiStore';
 import { stageMarkPercents } from './bossFx';
 import { fmt, useRolling } from './hooks';
 import './hud.css';
+import { RadioBox } from './Story';
 
 const STAGE_MARKS = stageMarkPercents();
 
@@ -303,6 +304,7 @@ export function Hud({ c }: { c: Controller }) {
         </div>
       </motion.div>
       <Toasts />
+      <RadioBox />
     </motion.div>
   );
 }

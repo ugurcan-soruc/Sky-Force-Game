@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   UPGRADES,
+  UPGRADES_UNLOCK_MAP,
   buyUpgrade,
   consumableCaps,
   createProfile,
@@ -26,14 +27,15 @@ describe('sarf kapasiteleri', () => {
   });
   it('maliyetler', () => {
     const costs = (k: Parameters<typeof upgradeCost>[0]) => UPGRADES.find((u) => u.key === k)!.costs;
-    expect(costs('shield')).toEqual([1500, 3000, 6000]);
-    expect(costs('wingGun')).toEqual([900, 2200, 4800]);
+    expect(costs('shield')).toEqual([750, 1500, 3000]);
+    expect(costs('wingGun')).toEqual([450, 1100, 2400]);
     expect(UPGRADES.find((u) => u.key === 'shield')!.category).toBe('consumable');
     expect(UPGRADES.find((u) => u.key === 'wingGun')!.category).toBe('weapon');
   });
   it('buyUpgrade ile açma ve kapasite artışı', () => {
     const p = createProfile('u1', 0);
-    p.oz = 1500 + 3000;
+    p.cleared.push(UPGRADES_UNLOCK_MAP); // geliştirmeler 1-3 temizlenince açılır
+    p.oz = 750 + 1500;
     expect(buyUpgrade(p, 'tb2', 'shield')).toBe(true);
     expect(buyUpgrade(p, 'tb2', 'shield')).toBe(true);
     expect(buyUpgrade(p, 'tb2', 'shield')).toBe(false);

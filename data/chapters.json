@@ -1,5 +1,5 @@
 [
-  { "id": 1, "name": "Kıyı", "biome": "coast", "maps": ["1-1", "1-2", "1-3", "1-4", "1-5"], "palette": { "hull": "#2e3a5c", "vein": "#d940ff", "core": "#8cff40" } },
+  { "id": 1, "name": "Kıyı", "biome": "coast", "maps": ["1-1", "1-2", "1-3", "1-4", "1-5", "1-6", "1-7", "1-8", "1-9", "1-10"], "palette": { "hull": "#2e3a5c", "vein": "#d940ff", "core": "#8cff40" } },
   { "id": 2, "name": "Takımada", "biome": "islands", "maps": ["2-1", "2-2", "2-3", "2-4", "2-5"], "palette": { "hull": "#8a5a2e", "vein": "#ff8a1f", "core": "#ff2a2a" } },
   { "id": 3, "name": "Bozkır", "biome": "steppe", "maps": [], "palette": { "hull": "#6b6a3a", "vein": "#ffd21f", "core": "#ff7a1a" } },
   { "id": 4, "name": "Orman-Dağ", "biome": "forest", "maps": [], "palette": { "hull": "#1f4a2a", "vein": "#c8ff2a", "core": "#ffffff" } },

@@ -57,7 +57,10 @@ export function runMap(map: MapDef, shift: number): MapRun {
     p.hp = p.maxHp;
     p.invuln = 0;
     w.step(dodge(w, p.x + b.axisX * 4 + shift));
-    if (p.hp < p.maxHp) {
+    // kamikaze dron çarpması (dev'den gelen DRONE_RAM_DMG) kaçış garantisinin konusu değil: model yalnız düşman mermisini
+    // modeller. Dron çarpması aynı karede puansız 'kill' (swarm) olayı + playerHit üretir; o kareler isabet sayılmaz.
+    const droneRam = w.events.some((ev) => ev.type === 'kill' && ev.points === 0 && enemyById(ev.enemy).behavior === 'swarm');
+    if (!droneRam && w.events.some((ev) => ev.type === 'playerHit')) {
       if (hits === 0) failures.push(`${tag}: ilk isabet t=${w.time.toFixed(2)}`);
       hits++;
     }

@@ -53,7 +53,8 @@ body {
 #stage {
   position: relative;
   overflow: hidden;
-  overflow: clip; /* programatik kaydırma (odak/scrollIntoView) sahneyi kaydıramasın */
+  /* gizli sinema şeridi taşar; programatik kaydırma (odak/scrollIntoView) sahneyi kaydıramasın */
+  overflow: clip;
   overscroll-behavior: none;
   /* masaüstünde ortada 9:16 dikey çerçeve */
   aspect-ratio: 9 / 16;

@@ -1,0 +1,261 @@
+{
+  "map": "1-3",
+  "briefing": [
+    {
+      "text": "*Kapalı bir sabah. Hangarın tonozunda yağmurun sesi. Çaylak, uçağın altından yağlı yüzüyle çıkıyor ve elindeki fenerle gövdeyi gösteriyor.*"
+    },
+    {
+      "who": "caylak",
+      "text": "Ko-komutanım, bakın! Dünkü çizikler... kapanmış! Kendi kendine! *sesini alçaltıyor* Şey... gövdedeki çatlağa o yeşil taşı sıkıştırmıştım. Sanırım o yaptı."
+    },
+    {
+      "who": "usta",
+      "text": "*çay bardağını tezgâha bırakıyor, sesi yükselmiyor ama kesin* Düşmanın taşını uçağa mı taktın kızım? O taş o gemileri de böyle ayakta tutuyor."
+    },
+    {
+      "who": "koca",
+      "text": "Ha ha ha! Usta, uçak sağlam dönüyorsa taşın kimden geldiğine bakılır mı? İşe yarıyorsa iyidir!"
+    },
+    {
+      "who": "kontrol",
+      "text": "*defterine bir şey yazıyor, sonra kapatıyor* Bunu sonra konuşuruz. Komutanım, bugünkü hedef Liman Ağzı. Limanın işçileri depolarda mahsur kalmış. Limanın ağzını da Öz'ün ilk fırkateyni kapatıyor."
+    },
+    {
+      "who": "kontrol",
+      "text": "Fırkateyn şimdiye kadar gördüklerimizden çok daha ağır. Dikkatli olun."
+    },
+    {
+      "who": "usta",
+      "text": "*Çaylak'a bakıyor, bir şey demiyor. Sonra komutana dönüyor* Büyük gemiye acele etmeyin. Önce etrafını temizleyin."
+    }
+  ],
+  "radio": [
+    {
+      "on": "mapStart",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Gökpençe filosu, hedefimiz Liman Ağzı. İşçiler depoların yanında bizi bekliyor. Limanın ağzında fırkateyn var, unutmayın."
+        },
+        {
+          "who": "koca",
+          "text": "Fırkateyn de olsa, korvet de olsa, hepsinin hakkından geliriz komutanım!"
+        },
+        {
+          "who": "caylak",
+          "text": "Uçak bugün çok iyi durumda komutanım. Yani... nedenini sonra konuşuruz. E-elimden geleni yapacağım!"
+        },
+        {
+          "who": "usta",
+          "text": "Kanadınız kırılmasın çocuklar."
+        }
+      ]
+    },
+    {
+      "on": "section:Liman depoları",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Liman depoları Öz'ün gemilerine yakıt sağlıyor. Depoları yıkarsak limandaki gemiler uzun süre dayanamaz."
+        },
+        {
+          "who": "koca",
+          "text": "Anlaşıldı. Depolar bende komutanım, siz uçağı tutun yeter."
+        }
+      ]
+    },
+    {
+      "on": "section:Liman işçileri",
+      "lines": [
+        {
+          "who": "kurtarma",
+          "text": "Kurtarma, liman işçilerinin üstünde! Komutanım, burada dokuz işçi var, sekizi bindi. Bir hanımefendi elindeki çantayı bırakmıyor, çantasız binmem diyor!"
+        },
+        {
+          "who": "koca",
+          "text": "Kurtarma, çantayı da al gitsin. Yer var mı?"
+        },
+        {
+          "who": "kurtarma",
+          "text": "Var var! Çanta da hanımefendi de içeride, hepsi tamam!"
+        }
+      ]
+    },
+    {
+      "on": "section:Liman işçileri",
+      "lines": [
+        {
+          "who": "ece",
+          "text": "Burası Doktor Ece Tuna. Kurtardığınız için teşekkür ederim. Öz'ü ilk bulan ekipteydim. O gemileri sizden iyi tanıyorum, izin verirseniz yardımcı olmak isterim."
+        },
+        {
+          "who": "kontrol",
+          "text": "Ece... Tuna. ... Anlaşıldı doktor. Hat açık, sizi dinliyoruz."
+        }
+      ]
+    },
+    {
+      "on": "section:Liman ağzı",
+      "lines": [
+        {
+          "who": "usta",
+          "text": "Liman ağzı burası. Büyük gemi gelmeden etrafını temizleyin, sonra ona bütün gücünüzle yüklenin."
+        }
+      ]
+    },
+    {
+      "on": "firstSight:corvette",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Saat 12 istikametinde korvetler. Fırkateyne yol açmak için önce onları batırmamız gerekiyor."
+        },
+        {
+          "who": "koca",
+          "text": "Anlaşıldı kontrol. Sırayla gidiyoruz."
+        }
+      ]
+    },
+    {
+      "on": "bossAppear",
+      "enemy": "frigate",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Fırkateyn göründü! Komutanım, limanın ağzını tamamen kapatıyor."
+        },
+        {
+          "who": "ece",
+          "text": "Komutanım, Öz çekirdeğini her zaman güç kaynağının yanında büyütür. Bacasının dibine nişan alın, en yeşil yeri orası olacak."
+        },
+        {
+          "who": "koca",
+          "text": "Duydunuz komutanım! Doktor hanım bacayı diyor, biz de bacayı veriyoruz!"
+        }
+      ]
+    },
+    {
+      "on": "bossHalf",
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Ba-bacası çöküyor! Doktor haklıymış komutanım, devam edin!"
+        },
+        {
+          "who": "ece",
+          "text": "Onarmaya çalışacak. Ona fırsat vermeyin."
+        }
+      ]
+    },
+    {
+      "on": "mapClear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Fırkateyn battı, liman ağzı açık. Görünürde düşman birliği yok. Görev başarılı."
+        },
+        {
+          "who": "koca",
+          "text": "Ha ha ha ha! İlk fırkateyn de gitti! Elinize sağlık komutanım!"
+        },
+        {
+          "who": "caylak",
+          "text": "Uçak tek parça komutanım! Tek parça! ...Usta, bunu da konuşuruz değil mi?"
+        },
+        {
+          "who": "ece",
+          "text": "Hepinize teşekkür ederim. Limandaki herkes adına."
+        },
+        {
+          "who": "usta",
+          "text": "Şükür. Konuşuruz kızım, konuşuruz."
+        }
+      ]
+    },
+    {
+      "on": "pickup:weapon",
+      "optional": true,
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Silah paketi! Komutanım, roketleri doldurun!"
+        }
+      ]
+    },
+    {
+      "on": "pickup:heal",
+      "optional": true,
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "OOO! Onarım paketi! Komutanım, gövdedeki hasarı kapatır, alın alın!"
+        }
+      ]
+    },
+    {
+      "on": "ozMilestone",
+      "optional": true,
+      "lines": [
+        {
+          "who": "ece",
+          "text": "Bu kadar kristal... Komutanım, bunları hangara getirin. Onlarla neler yapılabileceğini göstereceğim."
+        }
+      ]
+    }
+  ],
+  "win": [
+    {
+      "text": "*Kurtarma helikopteri uçaktan önce iniyor. Kapısından önce bir metal çanta, sonra çantanın sahibi çıkıyor. Kadın etrafına bakıyor: beton tonoz, tezgâh, üstünde \"KAFEIN\" yazan sandık.*"
+    },
+    {
+      "who": "kontrol",
+      "text": "Liman ağzı açık komutanım. İşçilerin hepsi güvende. *kadını görünce kalemi duruyor, sonra yazmaya devam ediyor*"
+    },
+    {
+      "who": "ece",
+      "text": "*çantasını göğsüne bastırıyor* Doktor Ece Tuna. Bana bir masa ve biraz ışık verin. Öz'ün ne olduğunu size anlatmam gerekiyor."
+    },
+    {
+      "who": "caylak",
+      "text": "Masa da var, ışık da! Çay da var, Usta demledi! *sonra fısıldayarak* ...ama uçağın altına bakmayın şimdilik."
+    },
+    {
+      "who": "koca",
+      "text": "Ha ha ha! Hoş geldiniz doktor hanım. Önce çorba, sonra Öz."
+    }
+  ],
+  "lose": [
+    {
+      "text": "*Uçak yağmurun altında, tek motoruyla öksürerek iniyor. Limanın ağzından hâlâ duman yükseliyor.*"
+    },
+    {
+      "who": "caylak",
+      "text": "*gövdenin altına giriyor* Motor bozuk ama gövde sağlam. Gövde hep sağlam, bilmem farkında mısınız..."
+    },
+    {
+      "who": "kontrol",
+      "text": "Kurtarma işçilerin bir kısmını aldı. Çantalı hanımefendi hâlâ limanda, tekrar gideceğiz."
+    },
+    {
+      "who": "koca",
+      "text": "Fırkateyn bir yere kaçmıyor komutanım. Yarın bacasını yine buluruz."
+    },
+    {
+      "who": "usta",
+      "text": "İlk fırkateyn bu. İlk seferde batmazsa ayıp değil komutanım."
+    }
+  ],
+  "interlude": {
+    "title": "Camlı dolap",
+    "paragraphs": [
+      "Doktor Ece çorbasını bitirmeden kalktı. Çantasını masaya koydu, içinden yeşil kristallerle dolu cam tüpler çıkardı ve onları hangarın duvarındaki boş dolaba tek tek dizdi.",
+      "Sonra anlattı. Öz bir kraterde bulunmuştu ve ağdan ağa geçip makineleri onarıyordu. Ağ üzerinden yalnızca bir tarif gönderiyordu; her makine çekirdeği o tarifle, kendi metalinden ve kendi pilinden büyütüyordu. Öz'den hep \"o\" diye söz etti, bir hastadan söz eder gibi.",
+      "*Yakamoz*'un adı geçtiğinde sesi değişmedi, ama gözlerini cam tüplerden ayırmadı.",
+      "Konuşma bitince Çaylak uçağın altını göstermek zorunda kaldı. Ece fenerle gövdeye uzun süre baktı. Çatlağa sıkışmış kristal sönük bir yeşille parlıyordu, çevresindeki çizikler kapanmıştı.",
+      "\"Susmuş,\" dedi Ece. \"Ağla bağı kopmuş. Ama onarma huyu yerinde.\" Çaylak'a döndü. \"Bunu kendin mi buldun?\"",
+      "Çaylak başını salladı. Ece bir an düşündü, sonra yalnızca bir kural koydu: kristal ağa bağlı hiçbir parçaya değmeyecek.",
+      "Usta bütün bu süre boyunca masada oturdu, çayını içti. Sonunda bardağını bıraktı ve \"Bir uçağı ne olduğunu bilmediğin bir şeyle iyileştirirsen, bir gün o şey uçağı senden alır,\" dedi. Kimse cevap vermedi.",
+      "Kontrol o gece defterlerinin en eskisini çıkardı. Sararmış sayfaları uzun süre çevirdi, bir yerde durdu, sonra defteri kapatıp ışığı söndürdü."
+    ]
+  }
+}

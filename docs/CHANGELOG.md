@@ -1,5 +1,19 @@
 # Değişiklikler
 
+## Geliştirmeler Ece'yle açılır, hangar tanıtımı, daha yavaş seviye (2026-12-10)
+
+- **Kilit:** uçak geliştirmeleri 1-3 tamamlanınca açılır (`UPGRADES_UNLOCK_MAP`, `upgradesUnlocked`; `buyUpgrade` öncesinde reddeder). Hangar kilitliyken bunu söyler.
+- **Tanıtım:** açıldıktan sonra hangara ilk girişte Ece geliştirmeleri ve etkilerini anlatır, Çaylak takar (`docs/hikaye/gokpence/05_scenes/hangar-gelistirme.md` → `data/story/hangar.json`, `storySeen: tut:hangar`). Bitince geliştirme paneli açık gelir; kamera hangarda kalır.
+- **Pilot XP %40 düştü:** `xpPerPoint` 0,035 → 0,021, `medalXp` 200 → 120.
+- **Hangar odağı:** 1-3'ten sonra ana menüde her yer kararır, yalnız HANGAR düğmesi nabız gibi atar; Ece'nin balonu çağırır. Dokununca tanıtım başlar (`Menu.tsx` → `HangarCoach`).
+- **Öz %40 arttı:** `ozPerPoint` 0,012 → 0,017, `medalOz` 25 → 40. Uçak fiyatları aynı. İlerleme simülasyonu: `npm run ilerleme` → `docs/ILERLEME_RAPORU.md`.
+
+## Kamikaze dron (2026-12-10)
+
+- **Sürü dronu artık kamikaze:** oyuncunun yanına değil üstüne dalar (`SWARM_TURN` aynı, 0,7 rad/sn). Değince patlar, 12 hasar verir (`DRONE_RAM_DMG`, kodda sabit; `data/enemies.json` değişmedi). Puan ve Öz vermez, öldürme sayılmaz. Fıçı tonosu ya da dokunulmazlık sırasında patlar ama hasar vermez.
+- **Kaçış:** dron ~8 birim kala yana kayan oyuncu kurtulur; ~14 birimde kaçana dron yeniden döner (testli). Dronlar tam önden geldiği için otomatik ateş çoğunu düşürür.
+- "Düşman gövdesi hasar vermez" kuralı diğer bütün düşmanlar için geçerli.
+
 ## Savaş atmosferi, boss evreleri, yer bombası, kolay başlangıç (2026-12-09)
 
 - **Kaldırılanlar:** kurtarma (kazazede) bölgeleri, mega bomba ve lazer (sarf ve yükseltme). `ConsumableKind` yalnız `'shield'` (Q), `ZoneType` yalnız `'repair'`. `saveAll` görevi yerine 1-2'de `chain 3`, 2-3'te `noRepair`; `rescueBonus` puanı kalktı.

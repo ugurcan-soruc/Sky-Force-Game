@@ -1,6 +1,7 @@
 import './babylonSideEffects';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
+import { Layer } from '@babylonjs/core/Layers/layer';
 import { Constants } from '@babylonjs/core/Engines/constants';
 import { Engine } from '@babylonjs/core/Engines/engine';
 import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
@@ -50,7 +51,10 @@ const SUN_DIR = new Vector3(-0.5, -1, 0.28).normalize();
 const FOG = Color3.FromHexString('#a9c8da');
 let FOG_DENSITY = 0.0055;
 
-type CamMode = 'menu' | 'game';
+type CamMode = 'menu' | 'game' | 'hangar';
+/** hangar ekranı: kamera yalnız bu bitteki ağları (uçak, gölgesi) ve hangar arka planını çizer */
+const HANGAR_MASK = 0x10000000;
+const NORMAL_MASK = 0x0fffffff;
 
 type BossKind = 'mini' | 'final' | null;
 
@@ -332,6 +336,11 @@ export class Renderer {
   private time = 0;
   /** menüde sahnenin kendi kaydırması */
   private showcaseZ = 0;
+  /** hangar ekranı: arka plan katmanı, açık mı, uçak değişiminde yandan kayma (-1..1), kilitli siluet */
+  private hangarBg: Layer | null = null;
+  private hangarOn = false;
+  private hangarSlide = 0;
+  private playerLocked = false;
   anchorZ = 0;
   playerPos = new Vector3(0, ALT_HIGH, 2);
   /** Kızılelma art yakıcı alevi (yalnız Kızılelma) ve Ses Duvarı güçlenmesi 0..1 */
@@ -366,6 +375,8 @@ export class Renderer {
     this.camera = new FreeCamera('cam', new Vector3(0, 30, -17), this.scene);
     this.camera.minZ = 0.5;
     this.camera.maxZ = 600;
+    // geliştirme: tarayıcı konsolundan sahne incelemesi için
+    if (import.meta.env.DEV) (window as unknown as { __renderer: Renderer }).__renderer = this;
   }
 
   private applyDprCap(): void {
@@ -518,8 +529,11 @@ export class Renderer {
     this.trailNodes = [];
     if (this.player) this.player.root.dispose();
     this.player = buildAircraft(this.scene, id);
-    // oyuncu modelinde de aynı sebeple frustum culling'i kapat (bkz. acquire)
-    for (const m of this.player.root.getChildMeshes()) m.alwaysSelectAsActiveMesh = true;
+    // oyuncu modelinde de aynı sebeple frustum culling'i kapat (bkz. acquire); hangar kamerası da çizsin
+    for (const m of this.player.root.getChildMeshes()) {
+      m.alwaysSelectAsActiveMesh = true;
+      m.layerMask = NORMAL_MASK | HANGAR_MASK;
+    }
     // gölge: yuvarlak leke yerine uçağın üstten silueti
     const sil = makeSilhouetteShadow(this.scene, `p_${id}`, this.player.root);
     if (sil) {
@@ -545,8 +559,81 @@ export class Renderer {
       this.trails.push(t);
       this.trailNodes.push(node);
     }
+    this.playerShadow.layerMask = NORMAL_MASK | HANGAR_MASK;
+    this.applyLocked();
     this.buildWings(id);
     this.buildJetFlame(id);
+  }
+
+  // ------------------------------------------------------------ hangar
+
+  /**
+   * Hangar ekranı: kamera yalnızca uçağı, gölgesini ve render edilmiş hangar içini (arka plan katmanı) çizer;
+   * arazi, deniz, bulut gizli kalır (ağ maskesi). Kapanınca menü vitrinine döner.
+   */
+  setHangar(on: boolean): void {
+    if (on === this.hangarOn) return;
+    this.hangarOn = on;
+    if (on && !this.hangarBg) {
+      this.hangarBg = new Layer('hangarBg', 'ui/hangar.jpg', this.scene, true);
+      this.hangarBg.layerMask = HANGAR_MASK;
+      // resim zaten render edilmiş (ışıklı): pozlama + ACES + bloom onu patlatmasın diye kısılır
+      this.hangarBg.color = new Color4(0.42, 0.42, 0.42, 1);
+    }
+    this.camera.layerMask = on ? HANGAR_MASK : NORMAL_MASK;
+    if (on) {
+      // bazı arazi ağları her bit açık maskeyle (0xffffffff) gelir: hangarda görünmesinler
+      const own = new Set<AbstractMesh>(this.player?.root.getChildMeshes() ?? []);
+      own.add(this.playerShadow);
+      for (const m of this.scene.meshes) if (!own.has(m) && m.layerMask & HANGAR_MASK) m.layerMask = (m.layerMask & ~HANGAR_MASK) >>> 0;
+    }
+    this.hangarSlide = 0;
+    if (!on) {
+      this.setPlayerLocked(false);
+      if (this.player) this.player.root.rotation.y = 0;
+    }
+    this.setCameraMode(on ? 'hangar' : 'menu', true);
+  }
+
+  /** Oklarla uçak değişimi: yeni uçak dir yönünden kayarak gelir (setAircraft'tan hemen sonra çağrılır). */
+  hangarSwap(dir: -1 | 1): void {
+    this.hangarSlide = dir;
+  }
+
+  /** Kilitli uçak hangarda karanlık siluet görünür. */
+  setPlayerLocked(locked: boolean): void {
+    if (locked === this.playerLocked) return;
+    this.playerLocked = locked;
+    this.applyLocked();
+  }
+
+  private applyLocked(): void {
+    if (!this.player) return;
+    for (const m of this.player.root.getChildMeshes()) {
+      m.renderOverlay = this.playerLocked;
+      if (this.playerLocked) {
+        m.overlayColor = new Color3(0.03, 0.05, 0.09);
+        m.overlayAlpha = 0.86;
+      }
+    }
+  }
+
+  /** Hangar karesi: uçak sabit park yerinde, hafifçe süzülür; değişimde yandan kayarak gelir. */
+  hangar(dt: number): void {
+    this.rollTimer = 0;
+    this.hangarSlide += (0 - this.hangarSlide) * Math.min(1, dt * 6);
+    if (Math.abs(this.hangarSlide) < 0.002) this.hangarSlide = 0;
+    const x = this.hangarSlide * 16;
+    this.playerVx = this.hangarSlide * 25;
+    this.playerDz = 0;
+    this.playerPos.set(x, ALT_HIGH + Math.sin(this.time * 0.9) * 0.12, this.anchorZ + 2);
+    if (this.player && !this.player.root.isEnabled()) this.player.root.setEnabled(true);
+    this.fx.playerBullets.sync([]);
+    this.fx.enemyBullets.sync([]);
+    this.frame(dt);
+    // vitrin duruşu: burun kameraya dönük, ¾ açı, yavaşça sağa sola; gölge resimdeki zeminde olmadığı için gizli
+    if (this.player) this.player.root.rotation.y = Math.PI - 0.55 + Math.sin(this.time * 0.35) * 0.25;
+    this.playerShadow.isVisible = false;
   }
 
   /** Kızılelma jet motoru: nozuldan uzanan titreşen art yakıcı alevi (Ses Duvarı'nda büyür). Diğer uçaklarda yok. */
@@ -797,9 +884,18 @@ export class Renderer {
         fov,
       };
     }
-    const a = Math.sin(this.time * 0.09) * 0.75 + 0.35;
     const p = this.playerPos;
     const k = this.menuZoom;
+    if (this.camMode === 'hangar') {
+      // park yeri sabit (kayma uçağı hareket ettirir, kamerayı değil): önden, hafif üstten; uçak ekranın orta-altında
+      const cz = this.anchorZ + 2;
+      return {
+        pos: new Vector3(0, p.y + 5.2 * k, cz - 7 * k),
+        target: new Vector3(0, p.y + 1.6 * k, cz + 1 * k),
+        fov: aspect < 1 ? 0.95 : 0.75,
+      };
+    }
+    const a = Math.sin(this.time * 0.09) * 0.75 + 0.35;
     const side = Math.sin(a) * 7 * k;
     const fwd = Math.cos(a) * 8 * k;
     const ahead = 3 * k;

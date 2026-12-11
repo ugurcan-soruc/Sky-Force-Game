@@ -6,9 +6,12 @@ import { World, ZONE_RADIUS, enemyById, groundShoreDist, landDist, mapById, type
  * istenen yerde doğar ve ilerler. Oyuncu hareketsiz ve ölümsüz (düşman ateşi sınanmaz; kaçış testleri ayrı).
  */
 const idle: InputFrame = { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
-const IDS = ['1-1', '1-2', '1-3', '1-4', '1-5'];
-/** harita başına beklenen onarım noktası sayısı: 1-1 yok; 1-5 iki (ortada + final boss'tan hemen önce) */
-const REPAIR: Record<string, number> = { '1-1': 0, '1-2': 1, '1-3': 1, '1-4': 1, '1-5': 2 };
+const IDS = ['1-1', '1-2', '1-3', '1-4', '1-5', '1-6', '1-7', '1-8', '1-9', '1-10'];
+/**
+ * harita başına beklenen onarım noktası sayısı: 1-1 yok; 1-5 iki (eski sivil yeri + final boss'tan hemen önce);
+ * diğerlerinde birer (dev'in eski sivil bölgesinin yeri onarım bölgesine çevrildi)
+ */
+const REPAIR: Record<string, number> = { '1-1': 0, '1-2': 1, '1-3': 1, '1-4': 1, '1-5': 2, '1-6': 1, '1-7': 1, '1-8': 1, '1-9': 1, '1-10': 1 };
 
 interface GroundTrack {
   id: string;
@@ -87,7 +90,8 @@ describe('Bölüm 1: boss doğar, bekleme evresine geçer, harita biter', () => 
     it(`${id}: her boss doğuşu bekleme (hold) evresine geçer; harita ölümsüz ve hareketsiz oyuncuyla biter`, () => {
       const r = play(id);
       const bosses = mapById(id).spawns.filter((s) => enemyById(s.enemy).boss);
-      expect(bosses.length).toBeGreaterThan(0);
+      // dev düzeni: 1-1, 1-2 ve 1-6'da boss yok (harita yine bitmeli)
+      if (bosses.length === 0) expect(r.spawnedBosses.size, `${id} boss yok`).toBe(0);
       for (const [type, uids] of r.spawnedBosses) {
         const want = bosses.filter((s) => s.enemy === type).reduce((n, s) => n + s.count, 0);
         expect(uids.size, `${id} ${type} doğan`).toBe(want);
@@ -97,18 +101,6 @@ describe('Bölüm 1: boss doğar, bekleme evresine geçer, harita biter', () => 
       expect(r.cleared, `${id} tamamlandı`).toBe(true);
     });
   }
-
-  it('1-2: kuşatma tankı doğar, geniş karada bekleme evresine geçer (kaydırma durur) ve harita biter', () => {
-    const r = play('1-2');
-    expect(r.spawnedBosses.get('siege_tank')?.size).toBe(1);
-    expect(r.held.get('siege_tank')?.size).toBe(1);
-    expect(r.holdScrollMax.get('siege_tank')).toBe(0); // bekleme sürerken kaydırma hızı 0
-    const boss = r.ground.find((g) => g.id === 'siege_tank')!;
-    // istenen yerde doğar (kıyı darlığı yüzünden ertelenmez)
-    expect(boss.delay).toBeLessThanOrEqual(2);
-    expect(r.finished).toBe(true);
-    expect(r.cleared).toBe(true);
-  });
 
   it('1-2 ve 1-1: kara birimleri (yapılar dahil) istenen yerde doğar: doğuş kayması <= 6 birim (grup içi LAND_GAP payı dahil)', () => {
     for (const id of ['1-1', '1-2']) {
@@ -133,29 +125,33 @@ describe('Bölüm 1: onarım noktaları', () => {
         expect(z.dd, `${id} kıyıdan uzaklık`).toBeGreaterThanOrEqual(ZONE_RADIUS + 2.9);
         expect(z.blocked, `${id} yapı üstünde`).toBe(false);
       }
-      // her bölgenin bir kesit başlığı var (oyuncuya duyurulur)
-      for (const z of zones) expect((m.sections ?? []).some((s) => s.at === z.at && /Onarım/.test(s.name)), `${id} @${z.at} kesit`).toBe(true);
+      // her bölgeyi duyuran bir kesit var: bölgeden önceki (en geç 30 birim) son kesidin adı ya da ipucu onarımı söyler.
+      // Hikâye telsizi kesit adlarına bağlı olduğundan eski sivil kesitlerinin adı korunur, ipucu onarıma çevrilir.
+      for (const z of zones) {
+        const sec = [...(m.sections ?? [])].reverse().find((s) => s.at <= z.at)!;
+        expect(z.at - sec.at, `${id} @${z.at} kesit uzaklığı`).toBeLessThanOrEqual(30);
+        expect(/onarım/i.test(`${sec.name} ${sec.hint ?? ''}`), `${id} @${z.at} kesit (${sec.name}: ${sec.hint})`).toBe(true);
+      }
     });
   }
 
-  it('1-5: ikinci onarım bölgesi muhripten hemen önce (30-80 birim), birincisi haritanın ortasında (kale savaşından sonra)', () => {
+  it('1-5: iki onarım bölgesi birbirinden uzak (> 100 birim) ve muhripten çok önce (kara şeridi 538 de biter, sonrası açık deniz); birincisi eski sivil yerinde', () => {
     const m = mapById('1-5');
     const [a, b] = (m.zones ?? []).filter((z) => z.type === 'repair').map((z) => z.at);
     const destroyer = m.spawns.find((s) => s.enemy === 'destroyer')!.at;
-    expect(destroyer - b!).toBeGreaterThanOrEqual(30);
-    expect(destroyer - b!).toBeLessThanOrEqual(80); // boss ları arası holdTime payı (fırkateyn 40 sn) muhripi 648'e iter; kara şeridi 580 sonrası biter
-    expect(a!).toBeGreaterThan(0.4 * m.length);
-    expect(a!).toBeLessThan(0.65 * m.length);
+    expect(a!).toBeGreaterThan(0.25 * m.length);
+    expect(a!).toBeLessThan(0.45 * m.length);
     expect(b! - a!).toBeGreaterThan(100);
+    expect(b!).toBeLessThan(destroyer);
   });
 
-  it('1-2, 1-3, 1-4: onarım bölgesi son boss tan önce', () => {
-    for (const id of ['1-2', '1-3', '1-4']) {
+  it('boss u olan her haritada ilk onarım bölgesi son boss tan önce (1-1, 1-2, 1-6: boss yok)', () => {
+    for (const id of IDS) {
       const m = mapById(id);
-      const lastBoss = m.spawns.filter((s) => enemyById(s.enemy).boss).at(-1)!.at;
+      const lastBoss = m.spawns.filter((s) => enemyById(s.enemy).boss).at(-1);
+      if (!lastBoss) continue;
       const repair0 = m.zones!.find((z) => z.type === 'repair')!;
-      expect(repair0.at, id).toBeLessThan(lastBoss);
-      expect(lastBoss - repair0.at, id).toBeLessThan(80);
+      expect(repair0.at, id).toBeLessThan(lastBoss.at);
     }
   });
 });

@@ -139,6 +139,7 @@ export function Result({ c }: { c: Controller }) {
           </div>
         )}
 
+        <div className="result-actions">
         <Total value={res.score} from={showMult ? subtotal : undefined} delay={showMult ? subDelay : totalDelay} multDelay={showMult ? multDelay : undefined} onDone={() => setDone(true)} stamp={done && newBest} />
 
         {rw && (
@@ -185,6 +186,7 @@ export function Result({ c }: { c: Controller }) {
           <span>DEVAM</span>
           <small>ANA ÜS</small>
         </motion.button>
+        </div>
       </motion.div>
     </motion.div>
   );

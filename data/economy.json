@@ -1,13 +1,13 @@
 {
-  "ozPerPoint": 0.012,
+  "ozPerPoint": 0.017,
   "dropGrowthPerMap": 0.03,
   "maxCrystalsPerKill": 5,
   "dropSpread": 0.6,
   "scatterSpeed": 3.5,
   "collectRadius": 1.2,
-  "medalOz": 25,
-  "xpPerPoint": 0.05,
-  "medalXp": 300,
+  "medalOz": 40,
+  "xpPerPoint": 0.021,
+  "medalXp": 120,
   "xpBase": 3000,
   "xpGrowth": 1.07
 }

@@ -1,4 +1,4 @@
-import { CHAPTERS, CONSUMABLE_KINDS, CONSUMABLE_NAMES, SHIELD_DURATION, BOMB_COOLDOWN, MAPS, OVERDRIVE_DURATION, SIM_DT, World, aircraftById, applyRunRewards, SCORING, botInput, buyUpgrade as purchaseUpgrade, enemyById, isMapUnlocked, isTierUnlocked, mapById, markCleared, setTerrain, unlockAircraft, unlockBlocker, type ConsumableKind, type PickupKind, type RunResult, type Tier, type UpgradeKey, type WorldEvent } from '@gokpence/shared';
+import { AIRCRAFT, CHAPTERS, CONSUMABLE_KINDS, CONSUMABLE_NAMES, SHIELD_DURATION, BOMB_COOLDOWN, MAPS, OVERDRIVE_DURATION, SIM_DT, World, aircraftById, applyRunRewards, SCORING, botInput, buyUpgrade as purchaseUpgrade, enemyById, isMapUnlocked, isTierUnlocked, mapById, markCleared, setTerrain, storyFor, unlockAircraft, unlockBlocker, upgradesUnlocked, HANGAR_TUTORIAL, type ConsumableKind, type PickupKind, type RunResult, type StoryLine, type Tier, type UpgradeKey, type WorldEvent } from '@gokpence/shared';
 import { sfx, type BoomSize } from '../audio/sfx';
 import { DEV_AVAILABLE, devBus, devFlags, gameSpeed, isUnlockAll, type DevCommand } from '../dev/dev';
 import { Input, SHIP_HIT_PX, bindWebViewPause } from '../input/input';
@@ -11,7 +11,8 @@ import { ARMOR_BROKEN_TEXT, BOSS_BAND_TIME, bossBandName, bossBandSub, slowMoSca
 import { PartTags } from '../ui/partTags';
 import { ShipOverlay, hpPercent } from '../ui/shipOverlay';
 import { field } from './layout';
-import { ui, type UiState } from './uiStore';
+import { RadioDirector } from './radio';
+import { ui, type StoryItem, type StoryView, type UiState } from './uiStore';
 
 /**
  * Oyun akışı: menü → giriş (kamera uçuşu + bant) → oyun → çıkış (ağır çekim) → sonuç → menü.
@@ -77,6 +78,14 @@ export class Controller {
   /** boss ölümü yavaş çekiminin geçen gerçek süresi (<0 = kapalı) */
   private slowT = -1;
   private shipOverlay: ShipOverlay;
+  /** görev içi telsiz (haritanın hikâyesi varsa) */
+  private radio: RadioDirector | null = null;
+  /** sıradaki hikâye ekranları ve bitince yapılacak iş */
+  private storyQueue: StoryView[] = [];
+  private storyThen: (() => void) | null = null;
+  private storySeq = 0;
+  /** harita ilk kez temizlenince sonuç ekranından çıkarken gösterilecek ara anlatım */
+  private pendingInterlude: StoryView | null = null;
 
   constructor(private r: Renderer, stage: HTMLElement) {
     this.input = new Input(stage, {
@@ -92,7 +101,9 @@ export class Controller {
     devBus.addEventListener('refresh', () => this.r.applyFlags());
     window.addEventListener('keydown', (e) => {
       const scr = ui.get().screen;
-      if (e.code === 'Escape' && (scr === 'hangar' || scr === 'map')) this.closeScreen();
+      if (scr === 'hangar' && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) this.hangarStep(e.code === 'ArrowLeft' ? -1 : 1);
+      else if (e.code === 'Escape' && scr === 'hangar' && ui.get().hangarSheet) ui.set({ hangarSheet: false });
+      else if (e.code === 'Escape' && (scr === 'hangar' || scr === 'map')) this.closeScreen();
       else if (e.code === 'Escape' || e.code === 'KeyP') this.togglePause();
     });
     bindWebViewPause(window, document, () => {
@@ -148,10 +159,36 @@ export class Controller {
     ui.set({ aircraft: id });
   }
 
+  /** Hangarda sağ/sol ok: sıradaki uçağa geç (kilitliler de gezilir, siluet görünür). */
+  hangarStep(dir: -1 | 1): void {
+    if (this.phase !== 'menu' || ui.get().screen !== 'hangar') return;
+    const i = AIRCRAFT.findIndex((a) => a.id === ui.get().aircraft);
+    const next = AIRCRAFT[(i + dir + AIRCRAFT.length) % AIRCRAFT.length]!;
+    this.selectAircraft(next.id);
+    this.r.hangarSwap(dir);
+  }
+
   /** Menünün üstünde hangar / harita ekranı (yalnızca menüdeyken). */
   openScreen(s: 'hangar' | 'map'): void {
     if (this.phase !== 'menu') return;
-    ui.set({ screen: s });
+    // geliştirmeler açıldıktan sonra hangara ilk girişte Ece'nin tanıtımı (bir kez); bitince geliştirme paneli açık gelir
+    if (s === 'hangar' && upgradesUnlocked(store.profile) && this.firstTime('tut:hangar')) {
+      this.playStory([this.view('dialog', HANGAR_KICKER, 'Kristal dolabı', HANGAR_TUTORIAL.map(lineItem))], () =>
+        ui.set({ screen: 'hangar', hangarSheet: store.profile.unlocked.includes(ui.get().aircraft) }),
+      );
+      return;
+    }
+    ui.set({ screen: s, hangarSheet: false });
+  }
+
+  /** Ana menüde hangar düğmesine odak: geliştirmeler açıldı ama Ece'nin tanıtımı henüz izlenmedi */
+  hangarCoach(): boolean {
+    return upgradesUnlocked(store.profile) && !store.profile.storySeen.includes('tut:hangar');
+  }
+
+  /** Geliştirmeler açık mı (Ece katıldı mı) */
+  upgradesOpen(): boolean {
+    return upgradesUnlocked(store.profile);
   }
 
   closeScreen(): void {
@@ -215,20 +252,31 @@ export class Controller {
 
   /** Sonuç ekranından doğrudan sıradaki haritaya geç */
   playNext(mapId: string): void {
-    this.backToMenu();
-    this.startMission(mapId);
+    this.afterResult(() => {
+      this.leaveResult();
+      this.startMission(mapId);
+    });
   }
 
   /** Çalışan görevin kademesi (sonuç kaydı bununla yapılır) */
   private runTier: Tier = 'normal';
 
+  /** Görev düğmesi: önce hikâye ekranları (varsa), sonra görev başlar */
   startMission(mapId = this.nextMapId(), tier: Tier = ui.get().tier): void {
+    if (this.phase !== 'menu') return;
+    const tour = this.perfTour;
+    if (!tour && (!this.isMapUnlocked(mapId) || !this.isUnlocked(ui.get().aircraft))) return;
+    // seçili kademe bu harita için kilitliyse normal'e düş
+    this.runTier = tour || this.isTierUnlocked(mapId, tier) ? tier : 'normal';
+    // ölçüm turunda hikâye ekranı yok (profil/kayıt değişmez)
+    this.playStory(tour ? [] : this.preMissionStory(mapId), () => this.launchMission(mapId));
+  }
+
+  launchMission(mapId: string): void {
     if (this.phase !== 'menu') return;
     const tour = this.perfTour;
     const t0 = PERF_ON ? performance.now() : 0;
     if (!tour && !this.isMapUnlocked(mapId)) return;
-    // seçili kademe bu harita için kilitliyse normal'e düş
-    this.runTier = tour || this.isTierUnlocked(mapId, tier) ? tier : 'normal';
     const map = mapById(mapId);
     const id = ui.get().aircraft;
     if (!tour && !this.isUnlocked(id)) return;
@@ -247,6 +295,8 @@ export class Controller {
     // ağaçsız alanlar (kara birimi şeritleri, mevziler, onarım bölgeleri): render ağaçları buna göre yerleştirir
     this.r.setClearings(this.world.clearings);
     const ac = aircraftById(id);
+    const st = storyFor(mapId);
+    this.radio = st ? new RadioDirector(st, (line) => ui.set({ radio: line })) : null;
     this.acc = 0;
     this.resetFeedback();
     this.timeScale = 1;
@@ -259,6 +309,8 @@ export class Controller {
       banner: { title: `${map.id} · ${map.name.toLocaleUpperCase('tr')}`, sub: `${ac.name} · Bölüm ${map.chapter}: Kıyı`, tone: 'info' },
       hud: this.hudSnapshot(this.world),
       toast: null,
+      radio: null,
+      story: null,
     });
     if (PERF_ON) perf.missionStart(map.id, id, tour, t0, performance.now());
   }
@@ -311,6 +363,19 @@ export class Controller {
   }
 
   backToMenu(): void {
+    this.afterResult(() => this.leaveResult());
+  }
+
+  /** Sonuç ekranından çıkış: bekleyen ara anlatım varsa önce o gösterilir */
+  private afterResult(then: () => void): void {
+    if (this.phase !== 'result') return;
+    const v = this.pendingInterlude;
+    this.pendingInterlude = null;
+    if (v) this.playStory([v], then);
+    else then();
+  }
+
+  private leaveResult(): void {
     if (this.phase !== 'result') return;
     this.world = null;
     this.resetFeedback();
@@ -319,7 +384,7 @@ export class Controller {
     this.floaters.clear();
     this.setPhase('menu');
     this.r.setCameraMode('menu');
-    ui.set({ screen: 'menu', banner: null });
+    ui.set({ screen: 'menu', banner: null, story: null });
   }
 
   quitMission(): void {
@@ -338,7 +403,8 @@ export class Controller {
     this.r.setCameraMode('menu');
     this.toastT = 0;
     this.toastQueue.length = 0;
-    ui.set({ screen: 'menu', banner: null, toast: null });
+    this.radio = null;
+    ui.set({ screen: 'menu', banner: null, toast: null, radio: null });
     if (PERF_ON) perf.cancel();
     if (this.perfTour) {
       // tur görünüm için TB2'ye geçmişti: kayıtlı uçağı geri göster
@@ -389,9 +455,17 @@ export class Controller {
 
     switch (this.phase) {
       case 'menu':
-      case 'result':
-        this.r.showcase(raw);
+      case 'result': {
+        const s = ui.get();
+        // hangar tanıtımı sırasında da kamera hangarda kalır
+        const inHangar = this.phase === 'menu' && (s.screen === 'hangar' || (s.screen === 'story' && s.story?.kicker === HANGAR_KICKER));
+        this.r.setHangar(inHangar);
+        if (inHangar) {
+          this.r.setPlayerLocked(!store.profile.unlocked.includes(s.aircraft));
+          this.r.hangar(raw);
+        } else this.r.showcase(raw);
         break;
+      }
       case 'intro':
         this.stepWorld(dt, false);
         if (this.phaseT > INTRO_TIME) {
@@ -415,7 +489,19 @@ export class Controller {
       case 'playing':
         this.stepWorld(dt * this.slowMo(raw, paused), true);
         if (PERF_ON && this.perfCheck()) break;
-        if (this.world?.finished) this.beginOutro();
+        if (this.radio && this.world) {
+          this.radio.watch(this.world);
+          this.radio.update(paused ? 0 : raw);
+        }
+        if (this.world?.finished) {
+          // kazanınca ara sinema yok: doğrudan görev raporu. Düşünce patlama ve ağır çekim kalır.
+          if (this.world.result?.cleared) {
+            if (PERF_ON) perf.end('görev temizlendi');
+            this.input.enabled = false;
+            this.slowT = -1;
+            this.showResult();
+          } else this.beginOutro();
+        }
         break;
       case 'outro': {
         // ağır çekimden normale dön
@@ -460,6 +546,7 @@ export class Controller {
     this.acc = 0;
     ui.set({ screen: 'game', banner: null });
     this.toast(`BOŞLUK: ${aircraftById(this.world.aircraftId ?? ui.get().aircraft).ability.name.toLocaleLowerCase('tr')} · Q: kalkan · B: bomba`);
+    this.radio?.trigger('mapStart');
     if (PERF_ON) perf.playing();
   }
 
@@ -534,6 +621,7 @@ export class Controller {
       ui.set({ hud: this.hudSnapshot(w), boss: this.bossSnapshot(w) });
     }
   }
+
 
   private runSteps(w: World, dt: number, withInput: boolean): void {
     this.acc += dt;
@@ -639,6 +727,7 @@ export class Controller {
         ui.set({ hitPulse: ui.get().hitPulse + 1 });
         if (ev.lostPower) this.floaters.addText(w.player.x, w.player.y + 1.4, w.player.z, 'GÜÇ KAYBI', 'floater lost');
       }
+      this.radio?.onEvent(ev);
       if (ev.type === 'missionTarget') this.toast(`◆ GÖREV HEDEFİ: ${ev.name.toLocaleUpperCase('tr')} · sarı işaretli`, 'win');
       if (ev.type === 'ability') this.toast(aircraftById(w.aircraftId).ability.name.toLocaleUpperCase('tr'), 'win');
       if (ev.type === 'section') this.toast(ev.hint ? `${ev.name.toLocaleUpperCase('tr')} · ${ev.hint}` : ev.name.toLocaleUpperCase('tr'));
@@ -728,6 +817,8 @@ export class Controller {
     const res = this.world!.result!;
     if (PERF_ON) perf.end(res.cleared ? 'görev temizlendi' : 'düşürüldü');
     this.input.enabled = false;
+    this.radio = null;
+    ui.set({ radio: null });
     this.setPhase('outro');
     this.slowT = -1;
     this.timeScale = 0.2;
@@ -773,8 +864,86 @@ export class Controller {
     this.floaters.clear();
     this.toastT = 0;
     this.toastQueue.length = 0;
-    ui.set({ toast: null });
-    ui.set({ screen: 'result', banner: null, result: res, rewards, bestScore: Math.max(prev, res.score), newBest, profileRev: ui.get().profileRev + 1 });
+    this.radio = null;
+    ui.set({ toast: null, radio: null });
+    ui.set({ banner: null, result: res, rewards, bestScore: Math.max(prev, res.score), newBest, profileRev: ui.get().profileRev + 1 });
+    this.pendingInterlude = res.cleared ? this.interludeOnce(res.mapId) : null;
+    this.playStory(this.reportStory(res), () => ui.set({ screen: 'result' }));
+  }
+
+  // ------------------------------------------------------------ hikâye
+
+  /** Hikâye ekranlarını sırayla gösterir; boşsa `then` hemen çalışır */
+  private playStory(views: StoryView[], then: () => void): void {
+    if (!views.length) {
+      ui.set({ story: null });
+      then();
+      return;
+    }
+    this.storyQueue = views.slice(1);
+    this.storyThen = then;
+    ui.set({ screen: 'story', story: views[0]! });
+  }
+
+  /** Hikâye ekranı bitti (oyuncu son satırı geçti) */
+  storyNext(): void {
+    const next = this.storyQueue.shift();
+    if (next) {
+      ui.set({ story: next });
+      return;
+    }
+    this.storySkip();
+  }
+
+  /** Kalan hikâye ekranlarının hepsini atla */
+  storySkip(): void {
+    const then = this.storyThen;
+    this.storyQueue = [];
+    this.storyThen = null;
+    ui.set({ story: null });
+    then?.();
+  }
+
+  private view(kind: StoryView['kind'], kicker: string, title: string, items: StoryItem[]): StoryView {
+    return { id: ++this.storySeq, kind, kicker, title, items };
+  }
+
+  /** Bir kez gösterilecek parça: ilk seferde görüldü işaretlenir ve true döner */
+  private firstTime(key: string): boolean {
+    const seen = store.profile.storySeen;
+    if (seen.includes(key)) return false;
+    seen.push(key);
+    store.save();
+    return true;
+  }
+
+  /** Görev öncesi: önsöz (oyunun başında bir kez), ara anlatım (haritada bir kez), brifing (her sefer) */
+  private preMissionStory(mapId: string): StoryView[] {
+    const st = storyFor(mapId);
+    if (!st) return [];
+    const map = mapById(mapId);
+    const out: StoryView[] = [];
+    if (st.prologue?.length && this.firstTime('prologue')) out.push(this.view('cards', 'ÖNSÖZ', 'Gökpençe', st.prologue.map((text) => ({ text }))));
+    if (st.preInterlude && this.firstTime(`pre:${mapId}`)) out.push(this.view('prose', 'ARA ANLATIM', st.preInterlude.title, st.preInterlude.paragraphs.map((text) => ({ text }))));
+    out.push(this.view('dialog', `BRİFİNG · ${map.id}`, map.name, st.briefing.map(lineItem)));
+    return out;
+  }
+
+  /** Görev sonu: kazanınca kapanış telsizi + rapor, kaybedince rapor */
+  private reportStory(res: RunResult): StoryView[] {
+    const st = storyFor(res.mapId);
+    if (!st) return [];
+    const map = mapById(res.mapId);
+    if (!res.cleared) return [this.view('dialog', `GÖREV RAPORU · ${map.id}`, map.name, st.lose.map(lineItem))];
+    const clear = st.radio.find((c) => c.on === 'mapClear')?.lines ?? [];
+    const items: StoryItem[] = [...clear.map((l) => ({ who: l.who, text: l.text, radio: true })), ...st.win.map(lineItem)];
+    return [this.view('dialog', `GÖREV RAPORU · ${map.id}`, map.name, items)];
+  }
+
+  private interludeOnce(mapId: string): StoryView | null {
+    const st = storyFor(mapId);
+    if (!st?.interlude || !this.firstTime(`int:${mapId}`)) return null;
+    return this.view('prose', 'ARA ANLATIM', st.interlude.title, st.interlude.paragraphs.map((text) => ({ text })));
   }
 
   private devCommand(c: DevCommand): void {
@@ -798,3 +967,6 @@ export class Controller {
     }
   }
 }
+
+const lineItem = (l: StoryLine): StoryItem => ({ who: l.who, text: l.text });
+const HANGAR_KICKER = 'HANGAR';

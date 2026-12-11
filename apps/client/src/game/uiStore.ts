@@ -1,10 +1,30 @@
-import type { ConsumableKind, MissionResult, RunResult, RunRewards, Tier } from '@gokpence/shared';
+import type { ConsumableKind, MissionResult, RunResult, RunRewards, Speaker, Tier } from '@gokpence/shared';
+import type { RadioLine } from './radio';
 import { useSyncExternalStore } from 'react';
 
 /** Oyun denetleyicisi ile React arayüzü arasındaki küçük durum deposu. */
 
 /** hangar ve harita menünün üstünde açılan ekranlar (oyun evresi yine 'menu') */
-export type Screen = 'boot' | 'menu' | 'hangar' | 'map' | 'intro' | 'game' | 'outro' | 'result';
+export type Screen = 'boot' | 'menu' | 'hangar' | 'map' | 'intro' | 'game' | 'outro' | 'result' | 'story';
+
+/** Hikâye ekranının bir satırı: `who` yoksa anlatım; `radio` telsizden gelen (kapanış yoklaması) */
+export interface StoryItem {
+  who?: Speaker;
+  text: string;
+  radio?: boolean;
+}
+
+/**
+ * Hikâye ekranı: cards = önsöz kartları, dialog = brifing / rapor (görsel roman), prose = ara anlatım.
+ * Oyuncu dokundukça ilerler; tamamı atlanabilir.
+ */
+export interface StoryView {
+  id: number;
+  kind: 'cards' | 'dialog' | 'prose';
+  kicker: string;
+  title: string;
+  items: StoryItem[];
+}
 
 /** Bir sarf malzemesinin HUD durumu */
 export interface ConsumableHud {
@@ -86,6 +106,10 @@ export interface UiState {
   /** görev sonu ödülleri (Öz, XP, seviye) */
   rewards: RunRewards | null;
   toast: Toast | null;
+  /** görev içi telsiz satırı (oyunu durdurmaz) */
+  radio: RadioLine | null;
+  /** hikâye ekranı (screen === 'story') */
+  story: StoryView | null;
   /** görevlerin anlık durumu (HUD hedefleri ~5 Hz, duraklatma ekranı) */
   missions: MissionResult[];
   bestScore: number;
@@ -97,6 +121,8 @@ export interface UiState {
   /** her profil değişiminde artar (Öz, açılan uçaklar: arayüz yenilensin) */
   profileRev: number;
   fps: number;
+  /** hangarda geliştirme sayfası açık mı (uçağa dokununca) */
+  hangarSheet: boolean;
 }
 
 let state: UiState = {
@@ -126,6 +152,8 @@ let state: UiState = {
   result: null,
   rewards: null,
   toast: null,
+  radio: null,
+  story: null,
   missions: [],
   bestScore: 0,
   newBest: false,
@@ -133,6 +161,7 @@ let state: UiState = {
   tier: 'normal',
   profileRev: 0,
   fps: 0,
+  hangarSheet: false,
 };
 
 const listeners = new Set<() => void>();

@@ -40,6 +40,13 @@ MODELS = (
     ('bunker', 'dusman_siginak'),
     ('radar', 'dusman_radar'),
     ('depot', 'dusman_depo'),
+    # dev: Bölüm 1-3 ek düşmanları (docs/GORSEL_TASARIM.md §4)
+    ('apc', 'dusman_zirhli'),
+    ('artillery', 'dusman_topcu'),
+    ('sea_mine', 'dusman_mayin'),
+    ('spore_relay', 'dusman_role'),
+    ('hive_carrier', 'dusman_tasiyici'),
+    ('walker_fortress', 'dusman_kale'),
     # zemin dekoru: 'betik:varyant' (betikte build(varyant); kök adı NAME_varyant)
     ('olive_1', 'dekor_zeytin:1'), ('olive_2', 'dekor_zeytin:2'), ('olive_3', 'dekor_zeytin:3'),
     ('cypress_1', 'dekor_servi:1'), ('cypress_2', 'dekor_servi:2'),
