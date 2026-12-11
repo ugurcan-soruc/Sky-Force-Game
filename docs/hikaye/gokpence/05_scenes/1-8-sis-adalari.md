@@ -1,22 +1,22 @@
 # 1-8 Sis Adaları (`1-8-sis-adalari`)
-Outline: Sisin içindeki adalar ve Öz'ün radarları. Kontrol adalardan karaya giden bir sinyal yakalar. Kontrol'ün defteri haritaya dönüşmeye başlar. Tema: Öz'ün bir merkezi var.
+Outline: Sisin içindeki adalar ve Öz'ün radarları. Kontrol adalardan karaya giden bir sinyal yakalar. Sisin ucunda bir bombardıman uçağı bekliyor. Kontrol'ün defteri haritaya dönüşmeye başlar. Tema: Öz'ün bir merkezi var.
 Durum: **Claude yazdı, kullanıcının üslubuyla; kullanıcı kontrol edecek.** Tümü `[new]`.
 
 ## Harita (`data/maps/1-8.json`)
-- Uzunluk 784 birim: yaklaşık **3 dakika 16 saniye**. Gökyüzü: kapalı, sis.
-- Bölümler: Sis (0) → Birinci ada (~35) → Radar adası (~70) → Köy adası (~112) → Fırkateyn (~156) → Son ada (~164).
-- İlk görülme: swarm_drone ~3, patrol_boat ~6, depot ~40, aa_gun ~40, bunker ~41, tank ~41, jet ~42, gunboat ~50, helicopter ~51, corvette ~66, radar ~74, **frigate ~156 (mini boss)**.
-- Siviller: köy adası (~116 sn). Sabit pickup: weapon, heal.
-- Görevler: %70 imha, hasarsız, tüm radarları yık, tüm sivilleri kurtar.
+- Uzunluk ve süre harita dosyasına bakın (harita ajanı güncelledi). Gökyüzü: kapalı, sis.
+- Bölümler: Sis → Birinci ada → Radar adası → Köy adası → Son ada → Bombardıman uçağı (boss).
+- İlk görülme: swarm_drone, patrol_boat, depot, aa_gun, bunker, tank, jet, gunboat, helicopter, corvette, radar; **bomber (Bombardıman uçağı), haritanın son boss'u**.
+- Köy adası: yaralı uçak için onarım bölgesi. Sabit pickup: weapon, heal.
+- Görevler: imha oranı, hasarsız, tüm radarları yık, yapıların çoğunu yık.
 
 ## Beat haritası
 1. **Brifing:** Sis yüzünden ekranlar işe yaramıyor. Kontrol eski bir alışkanlığını anlatıyor: kurşun kalemle çizdiği haritalar.
 2. **mapStart:** Yoklama.
 3. **Birinci ada:** Usta sisi anlatıyor.
 4. **Radar adası:** Kontrol radarların denize değil karaya baktığını fark ediyor. Ece: "Karaya mı?" **Menteşe.**
-5. **Köy adası:** Kurtarma sisin içinde kayboluyor; Kontrol onu saat yönleriyle sivillere götürüyor. Kontrol'ün eski mesleği ilk kez işe yarıyor.
-6. **Fırkateyn.**
-7. **Son ada:** Son radar susuyor ama sinyal susmuyor; hâlâ doğuya gidiyor.
+5. **Köy adası:** Ekranlar kör; Kontrol komutanı saat yönleriyle adanın üstüne ve onarım noktasına indiriyor. Kontrol'ün eski mesleği ilk kez işe yarıyor.
+6. **Son ada:** Son radar susuyor ama sinyal susmuyor; hâlâ doğuya gidiyor.
+7. **Bombardıman uçağı (bossAppear, bossHalf, bossDown):** Sisin içinden bir uğultu; Kontrol saat yönüyle bildiriyor, Çaylak motorların yeşil ışığını görüyor. Düşerken uçak doğuya dönmeye çalışıyor.
 8. **mapClear:** Yoklama.
 9. **Ara anlatım (Çizgi):** Kontrol defterinin arkasına bir harita çiziyor.
 
@@ -25,7 +25,7 @@ Durum: **Claude yazdı, kullanıcının üslubuyla; kullanıcı kontrol edecek.*
 ## Brifing
 > *Hangarın kapısı açık ama dışarısı görünmüyor; sis pistin ucunu yutmuş. Kontrol masaya büyük bir kâğıt sermiş, kurşun kalemle bir şeyler çiziyor.*
 >
-> **KONTROL:** Komutanım, bugünkü hedef Sis Adaları. Adaların arasında Öz'ün radarları var, köy adasında da siviller. Sorun şu: sis yüzünden ekranlarım neredeyse hiçbir şey göstermiyor.
+> **KONTROL:** Komutanım, bugünkü hedef Sis Adaları. Adaların arasında Öz'ün radarları var, sisin ucunda da gözcülerin uğultusunu duyduğu ağır bir bombardıman uçağı. Sorun şu: sis yüzünden ekranlarım neredeyse hiçbir şey göstermiyor.
 >
 > **ÇAYLAK:** O zaman... nasıl yolu bulacağız?
 >
@@ -41,7 +41,7 @@ Durum: **Claude yazdı, kullanıcının üslubuyla; kullanıcı kontrol edecek.*
 
 **1. `mapStart` (0 sn): Yoklama** · Kontrol → Koca → Çaylak → Usta
 - **Kontrol:** Sisin içinde kendisinin rehber olacağını söylüyor; sakin ve kesin.
--Kontrol: Gökpençe filosu, sisin içindeyiz. Ekranlara değil sesime güvenin. Hedefimiz radarlar ve köy adasındaki siviller.
+-Kontrol: Gökpençe filosu, sisin içindeyiz. Ekranlara değil sesime güvenin. Hedefimiz radarlar ve sisin ucundaki bombardıman uçağı.
 - **Koca:** Kontrol'e güvendiğini söylüyor.
 -Koca: Anlaşıldı kontrol! Sen yolu söyle, biz gideriz!
 - **Çaylak:** Sisten tedirgin.
@@ -49,11 +49,11 @@ Durum: **Claude yazdı, kullanıcının üslubuyla; kullanıcı kontrol edecek.*
 - **Usta:** Sözü.
 -Usta: Kanadınız kırılmasın çocuklar.
 
-**2. `section:Birinci ada` (~35 sn)** · Usta
+**2. `section:Birinci ada`** · Usta
 - **Usta:** Sisi kendi uçuş yıllarından tanıyor; bir öğüt.
 -Usta: Sisin içinde göz yanıltır. Kontrol ne derse onu yapın. Ben de zamanında böyle sağ kaldım.
 
-**3. `section:Radar adası` / `firstSight:radar` (~70–74 sn)** · Kontrol → Ece → Kontrol
+**3. `section:Radar adası` / `firstSight:radar`** · Kontrol → Ece → Kontrol
 - **Kontrol:** Radarların yönünü fark ediyor; denize değil karaya bakıyorlar.
 -Kontrol: Komutanım, radarları görüyorum. Garip... bu radarlar denize bakmıyor. Hepsi karaya dönük.
 - **Ece:** Şaşırıyor.
@@ -61,33 +61,39 @@ Durum: **Claude yazdı, kullanıcının üslubuyla; kullanıcı kontrol edecek.*
 - **Kontrol:** Yönü not ediyor.
 -Kontrol: Doğuya doktor. Hepsi doğuya bakıyor. Not ediyorum.
 
-**4. `section:Köy adası` (~112–116 sn)** · Kurtarma → Kontrol → Kurtarma
-- **Kurtarma:** Sisin içinde hiçbir şey göremiyor; ilk kez neşesi biraz kaçmış.
--Kurtarma: Kurtarma, köy adasının üstünde... sanırım! Komutanım, hiçbir şey göremiyorum! Kontrol, beni sivillere götür!
-- **Kontrol:** Eski mesleğinin sesiyle, saat yönleriyle onu indiriyor.
--Kontrol: Kurtarma, saat 2 istikametine dön. Düz devam et... dur. Şimdi alçal. Siviller tam altında.
-- **Kurtarma:** Neşesi geri geliyor.
--Kurtarma: Gördüm! Gördüm! Sekiz kişi, hepsi burada! Kontrol, sen bir harikasın!
+**4. `section:Köy adası`** · Kontrol → Koca → Kontrol
+- **Kontrol:** Sisin içinde ekranlar kör; eski mesleğinin sesiyle, saat yönleriyle komutanı adanın üstüne ve onarım noktasına indiriyor.
+-Kontrol: Komutanım, köy adasının üstündesiniz. Ekranlarım kör ama yolu biliyorum. Saat 2 istikametine dönün. Düz devam... dur. Şimdi alçalın. Onarım noktası tam altınızda, yaralıysanız girin.
+- **Koca:** Hayranlıkla.
+-Koca: Ha ha! Ben hiçbir şey görmüyorum ama Kontrol görüyor! Kontrol, sen bir harikasın!
+- **Kontrol:** Sakin ve kesin; komutanı uyarıyor.
+-Kontrol: Bana değil adaya bakın komutanım. Saat 3'te bir batarya var, sis onu saklıyor.
 
-**5. `bossAppear` (fırkateyn, ~156 sn)** · Kontrol → Çaylak
-- **Kontrol:** Fırkateyni sisin içinden çıkarken bildiriyor.
--Kontrol: Fırkateyn sisten çıkıyor komutanım! Saat 12!
-- **Çaylak:** Sisin içinde bacanın ışığını görüyor.
--Çaylak: Şurada! Sisin içinde yeşil bir ışık var, baca orası!
-
-**6. `bossHalf`** · Koca
-- **Koca:** Coşkuyla.
--Koca: Heyt be! Sisin içinde bile bacayı tutturdunuz komutanım!
-
-**7. `section:Son ada` (~164 sn)** · Kontrol → Ece
+**5. `section:Son ada`** · Kontrol → Ece
 - **Kontrol:** Son radar susuyor ama sinyal susmuyor.
 -Kontrol: Son radar sustu. Ama... sinyal hâlâ gidiyor. Adalardan değil artık. Daha derinden. Karaya doğru.
 - **Ece:** Kısa bir sessizlik.
 -Ece: Bir yeri çağırıyor.
 
-**8. `mapClear`: Kapanış yoklaması** · Kontrol → Koca → Çaylak → Usta
+**6. `bossAppear` (bombardıman uçağı)** · Kontrol → Çaylak
+- **Kontrol:** Bombardıman uçağını sisin içinden çıkarken bildiriyor.
+-Kontrol: Sisin içinden bir uğultu geliyor komutanım... Bombardıman uçağı! Saat 12, alçalıyor!
+- **Çaylak:** Sisin içinde motorların ışığını görüyor.
+-Çaylak: Şurada! Sisin içinde kanatların altında yeşil ışıklar var, motorlar orası!
+
+**7. `bossHalf` (bombardıman uçağı)** · Koca
+- **Koca:** Coşkuyla.
+-Koca: Heyt be! Sisin içinde bile motorları tutturdunuz komutanım!
+
+**8. `bossDown` (bombardıman uçağı)** · Kontrol → Ece
+- **Kontrol:** Uçağın düştüğünü bildiriyor.
+-Kontrol: Bombardıman uçağı sisin içinde düştü komutanım. Saat 12'de artık hiçbir şey yok.
+- **Ece:** Düşerken yönünü fark etmiş.
+-Ece: Düşerken doğuya dönmeye çalıştı Kontrol. Bunu da yaz lütfen.
+
+**9. `mapClear`: Kapanış yoklaması** · Kontrol → Koca → Çaylak → Usta
 - **Kontrol:** Görevi bitiriyor; aklı sinyalde.
--Kontrol: Bütün radarlar yıkıldı. Siviller güvende. Görev başarılı. ...Hangara dönün komutanım. Çizmem gereken bir şey var.
+-Kontrol: Bombardıman uçağı düştü, bütün radarlar yıkıldı, adalar temiz. Görev başarılı. ...Hangara dönün komutanım. Çizmem gereken bir şey var.
 - **Koca:** Kontrol'ü övüyor.
 -Koca: Bugünün kahramanı kontrol! Bu akşam ilk çay ona!
 - **Çaylak:** Sisten çıkmanın rahatlığıyla.
@@ -110,7 +116,7 @@ Durum: **Claude yazdı, kullanıcının üslubuyla; kullanıcı kontrol edecek.*
 **Kazanma**
 > *Uçak sisin içinden pistin ışıklarına doğru iniyor. Kontrol daha motor susmadan masadaki kâğıdın başına geçmiş.*
 >
-> **KONTROL:** Sis Adaları temiz komutanım. Sekiz kişi güvende. *kâğıda bir çizgi çekiyor* Ve radarların hepsi aynı yere bakıyordu.
+> **KONTROL:** Sis Adaları temiz komutanım. Bombardıman uçağı düştü. *kâğıda bir çizgi çekiyor* Ve radarların hepsi aynı yere bakıyordu.
 >
 > **ECE:** *kâğıdın üstüne eğiliyor* Doğu... Anadolu'nun içi.
 >
@@ -123,7 +129,7 @@ Durum: **Claude yazdı, kullanıcının üslubuyla; kullanıcı kontrol edecek.*
 >
 > **ÇAYLAK:** Sis kanatlara su doldurmuş. Bu gece kuruturum, sabaha hazır.
 >
-> **KONTROL:** Köy adasındakileri alamadık. Sis yarın da sürerse yine ben götüreceğim.
+> **KONTROL:** Bombardıman uçağı sisin içinde kayboldu, adalardaki radarlar da ayakta. Sis yarın da sürerse yine ben yol göstereceğim.
 >
 > **KOCA:** Kontrol yolu biliyorsa biz kaybolmayız komutanım.
 >

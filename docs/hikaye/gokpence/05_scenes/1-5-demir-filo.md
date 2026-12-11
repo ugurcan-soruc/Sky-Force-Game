@@ -5,30 +5,31 @@ Muhribin adı `[new]`: ***Karayel***.
 
 ## Harita (`data/maps/1-5.json`)
 - Uzunluk 744 birim: yaklaşık **3 dakika 6 saniye**. Gökyüzü: alacakaranlık.
-- Bölümler: Demir Filo (0 sn) → Kıyı bataryası (~48 sn) → Sığınak (~56 sn) → Filo hattı (~94 sn).
-- İlk görülme: swarm_drone ~3, patrol_boat ~14, corvette ~41, jet ~46, aa_gun ~49, bunker ~67, depot ~70, tank ~72, gunboat ~73, helicopter ~79, radar ~79, **frigate ~127 (mini boss)**, **destroyer ~166 (final boss)**.
-- Siviller: sığınak (~58 sn). Sabit pickup: weapon, heal.
-- Görevler: %70 imha, hasarsız, tüm korvetleri batır, tüm sivilleri kurtar.
+- Bölümler: Demir Filo → Kıyı bataryası → Sığınak → Onarım noktası → Filo hattı → İkiz fırkateyn → Muhrip (boss bölümleri, harita ajanı yerleştiriyor).
+- İlk görülme: swarm_drone ~3, patrol_boat ~14, corvette ~41, jet ~46, aa_gun ~49, bunker ~67, depot ~70, tank ~72, gunboat ~73, helicopter ~79, radar ~79, **frigate x2 (ikiz, aynı anda, ortada)**, **destroyer (son boss)**.
+- Boss: ikiz fırkateyn (`frigate` x2, aynı anda) ortada, muhrip (`destroyer`) en sonda. Boss telsizleri bossAppear/bossHalf/bossDown. Sabit pickup: weapon, heal.
+- Görevler: %70 imha, hasarsız, tüm korvetleri batır, yapıların çoğunu yık.
 
 ## Beat haritası
 1. **Brifing:** Kontrol hedefleri sayıyor ve son hedefin adını okuyor: muhrip *Karayel*. Koca'nın eli duruyor. Usta bunu görüyor.
 2. **mapStart:** Koca'nın yoklama satırı kısa.
 3. **Korvetler:** Görev hedefi; Koca işini yapıyor.
-4. **Sığınak:** Kurtarma sivilleri alıyor.
+4. **Sığınak:** Bataryanın arkasındaki cephane sığınağı; Koca yumuşak bir sesle batarya hattını üstleniyor.
 5. **Filo hattı:** Usta filonun düzenini okuyor.
-6. **Fırkateyn (bossAppear):** Ece, fırkateynin muhribi koruduğunu söylüyor.
+6. **İkiz fırkateyn (bossAppear, bossDown):** Ece, ikizin muhribi koruduğunu söylüyor; biri batınca diğeri zayıflıyor, muhrip açıkta kalıyor.
 7. **Muhrip (bossAppear):** Koca uzun bir sessizlikten sonra muhribin makine dairesini tarif ediyor; oraya nereden girildiğini bilen birinin sesiyle. **Menteşe.**
 8. **Muhrip (bossHalf):** Usta yardım teklif ediyor; Koca reddediyor: "Bu benim işim." Gemiye son kez sesleniyor.
-9. **mapClear:** Koca telsizde susuyor; Kontrol ona seslenmek zorunda kalıyor.
-10. **Rapor:** Koca istasyondan ilk kalkan oluyor ve tek kelime etmeden dışarı çıkıyor.
-11. **Ara anlatım (Uğurlama):** Pistin ucunda iki çay bardağı. Damla onu buluyor.
+9. **Muhrip (bossDown):** Muhrip batıyor; Kontrol ve Ece konuşuyor, Koca susuyor.
+10. **mapClear:** Filo dağıldı; Koca telsizde susuyor, Kontrol ona seslenmek zorunda kalıyor.
+11. **Rapor:** Koca istasyondan ilk kalkan oluyor ve tek kelime etmeden dışarı çıkıyor.
+12. **Ara anlatım (Uğurlama):** Pistin ucunda iki çay bardağı. Damla onu buluyor.
 
 ---
 
 ## Brifing
 > *Alacakaranlık. Hangarın kapısından içeri turuncu bir ışık vuruyor. Koca, herkese çay dağıtıyor; her zamanki gibi gülerek.*
 >
-> **KONTROL:** Komutanım, Öz kıyıdaki gemileri tek bir yerde toplamış. Korvetler, iki fırkateyn ve bir kıyı bataryası. Bataryanın arkasındaki sığınakta siviller var.
+> **KONTROL:** Komutanım, Öz kıyıdaki gemileri tek bir yerde toplamış. Korvetler, iki fırkateyn ve bir kıyı bataryası. Bataryanın arkasındaki sığınak da Öz'ün cephanesini saklıyor.
 >
 > **KONTROL:** *defterine bakıp bir an duraksıyor* Filonun başında bir muhrip var. Gövdesindeki ad okunuyor: *Karayel*.
 >
@@ -42,7 +43,7 @@ Muhribin adı `[new]`: ***Karayel***.
 
 **1. `mapStart` (0 sn): Yoklama** · Kontrol → Koca → Çaylak → Usta
 - **Kontrol:** Filonun büyüklüğünü söylüyor; bunun bölgedeki en zor görev olduğunu belli ediyor.
--Kontrol: Gökpençe filosu, bugün Öz'ün kıyıdaki bütün filosuyla karşı karşıyayız. Önce korvetler, sonra sığınaktaki siviller. Sonra... filonun başındaki gemiler.
+-Kontrol: Gökpençe filosu, bugün Öz'ün kıyıdaki bütün filosuyla karşı karşıyayız. Önce korvetler, sonra batarya ve sığınak. Sonra... filonun başındaki gemiler.
 - **Koca:** Her zamanki coşku yok; kısa ve düz.
 -Koca: Hazırım komutanım.
 - **Çaylak:** Büyük filodan korkuyor; korkusunu sayarak dağıtıyor.
@@ -56,11 +57,11 @@ Muhribin adı `[new]`: ***Karayel***.
 - **Koca:** İşe odaklanıyor.
 -Koca: Anlaşıldı. Hedefler bende.
 
-**3. `section:Sığınak` (~56 sn)** · Kurtarma → Koca
-- **Kurtarma:** Sivilleri sayıyor; bataryanın gölgesinde iniyor.
--Kurtarma: Kurtarma geldi! Sığınağın kapısı açık, komutanım. Yedi kişi var, içlerinde iki çocuk. Biraz bekleyin, hepsini alıyorum!
-- **Koca:** Kurtarma'yı kolluyor; sesi biraz yumuşuyor.
--Koca: Acele etme Kurtarma. Çocukları sıkı tut. Batarya bende.
+**3. `section:Sığınak` (~56 sn)** · Kontrol → Koca
+- **Kontrol:** Bataryanın arkasındaki sığınağı Öz'ün cephanesi olarak işaretliyor.
+-Kontrol: Bataryanın arkasındaki sığınak Öz'ün cephanesi. Ateşi oradan besliyorlar. Yıkarsak batarya da susar.
+- **Koca:** Hattı üstleniyor; sesi biraz yumuşuyor.
+-Koca: Sığınak da batarya da bende komutanım. Siz sakin kalın, ben dikkatli vururum.
 
 **4. `section:Filo hattı` (~94 sn)** · Usta → Koca
 - **Usta:** Filonun düzenini okuyor; bir taktik.
@@ -68,13 +69,21 @@ Muhribin adı `[new]`: ***Karayel***.
 - **Koca:** Kısa bir onay.
 -Koca: Doğru söylüyor komutanım.
 
-**5. `bossAppear` (fırkateyn, ~127 sn)** · Kontrol → Ece
-- **Kontrol:** Fırkateyni bildiriyor.
--Kontrol: Fırkateyn göründü komutanım. Muhribin önünü kapatıyor.
-- **Ece:** Fırkateynin neden orada durduğunu anlıyor.
--Ece: Muhribi koruyor. Önce onu batırın komutanım, muhrip açıkta kalsın.
+**5. `bossAppear` (ikiz fırkateyn, ~127 sn)** · Kontrol → Çaylak → Ece
+- **Kontrol:** İkiz fırkateyni bildiriyor.
+-Kontrol: İkiz fırkateyn göründü komutanım. Yan yana, aynı anda geliyorlar. Muhribin önünü kapatıyorlar.
+- **Çaylak:** İkisini birden görünce yutkunuyor.
+-Çaylak: İ-ikiz mi? Komutanım, iki baca birden... T-tamam, sayabiliyorum!
+- **Ece:** Fırkateynlerin neden orada durduğunu anlıyor.
+-Ece: Muhribi koruyorlar. Önce onları batırın komutanım, muhrip açıkta kalsın.
 
-**6. `bossAppear` (muhrip, ~166 sn)** · Kontrol → Koca → Kontrol → Koca
+**6. `bossDown` (ikiz fırkateyn)** · Kontrol → Ece
+- **Kontrol:** Fırkateynlerden birinin battığını bildiriyor; diğerini hatırlatıyor.
+-Kontrol: Fırkateynlerden biri battı komutanım! Diğeri hâlâ ateş ediyor, dikkat!
+- **Ece:** İkizin yarısı gidince diğerinin zayıfladığını söylüyor; muhrip açıkta kalıyor.
+-Ece: Biri giderse ötekinin bacası zayıflar. Bitirin komutanım, muhrip açıkta kalsın.
+
+**7. `bossAppear` (muhrip, ~166 sn)** · Kontrol → Koca → Kontrol → Koca
 - **Kontrol:** Muhribi adıyla bildiriyor.
 -Kontrol: Muhrip göründü. *Karayel*. Komutanım, filonun son gemisi bu.
 - **Koca:** Uzun bir sessizlik. Sonra muhribin içini bilen birinin sesiyle makine dairesini tarif ediyor.
@@ -84,7 +93,7 @@ Muhribin adı `[new]`: ***Karayel***.
 - **Koca:** Toparlanıyor ama gülmüyor.
 -Koca: İşimize bakalım.
 
-**7. `bossHalf` (muhrip)** · Usta → Koca → Koca
+**8. `bossHalf` (muhrip)** · Usta → Koca → Koca
 - **Usta:** Yardım teklif ediyor; Koca'nın yükünü almak istiyor.
 -Usta: Koca. İstersen hedefleri bugün ben söyleyeyim.
 - **Koca:** Reddediyor; bu yükü yalnız taşımak istiyor.
@@ -92,14 +101,20 @@ Muhribin adı `[new]`: ***Karayel***.
 - **Koca:** Gemiye son kez sesleniyor; telsizde kimse ona cevap vermiyor.
 -Koca: Hadi güzelim... Yoruldun artık. Bırak da dinlen.
 
-**8. `mapClear`: Kapanış yoklaması** · Kontrol → Kontrol → Koca → Çaylak (Usta susuyor)
+**9. `bossDown` (muhrip)** · Kontrol → Ece (Koca susuyor)
+- **Kontrol:** Muhribin battığını bildiriyor; telsizde Koca'dan ses gelmiyor.
+-Kontrol: Muhrip batıyor komutanım. Ateş kesildi.
+- **Ece:** Muhribin çekirdeğinin söndüğünü söylüyor; sesi yumuşak.
+-Ece: Çekirdeği sönüyor. Uzun zamandır onu ayakta tutuyormuş.
+
+**10. `mapClear`: Kapanış yoklaması** · Kontrol → Kontrol → Koca → Çaylak (Usta susuyor)
 - **Kontrol:** Görevin bittiğini söylüyor. Koca'dan cevap gelmeyince ona seslenmek zorunda kalıyor.
--Kontrol: Muhrip battı. Görünürde düşman birliği yok. Görev başarılı.
+-Kontrol: Muhrip battı, kıyıdaki filo dağıldı. Görünürde düşman birliği yok. Görev başarılı.
 -Kontrol: ...Koca? Duyuyor musun?
 - **Koca:** Uzun bir boşluktan sonra, kısa.
 -Koca: Buradayım kontrol. Elinize sağlık komutanım.
-- **Çaylak:** Sevinmiyor; yalnızca sivilleri soruyor.
--Çaylak: Sığınaktakilerin hepsi... güvende, değil mi?
+- **Çaylak:** Sevinmiyor; yalnızca gemiyi soruyor.
+-Çaylak: Muhrip... bir daha kalkmaz, değil mi komutanım? Yani... kalkmasın.
 - **Usta:** Bu kez hiçbir şey söylemiyor. Yoklamanın onsuz bitmesi günün ağırlığını taşıyor.
 
 **Koşullu anlar**
@@ -119,7 +134,7 @@ Muhribin adı `[new]`: ***Karayel***.
 **Kazanma**
 > *Uçak son ışıkla birlikte piste iniyor. Yer istasyonundaki koltuklardan biri, motor daha susmadan boşalıyor. Koca, kimseye bakmadan hangarın kapısından çıkıp gidiyor.*
 >
-> **KONTROL:** *Koca'nın arkasından bakıyor, sonra defterine dönüyor* Kıyıdaki filo dağıtıldı komutanım. Sığınaktaki yedi kişi güvende.
+> **KONTROL:** *Koca'nın arkasından bakıyor, sonra defterine dönüyor* Kıyıdaki filo dağıtıldı komutanım. İkiz fırkateyn de, muhrip de battı.
 >
 > **ÇAYLAK:** *kanatları yokluyor* Uçak sağlam komutanım. Bugün tek çizik yok. Garip...
 >
@@ -132,7 +147,7 @@ Muhribin adı `[new]`: ***Karayel***.
 >
 > **ECE:** Muhribin çekirdeği hiç görmediğim kadar büyük. Başka bir yol bulmamız lazım.
 >
-> **KONTROL:** Sığınaktakiler güvende. Ama filo hâlâ kıyıda.
+> **KONTROL:** Muhrip yerinde duruyor komutanım. Filo hâlâ kıyıda.
 >
 > **KOCA:** *uzun süre ufka bakıyor* Yarın komutanım. Yarın.
 >

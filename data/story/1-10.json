@@ -6,7 +6,7 @@
     },
     {
       "who": "kontrol",
-      "text": "Komutanım, bugünkü hedef Demir Kale. Eski kıyı kalesi ve deniz üssü. Üs personeli günlerdir içeride kilitli. Öz kıyıda kalan son gemilerini de kalenin önünde toplamış."
+      "text": "Komutanım, bugünkü hedef Demir Kale. Eski kıyı kalesi ve deniz üssü. Öz onu kıyıdaki son batarya mevziine çevirmiş; surların üstü baştan sona top dolu. Öz kıyıda kalan son gemilerini de kalenin önünde toplamış."
     },
     {
       "who": "koca",
@@ -59,15 +59,15 @@
       ]
     },
     {
-      "on": "section:Sivil kampı",
+      "on": "section:Onarım noktası",
       "lines": [
         {
-          "who": "kurtarma",
-          "text": "Kampı buldum! Komutanım, on dört kişi var, hepsi bana el sallıyor! İki seferde alırım, fırtınaya rağmen!"
+          "who": "kontrol",
+          "text": "Onarım noktası komutanım. Fırtına sert, gövdeniz yorulduysa girin."
         },
         {
           "who": "koca",
-          "text": "Arkandayım Kurtarma. Fırtına da olsa, kale de olsa."
+          "text": "Arkanızdayım komutanım. Fırtına da olsa, kale de olsa."
         }
       ]
     },
@@ -76,15 +76,20 @@
       "lines": [
         {
           "who": "kontrol",
-          "text": "Komutanım, kalenin kapıları dışarıdan kilitli. Üs personeli içeride. Kapıyı tutan sığınakları yıkarsanız Kurtarma avluya inebilir."
+          "text": "Komutanım, kale Öz'ün kıyıdaki son mevzii. Surlardaki sığınakları ve avludaki bataryaları yıkarsanız kale yeniden bizim."
         },
         {
-          "who": "kurtarma",
-          "text": "Kurtarma, avluda! Komutanım, yirmi kişi var! Yaralı yok, kimse yaralı değil! Sadece çok açlar!"
-        },
+          "who": "koca",
+          "text": "Anlaşıldı kontrol. Surları bataryalar tutuyorsa bataryaları kaldırırız!"
+        }
+      ]
+    },
+    {
+      "on": "section:Kale avlusu",
+      "lines": [
         {
           "who": "ece",
-          "text": "Onlara dokunmamış. Sadece kapıları kilitlemiş... makinelerini kapatmasınlar diye."
+          "text": "Avlu baştan sona kristal. Öz burayı son mevzii yapmış... burayı bırakmak istemiyor."
         }
       ]
     },
@@ -106,8 +111,22 @@
           "text": "Fırkateyn göründü komutanım. Muhribin önündeki son gemi."
         },
         {
-          "who": "kurtarma",
-          "text": "Kurtarma kaledekileri bıraktı, geri geldi! Komutanım, bitirin şunu, ben buradan izliyorum!"
+          "who": "koca",
+          "text": "Karayel'in kapı bekçisi bu komutanım. Bunu geçersek yol açılır. Bacasına!"
+        }
+      ]
+    },
+    {
+      "on": "bossDown",
+      "enemy": "frigate",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Fırkateyn battı komutanım. Muhribin önü açıldı. Açık denizde bekliyor."
+        },
+        {
+          "who": "usta",
+          "text": "İyi. Şimdi bir nefes alın çocuklar. Asıl iş şimdi başlıyor."
         }
       ]
     },
@@ -161,11 +180,29 @@
       ]
     },
     {
+      "on": "bossDown",
+      "enemy": "destroyer",
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Bitti. Son atış sizindi komutanım. Hiç unutmayacağım."
+        },
+        {
+          "who": "caylak",
+          "text": "Koca abi... iyi misin?"
+        },
+        {
+          "who": "koca",
+          "text": "İyiyim çaylak. Uzun zamandır ilk kez gerçekten iyiyim."
+        }
+      ]
+    },
+    {
       "on": "mapClear",
       "lines": [
         {
           "who": "kontrol",
-          "text": "Muhrip battı. Demir Kale temiz. Bütün siviller güvende. Fuu... Görev başarılı. Kıyı... kıyı bizim."
+          "text": "Muhrip battı. Demir Kale temiz, kıyıda Öz'ün tek bir gemisi kalmadı. Fuu... Görev başarılı. Kıyı... kıyı bizim."
         },
         {
           "who": "koca",
@@ -173,7 +210,7 @@
         },
         {
           "who": "caylak",
-          "text": "Kıyının hepsi! Hepsini kurtardık komutanım! Deniz'e anlatacağım, hepsini anlatacağım!"
+          "text": "Kıyının hepsi bizim komutanım! Deniz'e anlatacağım, hepsini anlatacağım!"
         },
         {
           "who": "ece",
@@ -242,7 +279,7 @@
     },
     {
       "who": "kontrol",
-      "text": "Demir Kale alındı komutanım. Kamptaki on dört kişi ve kaledeki yirmi kişi güvende. *defterine bir şey yazıp kapatıyor* Kıyıda Öz'ün gemisi kalmadı."
+      "text": "Demir Kale alındı komutanım. Bataryalar sustu, kıyıda Öz'ün gemisi kalmadı. *defterine bir şey yazıp kapatıyor* Fırkateyn de muhrip de battı."
     },
     {
       "who": "koca",
@@ -267,7 +304,7 @@
     },
     {
       "who": "kontrol",
-      "text": "Kaledekilerin bir kısmı alındı. Kalanlar avluda bekliyor."
+      "text": "Muhrip ayakta, kalenin bataryaları da. Kıyı henüz bizim değil."
     },
     {
       "who": "koca",
@@ -281,8 +318,8 @@
   "interlude": {
     "title": "Bölge 1 kapanışı",
     "paragraphs": [
-      "Demir Kale'nin kapıları açıldığında içerideki üs personeli günlerdir dışarı çıkamamıştı. Kimse yaralanmamıştı. Öz onlara dokunmamış, yalnızca kapıları kilitlemişti; makinelerini kapatmasınlar diye.",
-      "Muhrip ikinci kez battı. Bu sefer Koca, son atışı komutana bıraktı.",
+      "Demir Kale'nin bataryaları sustuğunda surların üstünde yalnızca kristallerin mor ışığı kalmıştı. Öz kıyıdaki son mevziini burada kurmuş, burayı bırakmak istememişti.",
+      "Önce fırkateyn battı, sonra muhrip ikinci kez battı. Bu sefer Koca, son atışı komutana bıraktı. Kıyıda Öz'ün tek bir gemisi kalmadı.",
       "O gece sofrayı Usta kurdu. Koca kenara çekilmek için bir hamle yaptı; Usta bir şey demeden ona bir sandalye çekti. Koca oturdu. Bütün yemek boyunca konuşmadı, ama kalkmadı da.",
       "Yemekten sonra Kontrol büyük haritayı masaya serdi. Sis Adaları'ndan başlayan ince çizgi artık kâğıdın ortasına kadar uzanıyordu: kıyıdan içeri, Anadolu'nun ortasına.",
       "Doktor Ece çizginin ucuna parmağını koydu. \"Krater,\" dedi.",

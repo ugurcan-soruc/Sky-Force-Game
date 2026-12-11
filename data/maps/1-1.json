@@ -29,14 +29,15 @@
     { "at": 0, "name": "Açık deniz" },
     { "at": 104, "name": "Düşman gemileri", "hint": "gemileri batır" },
     { "at": 190, "name": "Sahil" },
-    { "at": 247, "name": "Siviller" },
+    { "at": 247, "name": "Kıyı köyü" },
     { "at": 268, "name": "Kara hedefleri", "hint": "bomba için B" },
     { "at": 374, "name": "Ada" },
     { "at": 405, "name": "Ada üssü", "hint": "adayı temizle" },
     { "at": 538, "name": "Kasaba" },
     { "at": 606, "name": "Kasaba merkezi", "hint": "tanklar ve radar" },
     { "at": 746, "name": "Liman" },
-    { "at": 785, "name": "Korvet", "hint": "korveti batır" }
+    { "at": 785, "name": "Korvet", "hint": "korveti batır" },
+    { "at": 822, "name": "Ağır helikopter" }
   ],
   "spawns": [
     { "at": 39, "enemy": "swarm_drone", "pattern": "line", "count": 6, "x": 0, "width": 8 },
@@ -76,7 +77,8 @@
     { "at": 769, "enemy": "helicopter", "pattern": "line", "count": 1, "x": 2 },
     { "at": 790, "enemy": "corvette", "pattern": "sea", "count": 1, "x": -4 },
     { "at": 801, "enemy": "gunboat", "pattern": "sea", "count": 1, "x": -6 },
-    { "at": 813, "enemy": "gunboat", "pattern": "sea", "count": 1, "x": -2 }
+    { "at": 813, "enemy": "gunboat", "pattern": "sea", "count": 1, "x": -2 },
+    { "at": 822, "enemy": "gunship", "pattern": "line", "count": 1, "x": 0 }
   ],
   "zones": [],
   "missions": [

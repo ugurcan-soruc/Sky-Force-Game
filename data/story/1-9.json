@@ -6,7 +6,7 @@
     },
     {
       "who": "kontrol",
-      "text": "Komutanım, bugünkü hedef kıyının en büyük tersanesi. Gözcülerden bir haber geldi: kuru havuzlarda bir hareket var. Öz orada bir şeyler yapıyor."
+      "text": "Komutanım, bugünkü hedef kıyının en büyük tersanesi. Gözcülerden bir haber geldi: kuru havuzlarda bir hareket var, çıkış kanalında da iki fırkateyn görülmüş. Öz orada bir şeyler yapıyor."
     },
     {
       "who": "caylak",
@@ -26,7 +26,7 @@
     },
     {
       "who": "usta",
-      "text": "Bugün Kurtarma'yı gözünüzün önünden ayırmayın. Tersane dardır, helikoptere yer yoktur."
+      "text": "Tersane dardır, çıkış kanalı daha da dar. Orada iki gemiyle uğraşmak sabır ister çocuklar. Birini bırakıp ötekine koşmayın."
     }
   ],
   "radio": [
@@ -35,7 +35,7 @@
       "lines": [
         {
           "who": "kontrol",
-          "text": "Gökpençe filosu, hedefimiz tersane. Yapıları yıkacak, işçileri kurtaracağız. Kurtarma bugün dar bir yere inecek; helikoptere tek bir mermi bile değmeyecek."
+          "text": "Gökpençe filosu, hedefimiz tersane. Yapıları yıkacak, çıkış kanalını kapatan iki fırkateyni batıracağız. Kanal dar; ikisi birden çıkarsa yan yana gelecekler."
         },
         {
           "who": "koca",
@@ -69,19 +69,19 @@
       ]
     },
     {
-      "on": "section:Tersane işçileri",
+      "on": "section:Onarım noktası",
       "lines": [
         {
-          "who": "kurtarma",
-          "text": "Kurtarma, işçilerin üstünde! Komutanım, burası çok dar, vinçlerin arasından iniyorum. On kişi var, biraz bekleyin!"
+          "who": "koca",
+          "text": "Burası tersanenin onarım rampası komutanım. Yaralıysanız girin, gövde çabuk toparlanır. Yalnız sağındaki vinçte uçaksavar var, dikkat!"
+        },
+        {
+          "who": "caylak",
+          "text": "Koca abi, bu rampa gemiler için yapılmış değil mi? Uçak sığar mı?"
         },
         {
           "who": "koca",
-          "text": "Kurtarma, bu sefer seni bir an bile bırakmıyorum. Sağındaki vinçte uçaksavar var, komutanım ona!"
-        },
-        {
-          "who": "kurtarma",
-          "text": "On kişi içeride! Kurtarma çıkıyor, teşekkürler Koca!"
+          "text": "Ha ha! Gemiler için çaylak. Ama uçak da gemiden farklı değil, yaralıysa onarılır."
         }
       ]
     },
@@ -117,7 +117,7 @@
       "lines": [
         {
           "who": "kontrol",
-          "text": "Fırkateyn göründü komutanım. İç limanın ortasında."
+          "text": "İkiz fırkateyn göründü komutanım. İç limandan çıkış kanalına birlikte geliyorlar. Soldaki Liman Ağzı'nda batırdığımız gemi."
         },
         {
           "who": "ece",
@@ -132,7 +132,7 @@
       "lines": [
         {
           "who": "kontrol",
-          "text": "İkinci fırkateyn çıkış kanalını kapatıyor!"
+          "text": "İkincisi de kanalda! İkisi yan yana çıkış kanalını kapatıyor!"
         },
         {
           "who": "koca",
@@ -142,10 +142,40 @@
     },
     {
       "on": "bossHalf",
+      "enemy": "frigate",
       "lines": [
         {
           "who": "ece",
-          "text": "Bu sefer onu götürecek bir kuru havuz yok. Bitirin komutanım."
+          "text": "Bu sefer onları götürecek bir kuru havuz yok. Bitirin komutanım."
+        }
+      ]
+    },
+    {
+      "on": "bossDown",
+      "enemy": "frigate",
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Biri gitti komutanım. Bu sefer bir kuru havuza çıkamaz."
+        },
+        {
+          "who": "kontrol",
+          "text": "Bir tane daha var Koca. Kanal hâlâ kapalı."
+        }
+      ]
+    },
+    {
+      "on": "bossDown",
+      "enemy": "frigate",
+      "nth": 2,
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "İkinci fırkateyn de battı komutanım. Çıkış kanalı açık."
+        },
+        {
+          "who": "ece",
+          "text": "Kuru havuzlar boş. Ama kristaller hâlâ burada, Kontrol. Bunu da yaz lütfen."
         }
       ]
     },
@@ -154,7 +184,7 @@
       "lines": [
         {
           "who": "kontrol",
-          "text": "İki fırkateyn de battı. Tersane yıkıldı, işçiler güvende. Görev başarılı."
+          "text": "İki fırkateyn de battı. Tersane yıkıldı, çıkış kanalı temiz. Görev başarılı."
         },
         {
           "who": "koca",
@@ -162,7 +192,7 @@
         },
         {
           "who": "caylak",
-          "text": "Kurtarma'ya tek çizik bile gelmedi komutanım!"
+          "text": "Tersanenin duvarları bile dayanamadı komutanım!"
         },
         {
           "who": "ece",
@@ -221,15 +251,15 @@
     },
     {
       "who": "kontrol",
-      "text": "Tersane yıkıldı komutanım. On işçi güvende, helikopterde tek çizik yok."
-    },
-    {
-      "who": "kurtarma",
-      "text": "*helikopterin kapısından sesleniyor* Kurtarma, hasarsız döndü! Koca'ya bir çay borcum var!"
+      "text": "Tersane yıkıldı komutanım. İki fırkateyn battı, çıkış kanalı açık."
     },
     {
       "who": "caylak",
-      "text": "*Koca'ya bakıyor; Koca ekrana bakıyor* ...Uçak da sağlam komutanım."
+      "text": "*uçağın gövdesini yokluyor* Uçak sağlam komutanım. Tek bir vida bile oynamamış!"
+    },
+    {
+      "who": "koca",
+      "text": "*ekrana bakıyor; kanalın görüntüsünü bir süre izliyor, sonra gözünü çeviriyor* ...Sağ olun komutanım."
     },
     {
       "who": "usta",
@@ -238,15 +268,15 @@
   ],
   "lose": [
     {
-      "text": "*Uçak sarsılarak iniyor. Kurtarma'nın helikopteri de pistin kenarında; kuyruğundan duman çıkıyor.*"
-    },
-    {
-      "who": "kurtarma",
-      "text": "Kurtarma iyi! Helikopter biraz yaralı ama Kurtarma iyi!"
+      "text": "*Uçak sarsılarak iniyor; gövdesinden duman çıkıyor.*"
     },
     {
       "who": "caylak",
-      "text": "*iki makinenin arasında koşuyor* Önce helikopter, sonra uçak! İkisine de bakarım komutanım!"
+      "text": "*uçağın çevresinde koşuyor* Gövde yaralı ama sağlam komutanım! Bu gece uyumam, sabaha hazır olur."
+    },
+    {
+      "who": "kontrol",
+      "text": "İki fırkateyn çıkış kanalında kaldı. Tersane hâlâ Öz'ün elinde."
     },
     {
       "who": "koca",
@@ -254,7 +284,7 @@
     },
     {
       "who": "usta",
-      "text": "Helikopter de uçak da yerinde. Gerisi tamir olur."
+      "text": "Uçak yerinde, biz yerimizde. Gerisi tamir olur."
     }
   ],
   "interlude": {

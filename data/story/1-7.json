@@ -6,7 +6,7 @@
     },
     {
       "who": "kontrol",
-      "text": "Komutanım, bugünkü hedef kıyı yolunun sonundaki balıkhane. Fabrikada ve rıhtımda işçiler mahsur. Öz fabrikanın binalarını da kendine üs yapmış."
+      "text": "Komutanım, bugünkü hedef kıyı yolunun sonundaki balıkhane. Fabrikayı ve rıhtımı Öz kendine üs yapmış; körfezin çıkışında da bir fırkateyn nöbet tutuyor."
     },
     {
       "who": "koca",
@@ -35,7 +35,7 @@
       "lines": [
         {
           "who": "kontrol",
-          "text": "Gökpençe filosu, hedefimiz balıkhane. İşçileri kurtaracak, fabrikadaki Öz yapılarını yıkacağız. Doktor Ece kristalleri yakından görmek istiyor; çekirdekleri patlattığınızda kameralara dikkat edin."
+          "text": "Gökpençe filosu, hedefimiz balıkhane. Fabrikadaki Öz yapılarını yıkacak, körfezin çıkışındaki fırkateyni batıracağız. Doktor Ece kristalleri yakından görmek istiyor; çekirdekleri patlattığınızda kameralara dikkat edin."
         },
         {
           "who": "koca",
@@ -65,11 +65,19 @@
       ]
     },
     {
-      "on": "section:Siviller",
+      "on": "section:Onarım noktası",
       "lines": [
         {
-          "who": "kurtarma",
-          "text": "Kurtarma, kıyı yolunun üstünde! Komutanım, dört kişi var. Bir de kedileri var, kediyi de alıyorum, kimse itiraz etmesin!"
+          "who": "kontrol",
+          "text": "Kıyı yolunda onarım noktası var komutanım. Yaralıysanız girin, gövde toparlanır."
+        },
+        {
+          "who": "koca",
+          "text": "Bak şuna! Fabrikanın çatısında bir kedi oturmuş, bizi seyrediyor. Bekçisi o herhalde!"
+        },
+        {
+          "who": "caylak",
+          "text": "Kedi düşmesin oradan komutanım! Çatıya dikkat edin, lütfen!"
         }
       ]
     },
@@ -94,12 +102,12 @@
       "on": "section:İşçiler",
       "lines": [
         {
-          "who": "kurtarma",
-          "text": "Kurtarma yine iş başında! Komutanım, rıhtımda on iki işçi var. İki seferde alırım, biraz sabır!"
+          "who": "kontrol",
+          "text": "Rıhtımın vinçleri ve iskeleleri Öz'ün elinde, körfezin çıkışını da onlar tutuyor. Hepsini yıkarsak rıhtım yeniden balıkçıların olur."
         },
         {
           "who": "koca",
-          "text": "Sen işine bak Kurtarma, iki sefer de olsa üç sefer de olsa arkandayım."
+          "text": "Sen yolu göster Kontrol, rıhtımı da balıkçılara geri veririz. İlk balık da bizim sofraya!"
         }
       ]
     },
@@ -123,6 +131,7 @@
     },
     {
       "on": "bossHalf",
+      "enemy": "frigate",
       "lines": [
         {
           "who": "koca",
@@ -131,11 +140,25 @@
       ]
     },
     {
+      "on": "bossDown",
+      "enemy": "frigate",
+      "lines": [
+        {
+          "who": "ece",
+          "text": "Çekirdeği gördüm komutanım. Şimdiye kadar gördüklerimin en büyüğü. Kameradan çıkarmayın lütfen."
+        },
+        {
+          "who": "koca",
+          "text": "Derine gömüldüğü yerden çıkardık doktor hanım! Şimdi sıra balıkta!"
+        }
+      ]
+    },
+    {
       "on": "mapClear",
       "lines": [
         {
           "who": "kontrol",
-          "text": "Fırkateyn battı. Balıkhane ve rıhtım temiz. Görev başarılı."
+          "text": "Fırkateyn battı. Balıkhane ve rıhtım temiz, körfez yeniden açık. Görev başarılı."
         },
         {
           "who": "koca",
@@ -143,7 +166,7 @@
         },
         {
           "who": "caylak",
-          "text": "Elinize sağlık komutanım! Kurtarma, kedi iyi mi?"
+          "text": "Elinize sağlık komutanım! Kontrol abla, çatıdaki kedi hâlâ orada mı?"
         },
         {
           "who": "ece",
@@ -208,15 +231,15 @@
   ],
   "win": [
     {
-      "text": "*Uçak piste iniyor. Kurtarma'nın helikopterinden işçiler iniyor; en sonda bir kedi, bir işçinin kucağında.*"
+      "text": "*Uçak piste iniyor. Hangarın önünde yeni bir balık sandığı duruyor; üstüne kıyıdan gelen bir not iliştirilmiş. Sandığın kenarında bir kedi oturmuş, uçağa bakıyor.*"
     },
     {
       "who": "kontrol",
-      "text": "Balıkhane temiz komutanım. On altı işçi ve bir kedi güvende."
+      "text": "Balıkhane temiz komutanım. Rıhtım yeniden balıkçıların, körfez açık. Not da onlardan: \"Akşam balık bizden.\""
     },
     {
       "who": "caylak",
-      "text": "*kediyi sevmeye koşuyor* Kedi de güvende!"
+      "text": "*kediyi sevmeye koşuyor* Bu da çatıdaki kediye benziyor! Yürüyerek mi gelmiş?"
     },
     {
       "who": "ece",
@@ -241,11 +264,11 @@
     },
     {
       "who": "kontrol",
-      "text": "Kurtarma ilk grubu aldı. Rıhtımdakiler hâlâ orada."
+      "text": "Fırkateyn körfezin çıkışında kaldı. Rıhtım hâlâ Öz'ün elinde."
     },
     {
-      "who": "kurtarma",
-      "text": "Rıhtımdakilere söz verdim! Kurtarma sözünden dönmez, yarın ilk sefer onlara!"
+      "who": "koca",
+      "text": "Rıhtım bir yere kaçmıyor komutanım. Yarın ilk iş oraya, fırkateynin bacasına da."
     }
   ],
   "interlude": {

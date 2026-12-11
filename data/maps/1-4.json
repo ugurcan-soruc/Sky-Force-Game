@@ -14,7 +14,7 @@
   "missions": [
     { "type": "killPct", "value": 1 },
     { "type": "noDamage" },
-    { "type": "destroyAll", "enemy": "frigate" },
+    { "type": "destroyAll", "enemy": "corvette" },
     { "type": "chain", "value": 4 }
   ],
   "spawns": [
@@ -53,7 +53,7 @@
     { "at": 561, "enemy": "gunboat", "pattern": "sea", "count": 1 },
     { "at": 577, "enemy": "swarm_drone", "pattern": "line", "count": 9, "x": 0, "width": 14 },
     { "at": 593, "enemy": "helicopter", "pattern": "pair", "count": 2, "x": 0, "width": 12, "drop": "heal", "entry": "arc" },
-    { "at": 615, "enemy": "frigate", "pattern": "sea", "count": 1 },
+    { "at": 615, "enemy": "corvette", "pattern": "sea", "count": 2 },
     { "at": 647, "enemy": "swarm_drone", "pattern": "line", "count": 8, "x": 0, "width": 14 },
     { "at": 671, "enemy": "jet", "pattern": "pair", "count": 3, "x": 0 },
     { "at": 694, "enemy": "swarm_drone", "pattern": "snake", "count": 8, "x": -4, "entry": "arc", "side": 1 },
@@ -61,7 +61,7 @@
     { "at": 741, "enemy": "jet", "pattern": "pair", "count": 3, "x": 0 },
     { "at": 764, "enemy": "swarm_drone", "pattern": "line", "count": 9, "x": 0, "width": 14 },
     { "at": 782, "enemy": "swarm_drone", "pattern": "snake", "count": 8, "x": 4 },
-    { "at": 807, "enemy": "frigate", "pattern": "sea", "count": 1 },
+    { "at": 812, "enemy": "bomber", "pattern": "line", "count": 1, "x": 0 },
     { "at": 832, "enemy": "swarm_drone", "pattern": "v", "count": 9, "x": 0, "width": 14 },
     { "at": 853, "enemy": "jet", "pattern": "pair", "count": 3, "x": 0 }
   ],
@@ -81,7 +81,8 @@
   "sections": [
     { "at": 0, "name": "Fırtına" },
     { "at": 382, "name": "Sahil karakolu", "hint": "karakolu temizle" },
-    { "at": 405, "name": "Mahsur kalanlar", "hint": "yaralıysan onarım bölgesine gir" },
-    { "at": 595, "name": "Açık deniz" }
+    { "at": 405, "name": "Onarım noktası", "hint": "yaralıysan onarım bölgesine gir" },
+    { "at": 595, "name": "Açık deniz" },
+    { "at": 812, "name": "Bombardıman uçağı" }
   ]
 }

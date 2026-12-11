@@ -26,12 +26,11 @@
   "sections": [
     { "at": 0, "name": "Yaklaşma" },
     { "at": 213, "name": "Kuru havuzlar", "hint": "depoları yık" },
-    { "at": 283, "name": "Tersane işçileri", "hint": "yaralıysan onarım bölgesine gir" },
+    { "at": 283, "name": "Onarım noktası", "hint": "yaralıysan onarım bölgesine gir" },
     { "at": 507, "name": "Tersane merkezi", "hint": "kara savunmasını kır" },
     { "at": 699, "name": "İç liman" },
-    { "at": 736, "name": "Fırkateyn", "hint": "fırkateyni batır" },
     { "at": 881, "name": "Çıkış kanalı" },
-    { "at": 928, "name": "İkinci fırkateyn", "hint": "fırkateyni batır" }
+    { "at": 1034, "name": "İkiz fırkateyn", "hint": "fırkateynleri batır" }
   ],
   "spawns": [
     { "at": 34, "enemy": "swarm_drone", "pattern": "line", "count": 6, "width": 10, "x": 0 },
@@ -80,7 +79,6 @@
     { "at": 697, "enemy": "swarm_drone", "pattern": "v", "count": 9, "x": 0 },
     { "at": 712, "enemy": "patrol_boat", "pattern": "sea", "count": 3, "x": 0 },
     { "at": 728, "enemy": "corvette", "pattern": "sea", "count": 1, "x": -3 },
-    { "at": 741, "enemy": "frigate", "pattern": "sea", "count": 1, "x": 0 },
     { "at": 743, "enemy": "swarm_drone", "pattern": "snake", "count": 9, "x": 0 },
     { "at": 759, "enemy": "gunboat", "pattern": "sea", "count": 1, "x": 0 },
     { "at": 814, "enemy": "swarm_drone", "pattern": "line", "count": 9, "x": 0 },
@@ -90,13 +88,12 @@
     { "at": 881, "enemy": "corvette", "pattern": "sea", "count": 1, "x": -3 },
     { "at": 899, "enemy": "swarm_drone", "pattern": "v", "count": 10, "x": 0, "entry": "arc", "side": 1 },
     { "at": 915, "enemy": "gunboat", "pattern": "sea", "count": 1, "x": -3 },
-    { "at": 933, "enemy": "frigate", "pattern": "sea", "count": 1, "x": 0 },
     { "at": 970, "enemy": "swarm_drone", "pattern": "snake", "count": 10, "x": 0 },
     { "at": 988, "enemy": "helicopter", "pattern": "pair", "count": 2, "width": 10, "x": 0 },
     { "at": 1006, "enemy": "patrol_boat", "pattern": "sea", "count": 3, "x": 0 },
     { "at": 1024, "enemy": "swarm_drone", "pattern": "line", "count": 10, "x": 0 },
-    { "at": 1042, "enemy": "jet", "pattern": "pair", "count": 2, "x": 0 },
-    { "at": 1061, "enemy": "patrol_boat", "pattern": "sea", "count": 3, "x": 2 },
+    { "at": 1034, "enemy": "frigate", "pattern": "sea", "count": 2, "x": 0 },
+    { "at": 1048, "enemy": "jet", "pattern": "pair", "count": 2, "x": 0 },
     { "at": 1076, "enemy": "swarm_drone", "pattern": "v", "count": 10, "x": 0 }
   ],
   "zones": [

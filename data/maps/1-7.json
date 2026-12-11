@@ -28,11 +28,11 @@
   "sections": [
     { "at": 0, "name": "Kıyı yolu" },
     { "at": 187, "name": "Balıkhane", "hint": "kasabayı temizle" },
-    { "at": 226, "name": "Siviller", "hint": "yaralıysan onarım bölgesine gir" },
+    { "at": 226, "name": "Onarım noktası", "hint": "yaralıysan onarım bölgesine gir" },
     { "at": 395, "name": "Körfez" },
     { "at": 577, "name": "Rıhtım", "hint": "depoları yık" },
     { "at": 629, "name": "İşçiler" },
-    { "at": 829, "name": "Fırkateyn", "hint": "fırkateyni batır" }
+    { "at": 950, "name": "Fırkateyn", "hint": "fırkateyni batır" }
   ],
   "spawns": [
     { "at": 34, "enemy": "swarm_drone", "pattern": "line", "count": 5, "width": 8, "x": 0 },
@@ -82,13 +82,12 @@
     { "at": 790, "enemy": "patrol_boat", "pattern": "sea", "count": 3, "x": 0 },
     { "at": 808, "enemy": "jet", "pattern": "pair", "count": 2, "x": 0 },
     { "at": 824, "enemy": "swarm_drone", "pattern": "line", "count": 8, "x": 0 },
-    { "at": 837, "enemy": "frigate", "pattern": "sea", "count": 1, "x": 0 },
     { "at": 868, "enemy": "swarm_drone", "pattern": "v", "count": 8, "x": 0, "entry": "arc", "side": 1 },
     { "at": 886, "enemy": "helicopter", "pattern": "pair", "count": 2, "width": 10, "x": 0 },
     { "at": 907, "enemy": "gunboat", "pattern": "sea", "count": 1, "x": -3 },
     { "at": 925, "enemy": "swarm_drone", "pattern": "snake", "count": 8, "x": 0 },
     { "at": 944, "enemy": "jet", "pattern": "pair", "count": 2, "x": 0 },
-    { "at": 962, "enemy": "patrol_boat", "pattern": "sea", "count": 3, "x": 0 },
+    { "at": 950, "enemy": "frigate", "pattern": "sea", "count": 1, "x": 0 },
     { "at": 980, "enemy": "swarm_drone", "pattern": "line", "count": 9, "x": 0 }
   ],
   "zones": [

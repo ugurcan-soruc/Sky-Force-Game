@@ -52,7 +52,6 @@
     { "at": 538, "enemy": "corvette", "pattern": "sea", "count": 1, "drop": "heal" },
     { "at": 554, "enemy": "swarm_drone", "pattern": "line", "count": 7, "x": 0, "width": 14 },
     { "at": 577, "enemy": "swarm_drone", "pattern": "line", "count": 5, "x": 0, "width": 10 },
-    { "at": 595, "enemy": "frigate", "pattern": "sea", "count": 1 },
     { "at": 634, "enemy": "swarm_drone", "pattern": "v", "count": 7, "x": 0, "width": 14 },
     { "at": 650, "enemy": "swarm_drone", "pattern": "snake", "count": 7, "x": 4, "entry": "arc", "side": 1 },
     { "at": 665, "enemy": "helicopter", "pattern": "pair", "count": 2, "x": 0, "width": 12, "entry": "arc" },
@@ -61,8 +60,10 @@
     { "at": 712, "enemy": "swarm_drone", "pattern": "line", "count": 8, "x": 0, "width": 14 },
     { "at": 728, "enemy": "gunboat", "pattern": "sea", "count": 1 },
     { "at": 743, "enemy": "jet", "pattern": "pair", "count": 2, "x": 0 },
-    { "at": 759, "enemy": "swarm_drone", "pattern": "snake", "count": 8, "x": -4 },
-    { "at": 775, "enemy": "corvette", "pattern": "sea", "count": 1 },
+    { "at": 753, "enemy": "swarm_drone", "pattern": "snake", "count": 8, "x": -4 },
+    { "at": 762, "enemy": "gunboat", "pattern": "sea", "count": 1 },
+    { "at": 768, "enemy": "gunboat", "pattern": "sea", "count": 1 },
+    { "at": 778, "enemy": "frigate", "pattern": "sea", "count": 1 },
     { "at": 795, "enemy": "swarm_drone", "pattern": "v", "count": 8, "x": 0, "width": 14 }
   ],
   "terrain": {
@@ -81,7 +82,8 @@
   "sections": [
     { "at": 0, "name": "Liman girişi" },
     { "at": 200, "name": "Liman depoları", "hint": "depoları yık" },
-    { "at": 234, "name": "Liman işçileri", "hint": "yaralıysan onarım bölgesine gir" },
-    { "at": 426, "name": "Liman ağzı" }
+    { "at": 234, "name": "Liman atölyesi", "hint": "yaralıysan onarım bölgesine gir" },
+    { "at": 426, "name": "Liman ağzı" },
+    { "at": 778, "name": "Fırkateyn" }
   ]
 }

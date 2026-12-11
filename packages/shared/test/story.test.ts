@@ -12,6 +12,20 @@ describe('hikâye verisi', () => {
     });
   }
 
+  it('bossDown: haritada olmayan boss/sıra reddedilir, olan kabul edilir; rescued bilinmeyen', () => {
+    const isBoss = (id: string) => !!enemyById(id).boss;
+    const map = MAPS.find((m) => m.spawns.some((s) => isBoss(s.enemy)));
+    expect(map).toBeDefined();
+    const boss = map!.spawns.find((s) => isBoss(s.enemy))!.enemy;
+    const base = STORIES.find((s) => s.map === map!.id) ?? STORIES[0]!;
+    const run = (cue: { on: string; enemy?: string; nth?: number }) =>
+      validateStory({ ...base, radio: [{ ...cue, lines: [{ who: 'kontrol', text: 'x' }] }, ...base.radio.filter((c) => c.on === 'mapStart' || c.on === 'mapClear')] }, map!, isBoss);
+    expect(run({ on: 'bossDown', enemy: boss })).toEqual([]);
+    expect(run({ on: 'bossDown', enemy: boss, nth: 99 })).toHaveLength(1);
+    expect(run({ on: 'bossDown', enemy: 'yok-boyle-dusman' })).toHaveLength(1);
+    expect(run({ on: 'rescued' })).toEqual(['rescued: bilinmeyen tetikleyici']);
+  });
+
   it('önsöz yalnız ilk haritada', () => {
     expect(STORIES.filter((s) => s.prologue?.length).map((s) => s.map)).toEqual(['1-1']);
   });

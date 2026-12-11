@@ -6,7 +6,7 @@
     },
     {
       "who": "kontrol",
-      "text": "Günaydın komutanım. Bugünkü hedef Balıkçı Koyu. *defterini açıyor* Köyün yolu üç haftadır kapalı. Balıkçılar bu sabah iskeleye toplanmış; koyda Öz'ün devriye botları dolaşıyor."
+      "text": "Günaydın komutanım. Bugünkü hedef Balıkçı Koyu. *defterini açıyor* Köyün yolu üç haftadır kapalı. Balıkçılar bu sabah iskeleye toplanmış; koyda Öz'ün devriye botları dolaşıyor, koyun çıkışında da bir kuşatma tankı mevzilenmiş."
     },
     {
       "who": "kontrol",
@@ -22,7 +22,7 @@
     },
     {
       "who": "koca",
-      "text": "*düğümü sıkıp halatı bırakıyor, ama dönmüyor* Haklısın Usta. *bir an sonra dönüp her zamanki gibi gülümsüyor* Hadi komutanım, balıkçıları evlerine götürelim!"
+      "text": "*düğümü sıkıp halatı bırakıyor, ama dönmüyor* Haklısın Usta. *bir an sonra dönüp her zamanki gibi gülümsüyor* Hadi komutanım, balıkçılara koylarını geri verelim!"
     }
   ],
   "radio": [
@@ -31,7 +31,7 @@
       "lines": [
         {
           "who": "kontrol",
-          "text": "Gökpençe filosu, hedefimiz Balıkçı Koyu. Köyün balıkçıları iskelede toplanmış, bizi bekliyor. Koydaki devriye botlarını temizleyip onlara yol açacağız."
+          "text": "Gökpençe filosu, hedefimiz Balıkçı Koyu. Köyün balıkçıları iskelede toplanmış, bizi bekliyor. Koydaki devriye botlarını ve koyun çıkışındaki tankı temizleyip onlara yolu açacağız."
         },
         {
           "who": "koca",
@@ -64,16 +64,12 @@
       "on": "section:İskele",
       "lines": [
         {
-          "who": "kurtarma",
-          "text": "Kurtarma, iskelenin üstünde! Komutanım, burada on bir balıkçı var. On kişi bindi, biri binmiyor. Amca koydaki teknesine bakıp duruyor, kıpırdamıyor!"
+          "who": "kontrol",
+          "text": "İskelenin ucunda balıkçılar toplanmış, bizi izliyorlar. İçlerinden biri koydaki teknesine bakıp duruyor, kıpırdamıyor."
         },
         {
           "who": "koca",
-          "text": "Kurtarma, hoparlörü bana aç. Amca, ben de kayıkçıyım. Teknen bize emanet, onu güzelce uğurlayacağız. Sen hele bir bin, gerisini bize bırak."
-        },
-        {
-          "who": "kurtarma",
-          "text": "Bindi! On bir kişi, hepsi tamam!"
+          "text": "Amca, ben de kayıkçıyım. Teknen bize emanet, onu güzelce uğurlayacağız. Sen gözünü ayırma, gerisini bize bırak."
         }
       ]
     },
@@ -100,15 +96,44 @@
       ]
     },
     {
-      "on": "firstSight:corvette",
+      "on": "bossAppear",
+      "enemy": "siege_tank",
       "lines": [
         {
           "who": "kontrol",
-          "text": "Koyun ağzında bir korvet belirdi. Çıkışı kapatıyor."
+          "text": "Kuşatma tankı göründü komutanım. Koyun çıkışını karadan topa tutuyor. Balıkçıların yolu onun menzilinden geçiyor."
         },
         {
           "who": "koca",
-          "text": "Korvet ha... Eski tanıdıklardan. Komutanım, makine dairesi arka tarafta, oraya yüklenin!"
+          "text": "Kuşatma tankı ha. Önü zırhlı, arkası değil komutanım. Yanlardan girin, paletlerine yüklenin."
+        }
+      ]
+    },
+    {
+      "on": "bossHalf",
+      "enemy": "siege_tank",
+      "lines": [
+        {
+          "who": "usta",
+          "text": "Yarısı gitti. Tank yavaştır ama ağır vurur. Acele etmeyin çocuklar."
+        },
+        {
+          "who": "koca",
+          "text": "Anlaşıldı Usta. Bitiriyoruz."
+        }
+      ]
+    },
+    {
+      "on": "bossDown",
+      "enemy": "siege_tank",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Kuşatma tankı sustu komutanım. Koyun çıkışı açıldı."
+        },
+        {
+          "who": "caylak",
+          "text": "Du-durdu! Duman tüten tek şey o artık komutanım."
         }
       ]
     },
@@ -117,11 +142,11 @@
       "lines": [
         {
           "who": "kontrol",
-          "text": "Koyda düşman kalmadı. Balıkçıların hepsi güvende. Görev başarılı."
+          "text": "Kuşatma tankı sustu, koyda düşman kalmadı. Balıkçıların yolu açık. Görev başarılı."
         },
         {
           "who": "caylak",
-          "text": "Yaşasın! Hepsini kurtardık komutanım! Hepsi... *sesini alçaltıyor* ...hepsi tamam."
+          "text": "Yaşasın! Koyu aldık komutanım! Koyu... *sesini alçaltıyor* ...balıkçılara geri verdik."
         },
         {
           "who": "koca",
@@ -180,11 +205,11 @@
     },
     {
       "who": "kontrol",
-      "text": "Koy temiz komutanım. Balıkçıların hepsi helikopterde. *kurşun kalemi bir an havada tutuyor, sonra yazıyor*"
+      "text": "Koy temiz komutanım. Kuşatma tankı sustu, balıkçıların yolu açık. *kurşun kalemi bir an havada tutuyor, sonra yazıyor*"
     },
     {
       "who": "caylak",
-      "text": "Hepsini aldık! Hepsini, komutanım! *sonra sesini alçaltıyor* ...Tekneler hariç."
+      "text": "Koyu aldık! Yolu açtık, komutanım! *sonra sesini alçaltıyor* ...Tekneler hariç."
     },
     {
       "who": "koca",
@@ -205,7 +230,7 @@
     },
     {
       "who": "kontrol",
-      "text": "Balıkçıların bir kısmı hâlâ iskelede. Kurtarma ikinci sefere hazırlanıyor."
+      "text": "Kuşatma tankı koyun çıkışında hâlâ duruyor. Balıkçılar iskelede bekliyor."
     },
     {
       "who": "koca",
@@ -219,7 +244,7 @@
   "interlude": {
     "title": "İskele",
     "paragraphs": [
-      "Helikopterden inen balıkçılardan yalnızca biri arkasına baktı. Yaşlı bir adamdı; koyun ağzında teknelerin battığı yeri uzun süre izledi. Sonra hangarın kapısında Koca'yı buldu, elini sıktı ve tek kelime etmeden gitti.",
+      "Koyun yolu açıldığında iskeleden hangara kadar yalnızca bir adam çıktı. Yaşlı bir balıkçıydı; kapıya gelmeden önce dönüp koyun ağzında teknelerin battığı yere uzun süre baktı. Sonra Koca'yı buldu, elini sıktı ve tek kelime etmeden gitti.",
       "Koca o akşam sofrayı yine kurdu. Çorbayı herkese o koydu, Usta'ya ilk tabağı o verdi.",
       "Ama kendisi oturmadı.",
       "Çaylak bir ara başını kaldırıp pistin ucuna baktı. Sonra kimseye bir şey demeden çorbasına döndü."

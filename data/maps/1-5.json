@@ -90,6 +90,8 @@
     { "at": 265, "name": "Kıyı bataryası", "hint": "topları sustur" },
     { "at": 312, "name": "Sığınak", "hint": "yaralıysan onarım bölgesine gir" },
     { "at": 465, "name": "Onarım noktası", "hint": "yaralıysan onarım bölgesine gir" },
-    { "at": 504, "name": "Filo hattı" }
+    { "at": 504, "name": "Filo hattı" },
+    { "at": 680, "name": "İkiz fırkateyn" },
+    { "at": 881, "name": "Muhrip" }
   ]
 }

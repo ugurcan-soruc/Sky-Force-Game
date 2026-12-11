@@ -57,7 +57,7 @@ export function upgradeCost(key: UpgradeKey, level: number): number | null {
   return level >= 0 && level < costs.length ? costs[level]! : null;
 }
 
-/** Geliştirmeler Ece filoya katılınca açılır: 1-3'te kurtarılır, kristal işini o düzene sokar (hikâye) */
+/** Geliştirmeler Ece filoya katılınca açılır: 1-3'te filoya katılır, kristal işini o düzene sokar (hikâye) */
 export const UPGRADES_UNLOCK_MAP = '1-3';
 
 export function upgradesUnlocked(p: Profile): boolean {

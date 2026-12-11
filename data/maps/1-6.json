@@ -32,11 +32,12 @@
   "sections": [
     { "at": 0, "name": "Açık deniz" },
     { "at": 213, "name": "Burun", "hint": "kara hedefleri için B" },
-    { "at": 252, "name": "Siviller", "hint": "yaralıysan onarım bölgesine gir" },
+    { "at": 252, "name": "Onarım noktası", "hint": "yaralıysan onarım bölgesine gir" },
     { "at": 437, "name": "Boğaz" },
     { "at": 593, "name": "Fener adası", "hint": "radarı sustur" },
     { "at": 710, "name": "Fener köyü" },
-    { "at": 936, "name": "Çıkış" }
+    { "at": 936, "name": "Çıkış" },
+    { "at": 958, "name": "Ağır helikopter" }
   ],
   "spawns": [
     { "at": 34, "enemy": "swarm_drone", "pattern": "line", "count": 5, "width": 8, "x": 0 },
@@ -85,6 +86,7 @@
     { "at": 915, "enemy": "jet", "pattern": "pair", "count": 2, "x": 0 },
     { "at": 936, "enemy": "swarm_drone", "pattern": "line", "count": 8, "x": 0 },
     { "at": 951, "enemy": "corvette", "pattern": "sea", "count": 1, "x": 0 },
+    { "at": 958, "enemy": "gunship", "pattern": "line", "count": 1, "x": 0 },
     { "at": 964, "enemy": "patrol_boat", "pattern": "sea", "count": 2, "x": -5 },
     { "at": 975, "enemy": "swarm_drone", "pattern": "v", "count": 8, "x": 0 }
   ],

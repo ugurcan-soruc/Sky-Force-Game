@@ -29,8 +29,8 @@
     { "at": 200, "name": "Birinci ada", "hint": "adayı temizle" },
     { "at": 382, "name": "Radar adası", "hint": "radarları sustur" },
     { "at": 603, "name": "Köy adası", "hint": "yaralıysan onarım bölgesine gir" },
-    { "at": 829, "name": "Fırkateyn", "hint": "fırkateyni batır" },
-    { "at": 868, "name": "Son ada" }
+    { "at": 868, "name": "Son ada" },
+    { "at": 990, "name": "Bombardıman uçağı" }
   ],
   "spawns": [
     { "at": 34, "enemy": "swarm_drone", "pattern": "v", "count": 6, "x": 0 },
@@ -79,7 +79,6 @@
     { "at": 780, "enemy": "swarm_drone", "pattern": "snake", "count": 9, "x": 0 },
     { "at": 795, "enemy": "patrol_boat", "pattern": "sea", "count": 3, "x": 0 },
     { "at": 814, "enemy": "gunboat", "pattern": "sea", "count": 1, "x": -3 },
-    { "at": 829, "enemy": "frigate", "pattern": "sea", "count": 1, "x": 0 },
     { "at": 867, "enemy": "swarm_drone", "pattern": "v", "count": 9, "x": 0, "entry": "arc", "side": 1 },
     { "at": 877, "enemy": "aa_gun", "pattern": "land", "count": 2, "x": -6, "width": 3 },
     { "at": 883, "enemy": "bunker", "pattern": "land", "count": 1, "x": -6 },
@@ -90,6 +89,7 @@
     { "at": 964, "enemy": "corvette", "pattern": "sea", "count": 1, "x": 0 },
     { "at": 975, "enemy": "jet", "pattern": "pair", "count": 2, "x": 0 },
     { "at": 985, "enemy": "swarm_drone", "pattern": "snake", "count": 9, "x": 0 },
+    { "at": 990, "enemy": "bomber", "pattern": "line", "count": 1, "x": 0 },
     { "at": 1003, "enemy": "jet", "pattern": "pair", "count": 2, "x": 0 },
     { "at": 1019, "enemy": "swarm_drone", "pattern": "v", "count": 9, "x": 0 }
   ],

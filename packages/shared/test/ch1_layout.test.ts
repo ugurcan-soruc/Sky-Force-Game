@@ -90,8 +90,7 @@ describe('Bölüm 1: boss doğar, bekleme evresine geçer, harita biter', () => 
     it(`${id}: her boss doğuşu bekleme (hold) evresine geçer; harita ölümsüz ve hareketsiz oyuncuyla biter`, () => {
       const r = play(id);
       const bosses = mapById(id).spawns.filter((s) => enemyById(s.enemy).boss);
-      // dev düzeni: 1-1, 1-2 ve 1-6'da boss yok (harita yine bitmeli)
-      if (bosses.length === 0) expect(r.spawnedBosses.size, `${id} boss yok`).toBe(0);
+      expect(bosses.length).toBeGreaterThan(0);
       for (const [type, uids] of r.spawnedBosses) {
         const want = bosses.filter((s) => s.enemy === type).reduce((n, s) => n + s.count, 0);
         expect(uids.size, `${id} ${type} doğan`).toBe(want);
@@ -101,6 +100,18 @@ describe('Bölüm 1: boss doğar, bekleme evresine geçer, harita biter', () => 
       expect(r.cleared, `${id} tamamlandı`).toBe(true);
     });
   }
+
+  it('1-2: kuşatma tankı doğar, geniş karada bekleme evresine geçer (kaydırma durur) ve harita biter', () => {
+    const r = play('1-2');
+    expect(r.spawnedBosses.get('siege_tank')?.size).toBe(1);
+    expect(r.held.get('siege_tank')?.size).toBe(1);
+    expect(r.holdScrollMax.get('siege_tank')).toBe(0); // bekleme sürerken kaydırma hızı 0
+    const boss = r.ground.find((g) => g.id === 'siege_tank')!;
+    // istenen yerde doğar (kıyı darlığı yüzünden ertelenmez)
+    expect(boss.delay).toBeLessThanOrEqual(2);
+    expect(r.finished).toBe(true);
+    expect(r.cleared).toBe(true);
+  });
 
   it('1-2 ve 1-1: kara birimleri (yapılar dahil) istenen yerde doğar: doğuş kayması <= 6 birim (grup içi LAND_GAP payı dahil)', () => {
     for (const id of ['1-1', '1-2']) {
@@ -145,11 +156,10 @@ describe('Bölüm 1: onarım noktaları', () => {
     expect(b!).toBeLessThan(destroyer);
   });
 
-  it('boss u olan her haritada ilk onarım bölgesi son boss tan önce (1-1, 1-2, 1-6: boss yok)', () => {
-    for (const id of IDS) {
+  it('onarım bölgesi olan her haritada ilk bölge son boss tan önce (1-1 de bölge yok)', () => {
+    for (const id of IDS.filter((x) => x !== '1-1')) {
       const m = mapById(id);
-      const lastBoss = m.spawns.filter((s) => enemyById(s.enemy).boss).at(-1);
-      if (!lastBoss) continue;
+      const lastBoss = m.spawns.filter((s) => enemyById(s.enemy).boss).at(-1)!;
       const repair0 = m.zones!.find((z) => z.type === 'repair')!;
       expect(repair0.at, id).toBeLessThan(lastBoss.at);
     }

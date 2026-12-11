@@ -14,7 +14,7 @@ export interface StoryLine {
 
 /**
  * Telsiz tetikleyicileri:
- * mapStart, mapClear, section:<bölüm adı>, firstSight:<düşman kimliği>, bossAppear, bossHalf, rescued,
+ * mapStart, mapClear, section:<bölüm adı>, firstSight:<düşman kimliği>, bossAppear, bossHalf, bossDown,
  * lowHp, chainHigh, ozMilestone, abilityFirst, noDamageBroken, pickup:<weapon|heal|overdrive>
  */
 export interface RadioCue {
@@ -62,7 +62,7 @@ const FIXED_TRIGGERS = new Set([
   'mapClear',
   'bossAppear',
   'bossHalf',
-  'rescued',
+  'bossDown',
   'lowHp',
   'chainHigh',
   'ozMilestone',
@@ -78,14 +78,15 @@ export function validateStory(story: StoryDef, map: MapDef, isBoss: (enemy: stri
   const out: string[] = [];
   const sections = new Set((map.sections ?? []).map((s) => s.name));
   const enemies = new Set(map.spawns.map((s) => s.enemy));
-  const bosses = map.spawns.filter((s) => isBoss(s.enemy)).map((s) => s.enemy);
+  // ikiz boss tek spawn kaydında (count) gelir; oyunda her biri ayrı boss olarak doğar ve sayılır
+  const bosses = map.spawns.filter((s) => isBoss(s.enemy)).flatMap((s) => Array<string>(s.count ?? 1).fill(s.enemy));
   for (const c of story.radio) {
     if (c.on.startsWith('section:')) {
       if (!sections.has(c.on.slice(8))) out.push(`${c.on}: haritada böyle bir bölüm yok`);
     } else if (c.on.startsWith('firstSight:')) {
       if (!enemies.has(c.on.slice(11))) out.push(`${c.on}: haritada bu düşman yok`);
     } else if (!FIXED_TRIGGERS.has(c.on)) out.push(`${c.on}: bilinmeyen tetikleyici`);
-    if (c.on === 'bossAppear' || c.on === 'bossHalf') {
+    if (c.on === 'bossAppear' || c.on === 'bossHalf' || c.on === 'bossDown') {
       const n = c.enemy ? bosses.filter((b) => b === c.enemy).length : bosses.length;
       if (n < (c.nth ?? 1)) out.push(`${c.on} (${c.enemy ?? 'boss'} #${c.nth ?? 1}): haritada yok`);
     }

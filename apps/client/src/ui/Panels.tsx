@@ -132,7 +132,7 @@ export function Hangar({ c }: { c: Controller }) {
                 <span className="label">Yetenek</span> {ac.ability.name}: <span className="dim">{ac.ability.desc}</span>
               </div>
               {owned && !upOpen ? (
-                <div className="hg-note">Geliştirmeler kilitli. Kristalleri uçağa takmayı Doktor Ece düzene sokacak: onu 1-3 Liman Ağzı'nda kurtarın.</div>
+                <div className="hg-note">Geliştirmeler kilitli. Kristalleri uçağa takmayı Doktor Ece düzene sokacak: 1-3 Liman Ağzı'nda filoya katılır.</div>
               ) : owned ? (
                 <div className="hg-upgrades">
                   {UPGRADES.map((u, i) => {

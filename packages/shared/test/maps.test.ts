@@ -60,34 +60,71 @@ describe('Bölüm 1 ve 2 haritaları', () => {
   const bossSpawns = (id: string) => mapById(id).spawns.filter((s) => enemyById(s.enemy).boss);
   const bosses = (id: string) => bossSpawns(id).map((s) => s.enemy);
 
-  it('boss düzeni: 1-1/1-2 boss yok; 1-3 bir, 1-4 iki fırkateyn; 1-5 fırkateyn + son muhrip; 1-6 yok, 1-7/1-8 bir, 1-9 iki fırkateyn, 1-10 fırkateyn + son muhrip', () => {
-    expect(bosses('1-1')).toEqual([]);
-    expect(bosses('1-2')).toEqual([]);
+  const countOf = (id: string, enemy: string) => mapById(id).spawns.filter((s) => s.enemy === enemy).reduce((n, s) => n + s.count, 0);
+
+  it('boss düzeni: her haritanın SONUNDA boss; 1-1 ağır helikopter, 1-2 kuşatma tankı, 1-3 fırkateyn + 2 hücumbot, 1-4 korvet hattı + bombardıman, 1-5 ikiz fırkateyn + muhrip, 1-6 helikopter, 1-7 fırkateyn, 1-8 bombardıman, 1-9 ikiz fırkateyn, 1-10 fırkateyn + muhrip', () => {
+    // her haritanın SON boss türü planla aynı
+    expect(IDS.map((id) => bosses(id).at(-1))).toEqual(['gunship', 'siege_tank', 'frigate', 'bomber', 'destroyer', 'gunship', 'frigate', 'bomber', 'frigate', 'destroyer']);
+    expect(bosses('1-1')).toEqual(['gunship']);
+    expect(bosses('1-2')).toEqual(['siege_tank']);
     expect(bosses('1-3')).toEqual(['frigate']);
-    expect(bosses('1-4')).toEqual(['frigate', 'frigate']);
-    const b5 = bosses('1-5');
-    expect(b5.at(-1)).toBe('destroyer');
-    expect(b5.filter((b) => b === 'frigate').length).toBeGreaterThanOrEqual(1);
+    expect(bosses('1-4')).toEqual(['bomber']);
+    expect(bosses('1-5')).toEqual(['frigate', 'destroyer']);
+    expect(bosses('1-6')).toEqual(['gunship']);
+    expect(bosses('1-7')).toEqual(['frigate']);
+    expect(bosses('1-8')).toEqual(['bomber']);
+    expect(bosses('1-9')).toEqual(['frigate']);
+    expect(bosses('1-10')).toEqual(['frigate', 'destroyer']);
+    // ikiz fırkateyn: tek spawn, count 2 (1-5 ortada, 1-9 son); 1-10 ortadaki fırkateyn tek
+    expect(bossSpawns('1-5').map((s) => s.count)).toEqual([2, 1]);
+    expect(bossSpawns('1-9').map((s) => s.count)).toEqual([2]);
+    expect(bossSpawns('1-10').map((s) => s.count)).toEqual([1, 1]);
+    for (const id of ['1-1', '1-2', '1-3', '1-4', '1-6', '1-7', '1-8']) expect(bossSpawns(id).map((s) => s.count), id).toEqual([1]);
+    // boss son büyük olay: ondan sonra yalnız kısa bir kapanış (<= 4 grup, toplam tehdit <= 20), boss yok
+    for (const id of IDS) {
+      const sp = mapById(id).spawns;
+      const li = sp.reduce((last, s, i) => (enemyById(s.enemy).boss ? i : last), -1);
+      const tail = sp.slice(li + 1);
+      expect(tail.length, `${id} kapanış grupları`).toBeLessThanOrEqual(4);
+      expect(tail.reduce((n, s) => n + THREAT[s.enemy]! * s.count, 0), `${id} kapanış tehdidi`).toBeLessThanOrEqual(20);
+      expect(tail.some((s) => enemyById(s.enemy).boss), id).toBe(false);
+    }
+    // 1-3: sonda 2 hücumbot öncü + fırkateyn
+    // (hücumbotlar boss'tan önce gelir: boss beklerken arkasından inen gemi gövdesine değiyordu)
+    const s3 = mapById('1-3').spawns;
+    const f3 = s3.findIndex((s) => s.enemy === 'frigate');
+    expect(s3.slice(f3 - 3, f3).filter((s) => s.enemy === 'gunboat').reduce((n, s) => n + s.count, 0)).toBe(2);
+    expect(s3.slice(f3 + 1).filter((s) => s.enemy === 'gunboat')).toEqual([]);
+    // 1-4: ortada korvet hattı (iki korvet), fırkateyn yok; 1-8 ve 1-9: ayrı fırkateyn boss'u yok
+    expect(countOf('1-4', 'frigate')).toBe(0);
+    const s4 = mapById('1-4').spawns;
+    const mid4 = s4.filter((s) => s.enemy === 'corvette' && s.at > 0.5 * mapById('1-4').length && s.at < 0.75 * mapById('1-4').length);
+    expect(mid4.reduce((n, s) => n + s.count, 0)).toBe(2);
+    expect(countOf('1-8', 'frigate')).toBe(0);
+    expect(countOf('1-9', 'frigate')).toBe(2);
+    // 1-5: ortada ikiz fırkateyn (toplam 2), sonda muhrip, sonrasında devriye botu eşlikleri
+    expect(countOf('1-5', 'frigate')).toBe(2);
+    expect(countOf('1-5', 'destroyer')).toBe(1);
     const s5 = mapById('1-5').spawns;
-    expect(s5.filter((s) => s.enemy === 'frigate').reduce((n, s) => n + s.count, 0)).toBe(2);
-    // eşlik: muhripten sonra devriye botları gelir
     const di = s5.findIndex((s) => s.enemy === 'destroyer');
     expect(s5.slice(di + 1).some((s) => s.enemy === 'patrol_boat')).toBe(true);
-    expect(bosses('1-6')).toEqual([]);
-    expect(bosses('1-7')).toEqual(['frigate']);
-    expect(bosses('1-8')).toEqual(['frigate']);
-    expect(bosses('1-9')).toEqual(['frigate', 'frigate']);
-    expect(bosses('1-10')).toEqual(['frigate', 'destroyer']);
+    // ortadaki ikiz fırkateyn son boss değil
+    expect(s5.find((s) => s.enemy === 'frigate')!.at).toBeLessThan(0.75 * mapById('1-5').length);
+    // her boss spawn ına yakın, adı Türkçe boss adı olan bir kesit var
+    const NAME: Record<string, string> = { gunship: 'Ağır helikopter', siege_tank: 'Kuşatma tankı', frigate: 'Fırkateyn', bomber: 'Bombardıman uçağı', destroyer: 'Muhrip' };
+    for (const id of IDS) {
+      for (const b of bossSpawns(id)) {
+        const want = b.enemy === 'frigate' && b.count === 2 ? 'İkiz fırkateyn' : NAME[b.enemy]!;
+        expect((mapById(id).sections ?? []).some((x) => x.name === want && Math.abs(x.at - b.at) <= 12), `${id} ${want} kesidi`).toBe(true);
+      }
+    }
   });
 
-  it('Bölüm 2: son boss spawn ı haritanın son %15 inde; tüm haritalarda spawn lar harita bitmeden biter', () => {
-    // Bölüm 1 de boss yeri (dev düzeni: ortada boss olabilir, bazı haritalarda hiç yok) serbest
-    for (const id of CH2) {
-      const last = bossSpawns(id).at(-1)!;
-      expect(last.at, id).toBeGreaterThanOrEqual(0.85 * mapById(id).length);
-    }
+  it('son boss spawn ı haritanın son %15 inde (tüm haritalar); boss tan sonra harita bitecek kadar yol var', () => {
     for (const id of ALL) {
       const m = mapById(id);
+      const last = bossSpawns(id).at(-1)!;
+      expect(last.at, id).toBeGreaterThanOrEqual(0.85 * m.length);
       for (const s of bossSpawns(id)) expect(s.at, id).toBeLessThan(m.length);
       expect(Math.max(...m.spawns.map((s) => s.at)), id).toBeLessThan(m.length);
     }

@@ -26,13 +26,13 @@
   "sections": [
     { "at": 0, "name": "Son yaklaşma" },
     { "at": 226, "name": "Kıyı bataryaları", "hint": "topları sustur" },
-    { "at": 275, "name": "Sivil kampı", "hint": "yaralıysan onarım bölgesine gir" },
+    { "at": 275, "name": "Onarım noktası", "hint": "yaralıysan onarım bölgesine gir" },
     { "at": 507, "name": "Demir Kale", "hint": "kaleyi yık" },
-    { "at": 541, "name": "Kaledekiler" },
+    { "at": 541, "name": "Kale avlusu" },
     { "at": 673, "name": "Filo perdesi" },
     { "at": 749, "name": "Fırkateyn", "hint": "fırkateyni batır" },
     { "at": 881, "name": "Açık deniz" },
-    { "at": 941, "name": "Muhrip", "hint": "muhribi batır" }
+    { "at": 1066, "name": "Muhrip", "hint": "muhribi batır" }
   ],
   "spawns": [
     { "at": 34, "enemy": "swarm_drone", "pattern": "v", "count": 6, "x": 0 },
@@ -91,14 +91,12 @@
     { "at": 884, "enemy": "corvette", "pattern": "sea", "count": 1, "x": -3 },
     { "at": 899, "enemy": "jet", "pattern": "pair", "count": 2, "x": 0 },
     { "at": 915, "enemy": "gunboat", "pattern": "sea", "count": 2, "x": 0 },
-    { "at": 946, "enemy": "destroyer", "pattern": "sea", "count": 1, "x": 0 },
     { "at": 950, "enemy": "patrol_boat", "pattern": "sea", "count": 2, "x": -4 },
     { "at": 980, "enemy": "helicopter", "pattern": "line", "count": 2, "width": 10, "x": 0 },
     { "at": 998, "enemy": "corvette", "pattern": "sea", "count": 1, "x": 0 },
     { "at": 1016, "enemy": "jet", "pattern": "v", "count": 2, "x": 0 },
-    { "at": 1035, "enemy": "patrol_boat", "pattern": "sea", "count": 2, "x": 3 },
     { "at": 1053, "enemy": "swarm_drone", "pattern": "line", "count": 10, "x": 0 },
-    { "at": 1071, "enemy": "gunboat", "pattern": "sea", "count": 1, "x": -3 }
+    { "at": 1066, "enemy": "destroyer", "pattern": "sea", "count": 1, "x": 0 }
   ],
   "zones": [
     { "at": 277, "type": "repair" }

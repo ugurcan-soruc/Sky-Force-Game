@@ -18,7 +18,7 @@
     },
     {
       "who": "kontrol",
-      "text": "*defterine bir şey yazıyor, sonra kapatıyor* Bunu sonra konuşuruz. Komutanım, bugünkü hedef Liman Ağzı. Limanın işçileri depolarda mahsur kalmış. Limanın ağzını da Öz'ün ilk fırkateyni kapatıyor."
+      "text": "*defterine bir şey yazıyor, sonra kapatıyor* Bunu sonra konuşuruz. Komutanım, bugünkü hedef Liman Ağzı. Liman depoları Öz'ün gemilerine yakıt veriyor; eski liman atölyesinden de zayıf bir telsiz sinyali alıyoruz. Limanın ağzını da Öz'ün ilk fırkateyni kapatıyor."
     },
     {
       "who": "kontrol",
@@ -35,7 +35,7 @@
       "lines": [
         {
           "who": "kontrol",
-          "text": "Gökpençe filosu, hedefimiz Liman Ağzı. İşçiler depoların yanında bizi bekliyor. Limanın ağzında fırkateyn var, unutmayın."
+          "text": "Gökpençe filosu, hedefimiz Liman Ağzı. Depoları ve liman savunmasını temizleyeceğiz. Limanın ağzında fırkateyn var, unutmayın."
         },
         {
           "who": "koca",
@@ -65,32 +65,23 @@
       ]
     },
     {
-      "on": "section:Liman işçileri",
+      "on": "section:Liman atölyesi",
       "lines": [
         {
-          "who": "kurtarma",
-          "text": "Kurtarma, liman işçilerinin üstünde! Komutanım, burada dokuz işçi var, sekizi bindi. Bir hanımefendi elindeki çantayı bırakmıyor, çantasız binmem diyor!"
+          "who": "kontrol",
+          "text": "Liman atölyesinin üstündeyiz komutanım. Bacadan duman çıkıyor, içeride biri var. Aynı sinyal buradan geliyor."
         },
-        {
-          "who": "koca",
-          "text": "Kurtarma, çantayı da al gitsin. Yer var mı?"
-        },
-        {
-          "who": "kurtarma",
-          "text": "Var var! Çanta da hanımefendi de içeride, hepsi tamam!"
-        }
-      ]
-    },
-    {
-      "on": "section:Liman işçileri",
-      "lines": [
         {
           "who": "ece",
-          "text": "Burası Doktor Ece Tuna. Kurtardığınız için teşekkür ederim. Öz'ü ilk bulan ekipteydim. O gemileri sizden iyi tanıyorum, izin verirseniz yardımcı olmak isterim."
+          "text": "Burası Doktor Ece Tuna, liman atölyesinden konuşuyorum. Öz'ü ilk bulan ekipteydim. O gemileri sizden iyi tanıyorum, izin verirseniz yardımcı olmak isterim."
         },
         {
           "who": "kontrol",
           "text": "Ece... Tuna. ... Anlaşıldı doktor. Hat açık, sizi dinliyoruz."
+        },
+        {
+          "who": "koca",
+          "text": "Doktor hanım, atölyeden çıkmayın, etrafı biz temizliyoruz. Komutanım, siz uçağı tutun yeter."
         }
       ]
     },
@@ -148,6 +139,24 @@
       ]
     },
     {
+      "on": "bossDown",
+      "enemy": "frigate",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Fırkateynin ateşi kesildi komutanım! Gemi suya gömülüyor!"
+        },
+        {
+          "who": "ece",
+          "text": "Çekirdeği sönüyor. Bu kadar çabuk olacağını düşünmemiştim."
+        },
+        {
+          "who": "koca",
+          "text": "Heyt be! İlk fırkateyn de baca dibinden gitti!"
+        }
+      ]
+    },
+    {
       "on": "mapClear",
       "lines": [
         {
@@ -164,7 +173,7 @@
         },
         {
           "who": "ece",
-          "text": "Hepinize teşekkür ederim. Limandaki herkes adına."
+          "text": "Hepinize teşekkür ederim. Atölyemi ve limanı geri aldınız. Çantamı alıp hangara geliyorum, Öz'ü anlatmam gerekiyor."
         },
         {
           "who": "usta",
@@ -205,11 +214,11 @@
   ],
   "win": [
     {
-      "text": "*Kurtarma helikopteri uçaktan önce iniyor. Kapısından önce bir metal çanta, sonra çantanın sahibi çıkıyor. Kadın etrafına bakıyor: beton tonoz, tezgâh, üstünde \"KAFEIN\" yazan sandık.*"
+      "text": "*Uçak daha piste inmeden, hangarın kapısında tozlu bir kamyonet duruyor. İçinden önce bir metal çanta, sonra çantanın sahibi iniyor. Kadın etrafına bakıyor: beton tonoz, tezgâh, üstünde \"KAFEIN\" yazan sandık.*"
     },
     {
       "who": "kontrol",
-      "text": "Liman ağzı açık komutanım. İşçilerin hepsi güvende. *kadını görünce kalemi duruyor, sonra yazmaya devam ediyor*"
+      "text": "Liman ağzı açık komutanım. Fırkateyn battı. *kadını görünce kalemi duruyor, sonra yazmaya devam ediyor*"
     },
     {
       "who": "ece",
@@ -234,7 +243,7 @@
     },
     {
       "who": "kontrol",
-      "text": "Kurtarma işçilerin bir kısmını aldı. Çantalı hanımefendi hâlâ limanda, tekrar gideceğiz."
+      "text": "Fırkateyn limanın ağzında hâlâ duruyor. Atölyedeki doktoru hattan duyuyorum, güvende; ama yol kapalı."
     },
     {
       "who": "koca",

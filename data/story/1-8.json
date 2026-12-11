@@ -6,7 +6,7 @@
     },
     {
       "who": "kontrol",
-      "text": "Komutanım, bugünkü hedef Sis Adaları. Adaların arasında Öz'ün radarları var, köy adasında da siviller. Sorun şu: sis yüzünden ekranlarım neredeyse hiçbir şey göstermiyor."
+      "text": "Komutanım, bugünkü hedef Sis Adaları. Adaların arasında Öz'ün radarları var, sisin ucunda da gözcülerin uğultusunu duyduğu ağır bir bombardıman uçağı. Sorun şu: sis yüzünden ekranlarım neredeyse hiçbir şey göstermiyor."
     },
     {
       "who": "caylak",
@@ -35,7 +35,7 @@
       "lines": [
         {
           "who": "kontrol",
-          "text": "Gökpençe filosu, sisin içindeyiz. Ekranlara değil sesime güvenin. Hedefimiz radarlar ve köy adasındaki siviller."
+          "text": "Gökpençe filosu, sisin içindeyiz. Ekranlara değil sesime güvenin. Hedefimiz radarlar ve sisin ucundaki bombardıman uçağı."
         },
         {
           "who": "koca",
@@ -81,39 +81,16 @@
       "on": "section:Köy adası",
       "lines": [
         {
-          "who": "kurtarma",
-          "text": "Kurtarma, köy adasının üstünde... sanırım! Komutanım, hiçbir şey göremiyorum! Kontrol, beni sivillere götür!"
-        },
-        {
           "who": "kontrol",
-          "text": "Kurtarma, saat 2 istikametine dön. Düz devam et... dur. Şimdi alçal. Siviller tam altında."
+          "text": "Komutanım, köy adasının üstündesiniz. Ekranlarım kör ama yolu biliyorum. Saat 2 istikametine dönün. Düz devam... dur. Şimdi alçalın. Onarım noktası tam altınızda, yaralıysanız girin."
         },
-        {
-          "who": "kurtarma",
-          "text": "Gördüm! Gördüm! Sekiz kişi, hepsi burada! Kontrol, sen bir harikasın!"
-        }
-      ]
-    },
-    {
-      "on": "bossAppear",
-      "enemy": "frigate",
-      "lines": [
-        {
-          "who": "kontrol",
-          "text": "Fırkateyn sisten çıkıyor komutanım! Saat 12!"
-        },
-        {
-          "who": "caylak",
-          "text": "Şurada! Sisin içinde yeşil bir ışık var, baca orası!"
-        }
-      ]
-    },
-    {
-      "on": "bossHalf",
-      "lines": [
         {
           "who": "koca",
-          "text": "Heyt be! Sisin içinde bile bacayı tutturdunuz komutanım!"
+          "text": "Ha ha! Ben hiçbir şey görmüyorum ama Kontrol görüyor! Kontrol, sen bir harikasın!"
+        },
+        {
+          "who": "kontrol",
+          "text": "Bana değil adaya bakın komutanım. Saat 3'te bir batarya var, sis onu saklıyor."
         }
       ]
     },
@@ -131,11 +108,49 @@
       ]
     },
     {
+      "on": "bossAppear",
+      "enemy": "bomber",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Sisin içinden bir uğultu geliyor komutanım... Bombardıman uçağı! Saat 12, alçalıyor!"
+        },
+        {
+          "who": "caylak",
+          "text": "Şurada! Sisin içinde kanatların altında yeşil ışıklar var, motorlar orası!"
+        }
+      ]
+    },
+    {
+      "on": "bossHalf",
+      "enemy": "bomber",
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Heyt be! Sisin içinde bile motorları tutturdunuz komutanım!"
+        }
+      ]
+    },
+    {
+      "on": "bossDown",
+      "enemy": "bomber",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Bombardıman uçağı sisin içinde düştü komutanım. Saat 12'de artık hiçbir şey yok."
+        },
+        {
+          "who": "ece",
+          "text": "Düşerken doğuya dönmeye çalıştı Kontrol. Bunu da yaz lütfen."
+        }
+      ]
+    },
+    {
       "on": "mapClear",
       "lines": [
         {
           "who": "kontrol",
-          "text": "Bütün radarlar yıkıldı. Siviller güvende. Görev başarılı. ...Hangara dönün komutanım. Çizmem gereken bir şey var."
+          "text": "Bombardıman uçağı düştü, bütün radarlar yıkıldı, adalar temiz. Görev başarılı. ...Hangara dönün komutanım. Çizmem gereken bir şey var."
         },
         {
           "who": "koca",
@@ -198,7 +213,7 @@
     },
     {
       "who": "kontrol",
-      "text": "Sis Adaları temiz komutanım. Sekiz kişi güvende. *kâğıda bir çizgi çekiyor* Ve radarların hepsi aynı yere bakıyordu."
+      "text": "Sis Adaları temiz komutanım. Bombardıman uçağı düştü. *kâğıda bir çizgi çekiyor* Ve radarların hepsi aynı yere bakıyordu."
     },
     {
       "who": "ece",
@@ -223,7 +238,7 @@
     },
     {
       "who": "kontrol",
-      "text": "Köy adasındakileri alamadık. Sis yarın da sürerse yine ben götüreceğim."
+      "text": "Bombardıman uçağı sisin içinde kayboldu, adalardaki radarlar da ayakta. Sis yarın da sürerse yine ben yol göstereceğim."
     },
     {
       "who": "koca",

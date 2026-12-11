@@ -1,35 +1,36 @@
 # 1-10 Demir Kale (`1-10-demir-kale`)
-Outline: Kalede kilitli kalan üs personeli kurtarılır. Onarılmış muhrip ikinci kez batırılır. Koca son atışı komutana bırakır; değişiminin ilk adımı. Kapanış: Kontrol'ün çizdiği çizgi kratere uzanır. Tema: bu kez gerçek bir uğurlama. Bölge 1'in son haritası.
+Outline: Kalenin önünde toplanan Öz filosu kırılır; önce fırkateyn, sonra onarılmış muhrip ikinci kez batırılır. Koca son atışı komutana bırakır; değişiminin ilk adımı. Kapanış: Kontrol'ün çizdiği çizgi kratere uzanır. Tema: bu kez gerçek bir uğurlama. Bölge 1'in son haritası.
 Durum: **Claude yazdı, kullanıcının üslubuyla; kullanıcı kontrol edecek.** Tümü `[new]`; bölge kapanışı taslaktan, genişletildi.
 
 ## Harita (`data/maps/1-10.json`)
-- Uzunluk 864 birim: yaklaşık **3 dakika 36 saniye**. Gökyüzü: fırtına.
-- Bölümler: Son yaklaşma (0) → Kıyı bataryaları (~40) → Sivil kampı (~50) → Demir Kale (~94) → Kaledekiler (~100) → Filo perdesi (~126) → Fırkateyn (~150) → Açık deniz (~166) → Muhrip (~178).
-- İlk görülme: swarm_drone ~3, patrol_boat ~9, bunker ~59, aa_gun ~60, tank ~62, jet ~66, depot ~70, helicopter ~72, radar ~80, gunboat ~84, corvette ~133, **frigate ~151 (mini boss)**, **destroyer ~178 (final boss)**.
-- Siviller: sivil kampı (~50 sn) ve kalenin içindekiler (~101 sn). Sabit pickup: weapon, heal.
-- Görevler: %70 imha, hasarsız, muhribi batır, tüm sivilleri kurtar.
-- Not: Bölüm adı "Esirler" iken "Kaledekiler" yapıldı; Öz insanları esir almıyor, yalnızca kapıları kilitliyor (dünya kuralı 4).
+- Uzunluk ve süre harita dosyasına bakın (harita ajanı güncelledi). Gökyüzü: fırtına.
+- Bölümler: Son yaklaşma → Kıyı bataryaları → Onarım noktası → Demir Kale → Kale avlusu → Filo perdesi → Fırkateyn → Açık deniz → Muhrip (final boss).
+- İlk görülme: swarm_drone, patrol_boat, bunker, aa_gun, tank, jet, depot, helicopter, radar, gunboat, corvette; **frigate (Fırkateyn, ara boss)**, **destroyer (Muhrip, final boss)**.
+- Onarım noktası: yaralı uçak için onarım bölgesi. Sabit pickup: weapon, heal.
+- Görevler: imha oranı, hasarsız, muhribi batır, yapıların çoğunu yık.
+- Not: Bölüm adı "Esirler" iken önce "Kaledekiler", şimdi "Kale avlusu" yapıldı; kale Öz'ün kıyıdaki son batarya ve savunma mevzii, içinde kimse yok.
 
 ## Beat haritası
-1. **Brifing:** Demir Kale'de üs personeli günlerdir kilitli. Kontrol, Öz'ün son gemilerini burada topladığını söylüyor. Koca muhribi soruyor; Kontrol cevap vermeden önce defterine bakıyor.
+1. **Brifing:** Demir Kale Öz'ün kıyıdaki son batarya ve savunma mevzii. Kontrol, Öz'ün son gemilerini burada topladığını söylüyor. Koca muhribi soruyor; Kontrol cevap vermeden önce defterine bakıyor.
 2. **mapStart:** Kontrol, 1-1'deki gibi uzun ve resmî konuşuyor; bölgenin son görevi. Koca'nın coşkusu geri gelmiş.
-3. **Sivil kampı:** Kurtarma.
-4. **Demir Kale / kalede kilitli kalanlar:** Öz onlara dokunmamış, yalnızca kapıları kilitlemiş. Ece bunu söylüyor.
+3. **Onarım noktası:** Fırtınaya rağmen onarım bölgesi; Koca ekibi kolluyor.
+4. **Demir Kale / Kale avlusu:** Kontrol kalenin sığınaklarını ve bataryalarını işaretliyor. Ece avludaki kristallerden Öz'ün burayı son mevzii yaptığını söylüyor.
 5. **Filo perdesi:** Usta.
-6. **Fırkateyn.**
+6. **Fırkateyn (bossAppear, bossDown):** Muhribin önündeki son gemi.
 7. **Açık deniz:** Fırtına yine. Kontrol, 1-4'teki notunun doğru çıktığını görüyor.
 8. **Muhrip (bossAppear):** *Karayel*, onarılmış. Koca: "Biliyordum." Damla'ya: "Bu sefer yalnız değilim çaylak."
 9. **Muhrip (bossHalf):** Koca son atışı komutana bırakıyor. **Menteşe.**
-10. **mapClear:** Koca gemiyi uğurluyor; kahkahası geri geliyor.
-11. **Rapor.**
-12. **Bölge 1 kapanışı:** Kontrol'ün haritası kratere uzanıyor; ekip sandıkları topluyor.
+10. **Muhrip (bossDown):** Koca sakin; ilk kez gerçekten iyi.
+11. **mapClear:** Koca gemiyi uğurluyor; kahkahası geri geliyor.
+12. **Rapor.**
+13. **Bölge 1 kapanışı:** Kıyı özgür; Kontrol'ün haritası kratere uzanıyor; ekip sandıkları topluyor.
 
 ---
 
 ## Brifing
 > *Fırtınalı bir sabah. Hangarın içinde herkes ayakta. Kontrol'ün masasında artık büyük bir harita var; kıyının her yeri işaretlenmiş, yalnızca bir nokta boş kalmış.*
 >
-> **KONTROL:** Komutanım, bugünkü hedef Demir Kale. Eski kıyı kalesi ve deniz üssü. Üs personeli günlerdir içeride kilitli. Öz kıyıda kalan son gemilerini de kalenin önünde toplamış.
+> **KONTROL:** Komutanım, bugünkü hedef Demir Kale. Eski kıyı kalesi ve deniz üssü. Öz onu kıyıdaki son batarya mevziine çevirmiş; surların üstü baştan sona top dolu. Öz kıyıda kalan son gemilerini de kalenin önünde toplamış.
 >
 > **KOCA:** *sesi her zamanki gibi gür, ama gözleri haritada* Son gemiler... Kontrol, aralarında bir muhrip var mı?
 >
@@ -57,37 +58,45 @@ Durum: **Claude yazdı, kullanıcının üslubuyla; kullanıcı kontrol edecek.*
 - **Usta:** Sözü.
 -Usta: Kanadınız kırılmasın çocuklar.
 
-**2. `section:Sivil kampı` (~50 sn)** · Kurtarma → Koca
-- **Kurtarma:** Kampı buluyor.
--Kurtarma: Kampı buldum! Komutanım, on dört kişi var, hepsi bana el sallıyor! İki seferde alırım, fırtınaya rağmen!
+**2. `section:Onarım noktası`** · Kontrol → Koca
+- **Kontrol:** Onarım bölgesini bildiriyor.
+-Kontrol: Onarım noktası komutanım. Fırtına sert, gövdeniz yorulduysa girin.
 - **Koca:** Kolluyor.
--Koca: Arkandayım Kurtarma. Fırtına da olsa, kale de olsa.
+-Koca: Arkanızdayım komutanım. Fırtına da olsa, kale de olsa.
 
-**3. `section:Demir Kale` / `section:Kaledekiler` (~94–101 sn)** · Kontrol → Kurtarma → Ece
-- **Kontrol:** Kalenin kapılarının kilitli olduğunu, içeride insanlar olduğunu bildiriyor.
--Kontrol: Komutanım, kalenin kapıları dışarıdan kilitli. Üs personeli içeride. Kapıyı tutan sığınakları yıkarsanız Kurtarma avluya inebilir.
-- **Kurtarma:** Avluya iniyor; insanların iyi olduğunu söylüyor.
--Kurtarma: Kurtarma, avluda! Komutanım, yirmi kişi var! Yaralı yok, kimse yaralı değil! Sadece çok açlar!
-- **Ece:** Öz'ün onlara ne yaptığını anlıyor.
--Ece: Onlara dokunmamış. Sadece kapıları kilitlemiş... makinelerini kapatmasınlar diye.
+**3. `section:Demir Kale`** · Kontrol → Koca
+- **Kontrol:** Kalenin Öz'ün son mevzii olduğunu, sığınakları ve bataryaları işaretlediğini bildiriyor.
+-Kontrol: Komutanım, kale Öz'ün kıyıdaki son mevzii. Surlardaki sığınakları ve avludaki bataryaları yıkarsanız kale yeniden bizim.
+- **Koca:** Üstleniyor.
+-Koca: Anlaşıldı kontrol. Surları bataryalar tutuyorsa bataryaları kaldırırız!
 
-**4. `section:Filo perdesi` (~126 sn)** · Usta
+**4. `section:Kale avlusu`** · Ece
+- **Ece:** Avludaki kristalleri görüyor.
+-Ece: Avlu baştan sona kristal. Öz burayı son mevzii yapmış... burayı bırakmak istemiyor.
+
+**5. `section:Filo perdesi`** · Usta
 - **Usta:** Son gemilere karşı bir öğüt.
 -Usta: Son gemiler bunlar. Birini batırmadan öbürüne geçmeyin. Acele eden batar, sabreden batırır.
 
-**5. `bossAppear` (fırkateyn, ~151 sn)** · Kontrol → Kurtarma
+**6. `bossAppear` (fırkateyn)** · Kontrol → Koca
 - **Kontrol:** Fırkateyni bildiriyor.
 -Kontrol: Fırkateyn göründü komutanım. Muhribin önündeki son gemi.
-- **Kurtarma:** Kaledekileri bırakıp geri döndüğünü söylüyor.
--Kurtarma: Kurtarma kaledekileri bıraktı, geri geldi! Komutanım, bitirin şunu, ben buradan izliyorum!
+- **Koca:** Kapı bekçisi olduğunu söylüyor.
+-Koca: Karayel'in kapı bekçisi bu komutanım. Bunu geçersek yol açılır. Bacasına!
 
-**6. `section:Açık deniz` (~166 sn)** · Kontrol → Ece
+**7. `bossDown` (fırkateyn)** · Kontrol → Usta
+- **Kontrol:** Fırkateynin battığını bildiriyor; sıradaki hedefi söylüyor.
+-Kontrol: Fırkateyn battı komutanım. Muhribin önü açıldı. Açık denizde bekliyor.
+- **Usta:** Nefes aldırıyor.
+-Usta: İyi. Şimdi bir nefes alın çocuklar. Asıl iş şimdi başlıyor.
+
+**8. `section:Açık deniz`** · Kontrol → Ece
 - **Kontrol:** Şimşek çaktıkça düşmanların gözünün söndüğünü görüyor; 1-4'teki notunun doğru çıktığını söylüyor.
 -Kontrol: Şimşek çaktıkça gözleri sönüyor. Fırtına Hattı'ndaki notum doğruymuş. Komutanım, şimşekten sonraki saniye sizin!
 - **Ece:** Kontrol'e döner gibi.
 -Ece: Sen olmasan bunu hiç fark etmezdik Kontrol.
 
-**7. `bossAppear` (muhrip, ~178 sn)** · Kontrol → Koca → Çaylak → Koca
+**9. `bossAppear` (muhrip)** · Kontrol → Koca → Çaylak → Koca
 - **Kontrol:** Muhribi adıyla bildiriyor.
 -Kontrol: Muhrip göründü. *Karayel*. Onarılmış hâlde.
 - **Koca:** Bu kez sesi sakin.
@@ -97,19 +106,27 @@ Durum: **Claude yazdı, kullanıcının üslubuyla; kullanıcı kontrol edecek.*
 - **Koca:** Ona dönüyor; bu kez yükü paylaşıyor.
 -Koca: Bu sefer yalnız değilim çaylak. Sen de buradasın, hepiniz buradasınız.
 
-**8. `bossHalf` (muhrip)** · Koca → Koca
+**10. `bossHalf` (muhrip)** · Koca → Koca
 - **Koca:** Hedefleri göstermeye devam ediyor ama son atışı komutana bırakıyor.
 -Koca: Makine dairesi orta güvertenin altında komutanım. Ben size yolu göstereyim. Ama son atış... son atış sizin.
 - **Koca:** Gemiye son kez, bu kez gülümseyerek sesleniyor.
 -Koca: Hadi Karayel. Bu sefer gerçekten dinlen.
 
-**9. `mapClear`: Kapanış yoklaması** · Kontrol → Koca → Çaylak → Ece → Usta
+**11. `bossDown` (muhrip)** · Koca → Çaylak → Koca
+- **Koca:** Bir an sessiz kalıyor; sonra sakin ve hafif.
+-Koca: Bitti. Son atış sizindi komutanım. Hiç unutmayacağım.
+- **Çaylak:** Çekingen soruyor.
+-Çaylak: Koca abi... iyi misin?
+- **Koca:** Yumuşak.
+-Koca: İyiyim çaylak. Uzun zamandır ilk kez gerçekten iyiyim.
+
+**12. `mapClear`: Kapanış yoklaması** · Kontrol → Koca → Çaylak → Ece → Usta
 - **Kontrol:** Kıyının geri alındığını bildiriyor; sesi titriyor.
--Kontrol: Muhrip battı. Demir Kale temiz. Bütün siviller güvende. Fuu... Görev başarılı. Kıyı... kıyı bizim.
+-Kontrol: Muhrip battı. Demir Kale temiz, kıyıda Öz'ün tek bir gemisi kalmadı. Fuu... Görev başarılı. Kıyı... kıyı bizim.
 - **Koca:** Kahkahası geri geliyor; gemiye veda ediyor ve zaferi komutana veriyor.
 -Koca: Ha ha ha ha! Hoşça kal Karayel! Zafer sizin komutanım!
 - **Çaylak:** Sevinç.
--Çaylak: Kıyının hepsi! Hepsini kurtardık komutanım! Deniz'e anlatacağım, hepsini anlatacağım!
+-Çaylak: Kıyının hepsi bizim komutanım! Deniz'e anlatacağım, hepsini anlatacağım!
 - **Ece:** Kısa.
 -Ece: Teşekkür ederim. Hepinize.
 - **Usta:** Şükür.
@@ -132,7 +149,7 @@ Durum: **Claude yazdı, kullanıcının üslubuyla; kullanıcı kontrol edecek.*
 **Kazanma**
 > *Fırtına dinerken uçak piste iniyor. Hangarın kapısında Koca duruyor; bu kez dışarı çıkıp gitmiyor, uçağı bekliyor.*
 >
-> **KONTROL:** Demir Kale alındı komutanım. Kamptaki on dört kişi ve kaledeki yirmi kişi güvende. *defterine bir şey yazıp kapatıyor* Kıyıda Öz'ün gemisi kalmadı.
+> **KONTROL:** Demir Kale alındı komutanım. Bataryalar sustu, kıyıda Öz'ün gemisi kalmadı. *defterine bir şey yazıp kapatıyor* Fırkateyn de muhrip de battı.
 >
 > **KOCA:** *uçağın burnunu avucuyla sıvazlıyor* Ha ha ha! Sağ ol kuş. Sağ olun komutanım.
 >
@@ -145,15 +162,15 @@ Durum: **Claude yazdı, kullanıcının üslubuyla; kullanıcı kontrol edecek.*
 >
 > **ÇAYLAK:** Bu gece uyumuyorum komutanım. Sabaha uçak hazır.
 >
-> **KONTROL:** Kaledekilerin bir kısmı alındı. Kalanlar avluda bekliyor.
+> **KONTROL:** Muhrip ayakta, kalenin bataryaları da. Kıyı henüz bizim değil.
 >
 > **KOCA:** *ufka bakıyor; sonra komutana dönüp gülümsüyor* O bekler komutanım. Hep bekler. Yarın yine.
 >
 > **USTA:** Bu kıyıya çok emek verdik. Bir gün daha veririz.
 
 ## Bölge 1 kapanışı
-> Demir Kale'nin kapıları açıldığında içerideki üs personeli günlerdir dışarı çıkamamıştı. Kimse yaralanmamıştı. Öz onlara dokunmamış, yalnızca kapıları kilitlemişti; makinelerini kapatmasınlar diye.
-> Muhrip ikinci kez battı. Bu sefer Koca, son atışı komutana bıraktı.
+> Demir Kale'nin bataryaları sustuğunda surların üstünde yalnızca kristallerin mor ışığı kalmıştı. Öz kıyıdaki son mevziini burada kurmuş, burayı bırakmak istememişti.
+> Önce fırkateyn battı, sonra muhrip ikinci kez battı. Bu sefer Koca, son atışı komutana bıraktı. Kıyıda Öz'ün tek bir gemisi kalmadı.
 > O gece sofrayı Usta kurdu. Koca kenara çekilmek için bir hamle yaptı; Usta bir şey demeden ona bir sandalye çekti. Koca oturdu. Bütün yemek boyunca konuşmadı, ama kalkmadı da.
 > Yemekten sonra Kontrol büyük haritayı masaya serdi. Sis Adaları'ndan başlayan ince çizgi artık kâğıdın ortasına kadar uzanıyordu: kıyıdan içeri, Anadolu'nun ortasına.
 > Doktor Ece çizginin ucuna parmağını koydu. "Krater," dedi.

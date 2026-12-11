@@ -6,11 +6,11 @@
     },
     {
       "who": "kontrol",
-      "text": "Hoş geldiniz komutanım. Gökpençe Filosu emrinizde. *defterini açıyor* Sahil hattında hareket var. Öz'ün gemileri kıyıya yanaşıyor; kasabada mahsur kalan siviller bildirildi."
+      "text": "Hoş geldiniz komutanım. Gökpençe Filosu emrinizde. *defterini açıyor* Sahil hattında hareket var. Öz'ün gemileri kıyıya yanaşıyor; kasabanın önüne bir savunma hattı kurulmuş."
     },
     {
       "who": "kontrol",
-      "text": "İki toplanma noktası tespit ettik. Kurtarma helikopteri hazır bekliyor."
+      "text": "Hattın ucunda ağır bir taarruz helikopteri nöbet tutuyor. İki saldırı koridoru tespit ettik."
     },
     {
       "who": "koca",
@@ -78,15 +78,15 @@
       ]
     },
     {
-      "on": "section:Siviller",
+      "on": "section:Kıyı köyü",
       "lines": [
         {
-          "who": "kurtarma",
-          "text": "Kurtarma, iş başında! Komutanım, hemen oradayım, biraz bekleyin!"
+          "who": "kontrol",
+          "text": "Kıyı köyünün önündeyiz komutanım. Öz buraya savunma hattı kurmuş: toplar, bunkerler, tanklar. Hepsini yıkmadan kasabaya girmeyin."
         },
         {
           "who": "koca",
-          "text": "Kurtarma, sen sivilleri al ve hızlıca bölgeden çık. Arkanı ben kolluyorum."
+          "text": "Anlaşıldı kontrol. Hattın arkasını ben kolluyorum komutanım, siz önüne bakın!"
         }
       ]
     },
@@ -108,7 +108,7 @@
         },
         {
           "who": "koca",
-          "text": "Durumu erken fark edip kaçmışlardır muhtemelen. Az önce kalanları da kurtardık zaten, sen endişe etme çaylak."
+          "text": "Durumu erken fark edip kaçmışlardır muhtemelen. Biz de kasabayı geri almak için geldik zaten, sen endişe etme çaylak."
         }
       ]
     },
@@ -122,11 +122,61 @@
       ]
     },
     {
+      "on": "bossAppear",
+      "enemy": "gunship",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Ağır taarruz helikopteri göründü komutanım! Kıyı hattının son savunması o. Zırhı bildiğimiz hiçbir helikoptere benzemiyor."
+        },
+        {
+          "who": "koca",
+          "text": "Ağırsa ağır vururuz Kontrol. Hadi komutanım, bakalım kimin rotoru dayanacak!"
+        },
+        {
+          "who": "caylak",
+          "text": "B-bu çok büyük komutanım! Ama uçak sağlam, söz veriyorum, sağlam!"
+        }
+      ]
+    },
+    {
+      "on": "bossHalf",
+      "enemy": "gunship",
+      "lines": [
+        {
+          "who": "usta",
+          "text": "Yarısı gitti. Şimdi sabır çocuklar; yaralı kuş en çok o zaman çırpınır."
+        },
+        {
+          "who": "caylak",
+          "text": "Du-dumanı çıkmaya başladı! Devam edin komutanım, devam edin!"
+        }
+      ]
+    },
+    {
+      "on": "bossDown",
+      "enemy": "gunship",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Ağır helikopter düştü komutanım! Kıyı hattının ucu açıldı."
+        },
+        {
+          "who": "caylak",
+          "text": "Düştü... Bir zamanlar belki bir yük helikopteriydi, yazık."
+        },
+        {
+          "who": "koca",
+          "text": "Artık kimsenin esiri değil çaylak. O da kurtuldu."
+        }
+      ]
+    },
+    {
       "on": "mapClear",
       "lines": [
         {
           "who": "kontrol",
-          "text": "Görünürde düşman birliği yok. Fuu... Görev başarılı."
+          "text": "Ağır helikopter düştü, sahil hattı bizim. Görünürde düşman birliği yok. Fuu... Görev başarılı."
         },
         {
           "who": "koca",
@@ -193,7 +243,7 @@
     },
     {
       "who": "kontrol",
-      "text": "Sahil hattı temiz komutanım. Siviller güvende, radarlar sustu. *kurşun kalemle bir şey not ediyor*"
+      "text": "Sahil hattı temiz komutanım. Ağır helikopter düştü, radarlar sustu. *kurşun kalemle bir şey not ediyor*"
     },
     {
       "who": "koca",
@@ -226,7 +276,7 @@
     },
     {
       "who": "kontrol",
-      "text": "Kurtarma, ulaşabildiği sivilleri aldı. Kalanların yerleri defterimde. *defteri kapatıyor* Yarın onları da alacağız."
+      "text": "Ağır helikopter hâlâ hattın ucunda. Zayıf noktalarını defterime yazdım. *defteri kapatıyor* Yarın onu indireceğiz."
     }
   ],
   "prologue": [

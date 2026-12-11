@@ -56,7 +56,7 @@ function sections(md) {
   return out;
 }
 
-const BOSS_WORDS = { muhrip: 'destroyer', fırkateyn: 'frigate' };
+const BOSS_WORDS = { muhrip: 'destroyer', fırkateyn: 'frigate', ağır: 'gunship', kuşatma: 'siege_tank', bombardıman: 'bomber' };
 
 /** Telsiz başlığından tetikleyiciyi çıkarır: ilk `...` kodu + boss için düşman/sıra */
 function parseTrigger(header, file) {
@@ -67,7 +67,7 @@ function parseTrigger(header, file) {
   }
   const on = code[1];
   const cue = { on };
-  if (on === 'bossAppear' || on === 'bossHalf') {
+  if (on === 'bossAppear' || on === 'bossHalf' || on === 'bossDown') {
     const low = header.toLocaleLowerCase('tr');
     for (const [w, id] of Object.entries(BOSS_WORDS)) if (low.includes(`(${w}`) || low.includes(` ${w},`) || low.includes(` ${w})`)) cue.enemy = id;
     if (/\(ikinci /.test(low)) cue.nth = 2;

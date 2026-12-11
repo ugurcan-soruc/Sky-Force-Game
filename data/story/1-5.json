@@ -6,7 +6,7 @@
     },
     {
       "who": "kontrol",
-      "text": "Komutanım, Öz kıyıdaki gemileri tek bir yerde toplamış. Korvetler, iki fırkateyn ve bir kıyı bataryası. Bataryanın arkasındaki sığınakta siviller var."
+      "text": "Komutanım, Öz kıyıdaki gemileri tek bir yerde toplamış. Korvetler, iki fırkateyn ve bir kıyı bataryası. Bataryanın arkasındaki sığınak da Öz'ün cephanesini saklıyor."
     },
     {
       "who": "kontrol",
@@ -30,7 +30,7 @@
       "lines": [
         {
           "who": "kontrol",
-          "text": "Gökpençe filosu, bugün Öz'ün kıyıdaki bütün filosuyla karşı karşıyayız. Önce korvetler, sonra sığınaktaki siviller. Sonra... filonun başındaki gemiler."
+          "text": "Gökpençe filosu, bugün Öz'ün kıyıdaki bütün filosuyla karşı karşıyayız. Önce korvetler, sonra batarya ve sığınak. Sonra... filonun başındaki gemiler."
         },
         {
           "who": "koca",
@@ -63,12 +63,12 @@
       "on": "section:Sığınak",
       "lines": [
         {
-          "who": "kurtarma",
-          "text": "Kurtarma geldi! Sığınağın kapısı açık, komutanım. Yedi kişi var, içlerinde iki çocuk. Biraz bekleyin, hepsini alıyorum!"
+          "who": "kontrol",
+          "text": "Bataryanın arkasındaki sığınak Öz'ün cephanesi. Ateşi oradan besliyorlar. Yıkarsak batarya da susar."
         },
         {
           "who": "koca",
-          "text": "Acele etme Kurtarma. Çocukları sıkı tut. Batarya bende."
+          "text": "Sığınak da batarya da bende komutanım. Siz sakin kalın, ben dikkatli vururum."
         }
       ]
     },
@@ -91,11 +91,29 @@
       "lines": [
         {
           "who": "kontrol",
-          "text": "Fırkateyn göründü komutanım. Muhribin önünü kapatıyor."
+          "text": "İkiz fırkateyn göründü komutanım. Yan yana, aynı anda geliyorlar. Muhribin önünü kapatıyorlar."
+        },
+        {
+          "who": "caylak",
+          "text": "İ-ikiz mi? Komutanım, iki baca birden... T-tamam, sayabiliyorum!"
         },
         {
           "who": "ece",
-          "text": "Muhribi koruyor. Önce onu batırın komutanım, muhrip açıkta kalsın."
+          "text": "Muhribi koruyorlar. Önce onları batırın komutanım, muhrip açıkta kalsın."
+        }
+      ]
+    },
+    {
+      "on": "bossDown",
+      "enemy": "frigate",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Fırkateynlerden biri battı komutanım! Diğeri hâlâ ateş ediyor, dikkat!"
+        },
+        {
+          "who": "ece",
+          "text": "Biri giderse ötekinin bacası zayıflar. Bitirin komutanım, muhrip açıkta kalsın."
         }
       ]
     },
@@ -140,11 +158,25 @@
       ]
     },
     {
+      "on": "bossDown",
+      "enemy": "destroyer",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Muhrip batıyor komutanım. Ateş kesildi."
+        },
+        {
+          "who": "ece",
+          "text": "Çekirdeği sönüyor. Uzun zamandır onu ayakta tutuyormuş."
+        }
+      ]
+    },
+    {
       "on": "mapClear",
       "lines": [
         {
           "who": "kontrol",
-          "text": "Muhrip battı. Görünürde düşman birliği yok. Görev başarılı."
+          "text": "Muhrip battı, kıyıdaki filo dağıldı. Görünürde düşman birliği yok. Görev başarılı."
         },
         {
           "who": "kontrol",
@@ -156,7 +188,7 @@
         },
         {
           "who": "caylak",
-          "text": "Sığınaktakilerin hepsi... güvende, değil mi?"
+          "text": "Muhrip... bir daha kalkmaz, değil mi komutanım? Yani... kalkmasın."
         }
       ]
     },
@@ -217,7 +249,7 @@
     },
     {
       "who": "kontrol",
-      "text": "*Koca'nın arkasından bakıyor, sonra defterine dönüyor* Kıyıdaki filo dağıtıldı komutanım. Sığınaktaki yedi kişi güvende."
+      "text": "*Koca'nın arkasından bakıyor, sonra defterine dönüyor* Kıyıdaki filo dağıtıldı komutanım. İkiz fırkateyn de, muhrip de battı."
     },
     {
       "who": "caylak",
@@ -242,7 +274,7 @@
     },
     {
       "who": "kontrol",
-      "text": "Sığınaktakiler güvende. Ama filo hâlâ kıyıda."
+      "text": "Muhrip yerinde duruyor komutanım. Filo hâlâ kıyıda."
     },
     {
       "who": "koca",

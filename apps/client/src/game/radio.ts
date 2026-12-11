@@ -1,4 +1,4 @@
-import type { RadioCue, Speaker, StoryDef, World, WorldEvent } from '@gokpence/shared';
+import { enemyById, type RadioCue, type Speaker, type StoryDef, type World, type WorldEvent } from '@gokpence/shared';
 import { field } from './layout';
 
 /** Ekranda gösterilen tek telsiz satırı */
@@ -36,6 +36,7 @@ export class RadioDirector {
   private lineId = 0;
   private readonly seen = new Set<string>();
   private readonly bossCount = new Map<string, number>();
+  private readonly bossKills = new Map<string, number>();
   private readonly bossHalfDone = new Set<number>();
   private bossUid = 0;
   private hit = false;
@@ -55,9 +56,17 @@ export class RadioDirector {
     this.queue.push({ cue, at: this.time });
   }
 
-  /** World olayları (bölüm, pickup, fıçı tonosu, ilk hasar). Kurtarma bölgesi game-v2'de yok: 'rescued' tetikleyicisi hiç çalmaz. */
+  /** World olayları (bölüm, pickup, fıçı tonosu, ilk hasar, boss ölümü). */
   onEvent(ev: WorldEvent): void {
     switch (ev.type) {
+      case 'kill':
+        // boss ölümü: o türden kaçıncı ölüm (1 tabanlı), bossAppear sırasıyla aynı
+        if (enemyById(ev.enemy).boss) {
+          const n = (this.bossKills.get(ev.enemy) ?? 0) + 1;
+          this.bossKills.set(ev.enemy, n);
+          this.trigger('bossDown', ev.enemy, n);
+        }
+        break;
       case 'section':
         this.trigger(`section:${ev.name}`);
         break;
