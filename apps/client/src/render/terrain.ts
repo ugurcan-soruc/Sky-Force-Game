@@ -408,17 +408,26 @@ export class CoastTerrain {
   }
 
   /**
-   * Tank ezmesi: (x, z) çevresinde r yarıçapına giren canlı evleri gizler (ölçeği sıfırlanır) ve ezilenlerin
+   * Kara hedefi (bunker, radar...) doğduğu yerdeki canlı binaları sessizce kaldırır: yapı başka bir binanın
+   * içine gömülü görünmesin. Sim dekoru bilmez; yalnız canlı çizilen binalar kaldırılabilir (pişmiş dekor kalır).
+   */
+  clearAt(x: number, z: number, r: number): number {
+    return this.crushAt(x, z, r, BUILDING_LIVE_KINDS).length;
+  }
+
+  /**
+   * Tank ezmesi: (x, z) çevresinde r yarıçapına giren canlı evleri (kinds: varsayılan evler) gizler (ölçeği sıfırlanır) ve ezilenlerin
    * taban konumlarını döndürür (toz/patlama efekti için). Sim evleri bilmez, tank düz aşağı iner; evlerin
    * içinden geçmek yerine üstünden ezerek geçer. Zemine pişmiş gölgesi yerinde kalır (enkaz izi gibi).
    */
-  crushAt(x: number, z: number, r: number): Vector3[] {
+  crushAt(x: number, z: number, r: number, kinds: ReadonlySet<DecorKind> = FACADE_KINDS): Vector3[] {
     const out: Vector3[] = [];
     const ci = Math.floor(z / CHUNK_L);
     for (let i = ci - 1; i <= ci + 1; i++) {
       const c = this.chunks.get(i);
       if (!c) continue;
       for (const g of c.crushable) {
+        if (!kinds.has(g.kind)) continue;
         const d = g.data;
         let hit = false;
         for (let j = 0; j < d.length; j += 16) {
@@ -749,8 +758,8 @@ export class CoastTerrain {
         // yalnızca bu parçanın kendi nesneleri (komşudan taşanlar o parçada çizilir)
         const data = new Float32Array(own[k][vi] ?? []);
         if (!data.length) return;
-        // evler tank ezince tek tek gizlenir: tamponu güncellenebilir tutulur
-        const crush = FACADE_KINDS.has(k) ? { kind: k, data, meshes: [] as Mesh[], crushed: new Set<number>() } : null;
+        // evler tank ezince, binalar üstüne kara hedefi doğunca tek tek gizlenir: tamponu güncellenebilir tutulur
+        const crush = FACADE_KINDS.has(k) || BUILDING_LIVE_KINDS.has(k) ? { kind: k, data, meshes: [] as Mesh[], crushed: new Set<number>() } : null;
         if (crush) crushable.push(crush);
         for (const base of variant) {
           const m = base.clone(`${base.name}_live_${index}`) as Mesh;

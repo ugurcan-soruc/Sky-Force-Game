@@ -37,7 +37,7 @@ const plainLength = (text: string) => segments(text).reduce((n, g) => n + g.text
  * Parçaları çizer; `upto` harften sonrası görünmez ama yerini tutar (yazı makinesi). Böylece kutu baştan son boyutunda
  * durur ve yazı soldan sağa akarken kelimeler satır değiştirmez.
  */
-function Rich({ text, upto = Infinity }: { text: string; upto?: number }) {
+export function Rich({ text, upto = Infinity }: { text: string; upto?: number }) {
   const parts: ReactNode[] = [];
   let left = upto;
   segments(text).forEach((g, i) => {

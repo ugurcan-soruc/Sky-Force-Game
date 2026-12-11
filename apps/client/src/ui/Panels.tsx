@@ -4,11 +4,12 @@ import { Fragment, type ReactNode } from 'react';
 import type { Controller } from '../game/controller';
 import { ui, useUi } from '../game/uiStore';
 import { store } from '../state';
+import { HangarTour } from './HangarTour';
 import { fmt } from './hooks';
 import './panels.css';
 
 /** Menünün üstünde açılan tam ekran panel: başlık, geri tuşu, içerik */
-export function Shell({ c, title, kicker, children, className }: { c: Controller; title: string; kicker: string; children: ReactNode; className?: string }) {
+export function Shell({ c, title, kicker, children, className, overlay }: { c: Controller; title: string; kicker: string; children: ReactNode; className?: string; overlay?: ReactNode }) {
   return (
     <motion.div className={`screen-panel ${className ?? ''}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.25 } }}>
       <motion.div
@@ -38,6 +39,7 @@ export function Shell({ c, title, kicker, children, className }: { c: Controller
       >
         {children}
       </motion.div>
+      {overlay}
     </motion.div>
   );
 }
@@ -68,7 +70,7 @@ export function Hangar({ c }: { c: Controller }) {
   const upOpen = c.upgradesOpen();
   const open = (v: boolean) => ui.set({ hangarSheet: v });
   return (
-    <Shell c={c} title="HANGAR" kicker={`Pilot Sv ${store.profile.pilotLevel}`} className="sp-hangar">
+    <Shell c={c} title="HANGAR" kicker={`Pilot Sv ${store.profile.pilotLevel}`} className="sp-hangar" overlay={<HangarTour c={c} />}>
       <div className="hg-bay">
         <button className="hg-arrow left" aria-label="Önceki uçak" onClick={() => c.hangarStep(-1)}>
           ‹
@@ -144,7 +146,7 @@ export function Hangar({ c }: { c: Controller }) {
                     return (
                       <Fragment key={u.key}>
                         {firstOfCat && <div className="hg-cat label">{UPGRADE_CATEGORY_NAMES[u.category]}</div>}
-                        <div className="hg-up-row">
+                        <div className="hg-up-row" data-up={u.key}>
                           <div className="hg-up-info">
                             <div className="hg-up-head">
                               <span>{u.name}</span>

@@ -26,13 +26,13 @@ describe('roket istasyonları (hardpoint)', () => {
   });
 
   for (const ac of AIRCRAFT) {
-    it(`${ac.id}: hiçbir atışta x ofseti 0 olmaz; ofsetler hardpoints sırasıyla eşleşir (salvo 0..3, geçici güç dahil)`, () => {
+    it(`${ac.id}: hiçbir atışta x ofseti 0 olmaz; ofsetler hardpoints sırasıyla eşleşir (geçici salvo 0..3)`, () => {
       const stations = stationsOf(ac.stats.hardpoints);
       for (const salvo of [0, 1, 2, 3]) {
-        for (const temp of [0, 2]) {
-          const w = new World(emptyMap(), ac.id, { god: true, upgrades: { salvo } });
-          w.player.tempSalvo = Math.min(temp, 3 - salvo);
-          const n = Math.min(stations.length, ac.stats.barrels + Math.min(3, salvo + w.player.tempSalvo));
+        for (const temp of [0]) {
+          const w = new World(emptyMap(), ac.id, { god: true });
+          w.player.tempSalvo = salvo + temp;
+          const n = Math.min(stations.length, ac.stats.barrels + Math.min(3, w.player.tempSalvo));
           const all: number[] = [];
           let shots = 0;
           for (let i = 0; i < 60 * 20 && shots < 25; i++) {

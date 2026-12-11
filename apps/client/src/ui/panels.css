@@ -428,3 +428,51 @@
   height: 52px;
   font-size: 18px;
 }
+/* ---- hangar odak tanıtımı (HangarTour): .coach / .coach-hole / .coach-tip menu.css'te ---- */
+.tour {
+  z-index: 30;
+}
+.tour-dim {
+  position: absolute;
+  inset: 0;
+  background: rgba(2, 7, 14, 0.8);
+}
+.tour-tip {
+  width: min(340px, calc(100% - 16px));
+  max-width: none;
+  pointer-events: auto;
+  border-color: color-mix(in srgb, var(--sp) 60%, transparent);
+  border-top-color: var(--sp);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tour-tip .coach-who {
+  margin-bottom: 0;
+  color: var(--sp);
+}
+.tour-narr {
+  font-style: italic;
+  color: #cfe2f2;
+}
+.tour-next {
+  align-self: flex-end;
+  padding: 6px 14px;
+  border: 0;
+  background: linear-gradient(90deg, rgba(255, 181, 71, 0.95), rgba(255, 140, 40, 0.85));
+  color: #1b0f00;
+  font-family: var(--f-head);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+.tour-hint {
+  align-self: flex-end;
+  font-family: var(--f-head);
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  color: #ffd56a;
+  text-transform: uppercase;
+  animation: coach-bob 0.9s ease-in-out infinite alternate;
+}

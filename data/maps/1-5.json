@@ -65,10 +65,10 @@
     { "at": 816, "enemy": "helicopter", "pattern": "pair", "count": 2, "x": 0, "width": 12 },
     { "at": 837, "enemy": "patrol_boat", "pattern": "sea", "count": 3 },
     { "at": 858, "enemy": "swarm_drone", "pattern": "snake", "count": 8, "x": -4 },
-    { "at": 881, "enemy": "destroyer", "pattern": "sea", "count": 1 },
-    { "at": 886, "enemy": "patrol_boat", "pattern": "sea", "count": 2 },
-    { "at": 928, "enemy": "patrol_boat", "pattern": "sea", "count": 3 },
-    { "at": 970, "enemy": "patrol_boat", "pattern": "sea", "count": 2 }
+    { "at": 881, "enemy": "patrol_boat", "pattern": "sea", "count": 2 },
+    { "at": 902, "enemy": "patrol_boat", "pattern": "sea", "count": 3 },
+    { "at": 922, "enemy": "patrol_boat", "pattern": "sea", "count": 2 },
+    { "at": 940, "enemy": "destroyer", "pattern": "sea", "count": 1 }
   ],
   "terrain": {
     "coast": [

@@ -89,6 +89,8 @@ export interface UiState {
   profileRev: number;
   fps: number;
   /** hangarda geliştirme sayfası açık mı (uçağa dokununca) */
+  /** hangar odak tanıtımında sıradaki adım (HANGAR_TOUR indeksi); null = tanıtım yok */
+  hangarTour: number | null;
   hangarSheet: boolean;
 }
 
@@ -125,6 +127,7 @@ let state: UiState = {
   profileRev: 0,
   fps: 0,
   hangarSheet: false,
+  hangarTour: null,
 };
 
 const listeners = new Set<() => void>();

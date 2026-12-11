@@ -285,26 +285,37 @@ describe('düşman davranışı', () => {
     spawns: [{ at: 5, enemy, pattern, count: 1, x: 0 }],
   });
 
-  it('helikopter oyuncunun önünde asılı kalır, sonra ekrandan çıkar', () => {
+  it('helikopter oyuncunun önünde asılı kalır, sonra üste geri çekilir ama ekrandan kaçmaz', () => {
     const F = FIELD;
     const w = new World(only('helicopter'), 'tb2', { god: true });
     let hoverSteps = 0;
-    let seen = false;
-    for (let i = 0; i < 60 * 30; i++) {
+    let firstRel = 0;
+    let lastRel = 0;
+    let arrived = false;
+    let offAfterArrive = 0;
+    for (let i = 0; i < 60 * 40; i++) {
       w.step(idle);
       const h = w.enemies.find((e) => e.def.id === 'helicopter');
-      if (h) {
-        // yalnızca hareketi ölç: oyuncunun otomatik ateşi düşürmesin
-        h.hp = 1e9;
-        seen = true;
-        const rel = h.z - w.scroll;
-        if (rel > F.maxDz && rel < F.maxDz + 12) hoverSteps++;
+      if (!h) continue;
+      // yalnızca hareketi ölç: oyuncunun otomatik ateşi düşürmesin
+      h.hp = 1e9;
+      const rel = h.z - w.scroll;
+      if (rel > F.maxDz && rel < F.maxDz + 12) hoverSteps++;
+      if (!arrived && onScreen(h.x, h.y, rel)) {
+        arrived = true;
+        firstRel = rel;
       }
+      if (arrived && !onScreen(h.x, h.y, rel)) offAfterArrive++;
+      lastRel = rel;
     }
-    expect(seen).toBe(true);
-    // ~7 sn bekleme (geliş/çıkış hariç en az 4 sn)
+    // ~7 sn bekleme (geliş hariç en az 4 sn)
     expect(hoverSteps).toBeGreaterThan(60 * 4);
-    expect(w.enemies.some((e) => e.def.id === 'helicopter')).toBe(false);
+    // 40 sn sonra hâlâ sahada ve ekranda: kaçmadı
+    expect(w.enemies.some((e) => e.def.id === 'helicopter')).toBe(true);
+    expect(offAfterArrive).toBe(0);
+    // bekleme hattından üste doğru geri çekildi
+    expect(lastRel).toBeGreaterThan(F.maxDz + 7 + 1);
+    expect(firstRel).toBeGreaterThan(0);
   });
 
   it('korvet tek atışta 3 mermilik yelpaze atar', () => {
@@ -482,10 +493,16 @@ describe('özel yetenek: TB2 fıçı tonosu', () => {
     }
   });
 
-  it('salvo: 3 yükseltmesi 4lü kanat salvosu, mam_l güdüm ve mam_t alan hasarı uygular', () => {
-    const wQuad = new World(mapById('1-1'), 'tb2', { upgrades: { salvo: 3 } });
-    for (let i = 0; i < 10 && wQuad.bullets.length === 0; i++) wQuad.step(idle);
-    expect(wQuad.bullets.length).toBe(4);
+  it('Roket Hasarı roket sayısını değil hasarı artırır; mam_l güdüm ve mam_t alan hasarı uygular', () => {
+    const w0 = new World(mapById('1-1'), 'tb2');
+    const wDmg = new World(mapById('1-1'), 'tb2', { upgrades: { damage: 3 } });
+    for (let i = 0; i < 10 && wDmg.bullets.length === 0; i++) {
+      w0.step(idle);
+      wDmg.step(idle);
+    }
+    expect(wDmg.bullets.length).toBe(2);
+    expect(wDmg.bullets.length).toBe(w0.bullets.length);
+    expect(wDmg.bullets[0]!.dmg).toBeCloseTo(w0.bullets[0]!.dmg * 1.75, 9);
 
     // mam_l güdüm: öndeki düşmana doğru x yönünde yönelir, arkadakine dönmez
     const wHom = new World(mapById('1-1'), 'tb2', { upgrades: { munition: 1 } });
@@ -523,10 +540,11 @@ describe('oyun içi drop sistemi', () => {
     expect(w.events.some((e) => e.type === 'pickup' && e.kind === 'weapon')).toBe(true);
 
     // zaten Sv 3 salvo varken weapon drop alınınca tempRateBoost artar
-    const wMax = new World(mapById('1-1'), 'tb2', { upgrades: { salvo: 3 } });
+    const wMax = new World(mapById('1-1'), 'tb2');
+    wMax.player.tempSalvo = 3;
     wMax.pickups.push({ uid: 2, kind: 'weapon', x: wMax.player.x, y: wMax.player.y, z: wMax.player.z });
     wMax.step(idle);
-    expect(wMax.player.tempSalvo).toBe(0);
+    expect(wMax.player.tempSalvo).toBe(3);
     expect(wMax.player.tempRateBoost).toBe(1);
   });
 
@@ -580,16 +598,16 @@ describe('hangar yükseltmeleri', () => {
     expect(p.oz).toBe(100_000);
   });
 
-  it('effectiveCombatStats atış aralığı, salvo ve mühimmat tipini hesaplar', () => {
+  it('effectiveCombatStats atış aralığı, roket hasarı ve mühimmat tipini hesaplar', () => {
     const base = aircraftById('tb2').stats;
     const lv0 = effectiveCombatStats(base);
     expect(lv0.fireInterval).toBeCloseTo(base.fireInterval, 6);
-    expect(lv0.salvo).toBe(0);
+    expect(lv0.damageMul).toBe(1);
     expect(lv0.munition).toBe('mam_c');
 
-    const lvMax = effectiveCombatStats(base, { fireRate: 2, salvo: 3, munition: 2 });
-    expect(lvMax.fireInterval).toBeCloseTo(base.fireInterval * 0.85 * 0.85, 6);
-    expect(lvMax.salvo).toBe(3);
+    const lvMax = effectiveCombatStats(base, { fireRate: 2, damage: 3, munition: 2 });
+    expect(lvMax.fireInterval).toBeCloseTo(base.fireInterval * 0.9 * 0.9, 6);
+    expect(lvMax.damageMul).toBeCloseTo(1.75, 9);
     expect(lvMax.munition).toBe('mam_l');
   });
 });

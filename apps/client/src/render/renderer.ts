@@ -21,7 +21,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { ParticleSystem } from '@babylonjs/core/Particles/particleSystem';
 import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline';
 import { Scene } from '@babylonjs/core/scene';
-import { ALT_HIGH, BARREL_ROLL_DURATION, BOMB_FALL, aircraftById, VIEW_CENTER_DZ, SCROLL_SPEED, VIEW_ZOOM, ZONE_RADIUS, coastHeight, coastX, type Bomb, type Enemy, type EnemyDef, type Pickup, type PickupKind, type RescueHeli, type World, type WorldEvent, type Zone } from '@gokpence/shared';
+import { ALT_HIGH, BARREL_ROLL_DURATION, BOMB_FALL, LAND_CLEARANCE, aircraftById, VIEW_CENTER_DZ, SCROLL_SPEED, VIEW_ZOOM, ZONE_RADIUS, coastHeight, coastX, type Bomb, type Enemy, type EnemyDef, type Pickup, type PickupKind, type RescueHeli, type World, type WorldEvent, type Zone } from '@gokpence/shared';
 import { devFlags } from '../dev/dev';
 import { VISIBLE_WIDTH } from '../game/layout';
 import { resolveTerrainProfile, type MapTheme } from '@gokpence/shared';
@@ -203,6 +203,8 @@ export class Renderer {
 
   private views = new Map<number, EnemyView>();
   private pools = new Map<string, EnemyView[]>();
+  /** görev girişinde kare başına birer birer ön ısıtılacak düşman türleri (bkz. prewarmEnemies) */
+  private warmQueue: EnemyDef[] = [];
   private sinking: Sinking[] = [];
   private kinds = new Map<string, KindInfo>();
   private playerAlive = true;
@@ -599,6 +601,9 @@ export class Renderer {
 
   /** Oyun dünyasını çizer. */
   sync(world: World, dt: number): void {
+    // ön ısıtma: kare başına bir tür (giriş animasyonu sırasında biter, tek karede yığılmaz)
+    const warm = this.warmQueue.shift();
+    if (warm) this.prewarm(warm);
     this.anchorZ = world.scroll;
     this.showcaseZ = world.scroll;
     const p = world.player;
@@ -952,6 +957,8 @@ export class Renderer {
         v = this.acquire(e.def);
         this.views.set(e.uid, v);
         fresh = true;
+        // sabit kara yapısı (bunker, radar, uçaksavar, depo) bir binanın içine doğmasın: altındaki canlı binalar kalkar
+        if (e.def.layer === 'ground' && e.def.behavior === 'static') this.terrain.clearAt(e.x, e.z, e.def.radius + LAND_CLEARANCE);
       }
       const r = v.model.root;
       const air = e.def.layer === 'air';
@@ -1656,6 +1663,15 @@ export class Renderer {
     // Eskiden burada tüm parçalar silinip bir sonraki karede hepsi birden pişiriliyordu (görev başı takılması).
     for (const t of this.trails) t.reset();
     this.prewarm(RESCUE_HELI_DEF);
+  }
+
+  /**
+   * Haritada çıkacak bütün düşman türlerini sıraya alır. Bir tür ilk kez ekrana geldiğinde model kurma, gölge
+   * siluetini çizme ve shader derleme aynı karede olup yüzlerce ms takılma yapıyordu (1-4 ortası: radar, uçaksavar,
+   * bunker). Havuzlar oturum boyu kalır; önceden ısıtılmış türler atlanır.
+   */
+  prewarmEnemies(defs: readonly EnemyDef[]): void {
+    for (const d of defs) if (!this.pools.get(d.id)?.length && !this.warmQueue.some((q) => q.id === d.id)) this.warmQueue.push(d);
   }
 
   /**

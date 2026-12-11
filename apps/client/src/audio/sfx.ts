@@ -1,48 +1,95 @@
 /**
- * Prosedürel ses efektleri: dış dosya yok, tamamı WebAudio ile sentezlenir
- * (osilatör + gürültü tamponu + filtre + zarf).
+ * Oyun sesi: dosyadan örnekler (assets/audio/sound_effects), dosyası olmayan sesler için WebAudio sentezi
+ * (oyuncu ve düşman atışı) ve müzik (Music).
  *
  * - AudioContext ilk kullanıcı jestinde (pointerdown / keydown / touchstart) oluşur ve resume edilir.
- * - Ana ses düşük (MASTER), eşzamanlı ses sayısı ve aynı türden ses aralığı sınırlı.
- * - Sessize alma: localStorage 'gp.mute' ('1' = sessiz).
+ * - Zincir: sentez → synthBus ─┐
+ *           örnekler ─────────→ sfxBus ─→ master → hoparlör
+ *           müzik ────────────→ musicBus ─┘
+ * - Ses düzeyleri (ana / müzik / efekt) ve sessize alma localStorage'da kalır.
+ * - Eşzamanlı ses sayısı ve aynı türden ses aralığı sınırlı.
  * - Simülasyona dokunmaz; yalnız istemci tarafı geri bildirimdir.
  */
 
-const MASTER = 0.35;
-const MAX_VOICES = 16;
+import { SAMPLE_URLS, type Playlist, type SampleName } from './bank';
+import { Music } from './music';
+import { DEFAULT_VOLUMES, PAUSE_MUSIC, TUNE, type Tune, type TuneKey } from './tuning';
+
+/** sentez seslerinin örneklere göre düzeyi */
+const SYNTH_TRIM = 0.4;
+const MAX_VOICES = 24;
 const MUTE_KEY = 'gp.mute';
+const VOL_KEY = 'gp.vol';
+
+export interface Volumes {
+  master: number;
+  music: number;
+  sfx: number;
+}
+const DEFAULT_VOL: Volumes = DEFAULT_VOLUMES;
 
 /** Ses türü başına asgari aralık (sn) */
 const MIN_GAP = {
   shot: 0.07,
-  hit: 0.04,
+  hit: 0.05,
+  clang: 0.08,
   enemyShot: 0.09,
-  boom: 0.035,
+  boom: 0.04,
+  bigBoom: 0.12,
   hurt: 0.15,
   warn: 1.5,
   bossDeath: 1,
-  oz: 0.08,
+  oz: 0.06,
+  pickup: 0.1,
+  ui: 0.05,
+  misc: 0.1,
+  radio: 0.08,
 } as const;
 
 type Kind = keyof typeof MIN_GAP;
 export type BoomSize = 0 | 1 | 2;
+
+interface PlayOpts {
+  vol?: number;
+  pan?: number;
+  /** çalma hızı (perde): >1 tiz ve kısa */
+  rate?: number;
+  /** başlangıç gecikmesi (sn) */
+  delay?: number;
+  /** en fazla bu kadar çalar, sonunda söner (sn) */
+  dur?: number;
+  /** dosya içinde başlangıç (sn) */
+  offset?: number;
+}
 
 type Ctor = typeof AudioContext;
 
 class Sfx {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
+  private sfxBus: GainNode | null = null;
+  private musicBus: GainNode | null = null;
+  private synthBus: GainNode | null = null;
   private noiseBuf: AudioBuffer | null = null;
+  private buffers: Partial<Record<SampleName, AudioBuffer>> = {};
   private voices = 0;
   private last: Partial<Record<Kind, number>> = {};
   private muted = false;
+  private vol: Volumes = { ...DEFAULT_VOL };
   private bound = false;
+  private loops = new Map<TuneKey, { src: AudioBufferSourceNode; gain: GainNode }>();
+  readonly music = new Music(
+    () => this.ctx,
+    () => this.musicBus,
+  );
 
   constructor() {
     try {
       this.muted = localStorage.getItem(MUTE_KEY) === '1';
+      const v = JSON.parse(localStorage.getItem(VOL_KEY) ?? 'null') as Partial<Volumes> | null;
+      if (v) for (const k of ['master', 'music', 'sfx'] as const) if (typeof v[k] === 'number') this.vol[k] = clamp01(v[k]);
     } catch {
-      /* depolama kapalı: sesli kal */
+      /* depolama kapalı: varsayılanlar */
     }
   }
 
@@ -50,14 +97,21 @@ class Sfx {
   init(): void {
     if (this.bound || typeof window === 'undefined') return;
     this.bound = true;
+    // dinleyici kalıcı: müzik tarayıcı tarafından engellenirse sonraki jestte yeniden denenir
     const unlock = () => {
       this.ensure();
-      if (this.ctx?.state === 'running') {
-        for (const t of ['pointerdown', 'keydown', 'touchstart'] as const) window.removeEventListener(t, unlock, true);
-        this.bound = false;
-      }
+      this.music.sync();
     };
     for (const t of ['pointerdown', 'keydown', 'touchstart'] as const) window.addEventListener(t, unlock, true);
+    // arayüz düğmelerinin tıklama sesi (tek yerden; her düğmeye ayrı ayrı bağlamak gerekmez)
+    window.addEventListener(
+      'click',
+      (e) => {
+        const b = (e.target as Element | null)?.closest?.('button');
+        if (b && !(b as HTMLButtonElement).disabled) this.click();
+      },
+      true,
+    );
   }
 
   private ensure(): void {
@@ -66,20 +120,54 @@ class Sfx {
       if (!C) return;
       const ctx = new C();
       const master = ctx.createGain();
-      master.gain.value = this.muted ? 0 : MASTER;
-      master.connect(ctx.destination);
+      // birçok ses üst üste binince (ve 1'den büyük düzeylerle) kırpılmasın
+      const limiter = ctx.createDynamicsCompressor();
+      limiter.threshold.value = -10;
+      limiter.knee.value = 6;
+      limiter.ratio.value = 12;
+      limiter.attack.value = 0.003;
+      limiter.release.value = 0.2;
+      master.connect(limiter);
+      limiter.connect(ctx.destination);
+      const sfxBus = ctx.createGain();
+      sfxBus.connect(master);
+      const musicBus = ctx.createGain();
+      musicBus.connect(master);
+      const synthBus = ctx.createGain();
+      synthBus.gain.value = SYNTH_TRIM;
+      synthBus.connect(sfxBus);
       // 1 sn beyaz gürültü; tüm gürültü sesleri bunu döngüsüz/ofsetli çalar
       const buf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
       const d = buf.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       this.ctx = ctx;
       this.master = master;
+      this.sfxBus = sfxBus;
+      this.musicBus = musicBus;
+      this.synthBus = synthBus;
       this.noiseBuf = buf;
+      this.applyVolumes(true);
+      this.loadSamples();
     }
-    if (this.ctx.state === 'suspended') void this.ctx.resume();
+    if (this.ctx.state === 'suspended') void this.ctx.resume().then(() => this.music.sync());
   }
 
-  // ------------------------------------------------------------ sessize alma
+  private loadSamples(): void {
+    const ctx = this.ctx!;
+    for (const [name, url] of Object.entries(SAMPLE_URLS) as [SampleName, string][]) {
+      fetch(url)
+        .then((r) => r.arrayBuffer())
+        .then((ab) => ctx.decodeAudioData(ab))
+        .then((b) => {
+          this.buffers[name] = b;
+        })
+        .catch(() => {
+          /* dosya yok/bozuk: o ses çalmaz */
+        });
+    }
+  }
+
+  // ------------------------------------------------------------ ayarlar
 
   isMuted(): boolean {
     return this.muted;
@@ -92,7 +180,7 @@ class Sfx {
     } catch {
       /* yoksay */
     }
-    if (this.master && this.ctx) this.master.gain.setTargetAtTime(m ? 0 : MASTER, this.ctx.currentTime, 0.02);
+    this.applyVolumes();
   }
 
   toggleMute(): boolean {
@@ -100,95 +188,273 @@ class Sfx {
     return this.muted;
   }
 
+  volumes(): Volumes {
+    return { ...this.vol };
+  }
+
+  setVolume(k: keyof Volumes, v: number): void {
+    this.vol[k] = clamp01(v);
+    try {
+      localStorage.setItem(VOL_KEY, JSON.stringify(this.vol));
+    } catch {
+      /* yoksay */
+    }
+    this.applyVolumes();
+  }
+
+  private applyVolumes(now = false): void {
+    const ctx = this.ctx;
+    if (!ctx || !this.master || !this.sfxBus || !this.musicBus) return;
+    // algılanan ses düzeyi doğrusal değil: kaydırıcı değerinin karesi daha doğal hissettirir
+    const set = (g: GainNode, v: number) => (now ? (g.gain.value = v) : g.gain.setTargetAtTime(v, ctx.currentTime, 0.03));
+    set(this.master, this.muted ? 0 : this.vol.master ** 2);
+    set(this.sfxBus, this.vol.sfx ** 2);
+    set(this.musicBus, this.vol.music ** 2);
+  }
+
+  // ------------------------------------------------------------ müzik
+
+  /** delay: listeye geçmeden önce bekleme (sn); bu arada önceki liste söner (zafer sesi duyulsun diye) */
+  playMusic(list: Playlist | null, delay = 0): void {
+    this.music.play(list, delay);
+  }
+
+  duckMusic(on: boolean): void {
+    this.music.setDuck(on ? PAUSE_MUSIC : 1);
+  }
+
   // ------------------------------------------------------------ olaylar
 
   /** pan: -1..1 (sol..sağ) */
   playerShot(pan = 0): void {
-    this.voice('shot', 0.09, pan, (t, out) => [
-      this.osc('triangle', 720, 330, t, 0.06, out),
-      this.noise(t, 0.03, 'highpass', 3500, 3500, 0.7, out, 0.25),
-    ]);
+    if (!this.fx('shot', 'playerShot', { pan, rate: 1 + Math.random() * 0.12 }))
+      this.voice('shot', 0.09, pan, (t, out) => [
+        this.osc('triangle', 720, 330, t, 0.06, out),
+        this.noise(t, 0.03, 'highpass', 3500, 3500, 0.7, out, 0.25),
+      ]);
+  }
+
+  click(): void {
+    this.fx('ui', 'click');
   }
 
   enemyHit(pan = 0): void {
-    this.voice('hit', 0.16, pan, (t, out) => [
-      this.osc('square', 1500, 850, t, 0.035, out, 0.5),
-      this.noise(t, 0.03, 'bandpass', 3200, 2400, 1.2, out, 0.6),
-    ]);
+    if (!this.fx('hit', Math.random() < 0.5 ? 'hitA' : 'hitB', { pan, rate: 0.9 + Math.random() * 0.25 }))
+      this.voice('hit', 0.16, pan, (t, out) => [
+        this.osc('square', 1500, 850, t, 0.035, out, 0.5),
+        this.noise(t, 0.03, 'bandpass', 3200, 2400, 1.2, out, 0.6),
+      ]);
+  }
+
+  /** mermi sekmesi (fıçı tonosu / zırh) */
+  deflect(pan = 0): void {
+    this.fx('clang', 'deflect', { pan, rate: 0.9 + Math.random() * 0.3 });
   }
 
   enemyShot(pan = 0): void {
-    this.voice('enemyShot', 0.16, pan, (t, out) => [
-      this.osc('sine', 150, 70, t, 0.13, out, 0.8),
-      this.noise(t, 0.12, 'lowpass', 700, 250, 0.8, out, 0.7),
+    if (!this.fx('enemyShot', 'enemyShot', { pan, rate: 0.9 + Math.random() * 0.2 }))
+      this.voice('enemyShot', 0.16, pan, (t, out) => [
+        this.osc('sine', 150, 70, t, 0.13, out, 0.8),
+        this.noise(t, 0.12, 'lowpass', 700, 250, 0.8, out, 0.7),
+      ]);
+  }
+
+  /** size: 0 küçük, 1 orta, 2 büyük; drone: dron patlaması (boomSmall). Dron dışındaki küçük ve orta: boomMid */
+  explosion(size: BoomSize, pan = 0, drone = false): void {
+    const rate = 0.92 + Math.random() * 0.16;
+    const key: TuneKey = drone ? 'boomSmall' : size === 2 ? 'boomBig' : 'boomMid';
+    if (!this.fx(size === 2 ? 'bigBoom' : 'boom', key, { pan, rate })) this.synthBoom(size, pan);
+  }
+
+  /** dosyası olmayan kurulumlar için sentez patlama */
+  private synthBoom(size: BoomSize, pan: number): void {
+    const len = [0.26, 0.5, 1.1][size];
+    const cut = [2400, 1700, 1300][size];
+    this.voice('boom', [0.42, 0.6, 0.85][size], pan, (t, out) => [
+      this.noise(t, len, 'lowpass', cut, 70 + 250 / (size + 1), 0.8, out),
+      size > 0 ? this.osc('sine', 120 - size * 30, 30, t, len * 0.85, out, 0.8) : null,
     ]);
   }
 
-  /** size: 0 küçük, 1 orta, 2 büyük */
-  explosion(size: BoomSize, pan = 0): void {
-    if (size === 0) {
-      this.voice('boom', 0.42, pan, (t, out) => [this.noise(t, 0.26, 'lowpass', 2400, 320, 0.8, out)]);
-    } else if (size === 1) {
-      this.voice('boom', 0.6, pan, (t, out) => [
-        this.noise(t, 0.5, 'lowpass', 1700, 160, 0.8, out),
-        this.osc('sine', 120, 42, t, 0.4, out, 0.7),
-      ]);
-    } else {
-      this.voice('boom', 0.85, pan, (t, out) => [
-        this.noise(t, 1.1, 'lowpass', 1300, 70, 0.9, out),
-        this.osc('sine', 72, 26, t, 0.95, out, 1),
-        this.noise(t + 0.09, 0.45, 'bandpass', 900, 220, 0.7, out, 0.5),
-      ]);
-    }
+  bombHit(pan = 0): void {
+    this.fx('bigBoom', 'bombHit', { pan });
   }
 
-  playerHurt(): void {
-    this.voice('hurt', 0.55, 0, (t, out) => [
-      this.osc('sawtooth', 240, 70, t, 0.32, out, 0.7, 900),
-      this.noise(t, 0.2, 'lowpass', 1800, 300, 0.9, out, 0.8),
-    ]);
+  playerHurt(lostPower = false): void {
+    this.fx('hurt', 'hurt');
+    if (lostPower) this.fx('misc', 'powerLost', { delay: 0.08 });
   }
 
-  /** Siren benzeri iki ton (üç tur). */
   bossWarning(): void {
-    this.voice('warn', 0.24, 0, (t, out) => {
-      const o = this.osc('square', 440, 440, t, 2.2, out, 1, 1700, true);
-      if (!o) return [];
-      const f = o.frequency;
-      f.cancelScheduledValues(t);
-      for (let i = 0; i < 6; i++) f.setValueAtTime(i % 2 ? 587 : 440, t + i * 0.36);
-      return [o];
-    });
+    this.fx('warn', 'bossWarning');
   }
 
-  /** Öz parçası toplama: kısık, tiz küçük zil. step: art arda toplama sırası (0..7), perde yükselir. */
+  lowHp(): void {
+    this.fx('misc', 'lowHp');
+  }
+
+  /** Öz parçası toplama. step: art arda toplama sırası (0..7), perde yükselir. */
   oz(pan = 0, step = 0): void {
-    const k = 1 + Math.min(7, Math.max(0, step)) * 0.06;
-    this.voice('oz', 0.06, pan, (t, out) => [
-      this.osc('sine', 1900 * k, 2500 * k, t, 0.07, out, 0.8),
-      this.osc('triangle', 3800 * k, 4400 * k, t, 0.04, out, 0.22),
-    ]);
+    this.fx('oz', 'oz', { pan, rate: 1 + Math.min(7, Math.max(0, step)) * 0.06 });
+  }
+
+  pickup(kind: 'weapon' | 'overdrive' | 'heal', pan = 0): void {
+    if (kind === 'overdrive') this.fx('pickup', 'overdrive', { pan });
+    else this.fx('pickup', 'pickup', { pan, rate: kind === 'heal' ? 0.9 : 1.1 });
+  }
+
+  barrelRoll(pan = 0): void {
+    this.fx('misc', 'roll', { pan });
+  }
+
+  missionTarget(): void {
+    this.fx('misc', 'missionTarget');
+  }
+
+  civiliansMarked(): void {
+    this.fx('misc', 'civiliansMarked');
+  }
+
+  success(): void {
+    this.fx('misc', 'success');
+  }
+
+  /** Telsiz: konuşma başlarken cızırtı, her satırda kısa sinyal, bitince kapanış cızırtısı */
+  radioOpen(): void {
+    this.fx('radio', 'radioOpen');
+  }
+
+  radioLine(): void {
+    this.fx('radio', 'radioLine');
+  }
+
+  radioClose(): void {
+    this.fx('radio', 'radioClose');
+  }
+
+  takeoff(): void {
+    this.fx('misc', 'takeoff');
+  }
+
+  victory(): void {
+    this.fx('misc', 'victory');
+  }
+
+  gameOver(): void {
+    this.fx('misc', 'gameOver');
+  }
+
+  heliArrive(pan = 0): void {
+    this.fx('misc', 'heliArrive', { pan });
   }
 
   bossDeath(pan = 0): void {
-    this.voice('bossDeath', 0.9, pan, (t, out) => [
-      this.noise(t, 2.2, 'lowpass', 1400, 60, 0.9, out),
-      this.osc('sine', 80, 20, t, 1.8, out, 1),
-      this.noise(t + 0.25, 0.5, 'bandpass', 800, 200, 0.7, out, 0.6),
-      this.noise(t + 0.6, 0.6, 'bandpass', 700, 150, 0.7, out, 0.5),
-    ]);
+    if (!this.fx('bossDeath', 'bossDeath1', { pan })) return this.synthBoom(2, pan);
+    this.fx('bigBoom', 'bossDeath2', { pan: -pan, delay: 0.35 });
+    this.fx('boom', 'bossDeath3', { pan, delay: 0.8 });
+  }
+
+  /** Döngü sesini açar/kapatır (kurtarma helikopteri gibi); düzey TUNE'dan. */
+  loop(key: TuneKey, on: boolean): void {
+    const ctx = this.ctx;
+    const cur = this.loops.get(key);
+    if (!ctx || !this.sfxBus) return;
+    const vol = TUNE[key].vol;
+    if (!on || this.muted) {
+      if (!cur) return;
+      this.loops.delete(key);
+      cur.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.25);
+      cur.src.stop(ctx.currentTime + 1.2);
+      return;
+    }
+    if (cur) {
+      cur.gain.gain.setTargetAtTime(vol, ctx.currentTime, 0.25);
+      return;
+    }
+    const buf = this.buffers[TUNE[key].sample];
+    if (!buf || ctx.state !== 'running') return;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    gain.gain.setTargetAtTime(vol, ctx.currentTime, 0.4);
+    src.connect(gain);
+    gain.connect(this.sfxBus);
+    src.start(ctx.currentTime, Math.random() * buf.duration);
+    src.onended = () => gain.disconnect();
+    this.loops.set(key, { src, gain });
+  }
+
+  stopLoops(): void {
+    for (const k of [...this.loops.keys()]) this.loop(k, false);
+  }
+
+  /** TUNE kaydını çalar; rate TUNE'daki hızla çarpılır. */
+  private fx(kind: Kind, key: TuneKey, o: { pan?: number; rate?: number; delay?: number } = {}): boolean {
+    const t: Tune = TUNE[key];
+    return this.sample(kind, t.sample, { vol: t.vol, offset: t.offset, dur: t.dur, rate: (t.rate ?? 1) * (o.rate ?? 1), pan: o.pan, delay: o.delay });
+  }
+
+  // ------------------------------------------------------------ örnek çalma
+
+  /** Bir örneği çalar; dosya yüklenmemişse false (çağıran sentez yedeğine düşebilir). */
+  private sample(kind: Kind, name: SampleName, o: PlayOpts = {}): boolean {
+    const ctx = this.ctx;
+    const bus = this.sfxBus;
+    const buf = this.buffers[name];
+    if (!ctx || !bus || !buf) return false;
+    if (this.muted || ctx.state !== 'running') return true;
+    if (this.voices >= MAX_VOICES) return true;
+    const t = ctx.currentTime + (o.delay ?? 0);
+    if (!o.delay) {
+      const prev = this.last[kind];
+      if (prev !== undefined && t - prev < MIN_GAP[kind]) return true;
+      this.last[kind] = t;
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.playbackRate.value = o.rate ?? 1;
+    const g = ctx.createGain();
+    const vol = o.vol ?? 1;
+    g.gain.setValueAtTime(vol, t);
+    const offset = o.offset ?? 0;
+    const full = (buf.duration - offset) / (o.rate ?? 1);
+    if (o.dur !== undefined && o.dur < full) {
+      const fade = Math.min(0.25, o.dur * 0.4);
+      g.gain.setValueAtTime(vol, t + o.dur - fade);
+      g.gain.linearRampToValueAtTime(0.0001, t + o.dur);
+    }
+    src.connect(g);
+    let tail: AudioNode = g;
+    if (o.pan && ctx.createStereoPanner) {
+      const p = ctx.createStereoPanner();
+      p.pan.value = Math.max(-1, Math.min(1, o.pan));
+      g.connect(p);
+      tail = p;
+    }
+    tail.connect(bus);
+    src.start(t, offset);
+    if (o.dur !== undefined && o.dur < full) src.stop(t + o.dur + 0.02);
+    this.voices++;
+    src.onended = () => {
+      this.voices--;
+      g.disconnect();
+      if (tail !== g) tail.disconnect();
+    };
+    return true;
   }
 
   // ------------------------------------------------------------ sentez yardımcıları
 
   /**
-   * Bir ses başlatır: zarf + pan + ses sayısı/aralık sınırı. build kaynak düğümlerini döner
+   * Bir sentez sesi başlatır: zarf + pan + ses sayısı/aralık sınırı. build kaynak düğümlerini döner
    * (hepsi bitince ses serbest kalır). Yeni oluşturulan düğümler `out`a bağlanır.
    */
   private voice(kind: Kind, vol: number, pan: number, build: (t: number, out: AudioNode) => (AudioScheduledSourceNode | null)[]): void {
     const ctx = this.ctx;
-    const master = this.master;
-    if (!ctx || !master || this.muted || ctx.state !== 'running') return;
+    const bus = this.synthBus;
+    if (!ctx || !bus || this.muted || ctx.state !== 'running') return;
     if (this.voices >= MAX_VOICES) return;
     const t = ctx.currentTime;
     const prev = this.last[kind];
@@ -203,10 +469,10 @@ class Sfx {
       panner = ctx.createStereoPanner();
       panner.pan.value = Math.max(-1, Math.min(1, pan));
       env.connect(panner);
-      panner.connect(master);
+      panner.connect(bus);
       tail = panner;
     } else {
-      env.connect(master);
+      env.connect(bus);
     }
     const srcs = build(t, env).filter((s): s is AudioScheduledSourceNode => !!s);
     if (srcs.length === 0) {
@@ -227,14 +493,14 @@ class Sfx {
   }
 
   /** Osilatör: f0'dan f1'e üstel kayar, kendi zarfı ile söner. cutoff verilirse alçak geçiren süzgeçten geçer. */
-  private osc(type: OscillatorType, f0: number, f1: number, t: number, dur: number, out: AudioNode, gain = 1, cutoff = 0, hold = false): OscillatorNode | null {
+  private osc(type: OscillatorType, f0: number, f1: number, t: number, dur: number, out: AudioNode, gain = 1, cutoff = 0): OscillatorNode | null {
     const ctx = this.ctx;
     if (!ctx) return null;
     const o = ctx.createOscillator();
     o.type = type;
     o.frequency.setValueAtTime(f0, t);
     if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t + dur);
-    const g = this.envelope(t, dur, gain, hold);
+    const g = this.envelope(t, dur, gain);
     if (cutoff > 0) {
       const f = ctx.createBiquadFilter();
       f.type = 'lowpass';
@@ -271,15 +537,18 @@ class Sfx {
     return s;
   }
 
-  /** Hızlı atak + üstel sönüm (hold: sürekli tutup sonda söner). */
-  private envelope(t: number, dur: number, peak: number, hold = false): GainNode {
+  /** Hızlı atak + üstel sönüm. */
+  private envelope(t: number, dur: number, peak: number): GainNode {
     const g = this.ctx!.createGain();
     g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(peak, t + 0.004);
-    if (hold) g.gain.setValueAtTime(peak, t + dur - 0.1);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     return g;
   }
+}
+
+function clamp01(v: number): number {
+  return Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0));
 }
 
 export const sfx = new Sfx();

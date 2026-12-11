@@ -60,8 +60,8 @@
       "file": "corvette.glb",
       "size": 6,
       "rotY": 0,
-      "y": 0.709,
-      "source": "corvette_blender.glb"
+      "y": 0.94,
+      "source": "corvette_i3d.glb"
     },
     "patrol_boat": {
       "file": "patrol_boat.glb",
@@ -108,23 +108,23 @@
     "aa_gun": {
       "file": "aa_gun.glb",
       "size": 2.4,
-      "rotY": 0,
+      "rotY": 3.141592653589793,
       "y": 0,
-      "source": "aa_gun_blender.glb"
+      "source": "aa_gun_i3d.glb"
     },
     "bunker": {
       "file": "bunker.glb",
       "size": 3.2,
-      "rotY": 0,
+      "rotY": 3.141592653589793,
       "y": 0,
-      "source": "bunker_blender.glb"
+      "source": "bunker_i3d.glb"
     },
     "radar": {
       "file": "radar.glb",
       "size": 2.8,
-      "rotY": 0,
+      "rotY": 3.141592653589793,
       "y": 0,
-      "source": "radar_blender.glb"
+      "source": "radar_i3d.glb"
     },
     "depot": {
       "file": "depot.glb",

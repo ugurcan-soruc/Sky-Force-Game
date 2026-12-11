@@ -8,6 +8,7 @@ release
 # ham (büyük) modeller ve dokular
 assets/raw/*
 !assets/raw/.gitkeep
+assets/referance_images/
 # oyunun kullandığı küçültülmüş modeller (npm run model çıktısı)
 apps/client/public/models/**/*.glb
 apps/client/public/models/**/*.gltf
@@ -28,3 +29,8 @@ CLAUDE.md
 docs/hikaye/_kaynaklar/
 docs/hikaye/gokpence/refs/
 docs/hikaye/touchstones/
+
+# ---- sesler git'e girmez (Pixabay lisansı: dosyalar tek başına dağıtılamaz). Yoksa oyun sentez seslerle, müziksiz açılır.
+apps/client/assets/audio/**/*.mp3
+apps/client/assets/audio/**/*.ogg
+apps/client/assets/audio/**/*.wav

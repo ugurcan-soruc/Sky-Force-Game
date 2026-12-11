@@ -25,7 +25,7 @@
     ]
   },
   {
-    "id": "frigate", "name": "Fırkateyn", "layer": "sea", "hp": 150, "radius": 4.2, "speed": 0.9, "score": 8000, "behavior": "boat",
+    "id": "frigate", "name": "Fırkateyn", "layer": "sea", "hp": 210, "radius": 4.2, "speed": 0.9, "score": 8000, "behavior": "boat",
     "boss": "mini", "hold": 4, "holdTime": 15, "weave": 1,
     "fire": null,
     "weapons": [
@@ -35,7 +35,7 @@
     ]
   },
   {
-    "id": "destroyer", "name": "Muhrip", "layer": "sea", "hp": 300, "radius": 5.2, "speed": 0.7, "score": 20000, "behavior": "boat",
+    "id": "destroyer", "name": "Muhrip", "layer": "sea", "hp": 450, "radius": 5.2, "speed": 0.7, "score": 20000, "behavior": "boat",
     "boss": "final", "hold": 6, "holdTime": 55, "weave": 1.5,
     "fire": null,
     "weapons": [

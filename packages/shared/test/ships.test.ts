@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   FIELD,
+  FINALE_END_DELAY,
+  FINALE_HOLD_MAX,
   MAPS,
   SCROLL_SPEED,
   World,
@@ -298,14 +300,14 @@ describe('gemi davranışı', () => {
     expect(xRange).toBeGreaterThan(0.3); // yanlara hafif salınır
   });
 
-  it('muhrip hold süresi boyunca durur, dolunca geri çekilip çıkar ve puan vermez', () => {
+  it('final boss (haritanın son boss u) ölene dek bekler; güvenlik süresi FINALE_HOLD_MAX dolunca geri çekilip çıkar ve puan vermez', () => {
     const w = new World(mapWith('destroyer', 60), 'tb2', { god: true });
     let holdSteps = 0;
     let sawLeave = false;
     let kills = 0;
     let leaveRelStart = 0;
     let maxRel = 0;
-    for (let i = 0; i < 60 * 120 && !w.finished; i++) {
+    for (let i = 0; i < 60 * (FINALE_HOLD_MAX + 70) && !w.finished; i++) {
       w.step(idle);
       keepAlive(w);
       for (const ev of w.events) if (ev.type === 'kill') kills++;
@@ -318,7 +320,7 @@ describe('gemi davranışı', () => {
         expect(w.bossTarget()).toBeNull();
       }
     }
-    const holdTime = enemyById('destroyer').holdTime!;
+    const holdTime = FINALE_HOLD_MAX;
     expect(holdSteps / 60).toBeGreaterThan(holdTime - 0.5);
     expect(holdSteps / 60).toBeLessThan(holdTime + 0.5);
     expect(sawLeave).toBe(true);
@@ -341,13 +343,47 @@ describe('gemi davranışı', () => {
     expect(w.finished).toBe(false);
     expect(w.bossTarget()).not.toBeNull();
     w.devKillAll();
-    for (let i = 0; i < 5; i++) w.step(idle);
+    // final boss ölünce patlamalar için FINALE_END_DELAY sn beklenir (Öz kristalleri toplanırsa ya da en çok 3 katı)
+    w.step(idle);
+    expect(w.finished).toBe(false);
+    for (let i = 0; i < 60 * FINALE_END_DELAY * 3 + 5 && !w.finished; i++) w.step(idle);
     expect(w.finished).toBe(true);
     expect(w.kills).toBe(1);
   });
 
-  it('fırkateyn ara boss: yavaşlayıp ~15 sn kalır, sonra normal akışla aşağı kayar', () => {
-    const w = new World(mapWith('frigate', 5000), 'tb2', { god: true });
+  it('final boss ölünce sahadaki diğer düşmanlar da patlar ve kalan doğuşlar iptal olur: boss son öldürülen düşmandır', () => {
+    const map: MapDef = {
+      ...mapById('1-1'),
+      length: 400,
+      spawns: [
+        { at: 0, enemy: 'destroyer', pattern: 'sea', count: 1 },
+        { at: 2, enemy: 'helicopter', pattern: 'pair', count: 2, x: 0, width: 10 },
+        { at: 300, enemy: 'jet', pattern: 'pair', count: 2, x: 0 },
+      ],
+      tuning: NEUTRAL,
+    };
+    const w = new World(map, 'tb2', { god: true });
+    for (let i = 0; i < 60 * 30 && !w.enemies.some((e) => e.def.id === 'destroyer' && e.bossState === 'hold'); i++) {
+      w.step(idle);
+      keepAlive(w);
+    }
+    const boss = w.enemies.find((e) => e.def.id === 'destroyer')!;
+    expect(boss.finale).toBe(true);
+    expect(w.enemies.filter((e) => e.def.id === 'helicopter' && e.hp > 0).length).toBe(2);
+    boss.hp = 0;
+    (w as unknown as { kill(e: unknown): void }).kill(boss);
+    expect(w.enemies.every((e) => e.hp <= 0)).toBe(true);
+    expect(w.kills).toBe(3);
+    for (let i = 0; i < 60 * 12 && !w.finished; i++) w.step(idle);
+    expect(w.finished).toBe(true);
+    expect(w.result!.cleared).toBe(true);
+    // jet çifti hiç doğmadı
+    expect(w.spawned).toBe(3);
+  });
+
+  it('fırkateyn ara boss (finalden önce): yavaşlayıp ~15 sn kalır, sonra normal akışla aşağı kayar', () => {
+    const m = mapWith('frigate', 5000);
+    const w = new World({ ...m, spawns: [...m.spawns, { at: 4000, enemy: 'destroyer', pattern: 'sea', count: 1 }] }, 'tb2', { god: true });
     let hold = 0;
     let slideStart = -1;
     let relAtSlide = 0;

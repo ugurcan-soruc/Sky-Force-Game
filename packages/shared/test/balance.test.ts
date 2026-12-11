@@ -92,12 +92,12 @@ describe('güç kaybı (hasar alınca)', () => {
     expect(w.player.tempSalvo).toBe(0);
   });
 
-  it('kaybedecek güç yoksa lostPower false; kalıcı salvo yükseltmesi etkilenmez', () => {
-    const w = new World(mapOf([]), 'tb2', { upgrades: { salvo: 2 } });
+  it('kaybedecek güç yoksa lostPower false; kalıcı hasar yükseltmesi etkilenmez', () => {
+    const w = new World(mapOf([]), 'tb2', { upgrades: { damage: 2 } });
     const ev = hit(w);
     expect(ev?.dmg).toBe(5);
     expect(ev?.lostPower).toBe(false);
-    expect(w.baseCombat.salvo).toBe(2);
+    expect(w.baseCombat.damageMul).toBeCloseTo(1.5, 9);
   });
 
   it('hasar gerçekten uygulanmadıysa (dokunulmazlık, god) güç kaybı olmaz', () => {

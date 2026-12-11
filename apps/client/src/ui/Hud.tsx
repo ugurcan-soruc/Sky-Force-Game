@@ -6,6 +6,7 @@ import { useUi, type BossState } from '../game/uiStore';
 import { fmt, useRolling } from './hooks';
 import './hud.css';
 import { RadioBox } from './Story';
+import { SettingsBody } from './Settings';
 
 const SEGMENTS = 12;
 
@@ -339,7 +340,7 @@ export function PauseOverlay({ c }: { c: Controller }) {
             <button className="btn primary" onClick={() => c.setPaused(false)}>
               <span>DEVAM ET</span>
             </button>
-            <MuteButton c={c} />
+            <PauseSettings c={c} />
             <button className="btn" onClick={() => c.quitMission()}>
               <span>GÖREVİ BIRAK</span>
             </button>
@@ -350,12 +351,15 @@ export function PauseOverlay({ c }: { c: Controller }) {
   );
 }
 
-/** Ses aç/kapat (tercih localStorage'da kalır) */
-function MuteButton({ c }: { c: Controller }) {
-  const [muted, setMuted] = useState(() => c.muted);
-  return (
-    <button className="btn" onClick={() => setMuted(c.toggleMute())}>
-      <span>SES: {muted ? 'KAPALI' : 'AÇIK'}</span>
+/** Duraklatma menüsünde açılır ses ayarları */
+function PauseSettings({ c }: { c: Controller }) {
+  const [open, setOpen] = useState(false);
+  return open ? (
+    <SettingsBody c={c} />
+  ) : (
+    <button className="btn" onClick={() => setOpen(true)}>
+      <span>AYARLAR</span>
+      <small>SES</small>
     </button>
   );
 }

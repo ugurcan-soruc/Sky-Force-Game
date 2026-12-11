@@ -44,7 +44,7 @@ describe('resolveTuning', () => {
       expect(ts[i]!.bulletSpeed).toBeGreaterThan(ts[i - 1]!.bulletSpeed);
     }
     const late = resolveTuning(withId('9-5'));
-    expect(late.hp).toBe(1.6);
+    expect(late.hp).toBe(2.2);
     expect(late.fireInterval).toBe(0.8);
     expect(late.bulletSpeed).toBe(1.15);
   });

@@ -46,6 +46,17 @@ export function createProfile(id: string, now: number): Profile {
   };
 }
 
+/** eski "Roket Sayısı" (salvo) seviyeleri "Roket Hasarı" (damage) olarak taşınır: ödenen Öz boşa gitmez */
+function migrateUpgrades(raw: Profile['upgrades'] | undefined): Profile['upgrades'] {
+  const out: Profile['upgrades'] = {};
+  for (const [ac, lv] of Object.entries(raw ?? {})) {
+    const { salvo, ...rest } = lv ?? {};
+    out[ac] = { ...rest };
+    if (salvo !== undefined && rest.damage === undefined) out[ac]!.damage = salvo;
+  }
+  return out;
+}
+
 /** Bilinmeyen/eksik alanları varsayılanla doldurur; bozuk kayıtta yeni profil döner. */
 export function migrateProfile(raw: unknown, id: string, now: number): Profile {
   const base = createProfile(id, now);
@@ -56,7 +67,7 @@ export function migrateProfile(raw: unknown, id: string, now: number): Profile {
     ...r,
     version: PROFILE_VERSION,
     unlocked: Array.isArray(r.unlocked) && r.unlocked.length ? [...r.unlocked] : base.unlocked,
-    upgrades: { ...(r.upgrades ?? {}) },
+    upgrades: migrateUpgrades(r.upgrades),
     bestScore: { ...(r.bestScore ?? {}) },
     // eski kayıtta bestScore'u olan haritalar cleared sayılmaz: boş başlar
     cleared: Array.isArray(r.cleared) ? r.cleared.filter((x): x is string => typeof x === 'string') : [],

@@ -60,9 +60,9 @@
     { "at": 741, "enemy": "jet", "pattern": "pair", "count": 4, "x": 0 },
     { "at": 764, "enemy": "swarm_drone", "pattern": "line", "count": 9, "x": 0, "width": 14 },
     { "at": 782, "enemy": "swarm_drone", "pattern": "snake", "count": 8, "x": 4 },
-    { "at": 803, "enemy": "frigate", "pattern": "sea", "count": 1 },
-    { "at": 832, "enemy": "swarm_drone", "pattern": "v", "count": 9, "x": 0, "width": 14 },
-    { "at": 853, "enemy": "jet", "pattern": "pair", "count": 3, "x": 0 }
+    { "at": 803, "enemy": "swarm_drone", "pattern": "v", "count": 9, "x": 0, "width": 14 },
+    { "at": 818, "enemy": "jet", "pattern": "pair", "count": 3, "x": 0 },
+    { "at": 836, "enemy": "frigate", "pattern": "sea", "count": 1 }
   ],
   "terrain": {
     "coast": [

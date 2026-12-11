@@ -1,7 +1,7 @@
 import type { Profile } from './profile';
 import type { AircraftStats } from './types';
 
-export type UpgradeKey = 'fireRate' | 'salvo' | 'munition' | 'hull' | 'magnet' | 'abilityCd';
+export type UpgradeKey = 'fireRate' | 'damage' | 'munition' | 'hull' | 'magnet' | 'abilityCd';
 /** hangardaki 5 kategori (MVP_PLAN §4: Ana Silah, Gövde, Mühimmat, Destek, Yetenek) */
 export type UpgradeCategory = 'weapon' | 'hull' | 'munition' | 'support' | 'ability';
 export type MunitionKind = 'mam_c' | 'mam_l' | 'mam_t';
@@ -15,10 +15,10 @@ export interface UpgradeDef {
 }
 
 export const UPGRADES: readonly UpgradeDef[] = [
-  { key: 'fireRate', category: 'weapon', name: 'Atış Hızı', desc: 'Roket atış aralığını %15 kısaltır', costs: [250, 600, 1250, 2500] },
-  { key: 'salvo', category: 'weapon', name: 'Roket Sayısı', desc: 'Tekli → Çift → Üçlü → Dörtlü kanat salvosu', costs: [400, 1000, 2250] },
-  { key: 'hull', category: 'hull', name: 'Gövde Zırhı', desc: 'Azami gövde dayanımı her seviyede +%20', costs: [300, 750, 1750] },
-  { key: 'munition', category: 'munition', name: 'Mühimmat Tipi', desc: 'MAM-C → Alan Hasarlı MAM-T → Güdümlü MAM-L (alan hasarı korunur)', costs: [1500, 3000] },
+  { key: 'fireRate', category: 'weapon', name: 'Atış Hızı', desc: 'Roket atış aralığını her seviyede %10 kısaltır', costs: [250, 600, 1250, 2500] },
+  { key: 'damage', category: 'weapon', name: 'Roket Hasarı', desc: 'Roket hasarı her seviyede +%25', costs: [400, 1000, 2250] },
+  { key: 'hull', category: 'hull', name: 'Gövde Zırhı', desc: 'Uçağın canı her seviyede +%20', costs: [300, 750, 1750] },
+  { key: 'munition', category: 'munition', name: 'Mühimmat Tipi', desc: 'MAM-C → Alan Hasarlı MAM-T → MAM-L güdümlü füze rampası (ana roketler alan hasarlı kalır, rampa aralıklarla kendiliğinden hedef bulan iki füze atar)', costs: [1500, 3000] },
   { key: 'magnet', category: 'support', name: 'Öz Mıknatısı', desc: 'Kristal çekme menzili her seviyede +%25', costs: [200, 500, 1200] },
   { key: 'abilityCd', category: 'ability', name: 'Yetenek Bekleme', desc: 'Yetenek bekleme süresi her seviyede %15 kısalır', costs: [500, 1250, 2500] },
 ];
@@ -65,9 +65,14 @@ export function buyUpgrade(p: Profile, aircraftId: string, key: UpgradeKey): boo
   return true;
 }
 
+/** Atış Hızı seviyesi başına atış aralığı çarpanı; Roket Hasarı seviyesi başına hasar artışı */
+export const FIRE_RATE_STEP = 0.9;
+export const DAMAGE_STEP = 0.25;
+
 export interface EffectiveCombatStats {
   fireInterval: number;
-  salvo: number;
+  /** roket hasarı çarpanı (Roket Hasarı) */
+  damageMul: number;
   munition: MunitionKind;
   /** azami can çarpanı (Gövde) */
   hpMul: number;
@@ -83,12 +88,11 @@ export function effectiveCombatStats(
 ): EffectiveCombatStats {
   const lv = (k: UpgradeKey) => Math.max(0, Math.min(upgradeDef(k).costs.length, Math.floor(upgrades?.[k] ?? 0)));
   const rateLv = lv('fireRate');
-  const salvoLv = lv('salvo');
   const munLv = lv('munition');
   const munition: MunitionKind = munLv === 0 ? 'mam_c' : munLv === 1 ? 'mam_t' : 'mam_l';
   return {
-    fireInterval: base.fireInterval * 0.85 ** rateLv,
-    salvo: salvoLv,
+    fireInterval: base.fireInterval * FIRE_RATE_STEP ** rateLv,
+    damageMul: 1 + DAMAGE_STEP * lv('damage'),
     munition,
     hpMul: 1 + 0.2 * lv('hull'),
     magnetMul: 1 + 0.25 * lv('magnet'),

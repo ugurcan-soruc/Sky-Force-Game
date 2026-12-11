@@ -30,8 +30,11 @@ describe('Bölüm 1 haritaları', () => {
         if (ids === SECOND || i >= 3) expect(threat(ids[i]!) / mapById(ids[i]!).length, ids[i]).toBeGreaterThan(threat(ids[i - 1]!) / mapById(ids[i - 1]!).length);
       }
     }
-    // ikinci yarı ilk yarının sonundan yoğun başlamaz (nefeslik) ama 1-10, 1-5 kadar uzun ya da uzundur
-    expect(threat('1-6') / mapById('1-6').length).toBeLessThan(threat('1-5') / mapById('1-5').length);
+    // ikinci yarı 1-5'in yoğunluğunun en az %90'ıyla başlar (birden kolaylaşmaz; 1-5'in yoğunluğunu üç boss şişirir)
+    // ve 1-10, 1-5'ten yoğundur
+    const dens = (id: string) => threat(id) / mapById(id).length;
+    expect(dens('1-6')).toBeGreaterThanOrEqual(dens('1-5') * 0.9);
+    expect(dens('1-10')).toBeGreaterThan(dens('1-5'));
     expect(mapById('1-10').length).toBeGreaterThan(mapById('1-5').length);
   });
 
@@ -54,9 +57,10 @@ describe('Bölüm 1 haritaları', () => {
     expect(b5.filter((b) => b === 'frigate').length).toBeGreaterThanOrEqual(1);
     const s5 = mapById('1-5').spawns;
     expect(s5.filter((s) => s.enemy === 'frigate').reduce((n, s) => n + s.count, 0)).toBe(2);
-    // eşlik: muhripten sonra devriye botları gelir
+    // muhrip final: haritanın son doğuşu; önündeki dalgada devriye botları var
     const di = s5.findIndex((s) => s.enemy === 'destroyer');
-    expect(s5.slice(di + 1).some((s) => s.enemy === 'patrol_boat')).toBe(true);
+    expect(di).toBe(s5.length - 1);
+    expect(s5.slice(di - 4, di).some((s) => s.enemy === 'patrol_boat')).toBe(true);
     expect(bosses('1-6')).toEqual([]);
     expect(bosses('1-7')).toEqual(['frigate']);
     expect(bosses('1-8')).toEqual(['frigate']);
@@ -141,5 +145,15 @@ describe('harita kilidi', () => {
     expect(isMapUnlocked(p, '9-9', order)).toBe(false);
     expect(isMapUnlocked(p, '1-1', [])).toBe(false);
     expect(JSON.stringify(p)).toBe(snapshot);
+  });
+});
+
+describe('boss finali', () => {
+  it('boss lu her haritada son boss haritanın son doğuşudur (boss öldürülen son düşman olur)', () => {
+    for (const m of MAPS) {
+      const idx = m.spawns.map((s, i) => (enemyById(s.enemy).boss ? i : -1)).filter((i) => i >= 0);
+      if (!idx.length) continue;
+      expect(idx.at(-1), m.id).toBe(m.spawns.length - 1);
+    }
   });
 });

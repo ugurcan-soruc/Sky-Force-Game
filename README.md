@@ -31,13 +31,15 @@ npm run kontrol    # bağımlılıklar yalnızca bu klasörden mi çözülüyor 
 
 ## Assetler (git'te yok)
 
-Modeller ve dokular **lisans nedeniyle git'e konmaz**: Fab ve Sketchfab modelleri oyundan ayrı dağıtılamaz. Bunlar ayrı bir yerde (ör. Drive) saklanır. `.gitignore` şunları dışarıda bırakır:
+Modeller, dokular ve sesler **lisans nedeniyle git'e konmaz**: Fab ve Sketchfab modelleri, Pixabay sesleri ve müzikleri oyundan ayrı dağıtılamaz. Bunlar ayrı bir yerde (ör. Drive) saklanır. `.gitignore` şunları dışarıda bırakır:
 
 | Klasör | İçerik |
 |---|---|
 | `assets/raw/` | Ham modeller ve doku paketleri (indirilen/üretilen orijinaller) |
 | `apps/client/public/models/**/*.glb` | Oyunun kullandığı küçültülmüş modeller |
 | `apps/client/public/textures/ground/` | Zemin dokuları |
+| `apps/client/assets/audio/**/*.mp3, .ogg, .wav` | Müzikler ve ses efektleri |
+| `assets/referance_images/` | Model üretimi için referans resimler |
 
 Git'te yalnızca **tarifler** var:
 - `apps/client/public/models/manifest.json`: her modelin kaynak dosyası, boyu, dönüşü, ışık ayarı (`light`), aydınlatma hedefi (`aydinlat`).
@@ -47,6 +49,21 @@ Git'te yalnızca **tarifler** var:
 1. `npm install`
 2. Ham dosyaları `assets/raw/` içine koyun. Ya da saklanan küçültülmüş halleri doğrudan `apps/client/public/models/` ve `apps/client/public/textures/ground/` içine koyun; bu daha hızlı.
 3. `npm run varliklar`: eksik olan model ve dokuları ham dosyalardan üretir. Hangi ham dosyanın eksik olduğunu da listeler. `npm run varliklar -- --hepsi` var olanları da baştan üretir.
+4. Ses dosyalarını aşağıdaki düzende `apps/client/assets/audio/` içine koyun. Dönüştürme gerekmez, `npm run dev` kendiliğinden bulur.
+
+**Ses dosyaları:**
+
+```
+apps/client/assets/audio/
+  music/main_menu/      menü müzikleri (karışık sırayla çalar)
+  music/ingame/         görev müzikleri (karışık sırayla çalar)
+  sound_effects/        ses efektleri
+```
+
+- Müzik klasörlerine istenen adla istenen kadar dosya konabilir.
+- Ses efektleri **dosya adındaki bir parçayla** eşleşir (ör. adında `small-explosion` geçen dosya dron patlaması olur). Hangi efektin hangi parçayı aradığı: `apps/client/src/audio/bank.ts` (`SAMPLE_MATCH`). Yeni bir dosya koyarken adında o parça geçsin.
+- Her efektin ses düzeyi, başlangıç noktası ve süresi: `apps/client/src/audio/tuning.ts`.
+- Bir efektin dosyası yoksa oyun yine açılır: o ses kodla üretilen yedek sesle (varsa) çalar ya da hiç çalmaz; müzik dosyası yoksa müzik çalmaz.
 
 **Notlar:**
 - Küçültme `npm run dev` ya da `build` sırasında otomatik yapılmaz. Yeni model `npm run model` ile eklenir ve `manifest.json`'a kendiliğinden yazılır. Yeni doku `npm run doku` ile eklenir ama tarife kendiliğinden yazılmaz: `assets/dokular.json`'a elle bir satır ekleyin.

@@ -155,7 +155,8 @@ describe('mühimmat: hız rampası ve stil ataması', () => {
 
   for (const ac of AIRCRAFT) {
     it(`${ac.id}: fire olayı ve mermi stili istasyonun munitions kaydıyla eşleşir`, () => {
-      const w = new World(emptyMap(), ac.id, { god: true, upgrades: { salvo: 3 } });
+      const w = new World(emptyMap(), ac.id, { god: true });
+      w.player.tempSalvo = 3;
       const seen = new Set<string>();
       for (let i = 0; i < 60 * 12 && seen.size < ac.stats.munitions.length * 2; i++) {
         w.step(idle);

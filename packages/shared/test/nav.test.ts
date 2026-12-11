@@ -68,7 +68,8 @@ describe('gemi şeridi ve seyri', () => {
       }
     }
     expect(checked).toBeGreaterThan(10000);
-  });
+    // final boss artık ölene dek ekranda kalıyor (bekleyen gemi ve mermi daha çok): 4 sınıf x 4 origin x 70 sn ağır
+  }, 30_000);
 
   it('1-1 pasif god koşusunda hiçbir karede iki canlı gemi gövdesi örtüşmez', () => {
     const w = new World(mapById('1-1'), 'tb2', { god: true });

@@ -6,6 +6,7 @@ import type { Controller } from '../game/controller';
 import { useUi } from '../game/uiStore';
 import { store } from '../state';
 import { fmt } from './hooks';
+import { SettingsButton } from './Settings';
 import './menu.css';
 
 const TITLE = 'GÖKPENÇE';
@@ -45,6 +46,7 @@ export function Menu({ c }: { c: Controller }) {
           <span className="chip-val mono">{fmt.format(p.oz)}</span>
           <span className="label">Öz</span>
         </div>
+        <SettingsButton c={c} />
       </motion.div>
 
       <motion.div className="title-block" variants={{ exit: { y: -120, opacity: 0, scale: 1.08, transition: { duration: 0.55, ease: [0.7, 0, 0.84, 0] } } }}>
