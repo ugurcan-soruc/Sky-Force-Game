@@ -19,6 +19,21 @@ describe('Öz kristalleri', () => {
     expect(w.crystals.length).toBeLessThanOrEqual(ECONOMY.maxCrystalsPerKill);
   });
 
+  it('boss bol ve yüksek değerli kristal bırakır', () => {
+    for (const [id, kind] of [['frigate', 'mini'], ['destroyer', 'final']] as const) {
+      const map = { ...mapById('1-1'), length: 200, terrain: undefined, spawns: [{ at: 1, enemy: id, pattern: 'sea' as const, count: 1, x: 0 }], zones: [], sections: [] };
+      const w = new World(map, 'tb2', { god: true });
+      for (let i = 0; i < 600 && w.enemies.length === 0; i++) w.step(idle);
+      const e = w.enemies[0]!;
+      w.devKillAll();
+      const total = w.crystals.reduce((n, c) => n + c.value, 0);
+      const mean = ozDropValue(e.def.score, '1-1') * ECONOMY.bossOzMultiplier;
+      expect(w.crystals.length).toBe(ECONOMY.bossCrystals[kind]);
+      expect(total).toBeGreaterThanOrEqual(Math.floor(mean * (1 - ECONOMY.bossDropSpread)));
+      expect(total).toBeLessThanOrEqual(Math.ceil(mean * (1 + ECONOMY.bossDropSpread)));
+    }
+  });
+
   it('kısa mıknatıs: uzaktaki kristal çekilmez, yaklaşınca çekilip toplanır', () => {
     const w = new World(mapById('1-1'), 'tb2', { god: true });
     w.step(idle);

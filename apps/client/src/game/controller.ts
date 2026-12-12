@@ -30,7 +30,7 @@ type Phase = 'menu' | 'intro' | 'playing' | 'outro' | 'result';
  */
 /** can bu oranın altına inince uyarı sesi (bir kez; can yükselince yeniden kurulur) */
 const LOW_HP_FRAC = 0.3;
-const HITSTOP = { kill: 0.06, bigKill: 0.09, boss: 0.22, playerHit: 0.05, max: 0.3 };
+const HITSTOP = { kill: 0.06, bigKill: 0.09, boss: 0.22, max: 0.3 };
 /** Bu yarıçaptan büyük düşmanlar "büyük gemi" sayılır (hücumbotu 2.3, korvet 3.4, fırkateyn 4.2, muhrip 5.2) */
 const MID_RADIUS = 2.2;
 const BIG_RADIUS = 3.4;
@@ -85,7 +85,7 @@ export class Controller {
       if (scr === 'hangar' && ui.get().hangarTour !== null) return;
       if (scr === 'hangar' && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) this.hangarStep(e.code === 'ArrowLeft' ? -1 : 1);
       else if (e.code === 'Escape' && scr === 'hangar' && ui.get().hangarSheet) ui.set({ hangarSheet: false });
-      else if (e.code === 'Escape' && (scr === 'hangar' || scr === 'map')) this.closeScreen();
+      else if (e.code === 'Escape' && (scr === 'hangar' || scr === 'map' || scr === 'crew')) this.closeScreen();
       else if (e.code === 'Escape' || e.code === 'KeyP') this.togglePause();
     });
     bindWebViewPause(window, document, () => {
@@ -110,6 +110,14 @@ export class Controller {
 
   volumes(): Volumes {
     return sfx.volumes();
+  }
+
+  channelMuted(k: keyof Volumes): boolean {
+    return sfx.channelMuted(k);
+  }
+
+  toggleChannelMute(k: keyof Volumes): boolean {
+    return sfx.toggleChannel(k);
   }
 
   setVolume(k: keyof Volumes, v: number): void {
@@ -162,7 +170,7 @@ export class Controller {
   }
 
   /** Menünün üstünde hangar / harita ekranı (yalnızca menüdeyken). */
-  openScreen(s: 'hangar' | 'map'): void {
+  openScreen(s: 'hangar' | 'map' | 'crew'): void {
     if (this.phase !== 'menu') return;
     // geliştirmeler açıldıktan sonra hangara ilk girişte Ece'nin tanıtımı (bir kez); bitince geliştirme paneli açık gelir
     // önce giriş konuşması (düz diyalog), sonra hangarda adım adım odak: uçak, geliştirme satırları, kapanış
@@ -576,7 +584,6 @@ export class Controller {
         this.floaters.addText(ev.x, ev.y + 1.2, ev.z, PICKUP_STYLE[ev.kind].label, `floater pk-${ev.kind}`);
       }
       if (ev.type === 'playerHit') {
-        ui.set({ hitPulse: ui.get().hitPulse + 1 });
         if (ev.lostPower) this.floaters.addText(w.player.x, w.player.y + 1.4, w.player.z, 'GÜÇ KAYBI', 'floater lost');
       }
       if (ev.type === 'zone') this.zoneEvent(ev);
@@ -613,8 +620,8 @@ export class Controller {
         break;
       }
       case 'playerHit': {
+        // hasarda hit-stop yok: kurşun yağmurunda üst üste 0.05 sn donmalar kare düşüşü gibi hissettiriyordu
         sfx.playerHurt(ev.lostPower);
-        this.hitStop(HITSTOP.playerHit);
         const p = w.player;
         if (p.hp > 0 && p.hp / p.maxHp <= LOW_HP_FRAC && !this.lowHpOn) {
           this.lowHpOn = true;

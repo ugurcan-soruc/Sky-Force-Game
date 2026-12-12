@@ -570,12 +570,6 @@
   50% { opacity: 0.4; }
 }
 
-.hit-flash {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse at center, rgba(255, 40, 60, 0) 45%, rgba(255, 40, 60, 0.55) 100%);
-}
-
 .pause {
   position: absolute;
   inset: 0;

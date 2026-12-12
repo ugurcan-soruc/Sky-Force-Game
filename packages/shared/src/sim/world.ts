@@ -2,8 +2,8 @@ import { aircraftById, ECONOMY, enemyById, SCORING } from '../data';
 import { ozDropValue } from '../economy';
 import { evaluateMissions, missionTargetIds, type MissionResult, type MissionStats } from '../missions';
 import { Rng } from '../rng';
-import type { AircraftHit, AircraftStats, EnemyDef, EnemyShotKind, MapDef, MapTuning, PickupKind, PlayerMunitionStyle, SpawnEvent, WeaponDef, ZoneEvent, ZoneType } from '../types';
-import { effectiveCombatStats, type MunitionKind, type UpgradeKey } from '../upgrades';
+import type { AircraftHit, AircraftStats, EnemyDef, EnemyShotKind, MapDef, MapTuning, PickupKind, PlayerMunitionStyle, SpawnEvent, WeaponDef, WeaponPattern, ZoneEvent, ZoneType } from '../types';
+import { RATE_BOOST_STEP, effectiveCombatStats, type MunitionKind, type UpgradeKey } from '../upgrades';
 import {
   ALT_HIGH,
   BOMB_COOLDOWN,
@@ -41,6 +41,7 @@ import {
   RESCUE_HP,
   RESCUE_SPEED,
   ROCKET_HOMING_TURN,
+  ROCKET_SPLASH_DMG,
   ROCKET_SPLASH_R,
   SCROLL_SPEED,
   ZONE_RADIUS,
@@ -203,13 +204,22 @@ export function resolveTuning(map: MapDef): Required<MapTuning> {
   const k = m ? Number(m[2]) - 1 : 0;
   const n = m ? (Number(m[1]) - 1) * 10 + k : 0;
   const base: Required<MapTuning> = {
-    hp: Math.min(2.2, 0.8 + 0.06 * Math.min(n, 4) + 0.1 * Math.max(0, n - 4)),
+    // ilk 3 harita (geliştirmeler yokken) hafif artar; geliştirmeler 1-3'ten sonra açılınca can adım başına daha hızlı büyür
+    hp: Math.min(2.8, 0.85 + 0.07 * Math.min(n, 3) + 0.14 * Math.max(0, n - 3)),
+    density: Math.min(1.5, 1 + 0.04 * n),
     fireInterval: Math.max(0.8, 1.3 - 0.04 * n),
     bulletSpeed: Math.min(1.15, 0.9 + 0.02 * n),
     easeIn: 1.5,
     easeLen: 0.25 * map.length,
   };
   return { ...base, ...stripUndefined(map.tuning) };
+}
+
+/** Hava sürüsü grubunun yoğunluk çarpılmış sayısı. Tekil düşmanlar, gemiler, yapılar ve boss'lar değişmez. */
+export function scaledCount(s: SpawnEvent, density: number): number {
+  const def = enemyById(s.enemy);
+  if (s.count < 3 || def.layer !== 'air' || def.boss || def.structure) return s.count;
+  return Math.round(s.count * density);
 }
 
 function stripUndefined(t: MapTuning | undefined): MapTuning {
@@ -334,6 +344,8 @@ export interface Bullet {
   seeker?: boolean;
   /** yalnız düşman mermisi: çıkış (namlu) yüksekliği; render ilk anlarda bundan `y`ye yükseltir */
   y0?: number;
+  /** yalnız düşman mermisi: ateşlendiği desen (yalnız render görünümü için etiket; davranışı değiştirmez) */
+  pat?: WeaponPattern;
 }
 
 /** oyuncu mermisinin ileri hız çarpanı (0..1): bırakılınca/ateşlenince yumuşak hızlanır */
@@ -549,8 +561,10 @@ export class World {
   private readonly ozRng: Rng;
 
   constructor(map: MapDef, aircraftId: string, readonly opts: WorldOptions = {}) {
-    this.map = map;
     this.tuning = resolveTuning(map);
+    // yoğunluk: hava sürülerinin kalabalığı haritanın zorluğuyla artar (görev sayaçları da bu sayılarla kurulur)
+    map = { ...map, spawns: map.spawns.map((s) => ({ ...s, count: scaledCount(s, this.tuning.density) })) };
+    this.map = map;
     let fi = -1;
     map.spawns.forEach((s, i) => {
       if (enemyById(s.enemy).boss) fi = i;
@@ -783,7 +797,7 @@ export class World {
     this.fireSeekers(dt);
     p.fireCd -= dt;
     if (p.fireCd > 0) return;
-    const rateMul = (p.tempRateBoost > 0 ? 0.85 ** p.tempRateBoost : 1) * (p.overdriveTimer > 0 ? 0.75 : 1);
+    const rateMul = (p.tempRateBoost > 0 ? RATE_BOOST_STEP ** p.tempRateBoost : 1) * (p.overdriveTimer > 0 ? 0.75 : 1);
     p.fireCd += this.baseCombat.fireInterval * rateMul;
     // ana roket: overdrive'da güdümlü; yoksa seviye 1+ alan hasarlı MAM-T (MAM-L'nin güdümü ayrı rampadadır)
     const munition: MunitionKind = p.overdriveTimer > 0 ? 'mam_l' : this.baseCombat.munition === 'mam_c' ? 'mam_c' : 'mam_t';
@@ -1197,7 +1211,7 @@ export class World {
             const base = Math.atan2(ax / l, az / l);
             for (let k = 0; k < n; k++) {
               const a = base + (n === 1 ? 0 : (k / (n - 1) - 0.5) * spread * (n - 1));
-              this.enemyBullets.push({ x: e.x, y: tgt.y, z: e.z, vx: Math.sin(a) * s, vz: Math.cos(a) * s + this.scrollSpeed * 0.5, dmg: fire.damage, life: ENEMY_BULLET_LIFE, shot: fire.shot ?? 'shell', y0: muzzleY(e) });
+              this.enemyBullets.push({ x: e.x, y: tgt.y, z: e.z, vx: Math.sin(a) * s, vz: Math.cos(a) * s + this.scrollSpeed * 0.5, dmg: fire.damage, life: ENEMY_BULLET_LIFE, shot: fire.shot ?? 'shell', y0: muzzleY(e), pat: n > 1 ? 'fan' : 'aimed' });
             }
             this.events.push({ type: 'enemyFire', x: e.x, z: e.z, wx: e.x, wz: e.z, weapon: 0 });
           }
@@ -1347,6 +1361,7 @@ export class World {
       life: ENEMY_BULLET_LIFE,
       shot: weaponShotKind(w),
       y0: muzzleY(e),
+      pat: w.pattern,
     });
   }
 
@@ -1591,11 +1606,11 @@ export class World {
         // Seviye 0'da overdrive'ın geçici güdümü alan vurmaz; rampanın güdümlü füzesi de vurmaz (tek hedefe ağır hasar).
         if (b.kind === 'mam_t' || (b.kind === 'mam_l' && !b.seeker && this.baseCombat.munition !== 'mam_c')) {
           this.events.push({ type: 'splash', x: px, y: e.y, z: pz, r: ROCKET_SPLASH_R });
-          const sr2 = ROCKET_SPLASH_R * ROCKET_SPLASH_R;
           for (const other of this.enemies) {
             if (other === e || other.hp <= 0 || !onScreen(other.x, other.y, other.z - this.scroll)) continue;
-            if ((other.x - px) ** 2 + (other.z - pz) ** 2 <= sr2) {
-              other.hp -= dmg * 0.5;
+            const reach = ROCKET_SPLASH_R + other.def.radius;
+            if ((other.x - px) ** 2 + (other.z - pz) ** 2 <= reach * reach) {
+              other.hp -= dmg * ROCKET_SPLASH_DMG;
               other.hitFlash = 0;
               if (other.hp <= 0) this.kill(other);
             }
@@ -1719,13 +1734,17 @@ export class World {
 
   /**
    * Öz kristallerini düşmanın yerine saçar. Ortalama değer puanla orantılı (haritayla artar) ama her ölümde oynar:
-   * küçük düşmanlar çoğu zaman hiç bırakmaz. Kristaller her yöne dağılır.
+   * küçük düşmanlar çoğu zaman hiç bırakmaz. Kristaller her yöne dağılır. Bosslar daha çok kristal, daha yüksek ve
+   * daha az oynak değer bırakır (ECONOMY.boss*).
    */
   private dropOz(e: Enemy): void {
-    const mean = ozDropValue(e.def.score, this.map.id);
-    const total = Math.round(mean * (1 + (this.ozRng.next() * 2 - 1) * ECONOMY.dropSpread) * (e.def.score < 100 ? this.ozRng.next() * 2 : 1));
+    const boss = e.def.boss;
+    const mean = ozDropValue(e.def.score, this.map.id) * (boss ? ECONOMY.bossOzMultiplier : 1);
+    const spread = boss ? ECONOMY.bossDropSpread : ECONOMY.dropSpread;
+    const total = Math.round(mean * (1 + (this.ozRng.next() * 2 - 1) * spread) * (e.def.score < 100 ? this.ozRng.next() * 2 : 1));
     if (total <= 0) return;
-    const n = Math.min(ECONOMY.maxCrystalsPerKill, total);
+    // boss: bol kristal yağmuru (sayı da ödül hissi verir)
+    const n = Math.min(boss ? ECONOMY.bossCrystals[boss] : ECONOMY.maxCrystalsPerKill, total);
     const x0 = clamp(e.x, -this.field.halfW + 1, this.field.halfW - 1);
     let left = total;
     for (let i = 0; i < n; i++) {
@@ -1792,7 +1811,7 @@ export class World {
         if (d2 <= 2.4 * 2.4) {
           if (pk.kind === 'weapon') {
             if (p.tempSalvo < 3) p.tempSalvo++;
-            else p.tempRateBoost = Math.min(3, p.tempRateBoost + 1);
+            else p.tempRateBoost = Math.min(this.baseCombat.rateBoostMax, p.tempRateBoost + 1);
           } else if (pk.kind === 'overdrive') {
             p.overdriveTimer = OVERDRIVE_DURATION;
           } else {

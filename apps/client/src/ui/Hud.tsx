@@ -297,24 +297,6 @@ export function MissionList({
   );
 }
 
-export function HitFlash() {
-  const pulse = useUi((s) => s.hitPulse);
-  return (
-    <AnimatePresence>
-      {pulse > 0 && (
-        <motion.div
-          key={pulse}
-          className="hit-flash"
-          initial={{ opacity: 0.85 }}
-          animate={{ opacity: 0 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.45 }}
-        />
-      )}
-    </AnimatePresence>
-  );
-}
-
 export function PauseOverlay({ c }: { c: Controller }) {
   const paused = useUi((s) => s.paused);
   const missions = useUi((s) => s.missions);

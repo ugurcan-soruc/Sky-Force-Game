@@ -41,7 +41,7 @@ const SAMPLE_MATCH = {
   radioChirp: 'radio-wave',
   takeoff: 'jet-engine-start-up',
   victory: 'badass-victory',
-  gameOver: 'synthgameover',
+  gameOver: 'gokpence-synth-game-over',
   heliLoop: 'helicopter-ambience',
   heliArrive: 'helicopter-2',
   playerShot: 'gun-shot',

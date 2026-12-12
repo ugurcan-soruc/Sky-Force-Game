@@ -24,16 +24,35 @@
 }
 .vol-row {
   display: grid;
-  grid-template-columns: 86px 1fr 34px;
+  grid-template-columns: 44px 1fr 34px;
   align-items: center;
   gap: 10px;
   text-align: left;
 }
-.vol-name {
-  font-family: var(--f-head);
-  font-weight: 600;
-  font-size: 14px;
+.vol-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 40px;
+  padding: 0;
+  color: var(--cyan);
+  background: rgba(95, 242, 255, 0.08);
+  border: 1px solid rgba(95, 242, 255, 0.35);
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s;
+}
+.vol-icon:hover {
   color: var(--ink);
+  background: rgba(95, 242, 255, 0.16);
+}
+.vol-icon.muted {
+  color: rgba(233, 247, 255, 0.45);
+  border-color: rgba(255, 90, 106, 0.55);
+  background: rgba(255, 90, 106, 0.08);
+}
+.vol-row.off input[type='range'],
+.vol-row.off .vol-val {
+  opacity: 0.35;
 }
 .vol-val {
   font-size: 14px;

@@ -5,7 +5,7 @@ import { useSyncExternalStore } from 'react';
 /** Oyun denetleyicisi ile React arayüzü arasındaki küçük durum deposu. */
 
 /** hangar ve harita menünün üstünde açılan ekranlar (oyun evresi yine 'menu') */
-export type Screen = 'boot' | 'menu' | 'hangar' | 'map' | 'intro' | 'game' | 'outro' | 'result' | 'story';
+export type Screen = 'boot' | 'menu' | 'hangar' | 'map' | 'crew' | 'intro' | 'game' | 'outro' | 'result' | 'story';
 
 /** Hikâye ekranının bir satırı: `who` yoksa anlatım; `radio` telsizden gelen (kapanış yoklaması) */
 export interface StoryItem {
@@ -67,8 +67,6 @@ export interface UiState {
   paused: boolean;
   hud: HudState;
   boss: BossState | null;
-  /** her hasarda artar (kırmızı flaş animasyonunu tetikler) */
-  hitPulse: number;
   /** giriş/çıkış bandı */
   banner: { title: string; sub: string; tone: 'info' | 'win' | 'lose' } | null;
   result: RunResult | null;
@@ -113,7 +111,6 @@ let state: UiState = {
     overdriveFrac: 0,
   },
   boss: null,
-  hitPulse: 0,
   banner: null,
   result: null,
   rewards: null,

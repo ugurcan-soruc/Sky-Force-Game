@@ -451,6 +451,11 @@
   margin-bottom: 0;
   color: var(--sp);
 }
+.tour-who-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
 .tour-narr {
   font-style: italic;
   color: #cfe2f2;

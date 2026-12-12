@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Controller } from '../game/controller';
 import { useUi } from '../game/uiStore';
-import { Rich } from './Story';
+import { Badge, Rich } from './Story';
 
 interface Rect {
   x: number;
@@ -108,7 +108,12 @@ export function HangarTour({ c }: { c: Controller }) {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.3 }}
           >
-            {sp && <span className="coach-who">{sp.name.toLocaleUpperCase('tr')}</span>}
+            {sp && line.who && (
+              <span className="tour-who-row">
+                <Badge who={line.who} small />
+                <span className="coach-who">{sp.name.toLocaleUpperCase('tr')}</span>
+              </span>
+            )}
             <span className={narr ? 'tour-narr' : undefined}>
               <Rich text={text} />
             </span>

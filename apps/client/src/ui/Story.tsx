@@ -88,12 +88,17 @@ function useTypewriter(text: string, key: unknown, speed = TYPE_SPEED): [number,
   return [n, n >= total, finish];
 }
 
-/** Konuşmacı rozeti (görsel gelene kadar baş harf + renk) */
-function Badge({ who, small }: { who: Speaker; small?: boolean }) {
+/** Karakter portresi (public/ui/karakter, tools/karakter/portreler.py). */
+export const portraitUrl = (who: Speaker) => `ui/karakter/${who}.webp`;
+export const fullBodyUrl = (who: Speaker) => `ui/karakter/${who}_tam.webp`;
+
+/** Konuşmacı portresi; görsel yüklenemezse baş harf + renk */
+export function Badge({ who, small, large }: { who: Speaker; small?: boolean; large?: boolean }) {
   const s = SPEAKERS[who];
+  const [failed, setFailed] = useState(false);
   return (
-    <span className={`sp-badge${small ? ' small' : ''}`} style={{ '--sp': s.color } as CSSProperties}>
-      {s.name.charAt(0)}
+    <span className={`sp-badge${small ? ' small' : ''}${large ? ' large' : ''}`} style={{ '--sp': s.color } as CSSProperties}>
+      {failed ? s.name.charAt(0) : <img src={portraitUrl(who)} alt={s.name} draggable={false} onError={() => setFailed(true)} />}
     </span>
   );
 }
@@ -192,7 +197,7 @@ export function StoryScreen({ c }: { c: Controller }) {
           <div className="story-title">{view.title}</div>
         </div>
         {/* diyalogda düğme metin kutusunun sağ üstünde durur */}
-        {view.kind !== 'dialog' && skip}
+        {view.kind === 'cards' && skip}
       </div>
 
       {view.kind === 'cards' && (
@@ -205,36 +210,21 @@ export function StoryScreen({ c }: { c: Controller }) {
         </div>
       )}
 
-      {view.kind === 'prose' && (
-        <div className="story-prose">
-          {view.items.slice(0, idx).map((it, i) => (
-            <p key={i}>
-              <Rich text={it.text} />
-            </p>
-          ))}
-          <p key={idx}>
-            <Rich text={item.text} upto={n} />
-          </p>
-        </div>
-      )}
-
-      {view.kind === 'dialog' && <DialogLine item={item} n={n} skip={skip} />}
+      {/* ara anlatım da diyalog gibi: altta metin kutusu, dokundukça sıradaki paragraf */}
+      {(view.kind === 'dialog' || view.kind === 'prose') && <DialogLine item={item} n={n} skip={skip} prose={view.kind === 'prose'} />}
 
       <div className="story-foot">
-        <span className="story-dots mono">
-          {idx + 1} / {view.items.length}
-        </span>
         <span className={`story-next${done ? ' on' : ''}`}>▼</span>
       </div>
     </motion.div>
   );
 }
 
-function DialogLine({ item, n, skip }: { item: StoryItem; n: number; skip: ReactNode }) {
+function DialogLine({ item, n, skip, prose }: { item: StoryItem; n: number; skip: ReactNode; prose?: boolean }) {
   if (!item.who) {
     return (
       <div className="story-dialog">
-        <div className="dlg narration">
+        <div className={`dlg narration${prose ? ' prose' : ''}`}>
           {skip}
           <Rich text={item.text.replace(/^\*(.*)\*$/, '$1')} upto={n} />
         </div>
@@ -247,7 +237,7 @@ function DialogLine({ item, n, skip }: { item: StoryItem; n: number; skip: React
       <div className={`dlg${item.radio ? ' radio-line' : ''}`} style={{ '--sp': s.color } as CSSProperties}>
         {skip}
         <div className="dlg-who">
-          <Badge who={item.who} />
+          <Badge who={item.who} large />
           <span className="dlg-name">{s.name}</span>
           {item.radio && <span className="dlg-tag">TELSİZ</span>}
         </div>

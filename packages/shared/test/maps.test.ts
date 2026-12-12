@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CHAPTERS, MAPS, World, createProfile, enemyById, isMapUnlocked, mapById, migrateProfile, resolveTuning, type InputFrame } from '../src';
+import { CHAPTERS, MAPS, World, createProfile, enemyById, isMapUnlocked, mapById, migrateProfile, resolveTuning,
+  scaledCount, type InputFrame } from '../src';
 
 const idle: InputFrame = { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
 const IDS = ['1-1', '1-2', '1-3', '1-4', '1-5', '1-6', '1-7', '1-8', '1-9', '1-10'];
@@ -78,8 +79,10 @@ describe('Bölüm 1 haritaları', () => {
     }
   });
 
-  it('1-1 den 1-10 a tuning artar; ilk 5 harita eski eğride kalır (1-5 can çarpanı 1,04)', () => {
-    expect(resolveTuning(mapById('1-5')).hp).toBeCloseTo(1.04, 6);
+  it('1-1 den 1-10 a tuning artar; geliştirmeler açıldıktan sonra (1-4+) can daha hızlı büyür', () => {
+    expect(resolveTuning(mapById('1-3')).hp).toBeCloseTo(0.99, 6);
+    expect(resolveTuning(mapById('1-5')).hp).toBeCloseTo(1.2, 6);
+    expect(resolveTuning(mapById('1-10')).hp).toBeCloseTo(1.9, 6);
     for (let i = 1; i < IDS.length; i++) {
       expect(resolveTuning(mapById(IDS[i]!)).hp).toBeGreaterThan(resolveTuning(mapById(IDS[i - 1]!)).hp);
     }
@@ -104,7 +107,8 @@ describe('Bölüm 1 haritaları', () => {
       expect(w.finished).toBe(true);
       expect(w.result!.cleared).toBe(true);
       // yapılar ayrı sayılır (structuresTotal); 1-1'de kara bulunamayan kara grubu atlanabilir, diğer haritalarda her kara hedefi karaya oturur
-      const total = mapById(id).spawns.reduce((n, s) => n + s.count, 0);
+      const density = resolveTuning(mapById(id)).density;
+      const total = mapById(id).spawns.reduce((n, s) => n + scaledCount(s, density), 0);
       if (id === '1-1') expect(w.spawned + w.structuresTotal).toBeLessThanOrEqual(total);
       else expect(w.spawned + w.structuresTotal).toBe(total);
     });

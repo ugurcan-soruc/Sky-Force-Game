@@ -10,6 +10,7 @@ import {
   FIELD,
   MAPS,
   OVERDRIVE_DURATION,
+  ROCKET_SPLASH_DMG,
   UPGRADES,
   World,
   aircraftById,
@@ -520,12 +521,18 @@ describe('özel yetenek: TB2 fıçı tonosu', () => {
       { uid: 802, def: enemyById('swarm_drone'), x: 0, y: wSpl.player.y, z: 20, maxHp: 10, hp: 10, t: 0, baseX: 0, phase: 0, vx: 0, vz: 0, hx: 0, hz: -1, fireCd: 10, pattern: 'line', hitFlash: 1, aim: Math.PI },
       { uid: 803, def: enemyById('swarm_drone'), x: 2, y: wSpl.player.y, z: 20, maxHp: 10, hp: 10, t: 0, baseX: 2, phase: 0, vx: 0, vz: 0, hx: 0, hz: -1, fireCd: 10, pattern: 'line', hitFlash: 1, aim: Math.PI },
       { uid: 804, def: enemyById('swarm_drone'), x: 1, y: wSpl.player.y, z: 20, maxHp: 0, hp: 0, t: 0, baseX: 1, phase: 0, vx: 0, vz: 0, hx: 0, hz: -1, fireCd: 10, pattern: 'line', hitFlash: 1, aim: Math.PI },
+      // dron dizisinin komşusu (merkezler arası 5): gövde kenarına göre ölçüldüğü için alana girer
+      { uid: 805, def: enemyById('swarm_drone'), x: -5, y: wSpl.player.y, z: 20, maxHp: 10, hp: 10, t: 0, baseX: -5, phase: 0, vx: 0, vz: 0, hx: 0, hz: -1, fireCd: 10, pattern: 'line', hitFlash: 1, aim: Math.PI },
+      // alanın dışında (merkezler arası 7 > 4.5 + 0.7)
+      { uid: 806, def: enemyById('swarm_drone'), x: 7, y: wSpl.player.y, z: 20, maxHp: 10, hp: 10, t: 0, baseX: 7, phase: 0, vx: 0, vz: 0, hx: 0, hz: -1, fireCd: 10, pattern: 'line', hitFlash: 1, aim: Math.PI },
     );
     wSpl.bullets.push({ x: 0, y: wSpl.player.y, z: 20, vx: 0, vz: 42, dmg: 4, life: 1, kind: 'mam_t' });
     wSpl.step(idle);
     expect(wSpl.events.some((e) => e.type === 'splash')).toBe(true);
     expect(wSpl.enemies.find((e) => e.uid === 802)!.hp).toBe(6);
-    expect(wSpl.enemies.find((e) => e.uid === 803)!.hp).toBe(8);
+    expect(wSpl.enemies.find((e) => e.uid === 803)!.hp).toBeCloseTo(10 - 4 * ROCKET_SPLASH_DMG, 9);
+    expect(wSpl.enemies.find((e) => e.uid === 805)!.hp).toBeCloseTo(10 - 4 * ROCKET_SPLASH_DMG, 9);
+    expect(wSpl.enemies.find((e) => e.uid === 806)!.hp).toBe(10);
     expect(wSpl.kills).toBe(0);
   });
 });
@@ -546,6 +553,18 @@ describe('oyun içi drop sistemi', () => {
     wMax.step(idle);
     expect(wMax.player.tempSalvo).toBe(3);
     expect(wMax.player.tempRateBoost).toBe(1);
+  });
+
+  it('hızlanma kademesi hangardaki Atış Hızı seviyesine göre tavanlanır (Sv0: 1, Sv2: 2, Sv4: 3)', () => {
+    for (const [lv, cap] of [[0, 1], [2, 2], [4, 3]] as const) {
+      const w = new World(mapById('1-1'), 'tb2', { upgrades: { fireRate: lv } });
+      w.player.tempSalvo = 3;
+      for (let i = 0; i < 6; i++) {
+        w.pickups.push({ uid: 10 + i, kind: 'weapon', x: w.player.x, y: w.player.y, z: w.player.z });
+        w.step(idle);
+      }
+      expect(w.player.tempRateBoost).toBe(cap);
+    }
   });
 
   it('overdrive drop OVERDRIVE_DURATION sn güdümlü roket verir, heal drop +30 Gövde yeniler ve maxHp ile sınırlanır', () => {

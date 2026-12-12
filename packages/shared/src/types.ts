@@ -135,6 +135,8 @@ export interface MapTuning {
   easeIn?: number;
   /** easeIn'in söndüğü mesafe (birim) */
   easeLen?: number;
+  /** hava sürüsü kalabalığı çarpanı (3+ kişilik gruplarda sayıyı büyütür) */
+  density?: number;
 }
 
 /** Bekleme bölgesi: üstünde durulunca çalışır. */
@@ -242,6 +244,12 @@ export interface EconomyConfig {
   dropGrowthPerMap: number;
   /** bir düşmandan saçılan en fazla kristal */
   maxCrystalsPerKill: number;
+  /** bosslardan saçılan kristal sayısı (maxCrystalsPerKill yerine) */
+  bossCrystals: { mini: number; final: number };
+  /** boss Öz değeri çarpanı (puana göre ortalamanın üstüne) */
+  bossOzMultiplier: number;
+  /** boss Öz oynaklığı: dropSpread yerine (boss düşük çıkıp hayal kırıklığı yaratmasın) */
+  bossDropSpread: number;
   /** düşen Öz miktarının oynaklığı: değer ×(1 ± dropSpread); düşük çıkarsa hiç düşmeyebilir */
   dropSpread: number;
   /** kristallerin düşmandan saçılma hızı üst sınırı (dünya birimi/sn): büyüdükçe daha dağınık */

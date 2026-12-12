@@ -68,9 +68,19 @@ export function buyUpgrade(p: Profile, aircraftId: string, key: UpgradeKey): boo
 /** Atış Hızı seviyesi başına atış aralığı çarpanı; Roket Hasarı seviyesi başına hasar artışı */
 export const FIRE_RATE_STEP = 0.9;
 export const DAMAGE_STEP = 0.25;
+/**
+ * Bölüm içi hızlanma: roket sayısı tavana (4) ulaştıktan sonra alınan her güçlendirme atış aralığını bu kadar kısaltır.
+ * Kademe tavanı hangardaki Atış Hızı seviyesine bağlı: 1 + seviye/2 (Sv0-1: 1, Sv2-3: 2, Sv4: 3).
+ */
+export const RATE_BOOST_STEP = 0.9;
+export function rateBoostMax(rateLv: number): number {
+  return 1 + Math.floor(rateLv / 2);
+}
 
 export interface EffectiveCombatStats {
   fireInterval: number;
+  /** bölüm içi hızlanma güçlendirmesinin kademe tavanı (Atış Hızı seviyesine bağlı) */
+  rateBoostMax: number;
   /** roket hasarı çarpanı (Roket Hasarı) */
   damageMul: number;
   munition: MunitionKind;
@@ -92,6 +102,7 @@ export function effectiveCombatStats(
   const munition: MunitionKind = munLv === 0 ? 'mam_c' : munLv === 1 ? 'mam_t' : 'mam_l';
   return {
     fireInterval: base.fireInterval * FIRE_RATE_STEP ** rateLv,
+    rateBoostMax: rateBoostMax(rateLv),
     damageMul: 1 + DAMAGE_STEP * lv('damage'),
     munition,
     hpMul: 1 + 0.2 * lv('hull'),

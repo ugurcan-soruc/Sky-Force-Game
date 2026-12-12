@@ -26,7 +26,8 @@ const withId = (id: string, length = 480): MapDef => ({ ...mapById('1-1'), id, l
 describe('resolveTuning', () => {
   it('1-1 için varsayılan 1 den kolay: hp < 1, atış aralığı > 1, mermi yavaş, harita başı seyrek', () => {
     const t = resolveTuning(mapById('1-1'));
-    expect(t.hp).toBeCloseTo(0.8, 9);
+    expect(t.hp).toBeCloseTo(0.85, 9);
+    expect(t.density).toBe(1);
     expect(t.hp).toBeLessThan(1);
     expect(t.fireInterval).toBeCloseTo(1.3, 9);
     expect(t.fireInterval).toBeGreaterThan(1);
@@ -44,7 +45,8 @@ describe('resolveTuning', () => {
       expect(ts[i]!.bulletSpeed).toBeGreaterThan(ts[i - 1]!.bulletSpeed);
     }
     const late = resolveTuning(withId('9-5'));
-    expect(late.hp).toBe(2.2);
+    expect(late.hp).toBe(2.8);
+    expect(late.density).toBe(1.5);
     expect(late.fireInterval).toBe(0.8);
     expect(late.bulletSpeed).toBe(1.15);
   });

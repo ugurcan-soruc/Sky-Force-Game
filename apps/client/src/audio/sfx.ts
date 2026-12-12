@@ -20,6 +20,7 @@ const SYNTH_TRIM = 0.4;
 const MAX_VOICES = 24;
 const MUTE_KEY = 'gp.mute';
 const VOL_KEY = 'gp.vol';
+const CHMUTE_KEY = 'gp.chmute';
 
 export interface Volumes {
   master: number;
@@ -76,6 +77,8 @@ class Sfx {
   private last: Partial<Record<Kind, number>> = {};
   private muted = false;
   private vol: Volumes = { ...DEFAULT_VOL };
+  /** müzik / efekt kanalı sessiz (ana ses sessizliği = muted) */
+  private chMute = { music: false, sfx: false };
   private bound = false;
   private loops = new Map<TuneKey, { src: AudioBufferSourceNode; gain: GainNode }>();
   readonly music = new Music(
@@ -88,6 +91,8 @@ class Sfx {
       this.muted = localStorage.getItem(MUTE_KEY) === '1';
       const v = JSON.parse(localStorage.getItem(VOL_KEY) ?? 'null') as Partial<Volumes> | null;
       if (v) for (const k of ['master', 'music', 'sfx'] as const) if (typeof v[k] === 'number') this.vol[k] = clamp01(v[k]);
+      const cm = JSON.parse(localStorage.getItem(CHMUTE_KEY) ?? 'null') as { music?: boolean; sfx?: boolean } | null;
+      if (cm) this.chMute = { music: !!cm.music, sfx: !!cm.sfx };
     } catch {
       /* depolama kapalı: varsayılanlar */
     }
@@ -188,6 +193,24 @@ class Sfx {
     return this.muted;
   }
 
+  /** kanal sessiz mi: master = genel sessizlik */
+  channelMuted(k: keyof Volumes): boolean {
+    return k === 'master' ? this.muted : this.chMute[k];
+  }
+
+  /** kanalı sessize al / aç; yeni durumu döner */
+  toggleChannel(k: keyof Volumes): boolean {
+    if (k === 'master') return this.toggleMute();
+    this.chMute[k] = !this.chMute[k];
+    try {
+      localStorage.setItem(CHMUTE_KEY, JSON.stringify(this.chMute));
+    } catch {
+      /* yoksay */
+    }
+    this.applyVolumes();
+    return this.chMute[k];
+  }
+
   volumes(): Volumes {
     return { ...this.vol };
   }
@@ -208,8 +231,8 @@ class Sfx {
     // algılanan ses düzeyi doğrusal değil: kaydırıcı değerinin karesi daha doğal hissettirir
     const set = (g: GainNode, v: number) => (now ? (g.gain.value = v) : g.gain.setTargetAtTime(v, ctx.currentTime, 0.03));
     set(this.master, this.muted ? 0 : this.vol.master ** 2);
-    set(this.sfxBus, this.vol.sfx ** 2);
-    set(this.musicBus, this.vol.music ** 2);
+    set(this.sfxBus, this.chMute.sfx ? 0 : this.vol.sfx ** 2);
+    set(this.musicBus, this.chMute.music ? 0 : this.vol.music ** 2);
   }
 
   // ------------------------------------------------------------ müzik

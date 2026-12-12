@@ -89,6 +89,10 @@ export function Menu({ c }: { c: Controller }) {
             <span>HARİTA</span>
             <small>BÖLÜMLER</small>
           </motion.button>
+          <motion.button className="btn" variants={item} whileTap={{ scale: 0.97 }} onClick={() => c.openScreen('crew')}>
+            <span>KARAKTERLER</span>
+            <small>EKİP</small>
+          </motion.button>
         </div>
         {best > 0 && (
           <motion.div className="best" variants={item}>

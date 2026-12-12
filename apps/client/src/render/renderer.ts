@@ -27,7 +27,7 @@ import { VISIBLE_WIDTH } from '../game/layout';
 import { resolveTerrainProfile, type MapTheme } from '@gokpence/shared';
 import { skyPreset, type SkyPreset } from './atmosphere';
 import { Clouds } from './clouds';
-import { Fx, type Trail } from './fx';
+import { Fx, type EnemyShotCtx, type Trail } from './fx';
 import { PROP_MAX_STEP, PROP_RATE, buildAircraft, buildEnemy, buildProp, infection, loadModelManifest, type AircraftModel, type EnemyModel } from './models';
 import { OzCrystals } from './oz';
 import { CoastTerrain } from './terrain';
@@ -42,6 +42,11 @@ let FOG_DENSITY = 0.0055;
 
 type CamMode = 'menu' | 'game' | 'hangar';
 /** hangar ekranı: kamera yalnız bu bitteki ağları (uçak, gölgesi) ve hangar arka planını çizer */
+/** vinyet rengi (çarpma kipi): normalde koyu lacivert, hasarda kırmızı */
+const VIGNETTE_BASE = { r: 0.02, g: 0.05, b: 0.1 };
+const HURT_TINT = { r: 1, g: 0.05, b: 0.08 };
+const VIGNETTE_WEIGHT = 2.4;
+const HURT_WEIGHT = 13;
 const HANGAR_MASK = 0x10000000;
 const NORMAL_MASK = 0x0fffffff;
 
@@ -88,6 +93,8 @@ interface ZoneView {
   fill: Mesh;
   mat: StandardMaterial;
   fillMat: StandardMaterial;
+  /** sivil alanındaki insanlar (el sallayan model ya da kapsüller); helikoptere binince gizlenir */
+  people: TransformNode | null;
 }
 
 interface Sinking {
@@ -212,6 +219,8 @@ export class Renderer {
   private tmpM = Matrix.Identity();
   private tmpV = new Vector3();
   private tmpP = new Vector3();
+  /** düşman mermisi çarpma tespiti için oyuncu bağlamı (kare başı yerinde güncellenir) */
+  private readonly shotCtx: EnemyShotCtx = { x: 0, z: 0, rolling: false };
   private wakePool: WakeSource[] = Array.from({ length: MAX_WAKES }, () => ({ x: 0, z: 0, len: 0, width: 0, speed: 0 }));
   private wakeList: WakeSource[] = [];
   private pickupViews = new Map<number, PickupSlot>();
@@ -229,6 +238,9 @@ export class Renderer {
   private blend = 0;
   private blendFrom: { pos: Vector3; target: Vector3; fov: number } | null = null;
   private shake = 0;
+  /** hasar kızarması 1 → 0 (bkz. updateHurt) */
+  private hurt = 0;
+  private hurtDirty = false;
   private time = 0;
   /** menüde sahnenin kendi kaydırması */
   private showcaseZ = 0;
@@ -300,6 +312,15 @@ export class Renderer {
 
     this.pipeline = new DefaultRenderingPipeline('pipe', true, s, [this.camera]);
     const p = this.pipeline;
+    // Son işleme kendi ayarını kullanır. Sahnenin ortak ayarına her malzeme (~380) abone; şimşekte her karede pozlama
+    // değişince hepsi kirlenip yeniden değerlendiriliyordu (render ~0.8 ms → ~9.6 ms). Pipeline her yeniden kurulduğunda
+    // sonişlemeyi sahne ayarıyla baştan yarattığı için ayar her kurulumda yeniden bağlanır.
+    const ppConfig = new ImageProcessingConfiguration();
+    const bindPP = () => {
+      if (p.imageProcessing && p.imageProcessing.imageProcessingConfiguration !== ppConfig) p.imageProcessing.imageProcessingConfiguration = ppConfig;
+    };
+    bindPP();
+    p.onBuildObservable.add(bindPP);
     p.samples = 2;
     // MSAA (samples = 2) kenar yumuşatır; FXAA, sharpen, chromaticAberration ve grain mobilde kapalı
     p.fxaaEnabled = false;
@@ -314,9 +335,9 @@ export class Renderer {
     ip.exposure = 1.12;
     ip.contrast = 1.18;
     ip.vignetteEnabled = true;
-    ip.vignetteWeight = 2.4;
+    ip.vignetteWeight = VIGNETTE_WEIGHT;
     ip.vignetteStretch = 0.4;
-    ip.vignetteColor = new Color4(0.02, 0.05, 0.1, 0);
+    ip.vignetteColor = new Color4(VIGNETTE_BASE.r, VIGNETTE_BASE.g, VIGNETTE_BASE.b, 0);
     ip.colorCurvesEnabled = true;
     const curves = new ColorCurves();
     curves.globalSaturation = 18;
@@ -617,13 +638,16 @@ export class Renderer {
     this.playerShadow.isVisible = p.alive;
     this.missionTargets = world.missionTargets;
     this.syncEnemies(world.enemies, dt);
-    this.syncZones(world.zones);
+    this.syncZones(world.zones, world.rescues);
     this.syncRescues(world.rescues);
     this.syncBombs(world.bombs);
     this.syncPickups(world.pickups);
     this.oz.sync(world.crystals, this.time);
     this.fx.playerBullets.sync(world.bullets);
-    this.fx.enemyBullets.sync(world.enemyBullets);
+    this.shotCtx.x = p.x;
+    this.shotCtx.z = p.z;
+    this.shotCtx.rolling = p.rollTimer > 0;
+    this.fx.enemyBullets.sync(world.enemyBullets, p.alive ? this.shotCtx : undefined);
     this.frame(dt);
   }
 
@@ -639,6 +663,8 @@ export class Renderer {
         case 'playerHit':
           this.addShake(0.5);
           this.fx.hit(this.playerPos.clone());
+          this.hurt = 1;
+          this.hurtDirty = true;
           break;
         case 'fire':
           // yalnız ateşlenen ('missile') istasyonlarda namlu ışığı + duman pufu; 'glide' bırakılır, parlama yok
@@ -679,7 +705,8 @@ export class Renderer {
           this.fx.hit(new Vector3(ev.x, ev.y + 0.2, ev.z));
           break;
         case 'splash':
-          this.fx.ring(new Vector3(ev.x, ev.y, ev.z), ev.r * 1.4, new Color3(1, 0.55, 0.2));
+          // halka sonunda 0.5 + size çapına açılır: çap = 2r olsun ki görünen alan hasar alanıyla aynı olsun
+          this.fx.ring(new Vector3(ev.x, ev.y, ev.z), ev.r * 2 - 0.5, new Color3(1, 0.55, 0.2));
           break;
         case 'oz':
           this.oz.glint(this.playerPos, this.time);
@@ -734,7 +761,7 @@ export class Renderer {
     const sea = !!v && v.sea;
     const y = v ? (v.sea ? v.y + v.deckY : v.y) : 0.5;
     const pos = this.tmpP.set(ev.wx, y, ev.wz);
-    this.fx.flare(pos, sea ? 1.5 : 1);
+    // namlu parlaması mermi türüne göre Fx.enemyBullets'ta (yeni mermi doğunca); burada yalnız duman pufu
     this.fx.puff(pos, sea ? 0.7 : 0.45, 2);
   }
 
@@ -1122,8 +1149,11 @@ export class Renderer {
 
   // ------------------------------------------------------------ M2: bölgeler, kurtarma, bomba
 
-  private syncZones(zones: readonly Zone[]): void {
+  private syncZones(zones: readonly Zone[], rescues: readonly RescueHeli[]): void {
     const seen = new Set<number>();
+    // siviller helikopterin bekleyişi bitince binmiş sayılır (escort/outbound); bölge 'done' olunca da yoklar
+    const boarded = new Set<number>();
+    for (const h of rescues) if (h.state === 'escort' || h.state === 'outbound') boarded.add(h.zoneId);
     for (const z of zones) {
       seen.add(z.id);
       let v = this.zoneViews.get(z.id);
@@ -1146,6 +1176,7 @@ export class Renderer {
         v.fillMat.alpha = z.active ? 0.38 : 0.22;
         v.ring.scaling.setAll(z.state === 'idle' ? 1 + pulse * 0.05 : 1);
         v.mat.alpha = z.state === 'done' ? 0.25 : 0.9;
+        if (v.people?.isEnabled() && (z.state === 'done' || boarded.has(z.id))) v.people.setEnabled(false);
       }
     }
     for (const [id, v] of this.zoneViews) {
@@ -1159,7 +1190,8 @@ export class Renderer {
   private makeZone(z: Zone): ZoneView {
     const s = this.scene;
     const repair = z.type === 'repair';
-    const col = repair ? new Color3(0.35, 1, 0.5) : new Color3(1, 0.7, 0.25);
+    let people: TransformNode | null = null;
+    const col =repair ? new Color3(0.35, 1, 0.5) : new Color3(1, 0.7, 0.25);
     const root = new TransformNode(`zone_${z.id}`, s);
     const mat = new StandardMaterial(`zoneMat_${z.id}`, s);
     mat.emissiveColor = col;
@@ -1195,24 +1227,26 @@ export class Renderer {
       pole.position.set(0, 1.6, 0);
       pole.material = mat;
       pole.parent = root;
-      const civ = buildProp(s, 'civilian', root);
+      people = new TransformNode(`people_${z.id}`, s);
+      people.parent = root;
+      const civ = buildProp(s, 'civilian', people);
       if (civ) {
         // kameraya dönük ve geriye yatık: tepeden bakan kamerada yalnız başı değil gövdesi ve sallanan eli görünsün
         civ.position.set(1.4, 0, -0.6);
         civ.rotation.set(-0.9, Math.PI, 0);
       }
-      const people = new StandardMaterial(`people_${z.id}`, s);
-      people.diffuseColor = new Color3(0.85, 0.82, 0.75);
+      const peopleMat = new StandardMaterial(`peopleMat_${z.id}`, s);
+      peopleMat.diffuseColor = new Color3(0.85, 0.82, 0.75);
       for (let i = 0; i < (civ ? 0 : 6); i++) {
         const a = (i / 6) * Math.PI * 2;
         const m = MeshBuilder.CreateCapsule('civ', { height: 0.7, radius: 0.14 }, s);
         m.position.set(Math.cos(a) * 1.2, 0.35, Math.sin(a) * 1.2);
-        m.material = people;
-        m.parent = root;
+        m.material = peopleMat;
+        m.parent = people;
       }
     }
     for (const m of root.getChildMeshes()) m.isPickable = false;
-    return { root, ring, fill, mat, fillMat };
+    return { root, ring, fill, mat, fillMat, people };
   }
 
   private syncRescues(list: readonly RescueHeli[]): void {
@@ -1305,6 +1339,7 @@ export class Renderer {
     this.water.update(this.anchorZ, this.time, this.camera.position, FOG, 0);
     this.clouds.update(this.anchorZ, devFlags.clouds * this.sky.cloudDensity);
     this.updateWeather(dt);
+    this.updateHurt(dt);
     this.fx.update(dt);
     this.oz.update(dt, this.playerPos);
 
@@ -1458,7 +1493,7 @@ export class Renderer {
       this.release(s.view);
     }
     this.sinking = [];
-    this.syncZones([]);
+    this.syncZones([], []);
     this.syncRescues([]);
     this.syncBombs([]);
     for (const s of this.pickupViews.values()) this.releasePickup(s);
@@ -1626,6 +1661,25 @@ export class Renderer {
     if (!this.rain) return;
     if (on) this.rain.start();
     else this.rain.stop();
+  }
+
+  /**
+   * Hasar kızarması: vinyet rengi kısa süre kırmızıya döner. Eskiden tam ekran DOM katmanı (radial-gradient,
+   * opacity animasyonu) WebGL tuvalinin üstünde birleştirildiği için hasar anında kare düşüyordu; vinyet zaten
+   * sonişlemede hesaplanıyor, yalnız uniform değişir.
+   */
+  private updateHurt(dt: number): void {
+    if (this.hurt <= 0 && !this.hurtDirty) return;
+    this.hurt = Math.max(0, this.hurt - dt / 0.45);
+    const k = this.hurt * this.hurt;
+    const ip = this.pipeline.imageProcessing;
+    // çarpma kipinde renk tek başına silik kalıyor; ağırlık da artınca kenarlar belirgin kızarır
+    ip.vignetteWeight = VIGNETTE_WEIGHT + (HURT_WEIGHT - VIGNETTE_WEIGHT) * k;
+    const c = ip.vignetteColor;
+    c.r = VIGNETTE_BASE.r + (HURT_TINT.r - VIGNETTE_BASE.r) * k;
+    c.g = VIGNETTE_BASE.g + (HURT_TINT.g - VIGNETTE_BASE.g) * k;
+    c.b = VIGNETTE_BASE.b + (HURT_TINT.b - VIGNETTE_BASE.b) * k;
+    this.hurtDirty = this.hurt > 0;
   }
 
   /** Fırtına: yağmur emitörünü kameraya bağlar, ara sıra şimşek (pozlama sıçraması) çıkarır. */

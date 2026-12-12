@@ -10,37 +10,76 @@ const ROWS: { key: keyof Volumes; label: string }[] = [
   { key: 'sfx', label: 'Efektler' },
 ];
 
-/** Ses ayarları: ana ses, müzik ve efekt kaydırıcıları + sessize alma (tercihler localStorage'da kalır) */
+/**
+ * Ses ayarları: her satırda simge + kaydırıcı. Simgeye dokunmak o kanalı doğrudan sessize alır / açar
+ * (ana ses hepsini). Tercihler localStorage'da kalır.
+ */
 export function SettingsBody({ c }: { c: Controller }) {
   const [vol, setVol] = useState<Volumes>(() => c.volumes());
-  const [muted, setMuted] = useState(() => c.muted);
+  const [mute, setMute] = useState<Record<keyof Volumes, boolean>>(() => ({
+    master: c.channelMuted('master'),
+    music: c.channelMuted('music'),
+    sfx: c.channelMuted('sfx'),
+  }));
   return (
     <div className="settings-body">
-      {ROWS.map((r) => (
-        <label key={r.key} className="vol-row">
-          <span className="vol-name">{r.label}</span>
-          <input
-            type="range"
-            min={0}
-            max={100}
-            step={1}
-            value={Math.round(vol[r.key] * 100)}
-            style={{ '--fill': `${Math.round(vol[r.key] * 100)}%` } as React.CSSProperties}
-            onChange={(e) => {
-              const v = Number(e.currentTarget.value) / 100;
-              c.setVolume(r.key, v);
-              setVol((o) => ({ ...o, [r.key]: v }));
-            }}
-            onPointerUp={() => r.key !== 'music' && c.previewSfx()}
-            aria-label={r.label}
-          />
-          <span className="vol-val mono">{Math.round(vol[r.key] * 100)}</span>
-        </label>
-      ))}
-      <button className={`btn${muted ? ' active' : ''}`} onClick={() => setMuted(c.toggleMute())}>
-        <span>SES: {muted ? 'KAPALI' : 'AÇIK'}</span>
-      </button>
+      {ROWS.map((r) => {
+        const off = mute[r.key] || (r.key !== 'master' && mute.master);
+        const pct = Math.round(vol[r.key] * 100);
+        return (
+          <div key={r.key} className={`vol-row${off ? ' off' : ''}`}>
+            <button
+              className={`vol-icon${mute[r.key] ? ' muted' : ''}`}
+              aria-label={`${r.label}: ${mute[r.key] ? 'sesi aç' : 'sessize al'}`}
+              aria-pressed={mute[r.key]}
+              title={r.label}
+              onClick={() => {
+                const m = c.toggleChannelMute(r.key);
+                setMute((o) => ({ ...o, [r.key]: m }));
+                if (!m && r.key !== 'music') c.previewSfx();
+              }}
+            >
+              <ChannelIcon kind={r.key} muted={mute[r.key]} />
+            </button>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={1}
+              value={pct}
+              style={{ '--fill': `${pct}%` } as React.CSSProperties}
+              onChange={(e) => {
+                const v = Number(e.currentTarget.value) / 100;
+                c.setVolume(r.key, v);
+                setVol((o) => ({ ...o, [r.key]: v }));
+              }}
+              onPointerUp={() => r.key !== 'music' && c.previewSfx()}
+              aria-label={r.label}
+            />
+            <span className="vol-val mono">{pct}</span>
+          </div>
+        );
+      })}
     </div>
+  );
+}
+
+/** Kanal simgeleri: hoparlör (ana ses), nota (müzik), patlama (efekt); sessizde üstü çizili */
+function ChannelIcon({ kind, muted }: { kind: keyof Volumes; muted: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+      {kind === 'master' && (
+        <>
+          <path fill="currentColor" d="M3 9h4l5-4v14l-5-4H3z" />
+          {!muted && <path fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />}
+        </>
+      )}
+      {kind === 'music' && <path fill="currentColor" d="M9 4v10.6A3.5 3.5 0 1 0 11 18V8h7V4z" />}
+      {kind === 'sfx' && (
+        <path fill="currentColor" d="M12 2l1.8 5.2L19 5l-2.2 5.2L22 12l-5.2 1.8L19 19l-5.2-2.2L12 22l-1.8-5.2L5 19l2.2-5.2L2 12l5.2-1.8L5 5l5.2 2.2z" />
+      )}
+      {muted && <path stroke="#ff5a6a" strokeWidth="2.4" strokeLinecap="round" d="M4 4l16 16" />}
+    </svg>
   );
 }
 
