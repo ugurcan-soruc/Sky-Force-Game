@@ -803,6 +803,8 @@ export interface OzCrystal {
   value: number;
   /** mıknatısa yakalandı (oyuncuya uçuyor) */
   pulled?: boolean;
+  /** boss kristali: bu dünya zamanında (sn) kendiliğinden çekilmeye başlar (saçılma bitince oyuncuya uçar) */
+  pullAt?: number;
 }
 
 export type WorldEvent =
@@ -951,6 +953,8 @@ const HOMING_MIN_DZ = 8;
 /** oyuncu mermisinin güdümlü füzeye isabet yarıçapı */
 const MISSILE_HIT_R = 0.6;
 /** boss Öz yağmuru: boss'un Öz değerinin payı ve kristal sayısı aralığı */
+/** boss kristalleri ölümden bu kadar sn sonra (kısa saçılma/yağış görülsün) kendiliğinden oyuncuya uçar */
+const BOSS_OZ_PULL_DELAY = 0.8;
 const OZ_RAIN_SHARE = 0.5;
 const OZ_RAIN_MIN = 20;
 const OZ_RAIN_MAX = 30;
@@ -4259,7 +4263,7 @@ export class World {
       const dz = zLo + this.ozRng.next() * (zHi - zLo);
       const lim = Math.max(0.5, screenHalfW(dz, ALT_HIGH) - PLAYER_EDGE);
       const x = (this.ozRng.next() * 2 - 1) * lim;
-      this.crystals.push({ uid: this.uid++, x, y: ALT_HIGH, z: this.scroll + dz, vx: 0, vz: 0, value: v });
+      this.crystals.push({ uid: this.uid++, x, y: ALT_HIGH, z: this.scroll + dz, vx: 0, vz: 0, value: v, pullAt: this.time + BOSS_OZ_PULL_DELAY });
     }
     this.events.push({ type: 'ozRain', x: e.x, y: e.y, z: e.z, count, value: total });
   }
@@ -4330,7 +4334,7 @@ export class World {
       left -= v;
       const a = this.ozRng.next() * Math.PI * 2;
       const sp = ECONOMY.scatterSpeed * (0.35 + this.ozRng.next() * 0.65);
-      this.crystals.push({ uid: this.uid++, x: x0, y: ALT_HIGH, z: e.z, vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, value: v });
+      this.crystals.push({ uid: this.uid++, x: x0, y: ALT_HIGH, z: e.z, vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, value: v, ...(e.def.boss ? { pullAt: this.time + BOSS_OZ_PULL_DELAY } : {}) });
     }
   }
 
@@ -4381,7 +4385,7 @@ export class World {
           this.events.push({ type: 'oz', value: c.value, x: c.x, y: c.y, z: c.z });
           continue;
         }
-        if (c.pulled || w2 <= magnet2 || touchesAircraft(c.x - p.x, c.z - p.z, hit, CRYSTAL_RADIUS)) {
+        if (c.pulled || (c.pullAt !== undefined && this.time >= c.pullAt) || w2 <= magnet2 || touchesAircraft(c.x - p.x, c.z - p.z, hit, CRYSTAL_RADIUS)) {
           c.pulled = true;
           // yakalanan kristal hızlanarak oyuncuya uçar (kaçamaz)
           const d = Math.sqrt(d2) || 1;

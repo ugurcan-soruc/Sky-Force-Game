@@ -184,7 +184,7 @@ def back_wall(m_wall, m_door, m_stripe_y, m_stripe_k, m_sky, m_sign, m_sign_t, m
             faces.append((i, i + 1, c0 + 2, c0 + 1))
     faces.append((0, c0 + 1, c0 + 0))
     faces.append((n, c0 + 3, c0 + 2))
-    faces.append((c0 + 1, c0 + 2, n // 2))
+    # üst orta bölge zaten (n//2, n//2+1, c0+2, c0+1) dörtgeniyle kapalı; ayrı üçgen çakışıp ters normalle siyah görünüyordu
     mk('arka_duvar', verts, faces, m_wall, sharp=10)
     # dışarıdaki gün ışığı (kapı aralığının arkası)
     mk('gok', [(-14, -BACK - 6, -1), (14, -BACK - 6, -1), (14, -BACK - 6, 14), (-14, -BACK - 6, 14)], [(0, 1, 2, 3)], m_sky)
@@ -205,7 +205,9 @@ def back_wall(m_wall, m_door, m_stripe_y, m_stripe_k, m_sky, m_sign, m_sign_t, m
     box('levha', (-DW / 2, -BACK + 0.5, 3.6), (2.6, 0.06, 1.3), m_sign)
     text('levha_yazi1', 'BOYA YAŞ!', 0.42, (-DW / 2, -BACK + 0.55, 3.82), m_sign_t)
     text('levha_yazi2', 'AÇMAYIN', 0.32, (-DW / 2, -BACK + 0.55, 3.35), m_sign_t)
-    text('filo_yazi', 'GÖKPENÇE FİLOSU', 0.85, (0, -BACK + 0.06, DH + 1.6), m_paint)
+    # koyu boya bandı + üstüne açık şablon yazı (kontrast, harfler tam görünür)
+    box('filo_bant', (0, -BACK + 0.1, DH + 1.6), (8.0, 0.08, 1.3), M('filo_bant', '#23282d', 0.8))
+    text('filo_yazi', 'GÖKPENÇE FİLOSU', 0.66, (0, -BACK + 0.17, DH + 1.6), m_paint)
     # kilit + zincir (kapıda yalnızca boş zincir sarkıyor)
     for i in range(6):
         box(f'zincir{i}', (0.05 + 0.09 * math.sin(i), -BACK + 0.8, 2.9 - 0.18 * i), (0.08, 0.04, 0.16),

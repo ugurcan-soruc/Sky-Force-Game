@@ -358,27 +358,54 @@
   flex: 0 0 auto;
   width: 52px;
   height: 72px;
-  display: grid;
-  place-items: center;
-  font: 700 44px/1 var(--f-head);
+  padding: 0;
+  display: block;
   color: var(--cyan);
-  background: rgba(3, 10, 20, 0.55);
-  border: 1px solid rgba(95, 242, 255, 0.35);
-  text-shadow: 0 0 10px var(--cyan);
+  background: none;
+  border: 0;
   cursor: pointer;
-  transition: background 0.2s, transform 0.15s;
+  transition: transform 0.15s;
 }
-.hg-arrow:hover {
-  background: rgba(95, 242, 255, 0.18);
+/* oklar uçağın ekran yüksekliğinde: renderer --hg-plane-y'yi (uçağın dikey ekran yüzdesi) yazar */
+.hg-arrow {
+  position: fixed;
+  top: var(--hg-plane-y, 62%);
+  margin-top: -36px;
+}
+.hg-arrow.left {
+  left: 14px;
+}
+.hg-arrow.right {
+  right: 14px;
+}
+.hg-arrow svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.hg-arrow.right svg {
+  transform: scaleX(-1);
+}
+.hg-arrow-plate {
+  fill: rgba(3, 10, 20, 0.55);
+  stroke: rgba(95, 242, 255, 0.35);
+  stroke-width: 1;
+  transition: fill 0.2s;
+}
+.hg-arrow:hover .hg-arrow-plate {
+  fill: rgba(95, 242, 255, 0.18);
+}
+.hg-arrow-chev {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 4px var(--cyan));
 }
 .hg-arrow:active {
   transform: scale(0.94);
-}
-.hg-arrow.left {
-  clip-path: polygon(12px 0, 100% 0, 100% 100%, 12px 100%, 0 50%);
-}
-.hg-arrow.right {
-  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%);
 }
 .hg-plate {
   text-align: center;

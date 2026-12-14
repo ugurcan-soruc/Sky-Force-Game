@@ -66,6 +66,8 @@ const HURT_TINT = { r: 1, g: 0.05, b: 0.08 };
 const VIGNETTE_WEIGHT = 3.1;
 const HURT_WEIGHT = 13;
 const HANGAR_MASK = 0x10000000;
+/** hangarda uçağın ekran dikey konumu (NDC, -1 alt); hg-arrow okları aynı yüzdeye --hg-plane-y ile bağlanır */
+const HANGAR_NDC_Y = -0.24;
 const NORMAL_MASK = 0x0fffffff;
 
 type BossKind = 'mini' | 'final' | null;
@@ -371,6 +373,9 @@ export class Renderer {
   private hangarBg: Layer | null = null;
   private hangarOn = false;
   private hangarSlide = 0;
+  /** hangar çerçevesi: model sınır kutusunun merkezi (kök yerel, yaw=0) ve yatay yarıçapı (köşegen/2); manifest boyundan bağımsız ölçülür */
+  private hangarC = new Vector3(0, 0, 0);
+  private hangarR = 2.5;
   private playerLocked = false;
   anchorZ = 0;
   playerPos = new Vector3(0, ALT_HIGH, 2);
@@ -507,12 +512,16 @@ export class Renderer {
     // Son işleme kendi ayarını kullanır. Sahnenin ortak ayarına her malzeme (~380) abone; şimşekte her karede pozlama
     // değişince hepsi kirlenip yeniden değerlendiriliyordu (render ~0.8 ms → ~9.6 ms). Pipeline her yeniden kurulduğunda
     // sonişlemeyi sahne ayarıyla baştan yarattığı için ayar her kurulumda yeniden bağlanır.
-    const ppConfig = new ImageProcessingConfiguration();
-    const bindPP = () => {
-      if (p.imageProcessing && p.imageProcessing.imageProcessingConfiguration !== ppConfig) p.imageProcessing.imageProcessingConfiguration = ppConfig;
-    };
-    bindPP();
-    p.onBuildObservable.add(bindPP);
+    // Yalnız HDR'de: LDR'de (mid/low) Babylon ton eşlemeyi malzemelerde sahne ayarıyla yapar (applyByPostProcess=false);
+    // ayrı ayar bağlanırsa malzemeler ton eşlemesiz kalır ve açık renkli kara beyaza patlar.
+    if (this.qs.hdr) {
+      const ppConfig = new ImageProcessingConfiguration();
+      const bindPP = () => {
+        if (p.imageProcessing && p.imageProcessing.imageProcessingConfiguration !== ppConfig) p.imageProcessing.imageProcessingConfiguration = ppConfig;
+      };
+      bindPP();
+      p.onBuildObservable.add(bindPP);
+    }
     p.samples = this.qs.samples;
     // MSAA (samples = 2) kenar yumuşatır; FXAA, sharpen, chromaticAberration ve grain mobilde kapalı
     p.fxaaEnabled = false;
@@ -626,6 +635,8 @@ export class Renderer {
     const { min, max } = this.player.root.getHierarchyBoundingVectors(true);
     const size = Math.max(max.x - min.x, max.z - min.z);
     this.menuZoom = Math.pow(Math.max(1, size / 5.1), 0.6);
+    this.hangarC.set((min.x + max.x) / 2 - this.player.root.position.x, (min.y + max.y) / 2 - this.player.root.position.y, (min.z + max.z) / 2 - this.player.root.position.z);
+    this.hangarR = Math.max(1, 0.5 * Math.hypot(max.x - min.x, max.z - min.z));
     const trailMat = new StandardMaterial('trailMat', this.scene);
     trailMat.emissiveColor = new Color3(1, 1, 1);
     trailMat.diffuseColor = Color3.Black();
@@ -656,6 +667,7 @@ export class Renderer {
   setHangar(on: boolean): void {
     if (on === this.hangarOn) return;
     this.hangarOn = on;
+    document.documentElement.style.setProperty('--hg-plane-y', `${(((1 - HANGAR_NDC_Y) / 2) * 100).toFixed(2)}%`);
     if (on && !this.hangarBg) {
       this.hangarBg = new Layer('hangarBg', 'ui/hangar.jpg', this.scene, true);
       this.hangarBg.layerMask = HANGAR_MASK;
@@ -695,7 +707,8 @@ export class Renderer {
       m.renderOverlay = this.playerLocked;
       if (this.playerLocked) {
         m.overlayColor = new Color3(0.03, 0.05, 0.09);
-        m.overlayAlpha = 0.86;
+        // 0.86'da alttaki doku %14 sızıyordu: Kızılelma kuyruğundaki beyaz kanat tüyleri koyu siluette tırtıklı açık çizgi gibi görünüyordu
+        m.overlayAlpha = 0.97;
       }
     }
   }
@@ -714,7 +727,18 @@ export class Renderer {
     this.fx.enemyBullets.sync([]);
     this.frame(dt);
     // vitrin duruşu: burun kameraya dönük, ¾ açı, yavaşça sağa sola; gölge resimdeki zeminde olmadığı için gizli
-    if (this.player) this.player.root.rotation.y = Math.PI - 0.55 + Math.sin(this.time * 0.35) * 0.25;
+    if (this.player) {
+      const root = this.player.root;
+      const yaw = Math.PI - 0.55 + Math.sin(this.time * 0.35) * 0.25;
+      root.rotation.y = yaw;
+      // kök noktası modelin ortasında olmayabilir: sınır kutusu merkezi yaw'dan bağımsız park noktasında kalsın
+      const c = this.hangarC;
+      const cs = Math.cos(yaw);
+      const sn = Math.sin(yaw);
+      root.position.x = this.playerPos.x - (c.x * cs + c.z * sn);
+      root.position.y = this.playerPos.y - c.y;
+      root.position.z = this.playerPos.z - (-c.x * sn + c.z * cs);
+    }
     this.playerShadow.isVisible = false;
   }
 
@@ -969,12 +993,22 @@ export class Renderer {
     const p = this.playerPos;
     const k = this.menuZoom;
     if (this.camMode === 'hangar') {
-      // park yeri sabit (kayma uçağı hareket ettirir, kamerayı değil): önden, hafif üstten; uçak ekranın orta-altında
+      // park yeri sabit (kayma uçağı hareket ettirir, kamerayı değil): önden, hafif üstten.
+      // Uzaklık modelin ölçülen yarıçapından türer: her uçak ekran genişliğinin ~%76'sını doldurur (oklara pay kalır),
+      // merkezi zemindeki dairenin biraz üstünde (ekranın ~%62'sı) durur.
+      const fov = aspect < 1 ? 0.95 : 0.75;
+      const tanV = Math.tan(fov / 2);
+      const tanH = tanV * aspect;
+      const R = this.hangarR;
+      const D = Math.max(R / (0.76 * tanH), R / (0.6 * tanV));
+      const elev = 0.42;
       const cz = this.anchorZ + 2;
+      const ndcY = HANGAR_NDC_Y;
+      const s = -ndcY * D * tanV;
       return {
-        pos: new Vector3(0, p.y + 5.2 * k, cz - 7 * k),
-        target: new Vector3(0, p.y + 1.6 * k, cz + 1 * k),
-        fov: aspect < 1 ? 0.95 : 0.75,
+        pos: new Vector3(0, p.y + D * Math.sin(elev), cz - D * Math.cos(elev)),
+        target: new Vector3(0, p.y + s * Math.cos(elev), cz + s * Math.sin(elev)),
+        fov,
       };
     }
     const a = Math.sin(this.time * 0.09) * 0.75 + 0.35;
@@ -2555,6 +2589,7 @@ export class Renderer {
     let tf = PERF_ON ? performance.now() : 0;
     this.terrain.update(this.anchorZ);
     if (PERF_ON) tf = perfLap('frame.terrain', tf);
+    this.water.setWide(this.camMode === 'menu');
     this.water.update(this.anchorZ, this.time, this.camera.position, FOG, 0);
     if (PERF_ON) tf = perfLap('frame.water', tf);
     this.clouds.update(this.anchorZ, devFlags.clouds * this.sky.cloudDensity, dt, this.occ, this.occN);

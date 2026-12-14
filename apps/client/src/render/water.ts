@@ -37,6 +37,8 @@ export interface WakeSource {
 const MESH_X_MIN = -55;
 const MESH_X_MAX = 14;
 const MESH_WIDTH = MESH_X_MAX - MESH_X_MIN;
+/** menü uzatma şeridinin genişliği (MESH_X_MIN'in soluna) */
+const WIDE_X_MIN_SPAN = 300;
 /** kıyı anahtarı penceresi kameranın bu kadar gerisinden başlar (birim): ekranın alt kenarı pencerenin içinde kalır */
 const WATER_KEY_BACK = 30;
 
@@ -76,6 +78,7 @@ const v3 = (c: readonly number[]) => ({ x: c[0]!, y: c[1]!, z: c[2]! });
 
 export class Water {
   readonly mesh: Mesh;
+  private wide: Mesh;
   private mat: ShaderMaterial;
   private wakeA = new Array<number>(MAX_WAKES * 4).fill(0);
   private wakeB = new Array<number>(MAX_WAKES * 4).fill(0);
@@ -106,6 +109,19 @@ export class Water {
     this.mat.setArray4('wakeB', this.wakeB);
     this.mesh.material = this.mat;
     this.mesh.alphaIndex = 1;
+    // Menü kamerası yandan bakarken ufka doğru mesh'in -x kenarı görünüyordu (kenarın ötesi gri clearColor).
+    // Düşük çözünürlüklü tek şerit aynı malzemeyle denizi uzatır; yalnız menüde açık (oyunda kamera oraya bakmaz).
+    this.wide = MeshBuilder.CreateGround(
+      'waterWide',
+      { width: WIDE_X_MIN_SPAN, height: 180, subdivisionsX: 8, subdivisionsY: 40 },
+      scene,
+    );
+    this.wide.position.x = MESH_X_MIN - WIDE_X_MIN_SPAN / 2;
+    this.wide.isPickable = false;
+    this.wide.material = this.mat;
+    this.wide.alphaIndex = 1;
+    this.wide.alwaysSelectAsActiveMesh = true;
+    this.wide.setEnabled(false);
     this.setLook(DAY_WATER_LOOK);
     this.setCoast(DEFAULT_TERRAIN_PROFILE);
   }
@@ -113,6 +129,11 @@ export class Water {
   /** Kıyı profili (shared terrainProfile ile aynı değerler; GLSL coastX bununla çalışır). */
   setCoast(p: TerrainProfile): void {
     this.mat.setVector4('uCoast', { x: p.offset, y: p.amp, z: p.freq, w: p.phase });
+  }
+
+  /** Menü vitrininde deniz şeridini uzat (oyunda ve hangarda kapalı). */
+  setWide(on: boolean): void {
+    if (this.wide.isEnabled() !== on) this.wide.setEnabled(on);
   }
 
   setSunDir(dir: Vector3): void {
@@ -179,6 +200,7 @@ export class Water {
       this.mat.setFloat('islN', isl.length);
     }
     this.mesh.position.z = anchorZ + 60;
+    this.wide.position.z = anchorZ + 60;
     this.mat.setFloat('time', time);
     this.mat.setVector3('camPos', camPos);
     this.mat.setColor3('fogColor', fogColor);

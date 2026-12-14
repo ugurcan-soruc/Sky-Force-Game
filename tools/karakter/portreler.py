@@ -13,6 +13,7 @@ OUT = "apps/client/public/ui/karakter"
 FILES = {"kontrol": "kontrol", "koca": "koca", "caylak": "caylak", "usta": "usta",
          "ece": "doktor", "kurtarma": "kurtarma", "deniz": "tanık"}
 
+HOLE_MIN = 120      # px: bundan küçük boşluklar iç detay sayılır, opak kalır
 os.makedirs(OUT, exist_ok=True)
 for sid, fn in FILES.items():
     im = Image.open(os.path.join(SRC, fn + ".jpeg")).convert("RGB")
@@ -25,13 +26,27 @@ for sid, fn in FILES.items():
     lab, n = ndimage.label(m)
     sizes = ndimage.sum(m, lab, range(1, n + 1))
     body = lab == (1 + int(np.argmax(sizes)))          # en büyük parça: karakter (yazılar ayrı kalır)
-    body = ndimage.binary_fill_holes(ndimage.binary_closing(body, iterations=3))
+    closed = ndimage.binary_closing(body, iterations=3)
+    body = ndimage.binary_fill_holes(closed)
+    # kapalı boşluklar: arka plan rengine yakın ve yeterince büyük bağlı bölgeler şeffaf kalır
+    # (kulaklık-mikrofon arası, kol-gövde arası); küçük iç detaylar (göz akı, diş) korunur
+    hole_lab, hn = ndimage.label(body & ~closed)
+    near_bg = np.abs(left - bg).sum(-1) < 30   # gölgeli giysi akı bg değildir
+    for i in range(1, hn + 1):
+        comp = hole_lab == i
+        if comp.sum() >= HOLE_MIN and near_bg[comp].mean() > 0.6:
+            body &= ~comp
+    body = ndimage.binary_opening(body, iterations=1)
     ys, xs = np.nonzero(body)
     y0, y1, x0, x1 = ys.min(), ys.max(), xs.min(), xs.max()
     H = y1 - y0
     # tam boy: şeffaf, yumuşak kenarlı
-    alpha = ndimage.gaussian_filter(body.astype(np.float32), 1.0)
-    rgba = np.dstack([left.astype(np.uint8), (alpha * 255).astype(np.uint8)])
+    # alfa ~1 px içeri alınır, sonra yumuşatılır; kenarda arka plan katkısı çıkarılır
+    inner = ndimage.binary_erosion(body, iterations=1)
+    alpha = np.clip(ndimage.gaussian_filter(inner.astype(np.float32), 1.0), 0, 1)
+    al = np.maximum(alpha, 0.35)[..., None]
+    col = np.clip((left - (1 - al) * bg) / al, 0, 255)
+    rgba = np.dstack([col.astype(np.uint8), (alpha * 255).astype(np.uint8)])
     full = Image.fromarray(rgba[max(0, y0 - 8): y1 + 8, max(0, x0 - 8): x1 + 8])
     full.thumbnail((420, 900), Image.LANCZOS)
     full.save(os.path.join(OUT, f"{sid}_tam.webp"), quality=88)

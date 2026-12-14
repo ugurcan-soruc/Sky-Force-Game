@@ -55,6 +55,16 @@ const STAT_ROWS: { label: string; get: (a: AircraftDef) => number }[] = [
 ];
 const STAT_MAX = STAT_ROWS.map((r) => Math.max(...AIRCRAFT.map(r.get)));
 
+/** uçak değiştirme oku: sola bakan sivri plaka + ortalanmış ok (sağ ok CSS'te aynalanır; kenarlık her kenarda tam) */
+function HgArrowIcon() {
+  return (
+    <svg viewBox="0 0 52 72" aria-hidden="true">
+      <polygon className="hg-arrow-plate" points="12.5,0.5 51.5,0.5 51.5,71.5 12.5,71.5 0.5,36" />
+      <polyline className="hg-arrow-chev" points="33,23 20,36 33,49" />
+    </svg>
+  );
+}
+
 /**
  * Hangar: render edilmiş hangar içi arka planında seçili uçak (3B). Oklarla uçaklar arasında gezilir; kilitli uçak
  * karanlık siluet ve kilit bilgisiyle görünür. Uçağa dokununca alttan geliştirme (ya da açma) sayfası gelir.
@@ -73,11 +83,11 @@ export function Hangar({ c }: { c: Controller }) {
     <Shell c={c} title="HANGAR" kicker={`Pilot Sv ${store.profile.pilotLevel}`} className="sp-hangar" overlay={<HangarTour c={c} />}>
       <div className="hg-bay">
         <button className="hg-arrow left" aria-label="Önceki uçak" onClick={() => c.hangarStep(-1)}>
-          ‹
+          <HgArrowIcon />
         </button>
         <button className="hg-hit" aria-label={owned ? `${ac.name} geliştirmeleri` : `${ac.name} kilitli`} onClick={() => open(true)} />
         <button className="hg-arrow right" aria-label="Sonraki uçak" onClick={() => c.hangarStep(1)}>
-          ›
+          <HgArrowIcon />
         </button>
       </div>
       <motion.div key={ac.id} className={`hg-plate ${owned ? '' : 'locked'}`} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>

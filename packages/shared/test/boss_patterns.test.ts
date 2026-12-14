@@ -621,6 +621,8 @@ describe('boss ölümünde Öz yağmuru', () => {
     const { w } = kill('frigate');
     // harita BOSS_CLEAR_DELAY sonra biter ve kristalleri toplar: kaçma yolunu sınamak için bitişi erteleyen uzak bir doğum eklenir
     w.map.spawns.push({ ...w.map.spawns[0]!, at: 1e6 });
+    // otomatik çekilme ayrı testte: burada kaçma yolu sınanır
+    for (const c of w.crystals) delete c.pullAt;
     const all = w.crystals.reduce((s, c) => s + c.value, 0);
     expect(all).toBeGreaterThan(0);
     // oyuncu bir yağmur kristalinin üstüne gider: toplanır
@@ -654,6 +656,33 @@ describe('boss ölümünde Öz yağmuru', () => {
     expect(w.result!.cleared).toBe(true);
     expect(w.crystals).toHaveLength(0);
     expect(w.result!.oz).toBeGreaterThanOrEqual(before + all - w.ozMissed);
+  });
+
+  it('boss kristalleri (saçılma + yağmur) kısa gecikmeden sonra kendiliğinden uçup toplanır; kaçan yok', () => {
+    const { w } = kill('frigate');
+    // harita bitişi (bitiş vakumu) toplamayı gizlemesin: uzak doğum ekle
+    w.map.spawns.push({ ...w.map.spawns[0]!, at: 1e6 });
+    const all = w.crystals.reduce((s, c) => s + c.value, 0);
+    expect(all).toBeGreaterThan(0);
+    expect(w.crystals.every((c) => c.pullAt !== undefined)).toBe(true);
+    const missed0 = w.ozMissed;
+    const c0 = w.ozCollected;
+    for (let i = 0; i < 60 * 15 && w.crystals.length > 0; i++) {
+      w.player.x = 0; // oyuncu hareketsiz
+      w.step(idle);
+    }
+    expect(w.crystals).toHaveLength(0);
+    expect(w.ozMissed).toBe(missed0);
+    expect(w.ozCollected - c0).toBe(all);
+  });
+
+  it('boss olmayan düşmanın kristalleri otomatik çekilmez', () => {
+    const w = new World({ ...mapById('1-1'), spawns: [], length: 5000, tuning: NEUTRAL }, 'tb3', { god: true });
+    const def = enemyById('gunboat');
+    const e: Enemy = { uid: 7, def, aim: 0, x: 0, y: 0, z: w.scroll + 20, hp: 1, maxHp: 1, t: 0, baseX: 0, phase: 0, vx: 0, vz: 0, hx: 0, hz: -1, fireCd: 0, pattern: 'sea', hitFlash: 1 };
+    w.enemies.push(e);
+    w.devKillAll();
+    for (const c of w.crystals) expect(c.pullAt).toBeUndefined();
   });
 
   it('determinizm: aynı harita ve bot, aynı yağmur (konum, değer, olay)', () => {

@@ -86,7 +86,6 @@
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
   touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
   padding: 18px 18px 16px;
