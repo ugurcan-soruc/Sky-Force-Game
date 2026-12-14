@@ -20,6 +20,7 @@
   5. Çekirdekten kopan kristal "susar": ağla bağını kaybeder, onarma huyu kalır. Bu yüzden kapalı devre uçaklara takılabilir; geliştirmeler buradan gelir. Doktor Ece'nin kuralı: kristal ağa bağlı hiçbir parçaya değmeyecek.
   6. Susmuş kristaller birbirini çeker. Öz Mıknatısı bunu kullanır; ileride bir ipucuna dönüşür.
   7. Öz'ün merkezi, kristalin ilk bulunduğu krater.
+  8. İHA'lar insansızdır; hangardaki yer kontrol istasyonundan (YKİ) yönetilir, içlerinde kimse yoktur. Metinler buna uyar: uçak "yaralanmaz", hasar alır; ekip uçuşu kamerada, ekranda ve sensörde izler, uçağın içindeymiş gibi konuşmaz. Eski mesleklerden anılar (Usta'nın pilotluğu, Koca'nın güverte geçmişi) ve düşman mecazları bu kuralın dışındadır.
 - Hard no's: [notes]
   - Aile dostu dışında içerik yok.
   - `../gokkubbe_hikaye_arsivi` ve oradaki eski hikâye: okunmaz, esinlenilmez, iz bulunursa kullanılmaz ve kullanıcıya bildirilir.

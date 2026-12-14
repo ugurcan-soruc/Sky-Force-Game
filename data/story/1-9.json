@@ -56,7 +56,7 @@
       "lines": [
         {
           "who": "koca",
-          "text": "Komutanım... şu havuzdaki gemi. Gövdesindeki numarayı görüyor musunuz? Bu, Liman Ağzı'nda batırdığımız fırkateyn."
+          "text": "Komutanım... şu havuzdaki gemi. Kameradan gövdesindeki numarayı görüyor musunuz? Bu, Liman Ağzı'nda batırdığımız fırkateyn."
         },
         {
           "who": "ece",
@@ -73,7 +73,7 @@
       "lines": [
         {
           "who": "koca",
-          "text": "Burası tersanenin onarım rampası komutanım. Yaralıysanız girin, gövde çabuk toparlanır. Yalnız sağındaki vinçte uçaksavar var, dikkat!"
+          "text": "Burası tersanenin onarım rampası komutanım. Hasarlıysanız girin, gövde çabuk toparlanır. Yalnız sağındaki vinçte uçaksavar var, dikkat!"
         },
         {
           "who": "caylak",
@@ -81,7 +81,7 @@
         },
         {
           "who": "koca",
-          "text": "Ha ha! Gemiler için çaylak. Ama uçak da gemiden farklı değil, yaralıysa onarılır."
+          "text": "Ha ha! Gemiler için çaylak. Ama uçak da gemiden farklı değil, hasarlıysa onarılır."
         }
       ]
     },
@@ -272,7 +272,7 @@
     },
     {
       "who": "caylak",
-      "text": "*uçağın çevresinde koşuyor* Gövde yaralı ama sağlam komutanım! Bu gece uyumam, sabaha hazır olur."
+      "text": "*uçağın çevresinde koşuyor* Gövde hasarlı ama sağlam komutanım! Bu gece uyumam, sabaha hazır olur."
     },
     {
       "who": "kontrol",

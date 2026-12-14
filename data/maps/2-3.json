@@ -129,11 +129,7 @@
     {"at": 600, "enemy": "dart_drone", "pattern": "stagger", "count": 5, "x": 2, "width": 12, "entry": "arc", "side": 1},
     {"at": 603, "enemy": "interceptor", "pattern": "line", "count": 2, "x": -3},
     {"at": 607, "enemy": "tiltrotor", "pattern": "pair", "count": 2, "x": -2, "width": 12, "entry": "arc"},
-    {"at": 640, "enemy": "sub_boss", "pattern": "sea", "count": 1},
-    {"at": 672, "enemy": "dart_drone", "pattern": "line", "count": 4, "x": -3, "width": 12},
-    {"at": 690, "enemy": "interceptor", "pattern": "pair", "count": 2, "x": 0},
-    {"at": 702, "enemy": "dart_drone", "pattern": "snake", "count": 4, "x": 2, "width": 10},
-    {"at": 718, "enemy": "dart_drone", "pattern": "v", "count": 4, "x": 3, "width": 12}
+    {"at": 640, "enemy": "sub_boss", "pattern": "sea", "count": 1}
   ],
   "missions": [
     {"type": "killPct", "value": 0.7},

@@ -28,6 +28,20 @@ function colorMesh(m: Mesh, r: number, g: number, b: number): Mesh {
   return m;
 }
 
+/**
+ * Oyuncu roket/füze konturu: yeşil, ekranda sabit piksel kalınlıkta. Dünya birimi kalınlık her karede kameradan
+ * hesaplanır (renderer → PlayerBullets.setOutlineWidth); buradaki değer yalnız ilk kare içindir.
+ * Thin instance ağında tek ek çizim çağrısı (OutlineRenderer THIN_INSTANCES destekler).
+ */
+const PLAYER_SHOT_OUTLINE_COLOR = new Color3(0.25, 1, 0.4);
+const PLAYER_SHOT_OUTLINE_W0 = 0.12;
+
+function outlineShot(m: Mesh): void {
+  m.outlineColor = PLAYER_SHOT_OUTLINE_COLOR;
+  m.outlineWidth = PLAYER_SHOT_OUTLINE_W0;
+  m.renderOutline = true;
+}
+
 function buildRocketMesh(scene: Scene): Mesh {
   const parts: Mesh[] = [];
   const body = MeshBuilder.CreateCylinder('rBody', { diameter: 0.16, height: 0.9, tessellation: 8 }, scene);
@@ -64,6 +78,7 @@ function buildRocketMesh(scene: Scene): Mesh {
   mat.emissiveColor = new Color3(0.55, 0.48, 0.38);
   mat.disableLighting = true;
   merged.material = mat;
+  outlineShot(merged);
   return merged;
 }
 
@@ -134,6 +149,7 @@ function buildGlideMesh(scene: Scene): Mesh {
   mat.emissiveColor = new Color3(0.55, 0.5, 0.45);
   mat.disableLighting = true;
   merged.material = mat;
+  outlineShot(merged);
   return merged;
 }
 
@@ -163,11 +179,10 @@ function enemyShotMat(scene: Scene, name: string, level: number): StandardMateri
 
 /**
  * Düşman mermi paleti: sarı-beyaz sıcak çekirdek + bölüm rengine kayan kırmızı-turuncu hale (palette.ts `shotHalo`) +
- * koyu dış halka (açık kumda/kasabada kontrast; koyu denizde parlak hale okunur). Oyuncu mermisi beyaz-gri/mavi tonlu.
+ * hale renginde ince dış çizgi (OutlineRenderer, ekranda sabit piksel; bkz. EnemyBullets.setOutlineWidth).
  */
 const HOT: Rgb = [2.4, 2.1, 1.3];
 const HOT_WHITE: Rgb = [2.3, 2.2, 1.9];
-const DARK_RING: Rgb = [0.045, 0.006, 0.004];
 const BODY: Rgb = [0.95, 0.95, 1.0];
 
 /** nabız: ~3 Hz, emissive ±%16 (tek materyal; mermi başına maliyet yok) */
@@ -248,32 +263,9 @@ function paintShot(r: Recolor, halo: Rgb): void {
   r.mesh.setVerticesData(VertexBuffer.ColorKind, r.cols, true);
 }
 
-/**
- * Tepeden görünen düz hale (XZ düzleminde, +z'ye uzar), dıştan içe: koyu dış disk (açık zeminde çerçeve) -> parlak halka ->
- * yarı parlak iç disk. Çekirdeğin altında (y<0) durur: z-fighting yok. d = hale çapı, zs = z uzatma.
- */
-function flatHalo(scene: Scene, p: ShotParts, d: number, zs: number, zc = 0): void {
-  const under = MeshBuilder.CreateCylinder('eHu', { diameter: d * 1.32, height: 0.02, tessellation: 18 }, scene);
-  under.scaling.z = zs;
-  under.position.set(0, -0.16, zc);
-  under.bakeCurrentTransformIntoVertices();
-  p.add(under, DARK_RING);
-  const glow = MeshBuilder.CreateCylinder('eHg', { diameter: d * 0.86, height: 0.02, tessellation: 18 }, scene);
-  glow.scaling.z = zs;
-  glow.position.set(0, -0.12, zc);
-  glow.bakeCurrentTransformIntoVertices();
-  p.add(glow, [0.0, 0.0, 0.0], 0.7);
-  const ring = MeshBuilder.CreateTorus('eHr', { diameter: d, thickness: d * 0.15, tessellation: 22 }, scene);
-  ring.scaling.z = zs;
-  ring.position.set(0, -0.09, zc);
-  ring.bakeCurrentTransformIntoVertices();
-  p.add(ring, [0.15, 0.05, 0.0], 1);
-}
-
 /** Makineli top izli mermisi (burst): uzun form, sarı-beyaz çekirdek (çap 0.2, boy ~1.7) + hale kılıf + kısa iz. */
 function buildTracerMesh(scene: Scene): Mesh {
   const p = new ShotParts();
-  flatHalo(scene, p, 0.6, 3.1, -0.15);
   p.add(axial(scene, 0, 0.2, 0.3, 0.78), HOT);
   p.add(axial(scene, 0.2, 0.2, 0.9, 0.18), HOT_WHITE);
   p.add(axial(scene, 0.34, 0.34, 1.05, 0.18, 10), [0, 0, 0], 1);
@@ -284,7 +276,6 @@ function buildTracerMesh(scene: Scene): Mesh {
 /** Top mermisi (aimed/fan): yuvarlak küre — sarı-beyaz çekirdek (çap 0.46) + hale küre kabuğu (0.72) + yatık halka. */
 function buildShellMesh(scene: Scene): Mesh {
   const p = new ShotParts();
-  flatHalo(scene, p, 1.0, 1, 0);
   const core = MeshBuilder.CreateSphere('eShellCore', { diameter: 0.46, segments: 8 }, scene);
   p.add(core, HOT_WHITE);
   const shell = MeshBuilder.CreateSphere('eShellHalo', { diameter: 0.72, segments: 8 }, scene);
@@ -294,10 +285,12 @@ function buildShellMesh(scene: Scene): Mesh {
   return p.finish('eShell', scene, 1);
 }
 
+/** düşman füzesi (jet/helikopter/roketatar) görsel ölçeği: gövde, kuyruk lambası ve iz eni birlikte küçülür (çarpışma yarıçapı sim'de, değişmez) */
+const ENEMY_MISSILE_SCALE = 0.85;
+
 /** Jet/helikopter füzesi: açık gövde, sarı-beyaz burun + hale bant, kanatçık, hale-beyaz alev, hale zemin diski (boy ~1.6). */
 function buildEnemyMissileMesh(scene: Scene): Mesh {
   const p = new ShotParts();
-  flatHalo(scene, p, 0.85, 2.1, -0.15);
   p.add(axial(scene, 0.22, 0.22, 0.8, 0, 8), BODY);
   p.add(axial(scene, 0, 0.22, 0.3, 0.55, 8), HOT);
   p.add(axial(scene, 0.25, 0.25, 0.1, 0.3, 8), [0.1, 0.02, 0], 1);
@@ -310,13 +303,15 @@ function buildEnemyMissileMesh(scene: Scene): Mesh {
   finV.bakeCurrentTransformIntoVertices();
   p.add(finV, [0.1, 0.05, 0.04], 0.7);
   p.grad(axial(scene, 0.22, 0, 0.7, -0.75, 8), [0, 0, 0], 0.7, [2.2, 1.6, 0.9], 0.3);
-  return p.finish('eMissile', scene, 0.95);
+  const merged = p.finish('eMissile', scene, 0.95);
+  merged.scaling.setAll(ENEMY_MISSILE_SCALE);
+  merged.bakeCurrentTransformIntoVertices();
+  return merged;
 }
 
 /** Halka/spiral mermisi (flak): küçük yuvarlak küre + iki dik hale halkası (dönüşüyle titreşir) + zemin halesi. */
 function buildFlakMesh(scene: Scene): Mesh {
   const p = new ShotParts();
-  flatHalo(scene, p, 0.9, 1, 0);
   p.add(MeshBuilder.CreateSphere('eFlakCore', { diameter: 0.38, segments: 8 }, scene), HOT_WHITE);
   p.add(MeshBuilder.CreateSphere('eFlakHalo', { diameter: 0.58, segments: 8 }, scene), [0.1, 0.03, 0], 0.8);
   p.add(MeshBuilder.CreateTorus('eFlakRingA', { diameter: 0.78, thickness: 0.1, tessellation: 16 }, scene), [0.2, 0.08, 0], 1);
@@ -329,9 +324,9 @@ function buildFlakMesh(scene: Scene): Mesh {
 
 /** Güdümlü füzenin kuyruk lambası: yanıp sönen beyaz-kırmızı küre (kuyruk ucunda, mermi yönüyle döner). */
 function buildMissileLampMesh(scene: Scene): Mesh {
-  const m = MeshBuilder.CreateSphere('eLamp', { diameter: 0.42, segments: 6 }, scene);
-  m.position.z = -1.0;
-  m.position.y = 0.12;
+  const m = MeshBuilder.CreateSphere('eLamp', { diameter: 0.42 * ENEMY_MISSILE_SCALE, segments: 6 }, scene);
+  m.position.z = -1.0 * ENEMY_MISSILE_SCALE;
+  m.position.y = 0.12 * ENEMY_MISSILE_SCALE;
   m.bakeCurrentTransformIntoVertices();
   const p = new ShotParts();
   p.add(m, [1.0, 0.75, 0.6], 0.5);
@@ -414,7 +409,7 @@ class InstancedBullets {
 
 /** güdümlü füzenin duman izi: boy, en (dünya birimi) */
 const MTRAIL_LEN = 4.4;
-const MTRAIL_WID = 0.55;
+const MTRAIL_WID = 0.55 * ENEMY_MISSILE_SCALE;
 
 /** İz dokusu: üst uç (v=1, füze ucu) sıcak turuncu kor, hemen koyu gri-kahve dumana döner ve sönerken genişler; yanlarda yumuşak kenar. */
 function missileTrailTexture(scene: Scene): DynamicTexture {
@@ -523,7 +518,10 @@ class MissileTrails {
 const ENEMY_RISE_T = 0.28;
 /** füze kuyruk lambası yanıp sönme hızı (Hz) */
 const LAMP_HZ = 2.6;
-/** ömrü bu değerin altına inen mermi sönme kıvılcımı verir (sim adımı ~1/60 sn: son kare); kare başına üst sınır */
+/**
+ * ömrü bu değerin altına inen mermi sönme kıvılcımı verir (sim adımı ~1/60 sn: son kare); kare başına üst sınır.
+ * Sim mermiyi yalnız oyun alanından çıkınca siler (ömre dokunmaz: kıvılcım yok); kıvılcım yalnız ömür TAVANI (ENEMY_BULLET_LIFE) dolan mermide çıkar.
+ */
 const EXPIRE_LIFE = 0.02;
 const EXPIRE_MAX = 4;
 
@@ -554,12 +552,28 @@ class EnemyBullets {
     const lampMesh = buildMissileLampMesh(scene);
     this.lampMat = lampMesh.material as StandardMaterial;
     this.lamp = new InstancedBullets(lampMesh);
+    for (const b of this.outlined()) {
+      b.mesh.outlineColor = new Color3(shotHaloNow[0], shotHaloNow[1], shotHaloNow[2]);
+      b.mesh.outlineWidth = PLAYER_SHOT_OUTLINE_W0;
+      b.mesh.renderOutline = true;
+    }
   }
 
-  /** bölüm rengine göre hale rengini yeniden boyar (harita başında bir kez; kare başına iş yok) */
+  /** hale renginde dış çizgisi olan mermi ağları (kuyruk lambası hariç) */
+  private outlined(): InstancedBullets[] {
+    return [this.tracer, this.shell, this.missile, this.flak];
+  }
+
+  /** dış çizgi kalınlığı (dünya birimi); renderer ekranda sabit piksel tutmak için verir */
+  setOutlineWidth(w: number): void {
+    for (const b of this.outlined()) b.mesh.outlineWidth = w;
+  }
+
+  /** bölüm rengine göre hale rengini (ve dış çizgiyi) yeniden boyar (harita başında bir kez; kare başına iş yok) */
   setTint(halo: RGB): void {
     shotHaloNow = [halo[0], halo[1], halo[2]];
     for (const r of recolors) paintShot(r, shotHaloNow);
+    for (const b of this.outlined()) b.mesh.outlineColor.set(shotHaloNow[0], shotHaloNow[1], shotHaloNow[2]);
   }
 
   /** nabız (tüm mermiler) ve füze lambası: ~2,6 Hz keskin yanıp sönme */
@@ -593,6 +607,7 @@ class EnemyBullets {
         this.spawnOff.set(b, off);
       }
       // sim'de mermi uçuş düzleminde ilerler; ilk anlarda gerçek 3B namlu ucundan yumuşakça uçuş yoluna oturur
+      // sim her düşman mermisini life = ENEMY_BULLET_LIFE (tavan) ile doğurur: yaş = tavan - kalan
       const age = ENEMY_BULLET_LIFE - b.life;
       let dx = 0;
       let dy = 0;
@@ -658,6 +673,12 @@ class PlayerBullets {
     this.glide = new InstancedBullets(buildGlideMesh(scene));
     this.missile = new InstancedBullets(buildRocketMesh(scene));
     this.wing = new InstancedBullets(buildWingGunMesh(scene));
+  }
+
+  /** roket/füze konturu kalınlığı (dünya birimi); renderer ekranda sabit piksel tutmak için her karede verir */
+  setOutlineWidth(w: number): void {
+    this.glide.mesh.outlineWidth = w;
+    this.missile.mesh.outlineWidth = w;
   }
 
   sync(list: readonly Bullet[]): void {

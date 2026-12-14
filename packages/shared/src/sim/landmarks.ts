@@ -153,6 +153,11 @@ function pointHash(x: number, z: number): number {
   return s - Math.floor(s);
 }
 
+/** konuma bağlı, rng tüketmeyen seyreltme: noktaların ~2/3'ü kalır (küçük tekne / yıkık yapı sayısı üçte bir azaltıldı) */
+export function keepTwoThirds(x: number, z: number): boolean {
+  return pointHash(x + 0.37, z - 1.91) >= 1 / 3;
+}
+
 /** katı ayak izi yarıçapının üst sınırı (en büyük tür × en büyük ölçek × bigScale; sorgu menzili için) */
 export const LANDMARK_MAX_R = 6;
 /** bir parçanın nesneleri parça sınırının bu kadar dışına taşabilir (kayalık/batık z kayması, ev jitter'ı) */
@@ -307,7 +312,11 @@ export function chunkLayout(index: number, mul: LandmarkTheme, S = DECOR_BIG_SCA
     }
     if (rngBig.next() < Math.min(0.3, 0.12 * mul.rocks)) {
       const wx = cx + 1.1 + rngBig.next() * 0.8;
-      if (occ.claim(wx, jz - 3, rad('wreck', 1, 0.7))) put('wreck', wx, coastHeight(wx, jz - 3) - 0.08, jz - 3, rngBig.next() * 6.28, 1);
+      if (occ.claim(wx, jz - 3, rad('wreck', 1, 0.7))) {
+        const rot = rngBig.next() * 6.28;
+        // kullanıcı: yıkık yapı çok; üçte biri konuma bağlı atlanır (rng tüketimi aynı: diğer yerleşim kaymaz, yer boş kalır)
+        if (keepTwoThirds(wx, jz)) put('wreck', wx, coastHeight(wx, jz - 3) - 0.08, jz - 3, rot, 1);
+      }
     }
   }
 

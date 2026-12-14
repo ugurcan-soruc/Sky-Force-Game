@@ -28,7 +28,7 @@
   "sections": [
     { "at": 0, "name": "Kıyı yolu" },
     { "at": 187, "name": "Balıkhane", "hint": "kasabayı temizle" },
-    { "at": 226, "name": "Onarım noktası", "hint": "yaralıysan onarım bölgesine gir" },
+    { "at": 226, "name": "Onarım noktası", "hint": "hasarlıysan onarım bölgesine gir" },
     { "at": 395, "name": "Körfez" },
     { "at": 577, "name": "Rıhtım", "hint": "depoları yık" },
     { "at": 629, "name": "İşçiler" },
@@ -87,8 +87,7 @@
     { "at": 907, "enemy": "gunboat", "pattern": "sea", "count": 1, "x": -3 },
     { "at": 925, "enemy": "swarm_drone", "pattern": "snake", "count": 8, "x": 0 },
     { "at": 944, "enemy": "jet", "pattern": "pair", "count": 2, "x": 0 },
-    { "at": 950, "enemy": "frigate", "pattern": "sea", "count": 1, "x": 0 },
-    { "at": 980, "enemy": "swarm_drone", "pattern": "line", "count": 9, "x": 0 }
+    { "at": 950, "enemy": "frigate", "pattern": "sea", "count": 1, "x": 0 }
   ],
   "zones": [
     { "at": 226, "type": "repair" }

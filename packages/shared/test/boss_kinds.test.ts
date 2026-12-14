@@ -145,7 +145,8 @@ function observe(id: BossId): Obs {
         if (ev.type !== 'enemyFire') continue;
         o.fireHold++;
         if (o.holdFrames > 2 * (goal / HOLD_MUL)) o.fireLate++;
-        const at = def.weapons![ev.weapon]!.at;
+        // çok namlulu (`parts`) silahta çıkış noktası ateş eden parçanın konumudur
+        const at = ev.part !== undefined ? def.parts![ev.part]!.at : def.weapons![ev.weapon]!.at;
         // namlu, gövdeye göre -at[1] yönündedir (pruva = -z, oyuncu tarafı): |at[1]| >= 2 olan silahlarda işaret sınanır
         if (Math.abs(at[1]) >= 2 && Math.sign(ev.wz - ev.z) !== -Math.sign(at[1])) o.muzzleBad.push(`${ev.weapon} at.z=${at[1]} wz-z=${(ev.wz - ev.z).toFixed(2)}`);
       }
@@ -286,6 +287,8 @@ describe('kara boss: kaydırma duruşu ve kara kuralları', () => {
       for (const e of w.enemies) e.hp = e.maxHp;
     }
     expect(w.holding).toBe(true);
+    // harita BOSS_CLEAR_DELAY sonra biter: hız/tutma sınaması sürsün diye bitişi erteleyen uzak bir doğum eklenir
+    w.map.spawns.push({ ...w.map.spawns[0]!, at: 1e6 });
     w.devKillAll(); // boss öldü: yalnız bölge tutar
     let killedAt = -1;
     for (let i = 0; i < 60 * 3; i++) {
@@ -415,10 +418,12 @@ describe('boss doğumu: farklı doğum olayları birbirini beklemeden üst üste
       expect(alive.length).toBe(bossEvents.filter((s) => s.at === bossEvents[0]!.at).reduce((n, s) => n + s.count, 0));
       expect(alive.every((e) => e.def.id === bossEvents[0]!.enemy)).toBe(true);
       expect(w.finished).toBe(false);
-      // faz 2: ilk boss(lar) ölünce ikincisi 2,5 sn nefes payından sonra doğar
+      // faz 2: ilk boss(lar) ölünce ikincisi 2,5 sn nefes payından sonra doğar (boss tek başına gelir: atlanan mesafedeki sıradan düşmanlar
+      // ilk boss ölünce topluca doğar; sıradaki boss onlar temizlenene dek bekler, burada her karede öldürülür)
       for (const e of alive) e.hp = 0;
       let spawnedAfter = -1;
       for (let i = 0; i < 60 * 10 && spawnedAfter < 0; i++) {
+        for (const e of w.enemies) if (!e.def.boss) e.hp = 0;
         w.step(botInput(w));
         if (w.enemies.some((e) => e.def.id === bossEvents[1]!.enemy && e.def.boss && e.hp > 0)) spawnedAfter = i;
       }

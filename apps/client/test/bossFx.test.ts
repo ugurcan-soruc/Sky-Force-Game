@@ -12,8 +12,8 @@ describe('bossFx', () => {
   });
 
   it('ad bandı metinleri', () => {
-    expect(bossBandSub('mini')).toBe('ARA BOSS');
-    expect(bossBandSub('final')).toBe('BÖLÜM SONU');
+    expect(bossBandSub('mini')).toBe('ARA ANA DÜŞMAN');
+    expect(bossBandSub('final')).toBe('BÖLÜM SONU DÜŞMANI');
     expect(bossBandName('ağır helikopter')).toBe('AĞIR HELİKOPTER');
     expect(bossBandName('ışık')).toBe('IŞIK');
   });

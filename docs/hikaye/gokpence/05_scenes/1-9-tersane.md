@@ -6,7 +6,7 @@ Durum: **Claude yazdı, kullanıcının üslubuyla; kullanıcı kontrol edecek.*
 - Uzunluk ve süre harita dosyasına bakın (harita ajanı güncelledi). Gökyüzü: alacakaranlık.
 - Bölümler: Yaklaşma → Kuru havuzlar → Onarım noktası → Tersane merkezi → İç liman → Çıkış kanalı → İkiz fırkateyn (boss).
 - İlk görülme: swarm_drone, patrol_boat, aa_gun, depot, bunker, jet, tank, helicopter, radar, gunboat, corvette; **frigate x2 (İkiz fırkateyn, aynı anda), haritanın son boss'u**.
-- Onarım noktası: tersanenin dar onarım rampası, yaralı uçak için onarım bölgesi. Sabit pickup: weapon, heal.
+- Onarım noktası: tersanenin dar onarım rampası, hasarlı uçak için onarım bölgesi. Sabit pickup: weapon, heal.
 - Görevler: imha oranı, hasarsız, yapıların %90'ı, iki fırkateyni de batır.
 
 ## Beat haritası
@@ -51,7 +51,7 @@ Durum: **Claude yazdı, kullanıcının üslubuyla; kullanıcı kontrol edecek.*
 
 **2. `section:Kuru havuzlar`** · Koca → Ece → Koca
 - **Koca:** Havuzdaki gemiyi tanıyor; sesi düşüyor.
--Koca: Komutanım... şu havuzdaki gemi. Gövdesindeki numarayı görüyor musunuz? Bu, Liman Ağzı'nda batırdığımız fırkateyn.
+-Koca: Komutanım... şu havuzdaki gemi. Kameradan gövdesindeki numarayı görüyor musunuz? Bu, Liman Ağzı'nda batırdığımız fırkateyn.
 - **Ece:** Ne gördüğünü anlıyor; sesi bir doktorunki gibi sakin.
 -Ece: Delikleri kapanmış. Mor damarlar kaynak yerlerini örtüyor.
 - **Koca:** Kısa.
@@ -59,11 +59,11 @@ Durum: **Claude yazdı, kullanıcının üslubuyla; kullanıcı kontrol edecek.*
 
 **3. `section:Onarım noktası`** · Koca → Çaylak → Koca
 - **Koca:** Tersanenin onarım rampasını tanıtıyor; vinçlere karşı uyarıyor.
--Koca: Burası tersanenin onarım rampası komutanım. Yaralıysanız girin, gövde çabuk toparlanır. Yalnız sağındaki vinçte uçaksavar var, dikkat!
+-Koca: Burası tersanenin onarım rampası komutanım. Hasarlıysanız girin, gövde çabuk toparlanır. Yalnız sağındaki vinçte uçaksavar var, dikkat!
 - **Çaylak:** Merak ediyor.
 -Çaylak: Koca abi, bu rampa gemiler için yapılmış değil mi? Uçak sığar mı?
 - **Koca:** Gülüyor.
--Koca: Ha ha! Gemiler için çaylak. Ama uçak da gemiden farklı değil, yaralıysa onarılır.
+-Koca: Ha ha! Gemiler için çaylak. Ama uçak da gemiden farklı değil, hasarlıysa onarılır.
 
 **4. `section:Tersane merkezi`** · Kontrol
 - **Kontrol:** Yapıları görev hedefi olarak işaretliyor.
@@ -143,7 +143,7 @@ Durum: **Claude yazdı, kullanıcının üslubuyla; kullanıcı kontrol edecek.*
 **Kaybetme**
 > *Uçak sarsılarak iniyor; gövdesinden duman çıkıyor.*
 >
-> **ÇAYLAK:** *uçağın çevresinde koşuyor* Gövde yaralı ama sağlam komutanım! Bu gece uyumam, sabaha hazır olur.
+> **ÇAYLAK:** *uçağın çevresinde koşuyor* Gövde hasarlı ama sağlam komutanım! Bu gece uyumam, sabaha hazır olur.
 >
 > **KONTROL:** İki fırkateyn çıkış kanalında kaldı. Tersane hâlâ Öz'ün elinde.
 >

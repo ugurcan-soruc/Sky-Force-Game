@@ -1,11 +1,12 @@
 /** Boss parça arayüzü için saf yardımcılar (DOM/Babylon yok; vitest ile sınanır). */
+import { BOSS_INTRO_TIME } from '@gokpence/shared';
 
 /** Parça yüzde etiketinin ekranda kalma süresi (gerçek sn) */
 export const PART_TAG_LIFE = 1;
 /** "KOPTU" etiketinin kalma süresi */
 export const PART_TAG_BREAK_LIFE = 0.8;
-/** Ad bandının süresi */
-export const BOSS_BAND_TIME = 2;
+/** Ad bandının süresi (sim'deki boss girişi süresiyle aynı: bant bitince savaş başlar) */
+export const BOSS_BAND_TIME = BOSS_INTRO_TIME;
 /** Boss ölümü yavaş çekimi: süre (gerçek sn) ve en düşük zaman ölçeği */
 export const SLOWMO_TIME = 0.8;
 export const SLOWMO_MIN = 0.3;
@@ -24,8 +25,9 @@ export function partPctText(frac: number): string {
 
 export const PART_BROKEN_TEXT = 'KOPTU';
 
+/** boss ad bandının alt yazısı: 'final' = haritanın son boss'u, 'mini' = arkasından başka boss gelen ara boss */
 export function bossBandSub(kind: 'mini' | 'final'): string {
-  return kind === 'final' ? 'BÖLÜM SONU' : 'ARA BOSS';
+  return kind === 'final' ? 'BÖLÜM SONU DÜŞMANI' : 'ARA ANA DÜŞMAN';
 }
 
 export function bossBandName(name: string): string {

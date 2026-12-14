@@ -28,7 +28,7 @@
     { "at": 0, "name": "Sis" },
     { "at": 200, "name": "Birinci ada", "hint": "adayı temizle" },
     { "at": 382, "name": "Radar adası", "hint": "radarları sustur" },
-    { "at": 603, "name": "Köy adası", "hint": "yaralıysan onarım bölgesine gir" },
+    { "at": 603, "name": "Köy adası", "hint": "hasarlıysan onarım bölgesine gir" },
     { "at": 868, "name": "Son ada" },
     { "at": 990, "name": "Bombardıman uçağı" }
   ],
@@ -89,9 +89,7 @@
     { "at": 964, "enemy": "corvette", "pattern": "sea", "count": 1, "x": 0 },
     { "at": 975, "enemy": "jet", "pattern": "pair", "count": 2, "x": 0 },
     { "at": 985, "enemy": "swarm_drone", "pattern": "snake", "count": 9, "x": 0 },
-    { "at": 990, "enemy": "bomber", "pattern": "line", "count": 1, "x": 0 },
-    { "at": 1003, "enemy": "jet", "pattern": "pair", "count": 2, "x": 0 },
-    { "at": 1019, "enemy": "swarm_drone", "pattern": "v", "count": 9, "x": 0 }
+    { "at": 990, "enemy": "bomber", "pattern": "line", "count": 1, "x": 0 }
   ],
   "zones": [
     { "at": 624, "type": "repair" }

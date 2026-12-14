@@ -135,11 +135,7 @@
     {"at": 621, "enemy": "interceptor", "pattern": "pair", "count": 2, "x": -3, "entry": "arc"},
     {"at": 624, "enemy": "dart_drone", "pattern": "v", "count": 5, "x": -2, "width": 12, "entry": "arc", "side": -1},
     {"at": 627, "enemy": "tiltrotor", "pattern": "pair", "count": 2, "x": 0, "width": 12},
-    {"at": 650, "enemy": "destroyer", "pattern": "sea", "count": 1},
-    {"at": 690, "enemy": "torpedo_boat", "pattern": "sea", "count": 2},
-    {"at": 706, "enemy": "interceptor", "pattern": "line", "count": 2, "x": 0},
-    {"at": 722, "enemy": "torpedo_boat", "pattern": "sea", "count": 2},
-    {"at": 740, "enemy": "dart_drone", "pattern": "line", "count": 4, "x": 0, "width": 12}
+    {"at": 650, "enemy": "destroyer", "pattern": "sea", "count": 1}
   ],
   "missions": [
     {"type": "killPct", "value": 0.7},

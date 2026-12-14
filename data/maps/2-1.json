@@ -135,9 +135,7 @@
     {"at": 572, "enemy": "tiltrotor", "pattern": "pair", "count": 2, "x": -3, "width": 12, "entry": "arc"},
     {"at": 590, "enemy": "corvette", "pattern": "sea", "count": 2},
     {"at": 596, "enemy": "dart_drone", "pattern": "line", "count": 4, "x": 2, "width": 10},
-    {"at": 612, "enemy": "gunship", "pattern": "line", "count": 1, "x": 0},
-    {"at": 650, "enemy": "dart_drone", "pattern": "stagger", "count": 4, "x": -3, "width": 12, "entry": "arc", "side": -1},
-    {"at": 672, "enemy": "dart_drone", "pattern": "v", "count": 4, "x": 3, "width": 12}
+    {"at": 612, "enemy": "gunship", "pattern": "line", "count": 1, "x": 0}
   ],
   "missions": [
     {"type": "killPct", "value": 0.7},

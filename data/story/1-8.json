@@ -82,7 +82,7 @@
       "lines": [
         {
           "who": "kontrol",
-          "text": "Komutanım, köy adasının üstündesiniz. Ekranlarım kör ama yolu biliyorum. Saat 2 istikametine dönün. Düz devam... dur. Şimdi alçalın. Onarım noktası tam altınızda, yaralıysanız girin."
+          "text": "Komutanım, köy adasının üstündesiniz. Ekranlarım kör ama yolu biliyorum. Saat 2 istikametine dönün. Düz devam... dur. Şimdi alçalın. Onarım noktası tam altınızda, hasarlıysanız girin."
         },
         {
           "who": "koca",
@@ -113,11 +113,11 @@
       "lines": [
         {
           "who": "kontrol",
-          "text": "Sisin içinden bir uğultu geliyor komutanım... Bombardıman uçağı! Saat 12, alçalıyor!"
+          "text": "Sensörlere sisin içinden bir uğultu geliyor komutanım... Bombardıman uçağı! Saat 12, alçalıyor!"
         },
         {
           "who": "caylak",
-          "text": "Şurada! Sisin içinde kanatların altında yeşil ışıklar var, motorlar orası!"
+          "text": "Ekranda şurada! Sisin içinde kanatların altında yeşil ışıklar var, motorlar orası!"
         }
       ]
     },

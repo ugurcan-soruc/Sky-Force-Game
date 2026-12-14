@@ -572,7 +572,8 @@ describe('gemi davranışı', () => {
     expect(w.finished).toBe(false);
     expect(w.bossTarget()).not.toBeNull();
     w.devKillAll();
-    for (let i = 0; i < 5; i++) w.step(idle);
+    // son boss ölünce BOSS_CLEAR_DELAY (1,5 sn) sonra biter
+    for (let i = 0; i < 60 * 2; i++) w.step(idle);
     expect(w.finished).toBe(true);
     expect(w.kills).toBe(1);
   });

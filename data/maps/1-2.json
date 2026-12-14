@@ -56,8 +56,7 @@
     { "at": 629, "enemy": "swarm_drone", "pattern": "line", "count": 8, "x": 0, "width": 14 },
     { "at": 660, "enemy": "jet", "pattern": "pair", "count": 3, "x": 0 },
     { "at": 676, "enemy": "swarm_drone", "pattern": "snake", "count": 8, "x": 4, "entry": "arc", "side": 1 },
-    { "at": 700, "enemy": "siege_tank", "pattern": "land", "count": 1, "x": 3 },
-    { "at": 707, "enemy": "swarm_drone", "pattern": "v", "count": 8, "x": 0, "width": 14 }
+    { "at": 700, "enemy": "siege_tank", "pattern": "land", "count": 1, "x": 3 }
   ],
   "terrain": {
     "coast": [
@@ -70,8 +69,8 @@
       { "at": 512, "shift": -7 },
       { "at": 546, "shift": 0 },
       { "at": 610, "shift": 0 },
-      { "at": 660, "shift": -10 },
-      { "at": 800, "shift": -10 },
+      { "at": 660, "shift": -12 },
+      { "at": 800, "shift": -12 },
       { "at": 1227, "shift": 0 }
     ]
   },
@@ -80,7 +79,7 @@
   ],
   "sections": [
     { "at": 0, "name": "Koy ağzı" },
-    { "at": 256, "name": "İskele", "hint": "yaralıysan onarım bölgesine gir" },
+    { "at": 256, "name": "İskele", "hint": "hasarlıysan onarım bölgesine gir" },
     { "at": 478, "name": "Koyun içi" },
     { "at": 700, "name": "Kuşatma tankı" }
   ]

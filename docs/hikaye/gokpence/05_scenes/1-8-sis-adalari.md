@@ -6,7 +6,7 @@ Durum: **Claude yazdı, kullanıcının üslubuyla; kullanıcı kontrol edecek.*
 - Uzunluk ve süre harita dosyasına bakın (harita ajanı güncelledi). Gökyüzü: kapalı, sis.
 - Bölümler: Sis → Birinci ada → Radar adası → Köy adası → Son ada → Bombardıman uçağı (boss).
 - İlk görülme: swarm_drone, patrol_boat, depot, aa_gun, bunker, tank, jet, gunboat, helicopter, corvette, radar; **bomber (Bombardıman uçağı), haritanın son boss'u**.
-- Köy adası: yaralı uçak için onarım bölgesi. Sabit pickup: weapon, heal.
+- Köy adası: hasarlı uçak için onarım bölgesi. Sabit pickup: weapon, heal.
 - Görevler: imha oranı, hasarsız, tüm radarları yık, yapıların çoğunu yık.
 
 ## Beat haritası
@@ -63,7 +63,7 @@ Durum: **Claude yazdı, kullanıcının üslubuyla; kullanıcı kontrol edecek.*
 
 **4. `section:Köy adası`** · Kontrol → Koca → Kontrol
 - **Kontrol:** Sisin içinde ekranlar kör; eski mesleğinin sesiyle, saat yönleriyle komutanı adanın üstüne ve onarım noktasına indiriyor.
--Kontrol: Komutanım, köy adasının üstündesiniz. Ekranlarım kör ama yolu biliyorum. Saat 2 istikametine dönün. Düz devam... dur. Şimdi alçalın. Onarım noktası tam altınızda, yaralıysanız girin.
+-Kontrol: Komutanım, köy adasının üstündesiniz. Ekranlarım kör ama yolu biliyorum. Saat 2 istikametine dönün. Düz devam... dur. Şimdi alçalın. Onarım noktası tam altınızda, hasarlıysanız girin.
 - **Koca:** Hayranlıkla.
 -Koca: Ha ha! Ben hiçbir şey görmüyorum ama Kontrol görüyor! Kontrol, sen bir harikasın!
 - **Kontrol:** Sakin ve kesin; komutanı uyarıyor.
@@ -77,9 +77,9 @@ Durum: **Claude yazdı, kullanıcının üslubuyla; kullanıcı kontrol edecek.*
 
 **6. `bossAppear` (bombardıman uçağı)** · Kontrol → Çaylak
 - **Kontrol:** Bombardıman uçağını sisin içinden çıkarken bildiriyor.
--Kontrol: Sisin içinden bir uğultu geliyor komutanım... Bombardıman uçağı! Saat 12, alçalıyor!
+-Kontrol: Sensörlere sisin içinden bir uğultu geliyor komutanım... Bombardıman uçağı! Saat 12, alçalıyor!
 - **Çaylak:** Sisin içinde motorların ışığını görüyor.
--Çaylak: Şurada! Sisin içinde kanatların altında yeşil ışıklar var, motorlar orası!
+-Çaylak: Ekranda şurada! Sisin içinde kanatların altında yeşil ışıklar var, motorlar orası!
 
 **7. `bossHalf` (bombardıman uçağı)** · Koca
 - **Koca:** Coşkuyla.

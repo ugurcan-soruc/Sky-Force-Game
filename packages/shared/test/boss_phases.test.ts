@@ -697,7 +697,8 @@ describe('boss hareketi', () => {
     const { log } = watch('siege_tank', 60 * 60);
     const zs = log.slice(60).map((l) => l.z);
     const base = zs[0]!;
-    expect(Math.min(...zs)).toBeLessThanOrEqual(base - def.maneuver!.dz! * 0.7);
+    // atılma: önü yapı/ağaçla kapalıysa tank engele kadar ilerler (bu zeminde ~1,8 birim); engelsiz yol dz'nin tamamıdır
+    expect(Math.min(...zs)).toBeLessThanOrEqual(base - Math.min(def.maneuver!.dz! * 0.7, 1.5));
     expect(Math.max(...log.map((l) => Math.abs(l.x)))).toBeLessThanOrEqual(FIELD.halfW - def.radius + 1e-6);
     expect(log.some((l) => l.kind === 'charge')).toBe(true);
   });

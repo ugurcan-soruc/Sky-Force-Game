@@ -5,7 +5,7 @@ import { PerfOverlay } from '../perf/PerfOverlay';
 import { HitFlash, Hud, PauseOverlay } from './Hud';
 import { Menu } from './Menu';
 import { Hangar, MapScreen } from './Panels';
-import { Banner, Boot, Fps, Letterbox, Result } from './Screens';
+import { Banner, Boot, Curtain, Fps, Letterbox, Result } from './Screens';
 import { StoryScreen } from './Story';
 
 export function App({ c }: { c: Controller }) {
@@ -23,6 +23,7 @@ export function App({ c }: { c: Controller }) {
       <AnimatePresence>{screen === 'result' && <Result key="result" c={c} />}</AnimatePresence>
       <AnimatePresence>{screen === 'story' && <StoryScreen key="story" c={c} />}</AnimatePresence>
       <PauseOverlay c={c} />
+      <Curtain />
       <AnimatePresence>{screen === 'boot' && <Boot key="boot" />}</AnimatePresence>
       <Fps />
       <PerfOverlay />

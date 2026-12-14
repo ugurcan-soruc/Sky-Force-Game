@@ -98,6 +98,17 @@ export function onScreen(x: number, y: number, dz: number): boolean {
   const { sx, sy } = screenPoint(x, y, dz);
   return Math.abs(sx) <= 1 && Math.abs(sy) <= 1;
 }
+/**
+ * Düşman mermisi oyun alanı payı (ekran yarı boyutunun oranı): ekranın bu kadar dışına çıkan mermi silinir (kenara kadar uçar;
+ * ortada sönmez). Pay, ekran dışındaki namlu çıkışını ve sim'den uzun (daha dik) ekranların üst kenarını kapsar.
+ */
+export const ENEMY_BULLET_FIELD_PAD = 0.15;
+/** Düşman mermisi hâlâ oyun alanında mı (görünür alan + ENEMY_BULLET_FIELD_PAD; yanlar, üst, alt) */
+export function inBulletField(x: number, y: number, dz: number): boolean {
+  const { sx, sy } = screenPoint(x, y, dz);
+  const lim = 1 + ENEMY_BULLET_FIELD_PAD;
+  return Math.abs(sx) <= lim && Math.abs(sy) <= lim;
+}
 /** oyuncu uçağı ekran kenarına bu kadar yaklaşabilir (kanat ucu kenara yakın, sıkışmadan manevra yapabilsin) */
 export const PLAYER_EDGE = 0.65;
 
@@ -130,9 +141,27 @@ export function playerDzRange(y: number): { min: number; max: number } {
 /** uçuş irtifasında oyuncu z aralığı (FIELD.minDz/maxDz düşman/boss/ganimet düzeni için kalır, oyuncu bunları kullanmaz) */
 export const PLAYER_MIN_DZ = playerDzRange(ALT_HIGH).min;
 export const PLAYER_MAX_DZ = playerDzRange(ALT_HIGH).max;
+/** oyuncu uçağının görev başındaki z'si (çapaya göre) */
+export const PLAYER_START_DZ = 2;
 /** 42 → 25: mermiler ekranda daha okunur, dronlar ekrana girer girmez ölmesin */
 export const BULLET_SPEED = 25;
-export const BULLET_RANGE = 42;
+/**
+ * Oyuncu mühimmatının silindiği üst pay (ekran yarı yüksekliğinin oranı): sim 9:16 ekran varsayar, uzun telefonlar üstte
+ * daha fazlasını görür; mühimmat görünen üst kenara kadar uçsun. Yanlarda ve altta pay küçük.
+ */
+export const PLAYER_BULLET_TOP_PAD = 0.35;
+const PLAYER_BULLET_SIDE_PAD = 0.05;
+/** Oyuncu mühimmatı hâlâ uçuş alanında mı (ekran + PLAYER_BULLET_TOP_PAD üstte) */
+export function inPlayerBulletField(x: number, y: number, dz: number): boolean {
+  const { sx, sy } = screenPoint(x, y, dz);
+  return Math.abs(sx) <= 1 + PLAYER_BULLET_SIDE_PAD && sy >= -1 - PLAYER_BULLET_SIDE_PAD && sy <= 1 + PLAYER_BULLET_TOP_PAD;
+}
+/**
+ * Menzil (dünya birimi): uçağın görev başındaki konumundan (PLAYER_START_DZ) atılan mühimmat, kaydırmaya karşın, görünen üst
+ * kenara (pay dahil) ulaşır; alandan çıkınca silinir. Eskiden 42'ydi: ekranın ortasında sönüyordu (kullanıcı: erken bitiyor).
+ */
+export const BULLET_RANGE =
+  Math.ceil(((screenEdgeDz(1 + PLAYER_BULLET_TOP_PAD, ALT_HIGH) - PLAYER_START_DZ) * BULLET_SPEED) / (BULLET_SPEED - SCROLL_SPEED)) + 2;
 export const PLAYER_RADIUS = 0.75;
 /** düşman mermisinin isabet payı (oyuncu vuruş dikdörtgenine eklenir) */
 export const ENEMY_BULLET_HIT_R = 0.15;
@@ -229,6 +258,24 @@ export const ENEMY_BULLET_TOTAL_CAP = 40;
 
 /** Boss'un iki farklı silah salvosu arasındaki asgari bekleme (sn; evre 1/2/3): aynı karede duvar oluşmasını önler. */
 export const BOSS_SALVO_GAP: readonly [number, number, number] = [0.48, 0.38, 0.28];
+
+/**
+ * Boss girişi ("sinematik") süresi (sn): boss'un inişi + 'hold'a girdikten sonra bu kadar süre. Girişte ne boss ne diğer düşmanlar ne de
+ * oyuncu ateş eder, boss dokunulmazdır. İstemcinin boss ad bandı süresi (BOSS_BAND_TIME) buradan türer.
+ */
+export const BOSS_INTRO_TIME = 2;
+
+/** Boss girişi biter bitmez ilk manevranın başlama gecikmesi (sn): giriş sonrası boş bekleme olmaz. */
+export const BOSS_ENGAGE_MOVE_DELAY = 0.3;
+
+/** Haritadaki son boss öldükten sonra seviyenin tamamlanma gecikmesi (sn): mesafe/kristal/kalan düşman beklenmez. */
+export const BOSS_CLEAR_DELAY = 1.5;
+
+/**
+ * Bekleyen boss için sahnedeki sıradan düşmanların temizlenmesini bekleme üst sınırı (sn): dolunca kalanlar sessizce silinir (kilitlenme koruması).
+ * Boss doğumu bu kadar gecikebileceğinden kara boss'unun ağaçsız şeridi (clearings) doğum noktasının bu süre kadar yukarısını da kapsar.
+ */
+export const BOSS_CLEAR_TIMEOUT = 20;
 
 // ---- kaçış garantisi (World.escapeOpen): oyuncunun yanal kaçabileceği yol her salvodan sonra açık kalır ----
 // Model sim'in kendisidir: kare kare (SIM_DT), isabet her karede hitsPlayerShape ile; ufuk bilinen her merminin (rezerve seri dahil)

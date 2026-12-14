@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import warSrc from '../src/render/warAmbience.ts?raw';
 import {
   WAR_BURN_CHANCE,
+  WAR_WRECK_SMOKE,
   WAR_HAZE_ALPHA,
   WAR_HAZE_COUNT,
   extractAnchors,
@@ -46,14 +47,14 @@ describe('savaş ortamı yerleşimi', () => {
         expect(n).toBeLessThanOrEqual(warChunkCap(d));
       }
     }
-    expect(warChunkCap(1)).toBe(11);
+    expect(warChunkCap(1)).toBe(4);
   });
 
   it('yoğunluk 0: hiç kaynak yok', () => {
     expect(planWarChunk(5, anchorsFor(5, 10), 0, env)).toEqual([]);
   });
 
-  it('enkazın tamamı yanar; diğer dekorun yaklaşık %40ı', () => {
+  it('enkazın ~%60ı tüter (kalanı sessiz harabe); diğer dekorun yaklaşık WAR_BURN_CHANCE kadarı', () => {
     let wreck = 0;
     let wreckBurn = 0;
     let other = 0;
@@ -73,13 +74,14 @@ describe('savaş ortamı yerleşimi', () => {
       other += 3;
       otherBurn += plan.length - wr;
     }
-    expect(wreckBurn).toBe(wreck);
+    expect(wreckBurn / wreck).toBeGreaterThan(WAR_WRECK_SMOKE - 0.1);
+    expect(wreckBurn / wreck).toBeLessThan(WAR_WRECK_SMOKE + 0.1);
     const ratio = otherBurn / other;
     expect(ratio).toBeGreaterThan(WAR_BURN_CHANCE - 0.1);
     expect(ratio).toBeLessThan(WAR_BURN_CHANCE + 0.1);
   });
 
-  it('serbest noktalar: karada yer ateşi (1-3), denizde yakıt lekesi (0-2), parçanın z aralığında', () => {
+  it('serbest noktalar: yer ateşi ve yakıt lekesi kapalı, kalanlar parçanın z aralığında', () => {
     for (let i = 0; i < 60; i++) {
       const plan = planWarChunk(i, [], 1, env);
       const ground = plan.filter((s) => s.type === 'ground');
@@ -93,10 +95,10 @@ describe('savaş ortamı yerleşimi', () => {
         expect(s.z).toBeLessThan(i * 40 + 40);
       }
     }
-    // düz kara/deniz ortamında çoğu parçada en az bir yer ateşi çıkar
+    // yer ateşi kapalı (kullanıcı: alev yok, yalnız bazı yapılardan ince duman)
     let withGround = 0;
     for (let i = 0; i < 60; i++) if (planWarChunk(i, [], 1, env).some((s) => s.type === 'ground')) withGround++;
-    expect(withGround).toBeGreaterThan(40);
+    expect(withGround).toBe(0);
   });
 
   it('çapa çıkarımı: matris adımı 16, öteleme 12..14, y ölçeği 5; yanmayan türler atlanır', () => {
@@ -120,9 +122,8 @@ describe('savaş ortamı yerleşimi', () => {
     ]);
   });
 
-  it('sürüklenen tabaka: alfa tavanı <= 0.18, 6-10 adet', () => {
+  it('sürüklenen tabaka: alfa tavanı <= 0.18; kapalı (kullanıcı: alakasız yerde duman)', () => {
     expect(WAR_HAZE_ALPHA).toBeLessThanOrEqual(0.18);
-    expect(WAR_HAZE_COUNT).toBeGreaterThanOrEqual(6);
-    expect(WAR_HAZE_COUNT).toBeLessThanOrEqual(10);
+    expect(WAR_HAZE_COUNT).toBe(0);
   });
 });

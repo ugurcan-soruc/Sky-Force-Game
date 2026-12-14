@@ -25,7 +25,7 @@
     "role": "Ağır, çok istasyonlu",
     "unlock": { "pilotLevel": 18, "cost": 30000 },
     "stats": { "hp": 14, "speed": 10.5, "fireInterval": 0.34, "bulletDamage": 4.17, "barrels": 2, "hardpoints": [0.54, 1.38, 1.76, 2.14], "hardpointZ": 0.4,
-      "munitions": ["glide", "glide", "missile", "missile"], "hit": { "span": 6.4, "length": 3.9, "wingZ": 0.2, "chord": 0.7 } },
+      "munitions": ["missile", "missile", "missile", "missile"], "hit": { "span": 6.4, "length": 3.9, "wingZ": 0.2, "chord": 0.7 } },
     "ability": { "id": "hali_bombardimani", "name": "Halı Bombardımanı", "desc": "Ekran genişliğinde 7 bombalık hat: kara, deniz ve hava hedeflerini vurur" },
     "model": "akinci"
   },
@@ -35,7 +35,7 @@
     "role": "Süpersonik, hava üstünlüğü",
     "unlock": { "pilotLevel": 30, "cost": 75000 },
     "stats": { "hp": 12, "speed": 18, "fireInterval": 0.22, "bulletDamage": 2.72, "barrels": 2, "hardpoints": [0.30, 0.64, 0.90, 1.16], "hardpointZ": -0.4,
-      "munitions": ["glide", "missile", "missile", "missile"], "hit": { "span": 2.95, "length": 4.4, "wingZ": -0.8, "chord": 1.6 } },
+      "munitions": ["missile", "missile", "missile", "missile"], "hit": { "span": 2.95, "length": 4.4, "wingZ": -0.8, "chord": 1.6 } },
     "ability": { "id": "ses_duvari", "name": "Ses Duvarı", "desc": "1 sn dokunulmaz ileri hamle; şok dalgası yakındaki mermileri siler, düşmanları vurur, dronları yok eder" },
     "model": "kizilelma"
   }

@@ -13,8 +13,10 @@ export function bindWebViewPause(
   win.addEventListener('blur', onPause);
 }
 
-/** Parmağın ekranda bu kadar px YUKARISI hedeftir: gemi parmağın altında kalıp görünmez olmasın. */
+/** Gemi parmağın en az bu kadar px YUKARISINDA durur: parmak geminin arkasında kalır, gemiyi örtmez. */
 export const TOUCH_OFFSET_PX = 70;
+/** Dokunuş anındaki parmak-gemi ofseti hedef ofsete bu sürede (ms) yumuşakça geçer: gemi ileri ışınlanmaz. */
+export const TOUCH_SETTLE_MS = 280;
 /** Gemiye başlama dokunuşunun kabul edildiği yarıçap (px) */
 export const SHIP_HIT_PX = 50;
 
@@ -28,11 +30,15 @@ export interface InputHooks {
   shipHit?: (px: number, py: number) => boolean;
   /** başlama kapısı açıkken gemiye dokunuldu ya da hareket tuşuna basıldı */
   onStart?: () => void;
+  /** geminin ekran konumu (px); yoksa ofset doğrudan TOUCH_OFFSET_PX yukarısı olur */
+  shipScreen?: () => { x: number; y: number } | null;
 }
 
 /**
- * Girdi: mutlak takip (dokunmatik ve fare) + klavye (WASD/oklar, Boşluk, Q = kalkan, Esc).
- * - Basılı tutup sürüklerken hedef = parmak konumunun TOUCH_OFFSET_PX yukarısı (dünya koordinatına çevrilmiş).
+ * Girdi: göreli takip (dokunmatik ve fare) + klavye (WASD/oklar, Boşluk, Q = kalkan, Esc).
+ * - Dokunuş anında parmak-gemi ekran ofseti alınır; hedef = parmak + ofset (dünya koordinatına çevrilmiş). Gemi dokunuşla
+ *   yerinden sıçramaz, parmak ne kadar giderse o kadar gider. Parmak gemiye TOUCH_OFFSET_PX'ten yakın ya da önündeyse ofsetin
+ *   dikey payı TOUCH_SETTLE_MS içinde yumuşakça TOUCH_OFFSET_PX'e açılır: parmak geminin arkasında kalır.
  *   Parmak durunca hedef korunur (ekran konumu sabit; harita kaydıkça dünya hedefi de kayar). Bırakınca hedef kalkar, gemi durur.
  * - Başlama kapısı (`gate`): açıkken yalnız gemiye dokunuş (ya da hareket tuşu) görevi başlatır; o dokunuş sürüklemeye döner.
  * (Eski göreli sürükleme `dragX/dragZ` simülasyonda duruyor; girdi bunları 0 gönderir.)
@@ -42,6 +48,10 @@ export class Input {
   private pointerId: number | null = null;
   /** parmağın sahne içindeki son konumu (hedef her kare buradan yeniden hesaplanır) */
   private finger: { x: number; y: number } | null = null;
+  /** dokunuş anındaki parmak -> gemi ekran ofseti ve yerleşeceği ofset (px) */
+  private offset0 = { x: 0, y: -TOUCH_OFFSET_PX };
+  private offsetY1 = -TOUCH_OFFSET_PX;
+  private touchAt = 0;
   /** tek seferlik komutlar: bir sonraki adımda tüketilir */
   /** sıradaki sarf kullanımları (kalkan) */
   private consumablePending = new Set<ConsumableKind>();
@@ -69,6 +79,10 @@ export class Input {
       if (wasGated && !this.hooks.shipHit?.(pt.x, pt.y)) return;
       this.pointerId = e.pointerId;
       this.finger = pt;
+      const ship = this.hooks.shipScreen?.() ?? null;
+      this.offset0 = ship ? { x: ship.x - pt.x, y: ship.y - pt.y } : { x: 0, y: -TOUCH_OFFSET_PX };
+      this.offsetY1 = Math.min(this.offset0.y, -TOUCH_OFFSET_PX);
+      this.touchAt = performance.now();
       this.tapStart = { x: e.clientX, y: e.clientY, t: performance.now() };
       this.tapMaxDist = 0;
       this.startedTap = wasGated;
@@ -149,7 +163,7 @@ export class Input {
     return (pos.some((k) => this.keys.has(k)) ? 1 : 0) - (neg.some((k) => this.keys.has(k)) ? 1 : 0);
   }
 
-  /** Bu adımın girişi. Hedef parmağın o anki ekran konumundan türetilir; yetenek/bomba tüketilir. */
+  /** Bu adımın girişi. Hedef parmağın o anki ekran konumu + dokunuş ofsetinden türetilir; yetenek/bomba tüketilir. */
   frame(): InputFrame {
     const f: InputFrame = {
       dragX: 0,
@@ -161,7 +175,10 @@ export class Input {
       ability: this.abilityQueued,
     };
     if (this.finger) {
-      const t = this.hooks.toWorld(this.finger.x, this.finger.y - TOUCH_OFFSET_PX);
+      const k = Math.min(1, Math.max(0, (performance.now() - this.touchAt) / TOUCH_SETTLE_MS));
+      const ease = k * k * (3 - 2 * k);
+      const oy = this.offset0.y + (this.offsetY1 - this.offset0.y) * ease;
+      const t = this.hooks.toWorld(this.finger.x + this.offset0.x, this.finger.y + oy);
       if (t) {
         f.targetX = t.x;
         f.targetZ = t.z;

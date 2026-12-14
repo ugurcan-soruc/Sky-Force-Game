@@ -6,7 +6,7 @@ Durum: **Claude yazdı, kullanıcının üslubuyla; kullanıcı kontrol edecek.*
 - Uzunluk ve süre harita dosyasına bakın (harita ajanı güncelledi). Gökyüzü: fırtına.
 - Bölümler: Son yaklaşma → Kıyı bataryaları → Onarım noktası → Demir Kale → Kale avlusu → Filo perdesi → Fırkateyn → Açık deniz → Muhrip (final boss).
 - İlk görülme: swarm_drone, patrol_boat, bunker, aa_gun, tank, jet, depot, helicopter, radar, gunboat, corvette; **frigate (Fırkateyn, ara boss)**, **destroyer (Muhrip, final boss)**.
-- Onarım noktası: yaralı uçak için onarım bölgesi. Sabit pickup: weapon, heal.
+- Onarım noktası: hasarlı uçak için onarım bölgesi. Sabit pickup: weapon, heal.
 - Görevler: imha oranı, hasarsız, muhribi batır, yapıların çoğunu yık.
 - Not: Bölüm adı "Esirler" iken önce "Kaledekiler", şimdi "Kale avlusu" yapıldı; kale Öz'ün kıyıdaki son batarya ve savunma mevzii, içinde kimse yok.
 
@@ -60,7 +60,7 @@ Durum: **Claude yazdı, kullanıcının üslubuyla; kullanıcı kontrol edecek.*
 
 **2. `section:Onarım noktası`** · Kontrol → Koca
 - **Kontrol:** Onarım bölgesini bildiriyor.
--Kontrol: Onarım noktası komutanım. Fırtına sert, gövdeniz yorulduysa girin.
+-Kontrol: Onarım noktası komutanım. Fırtına sert, uçağınız yorulduysa girin.
 - **Koca:** Kolluyor.
 -Koca: Arkanızdayım komutanım. Fırtına da olsa, kale de olsa.
 

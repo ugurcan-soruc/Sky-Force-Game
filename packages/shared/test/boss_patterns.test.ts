@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { dodge } from './escape.helpers';
 import {
   ALT_HIGH,
+  BEAM_PLANE_Y,
   ENEMIES,
   FIELD,
   PLAYER_MAX_DZ,
@@ -12,6 +13,7 @@ import {
   enemyById,
   mapById,
   ozDropValue,
+  projectToPlane,
   screenEdgeDz,
   screenHalfW,
   type Bullet,
@@ -285,13 +287,16 @@ describe('beam ve blast', () => {
     throw new Error('tehlike yok');
   }
 
-  it('beam: uyarıda hasarsız, etkin evrede tam hasar (HIT_INVULN tekrarı keser), x uyarı anındaki oyuncu x\'ine kilitli, süre sonunda kalkar', () => {
+  it('beam: uyarıda hasarsız, etkin evrede tam hasar (HIT_INVULN tekrarı keser), x silah namlusunun (oyuncu düzlemine izdüşümlü) x\'ine kilitli (oyuncuya değil), süre sonunda kalkar', () => {
     const a = arena([beamW], { boss: true });
     const { w } = a;
     w.player.x = 5;
     const h = untilHazard(a);
     expect(h.kind).toBe('beam');
-    expect(h.x).toBe(5);
+    // ışın boss namlusundan çıkar (arena: gemi güvertesi y = 1.2; hover süzülmesi x'i -4 civarında oynatır): oyuncu düzlemine izdüşümlü x; oyuncunun x'i (5) değil
+    expect(h.x).toBeCloseTo(projectToPlane(evs(w, 'enemyFire')[0]!.wx, a.e.y + 1.2, 0, BEAM_PLANE_Y, 0)[0], 9); // wx: atış olayındaki namlu x'i
+    expect(h.x).not.toBe(5);
+    w.player.x = h.x; // şeritte bekle
     expect(h.r).toBeCloseTo(0.9, 9);
     expect(h.onAt - h.warnAt).toBe(60);
     expect(h.offAt - h.onAt + 1).toBe(60);
@@ -368,9 +373,13 @@ describe('beam ve blast', () => {
     for (const weapon of [beamW, blastW]) {
       const a = arena([weapon], { boss: true, escape: true });
       const { w } = a;
-      w.player.x = 0;
-      const wall = (x: number): Bullet => ({ x, y: 0, z: w.player.z, vx: 0, vz: SCROLL_SPEED, dmg: 1, life: 4 });
-      w.enemyBullets.push(wall(-3), wall(3));
+      // ışın boss namlusunun x'inde (arena: -4, izdüşümlü), patlama oyuncunun x'inde kurulur: oyuncu tehdit altındaki x'te
+      const px = weapon.pattern === 'beam' ? projectToPlane(-4, 1.2, 0, BEAM_PLANE_Y, 0)[0] : 0;
+      w.player.x = px;
+      // boss bekleme evresinde kaydırma durur (hava boss'u dahil): kaydırma durmuş başlar; duvar dünyada sabit = oyuncunun ekrandaki konumunda sabit
+      w.scrollSpeed = 0;
+      const wall = (x: number): Bullet => ({ x, y: 0, z: w.player.z, vx: 0, vz: 0, dmg: 1, life: 4 });
+      w.enemyBullets.push(wall(px - 3), wall(px + 3));
       for (let i = 0; i < 30; i++) a.step();
       expect(w.hazards, weapon.pattern).toHaveLength(0);
       expect(w.fireStats.deferredEscape, weapon.pattern).toBeGreaterThan(0);
@@ -610,6 +619,8 @@ describe('boss ölümünde Öz yağmuru', () => {
 
   it('toplanabilir: Öz ya toplanır ya kaçar (ozMissed); toplam kristal değeri korunur', () => {
     const { w } = kill('frigate');
+    // harita BOSS_CLEAR_DELAY sonra biter ve kristalleri toplar: kaçma yolunu sınamak için bitişi erteleyen uzak bir doğum eklenir
+    w.map.spawns.push({ ...w.map.spawns[0]!, at: 1e6 });
     const all = w.crystals.reduce((s, c) => s + c.value, 0);
     expect(all).toBeGreaterThan(0);
     // oyuncu bir yağmur kristalinin üstüne gider: toplanır

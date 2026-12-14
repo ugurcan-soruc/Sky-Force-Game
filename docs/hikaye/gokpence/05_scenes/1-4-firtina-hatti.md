@@ -13,7 +13,7 @@ Durum: **Claude yazdı, kullanıcının üslubuyla; kullanıcı kontrol edecek.*
 1. **Brifing:** Fırtınada uçmak zorundalar; karakol Öz'ün elinde, ötesinde bombardıman uçağı var. Kontrol hattın parazitli olacağını söylüyor.
 2. **mapStart:** Yoklama.
 3. **Helikopterler:** Kontrol, düşman helikopterlerinin fırtınada şaşırdığını fark ediyor. Ece "fırtına onun sesini bozuyor olabilir" diyor. Kontrol not alıyor. **Menteşe.**
-4. **Onarım noktası:** Çaylak istasyondan rüzgârla boğuşarak yaralı uçak için onarım bölgesini hatırlatıyor.
+4. **Onarım noktası:** Çaylak istasyondan rüzgârla boğuşarak hasarlı uçak için onarım bölgesini hatırlatıyor.
 5. **chainHigh:** Koca coşuyor.
 6. **bossAppear:** Bombardıman uçağı. Koca onu tanıyor: güvertede çok görmüş. Ece soruyor, Koca geçiştiriyor.
 7. **bossHalf:** Şimşek çakınca bombardıman uçağının yeşil gözü bir an sönüyor. Kontrol bunu da yazıyor.
@@ -60,7 +60,7 @@ Durum: **Claude yazdı, kullanıcının üslubuyla; kullanıcı kontrol edecek.*
 
 **3. `section:Onarım noktası` (~74 sn)** · Çaylak → Koca
 - **Çaylak:** İstasyondan rüzgârla boğuşarak onarım bölgesini hatırlatıyor; uçağı oradan toparlayabileceğini söylüyor.
--Çaylak: Komutanım, önünüzde onarım noktası var! Rüzgâr beni sağa sola savuruyor ama yaralıysanız içeri girin, uçağı oradan toparlarım!
+-Çaylak: Komutanım, önünüzde onarım noktası var! Rüzgâr beni sağa sola savuruyor ama hasarlıysanız içeri girin, uçağı oradan toparlarım!
 - **Koca:** Rüzgâra aldırmadan komutanı kolluyor.
 -Koca: Sen uçağa bak çaylak. Gökyüzü bende.
 

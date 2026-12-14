@@ -153,6 +153,18 @@ export function assignPartNodes(
   return out;
 }
 
+/**
+ * `parca_X` düğümü X kimlikli parçaya değil, ikiye bölünmüş `X_*` parçalarına (ör. `tubes` -> `tubes_l`/`tubes_r`) denk
+ * geliyorsa true: tek GLB düğümü iki ayrı kopan parçayı gösteremez; gizlenir, iki taraf da prosedürel modül alır.
+ */
+export function isSplitPartNode(name: string, partIds: readonly string[]): boolean {
+  const m = /(?:^|_)parca_(.+)$/i.exec(name);
+  if (!m) return false;
+  const base = m[1]!.replace(/\.\d+$/, '').toLowerCase();
+  if (partIds.includes(base)) return false;
+  return partIds.filter((id) => id.startsWith(`${base}_`)).length > 1;
+}
+
 /** Düğüm zincirinin dünya matrislerini kökten aşağı tazeler. */
 function refreshChain(n: TransformNode): void {
   const p = n.parent as TransformNode | null;

@@ -266,6 +266,22 @@
   box-shadow: 0 0 12px rgba(255, 181, 71, 0.35);
 }
 
+/* görev başı perdesi: menü, HUD, bant ve başlığın üstünde, açılış ekranının altında */
+.curtain {
+  position: absolute;
+  inset: 0;
+  background: #03070d;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 9;
+  transition: opacity 0.4s ease-out;
+}
+.curtain.on {
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 0.15s ease-in;
+}
+
 .boot {
   position: absolute;
   inset: 0;

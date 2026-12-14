@@ -67,8 +67,16 @@ for (const e of enemies) {
   const b = readFileSync(glbPath);
   const j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8'));
   const drivers = (j.nodes ?? []).map((n) => n.name ?? '').filter((n) => /(^|_)(taret|parca)_/i.test(n));
-  if (drivers.length < e.parts.length) {
-    console.error(`Boss GLB parça eksik: ${e.id} (${drivers.length}/${e.parts.length})`);
+  // ikiye bölünmüş parça (parca_tubes -> tubes_l/tubes_r) prosedürel modül alır: düğüm, bölündüğü parça sayısı kadar sayılır
+  const ids = e.parts.map((p) => p.id);
+  let covered = 0;
+  for (const n of drivers) {
+    const base = /(?:^|_)parca_(.+)$/i.exec(n)?.[1]?.replace(/\.\d+$/, '').toLowerCase();
+    const split = base && !ids.includes(base) ? ids.filter((id) => id.startsWith(`${base}_`)).length : 0;
+    covered += split > 1 ? split : 1;
+  }
+  if (covered < e.parts.length) {
+    console.error(`Boss GLB parça eksik: ${e.id} (${covered}/${e.parts.length})`);
     process.exit(1);
   }
 }

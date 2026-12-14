@@ -80,14 +80,12 @@ describe('Bölüm 1 ve 2 haritaları', () => {
     expect(bossSpawns('1-9').map((s) => s.count)).toEqual([2]);
     expect(bossSpawns('1-10').map((s) => s.count)).toEqual([1, 1]);
     for (const id of ['1-1', '1-2', '1-3', '1-4', '1-6', '1-7', '1-8']) expect(bossSpawns(id).map((s) => s.count), id).toEqual([1]);
-    // boss son büyük olay: ondan sonra yalnız kısa bir kapanış (<= 4 grup, toplam tehdit <= 20), boss yok
+    // bölüm boss'la biter: son boss olayından sonra hiçbir doğum yok (boss tek başına gelir)
     for (const id of IDS) {
       const sp = mapById(id).spawns;
       const li = sp.reduce((last, s, i) => (enemyById(s.enemy).boss ? i : last), -1);
       const tail = sp.slice(li + 1);
-      expect(tail.length, `${id} kapanış grupları`).toBeLessThanOrEqual(4);
-      expect(tail.reduce((n, s) => n + THREAT[s.enemy]! * s.count, 0), `${id} kapanış tehdidi`).toBeLessThanOrEqual(20);
-      expect(tail.some((s) => enemyById(s.enemy).boss), id).toBe(false);
+      expect(tail.map((s) => `${s.enemy}@${s.at}`), `${id} kapanış`).toEqual([]);
     }
     // 1-3: sonda 2 hücumbot öncü + fırkateyn
     // (hücumbotlar boss'tan önce gelir: boss beklerken arkasından inen gemi gövdesine değiyordu)
@@ -102,12 +100,12 @@ describe('Bölüm 1 ve 2 haritaları', () => {
     expect(mid4.reduce((n, s) => n + s.count, 0)).toBe(2);
     expect(countOf('1-8', 'frigate')).toBe(0);
     expect(countOf('1-9', 'frigate')).toBe(2);
-    // 1-5: ortada ikiz fırkateyn (toplam 2), sonda muhrip, sonrasında devriye botu eşlikleri
+    // 1-5: ortada ikiz fırkateyn (toplam 2), sonda muhrip (ardından doğum yok)
     expect(countOf('1-5', 'frigate')).toBe(2);
     expect(countOf('1-5', 'destroyer')).toBe(1);
     const s5 = mapById('1-5').spawns;
     const di = s5.findIndex((s) => s.enemy === 'destroyer');
-    expect(s5.slice(di + 1).some((s) => s.enemy === 'patrol_boat')).toBe(true);
+    expect(s5.slice(di + 1)).toEqual([]);
     // ortadaki ikiz fırkateyn son boss değil
     expect(s5.find((s) => s.enemy === 'frigate')!.at).toBeLessThan(0.75 * mapById('1-5').length);
     // her boss spawn ına yakın, adı Türkçe boss adı olan bir kesit var
@@ -345,11 +343,11 @@ describe('Bölüm 2 (Takımada) haritaları', () => {
     expect(new Set(CH2.map((id) => mapById(id).theme!.sky)).size).toBe(CH2.length);
   });
 
-  it('boss dağılımı: 2-1 ağır helikopter, 2-2 fırkateyn (korvet eşlikli), 2-3 amiral denizaltısı, 2-4 muhrip, 2-5 bombardıman + amiral bombardıman (final)', () => {
+  it('boss dağılımı: 2-1 ağır helikopter, 2-2 fırkateyn (korvet öncülü), 2-3 amiral denizaltısı, 2-4 muhrip, 2-5 bombardıman + amiral bombardıman (final)', () => {
     for (const id of CH2) expect(bosses(id), id).toEqual(BOSS_PLAN[id]);
     const s2 = mapById('2-2').spawns;
     const fi = s2.findIndex((s) => s.enemy === 'frigate');
-    expect(s2.slice(fi + 1).some((s) => s.enemy === 'corvette'), 'korvet eşliği').toBe(true);
+    expect(s2.slice(0, fi).some((s) => s.enemy === 'corvette'), 'korvet öncüsü').toBe(true);
     // her haritanın sonu farklı boss türü: finaller birbirinden farklı
     expect(new Set(CH2.map((id) => bosses(id).at(-1))).size).toBe(CH2.length);
     // boss yalnız son boss kuralı (son boss %85-100) KURGU testinde; burada türün katmanı: uçak, gemi, denizaltı, gemi, uçak

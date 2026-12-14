@@ -27,6 +27,7 @@ export function refill(e: Enemy): void {
     e.stage = 1;
     e.phaseInvuln = 0;
     e.rageT = 0;
+    e.introT = 0; // boss girişi (sinematik) atlanır: savaş testleri hold'da hemen başlar
   }
   if (!e.parts) return;
   for (const s of e.parts) {

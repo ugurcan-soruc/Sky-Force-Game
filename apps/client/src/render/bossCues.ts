@@ -174,6 +174,8 @@ export class BossCues {
     for (let i = 0; i < AIM_CAP; i++) {
       const mesh = MeshBuilder.CreatePlane(`bossAim${i}`, { size: 1 }, scene);
       mesh.rotation.x = Math.PI / 2;
+      // ışıksız düzlem: eşit olmayan ölçek (en x boy) NONUNIFORMSCALING shader varyantı açmasın (telefonda boss ilk nişanında derleme)
+      mesh.ignoreNonUniformScaling = true;
       mesh.isPickable = false;
       mesh.isVisible = false;
       mesh.alphaIndex = 1099;
@@ -186,6 +188,7 @@ export class BossCues {
       const mesh = MeshBuilder.CreatePlane(`bossArrow${i}`, { size: 1 }, scene);
       mesh.rotation.x = Math.PI / 2;
       mesh.scaling.set(ARROW_W, ARROW_L, 1);
+      mesh.ignoreNonUniformScaling = true;
       mesh.isPickable = false;
       mesh.isVisible = false;
       mesh.alphaIndex = 1101;
@@ -219,6 +222,18 @@ export class BossCues {
     glow.rightColor = SHIELD_COLOR;
     this.shieldMat.emissiveFresnelParameters = glow;
     this.shieldMesh.material = this.shieldMat;
+  }
+
+  /**
+   * Boss sahneye gelince ilk kez görünen işaretlerin shader'larını önceden derler (oyunda ilk görünüşte 40-60 ms takılma).
+   * Görüntü hattı (pipeline) kurulduktan sonra çağrılmalı: malzeme tanımları görüntü işleme ayarına bağlı.
+   */
+  precompile(): void {
+    for (const m of [this.glows[0]?.mesh, this.aims[0]?.mesh, this.arrows[0]?.mesh, this.shieldMesh]) {
+      if (!m?.material) continue;
+      m.computeWorldMatrix(true);
+      void m.material.forceCompilationAsync(m).catch(() => undefined);
+    }
   }
 
   /** Büyük saldırı ön ışıması ve (yönlü saldırılarda) hedef hattı çizgisi: namluda `warn` sn boyunca büyür. */

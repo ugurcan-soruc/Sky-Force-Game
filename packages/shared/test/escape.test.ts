@@ -129,7 +129,7 @@ describe('kaçış garantisi (World.escapeOpen)', () => {
         fireCd: 0, pattern: 'sea', hitFlash: 1, weapons: [{ cd: 0.1, burstLeft: 0, burstAngle: 0, salvo: 0 }], bossState: 'hold',
       };
       w.enemies.push(e);
-      for (let i = 0; i < fake; i++) w.enemyBullets.push({ x: 9 + (i % 5) * 0.01, y: 0, z: w.scroll + 40 + i, vx: 0, vz: w.scrollSpeed, dmg: 0, life: 3, shot: 'shell', y0: 0 });
+      for (let i = 0; i < fake; i++) w.enemyBullets.push({ x: 9 + (i % 5) * 0.01, y: 0, z: w.scroll + 6 + i * 0.9, vx: 0, vz: w.scrollSpeed, dmg: 0, life: 3, shot: 'shell', y0: 0 });
       for (let f = 0; f < 20; f++) {
         e.z = w.scroll + 25;
         w.step(idle);

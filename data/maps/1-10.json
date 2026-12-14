@@ -26,7 +26,7 @@
   "sections": [
     { "at": 0, "name": "Son yaklaşma" },
     { "at": 226, "name": "Kıyı bataryaları", "hint": "topları sustur" },
-    { "at": 275, "name": "Onarım noktası", "hint": "yaralıysan onarım bölgesine gir" },
+    { "at": 275, "name": "Onarım noktası", "hint": "hasarlıysan onarım bölgesine gir" },
     { "at": 507, "name": "Demir Kale", "hint": "kaleyi yık" },
     { "at": 541, "name": "Kale avlusu" },
     { "at": 673, "name": "Filo perdesi" },

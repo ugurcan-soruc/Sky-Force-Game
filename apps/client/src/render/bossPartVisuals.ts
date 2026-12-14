@@ -8,6 +8,7 @@ import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 import { partRingColor, type PartView } from './bossParts';
+import { outlinesEnabled } from './quality';
 
 const PART_OUTLINE_COLOR = new Color3(0.08, 0.02, 0.03);
 const PART_OUTLINE_WIDTH = 0.06;
@@ -68,10 +69,11 @@ function buildSyntheticModule(scene: Scene, root: TransformNode, p: PartView, ba
     return m;
   };
 
-  if (p.id === 'tubes') {
-    // ikiz torpido yuvası
-    addBox('tubes_base', r * 1.45, r * 0.42, r * 1.5, 0, r * 0.2, 0, mats.housing);
-    for (const sx of [-0.36, 0.36]) {
+  if (p.id === 'tubes' || p.id === 'tubes_l' || p.id === 'tubes_r') {
+    // torpido yuvası: `tubes` ikiz; `tubes_l`/`tubes_r` (sub_boss) her biri tek namlu
+    const twin = p.id === 'tubes';
+    addBox('tubes_base', r * (twin ? 1.45 : 0.9), r * 0.42, r * 1.5, 0, r * 0.2, 0, mats.housing);
+    for (const sx of twin ? [-0.36, 0.36] : [0]) {
       const c = MeshBuilder.CreateCylinder('tube', { height: r * 1.55, diameter: r * 0.36, tessellation: 10 }, scene);
       c.rotation.x = Math.PI / 2;
       c.position.set(sx * r, r * 0.44, 0.1 * r);
@@ -135,9 +137,11 @@ export function decoratePartViews(
       m.computeWorldMatrix(true);
       const wm = m.getWorldMatrix();
       const sc = Math.hypot(wm.m[0]!, wm.m[1]!, wm.m[2]!) || baseScale;
-      m.outlineWidth = PART_OUTLINE_WIDTH / sc;
-      m.outlineColor = PART_OUTLINE_COLOR;
-      m.renderOutline = true;
+      if (outlinesEnabled()) {
+        m.outlineWidth = PART_OUTLINE_WIDTH / sc;
+        m.outlineColor = PART_OUTLINE_COLOR;
+        m.renderOutline = true;
+      }
       m.alwaysSelectAsActiveMesh = true;
     }
 
@@ -164,20 +168,69 @@ export function decoratePartViews(
     p.ring = ring;
     p.ringMat = ringMat;
 
-    // kopunca görünür olan kömürleşmiş krater yuvası
-    const crater = MeshBuilder.CreateCylinder(
-      `partCrater_${kind}_${p.id}`,
-      { diameterTop: rLocal * 1.55, diameterBottom: rLocal * 1.7, height: 0.16 * invScale, tessellation: 12 },
-      scene,
-    );
+    // kopunca görünür olan yırtık montaj kütüğü (kömürleşmiş)
+    const crater = buildBrokenStump(scene, rLocal, invScale, `partCrater_${kind}_${p.id}`, mats.crater);
     crater.parent = root;
     crater.position.set(p.lx, Math.max(0.08, p.ly - 0.28), p.lz);
-    crater.material = mats.crater;
     crater.isPickable = false;
     crater.alwaysSelectAsActiveMesh = true;
     crater.setEnabled(false);
     p.crater = crater;
   }
+}
+
+/** ada göre sabit sözde rastgele (her boss kopyasında aynı kırık biçimi) */
+function seededRng(name: string): () => number {
+  let s = 2166136261;
+  for (let i = 0; i < name.length; i++) s = Math.imul(s ^ name.charCodeAt(i), 16777619);
+  return () => {
+    s = Math.imul(s ^ (s >>> 15), 2246822507);
+    s = Math.imul(s ^ (s >>> 13), 3266489909);
+    s ^= s >>> 16;
+    return (s >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Parça koptuktan sonra yerinde kalan kırık montaj: alçak yaka + dışa kıvrılmış yırtık sac parçaları + eğik kırık namlu kütüğü.
+ * Tek mesh, tek malzeme (düz krater diski gibi tek çizim); boss görünümü kurulurken bir kez üretilir, oyunda maliyeti yok.
+ */
+function buildBrokenStump(scene: Scene, r: number, invScale: number, name: string, mat: StandardMaterial): Mesh {
+  const rnd = seededRng(name);
+  const pieces: Mesh[] = [];
+  const collarH = 0.22 * invScale;
+  const collar = MeshBuilder.CreateCylinder(`${name}_collar`, { diameterTop: r * 1.2, diameterBottom: r * 1.45, height: collarH, tessellation: 10 }, scene);
+  collar.position.y = collarH * 0.5;
+  pieces.push(collar);
+  // yırtık sac yaprakları: halka boyunca, üst ucu dışa yatık, boyları düzensiz
+  const n = 6;
+  const plate = 0.05 * invScale;
+  for (let i = 0; i < n; i++) {
+    const a = ((i + 0.25 * (rnd() - 0.5)) / n) * Math.PI * 2;
+    const h = r * (0.32 + 0.45 * rnd());
+    const w = r * (0.22 + 0.18 * rnd());
+    const d = r * 0.5;
+    const s = MeshBuilder.CreateBox(`${name}_shard${i}`, { width: w, height: h, depth: plate }, scene);
+    s.position.set(Math.sin(a) * d, collarH + h * 0.35, Math.cos(a) * d);
+    // yaw: yüzey dışa baksın; pitch > 0: üst uç dışa yatar; roll: yırtık düzensizliği
+    s.rotation.set(0.3 + 0.55 * rnd(), a, (rnd() - 0.5) * 0.5);
+    pieces.push(s);
+  }
+  // kırık namlu kütüğü: kısa, eğik silindir
+  const barrel = MeshBuilder.CreateCylinder(`${name}_barrel`, { height: r * 0.75, diameter: r * 0.18, tessellation: 6 }, scene);
+  const ba = rnd() * Math.PI * 2;
+  barrel.position.set(Math.sin(ba) * r * 0.12, collarH + r * 0.22, Math.cos(ba) * r * 0.12);
+  barrel.rotation.set(0.9 + 0.4 * rnd(), ba, 0);
+  pieces.push(barrel);
+  const merged = Mesh.MergeMeshes(pieces, true, true);
+  if (!merged) {
+    // birleştirme başarısızsa yaka tek başına kalır (eski krater diski gibi)
+    collar.material = mat;
+    return collar;
+  }
+  merged.name = name;
+  merged.material = mat;
+  return merged;
 }
 
 /** Çekirdek fazı açıldığında (e.core === true) zayıf noktayı belirginleştiren hedef halkası kurar. */

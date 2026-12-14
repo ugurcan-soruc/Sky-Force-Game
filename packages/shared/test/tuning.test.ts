@@ -342,14 +342,15 @@ describe('tempo kuralları (tüm haritalar)', () => {
         expect(boats.length).toBeLessThanOrEqual(1);
       });
 
-      it.skipIf(ownTempo(m.id))('tehdit: dört çeyrekten en düşüğü ilk çeyrek', () => {
+      it.skipIf(ownTempo(m.id))('tehdit: ilk çeyrek, 2. ve 3. çeyrekten düşük (son çeyrek boss)', () => {
         const q = [0, 0, 0, 0];
         for (const s of spawns) {
           const w = THREAT[s.enemy];
           expect(w, `tehdit ağırlığı tanımsız: ${s.enemy}`).toBeDefined();
           q[Math.min(3, Math.floor((s.at / m.length) * 4))]! += w! * s.count;
         }
-        for (let i = 1; i < 4; i++) expect(q[0]!).toBeLessThanOrEqual(q[i]!);
+        // son çeyrek karşılaştırılmaz: bölüm boss'la biter, boss bölge temizlenince tek başına gelir (ardında sıradan doğum yok)
+        for (let i = 1; i < 3; i++) expect(q[0]!).toBeLessThanOrEqual(q[i]!);
       });
 
       it('boss lar yalnız son %35 te; ardışık boss lar arası >= (öncekinin holdTime + 8) * SCROLL_SPEED', () => {

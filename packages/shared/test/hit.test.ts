@@ -8,6 +8,7 @@ import {
   ENEMY_BULLET_HIT_R,
   World,
   hitsPlayerShape,
+  inPlayerBulletField,
   mapById,
   munitionSpeedFactor,
   projectToPlane,
@@ -33,8 +34,8 @@ describe('uçak vuruş şekli (düşman mermisi)', () => {
     const want: Record<string, string[]> = {
       tb2: ['glide', 'glide'],
       tb3: ['glide', 'glide', 'glide'],
-      akinci: ['glide', 'glide', 'missile', 'missile'],
-      kizilelma: ['glide', 'missile', 'missile', 'missile'],
+      akinci: ['missile', 'missile', 'missile', 'missile'],
+      kizilelma: ['missile', 'missile', 'missile', 'missile'],
     };
     for (const ac of AIRCRAFT) {
       const h = ac.stats.hit;
@@ -164,11 +165,12 @@ describe('mühimmat: hız rampası ve stil ataması', () => {
         expect(ev.styles.length).toBe(ev.offs.length);
         const fresh = w.bullets.slice(-ev.offs.length);
         ev.offs.forEach((off, k) => {
-          // salvo ekstraları istasyon dışından atılır ve en dış istasyonun mühimmatını kullanır
+          // tek tip roket: tüm istasyon ve ekstra roketler en dış istasyon kaydının stilinde
           const at = ac.stats.hardpoints.indexOf(Math.abs(off));
           const idx = at >= 0 ? at : ac.stats.hardpoints.length - 1;
-          expect(ev.styles[k]).toBe(ac.stats.munitions[idx]);
-          expect(fresh[k]!.style).toBe(ac.stats.munitions[idx]);
+          const want = ac.stats.munitions[ac.stats.hardpoints.length - 1];
+          expect(ev.styles[k]).toBe(want);
+          expect(fresh[k]!.style).toBe(want);
           expect(fresh[k]!.age).toBeCloseTo(1 / 60, 9);
           seen.add(`${idx}:${Math.sign(off)}`);
         });
@@ -177,7 +179,7 @@ describe('mühimmat: hız rampası ve stil ataması', () => {
     });
   }
 
-  it('hız rampası: glide yumuşak hızlanır, menzil kat edilen yola göre kalır', () => {
+  it('hız rampası: glide yumuşak hızlanır; başlangıç konumundan atılan mühimmat menzil bitmeden görünen üst kenara ulaşır', () => {
     for (const [id, style] of [
       ['tb2', 'glide'],
       ['kizilelma', 'missile'],
@@ -194,7 +196,7 @@ describe('mühimmat: hız rampası ve stil ataması', () => {
       const steps: number[] = [b.z];
       const first = (BULLET_SPEED / 60) * munitionSpeedFactor(style, 0);
       w.player.fireCd = 1e9; // yeni atış yok
-      for (let i = 0; i < 60 * 2 && w.bullets.includes(b); i++) {
+      for (let i = 0; i < 60 * 5 && w.bullets.includes(b); i++) {
         w.step(idle);
         if (w.bullets.includes(b)) steps.push(b.z);
       }
@@ -204,10 +206,11 @@ describe('mühimmat: hız rampası ve stil ataması', () => {
       expect(d1).toBeLessThan(BULLET_SPEED / 60);
       const dLast = steps[steps.length - 1]! - steps[steps.length - 2]!;
       expect(dLast).toBeCloseTo(BULLET_SPEED / 60, 6);
-      // toplam yol ≈ BULLET_RANGE (bir karelik pay)
+      // kullanıcı: mühimmat erken bitmesin. Başlangıç konumundan atılan mühimmat menzili dolmadan alanın üstünden çıkar
+      expect(w.bullets.includes(b)).toBe(false);
+      expect(inPlayerBulletField(b.x, b.y, b.z - w.scroll)).toBe(false);
       const total = steps[steps.length - 1]! - steps[0]! + first;
-      expect(total).toBeGreaterThan(BULLET_RANGE - 1);
-      expect(total).toBeLessThan(BULLET_RANGE + 0.8);
+      expect(total).toBeLessThan(BULLET_RANGE);
     }
   });
 });

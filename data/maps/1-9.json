@@ -26,7 +26,7 @@
   "sections": [
     { "at": 0, "name": "Yaklaşma" },
     { "at": 213, "name": "Kuru havuzlar", "hint": "depoları yık" },
-    { "at": 283, "name": "Onarım noktası", "hint": "yaralıysan onarım bölgesine gir" },
+    { "at": 283, "name": "Onarım noktası", "hint": "hasarlıysan onarım bölgesine gir" },
     { "at": 507, "name": "Tersane merkezi", "hint": "kara savunmasını kır" },
     { "at": 699, "name": "İç liman" },
     { "at": 881, "name": "Çıkış kanalı" },
@@ -92,9 +92,7 @@
     { "at": 988, "enemy": "helicopter", "pattern": "pair", "count": 2, "width": 10, "x": 0 },
     { "at": 1006, "enemy": "patrol_boat", "pattern": "sea", "count": 3, "x": 0 },
     { "at": 1024, "enemy": "swarm_drone", "pattern": "line", "count": 10, "x": 0 },
-    { "at": 1034, "enemy": "frigate", "pattern": "sea", "count": 2, "x": 0 },
-    { "at": 1048, "enemy": "jet", "pattern": "pair", "count": 2, "x": 0 },
-    { "at": 1076, "enemy": "swarm_drone", "pattern": "v", "count": 10, "x": 0 }
+    { "at": 1034, "enemy": "frigate", "pattern": "sea", "count": 2, "x": 0 }
   ],
   "zones": [
     { "at": 283, "type": "repair" }

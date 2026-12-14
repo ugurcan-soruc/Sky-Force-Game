@@ -6,7 +6,7 @@ Durum: **Claude yazdı, kullanıcının üslubuyla; kullanıcı kontrol edecek.*
 - Uzunluk ve süre harita dosyasına bakın (harita ajanı güncelledi). Gökyüzü: gündüz.
 - Bölümler: Kıyı yolu → Balıkhane → Onarım noktası → Körfez → Rıhtım → İşçiler → Fırkateyn (boss).
 - İlk görülme: swarm_drone, patrol_boat, depot, bunker, helicopter, aa_gun, tank, jet, radar, gunboat, corvette; **frigate (Fırkateyn), haritanın son boss'u**.
-- Onarım noktası: yaralı uçak için onarım bölgesi. Sabit pickup: weapon, heal.
+- Onarım noktası: hasarlı uçak için onarım bölgesi. Sabit pickup: weapon, heal.
 - Görevler: imha oranı, hasarsız, zincir, yapıların %80'i.
 
 ## Beat haritası
@@ -60,7 +60,7 @@ Durum: **Claude yazdı, kullanıcının üslubuyla; kullanıcı kontrol edecek.*
 
 **3. `section:Onarım noktası`** · Kontrol → Koca → Çaylak
 - **Kontrol:** Kıyı yolundaki onarım bölgesini bildiriyor.
--Kontrol: Kıyı yolunda onarım noktası var komutanım. Yaralıysanız girin, gövde toparlanır.
+-Kontrol: Kıyı yolunda onarım noktası var komutanım. Hasarlıysanız girin, gövde toparlanır.
 - **Koca:** Fabrikanın çatısında bir kedi görüyor; neşeyle haber veriyor.
 -Koca: Bak şuna! Fabrikanın çatısında bir kedi oturmuş, bizi seyrediyor. Bekçisi o herhalde!
 - **Çaylak:** Kedi için endişeleniyor.

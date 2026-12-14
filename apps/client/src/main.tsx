@@ -10,15 +10,21 @@ import './ui/style.css';
 async function start(): Promise<void> {
   const stage = document.getElementById('stage')!;
   const canvas = document.getElementById('view') as HTMLCanvasElement;
+  perf.mark('bootStart');
   const renderer = new Renderer(canvas);
+  perf.mark('bootRendererCtor');
   perf.attach(renderer.engine, renderer.scene);
+  perf.qualitySource(() => (renderer as unknown as { qualityInfo?: () => unknown }).qualityInfo?.() ?? null);
   const controller = new Controller(renderer, stage);
   createRoot(document.getElementById('ui')!).render(<App c={controller} />);
+  perf.mark('bootReactScheduled');
 
   await store.init();
+  perf.mark('bootStoreInit');
   await renderer.init();
   perf.mark('rendererInit');
   await document.fonts?.ready;
+  perf.mark('bootFontsReady');
   mountDevPanel();
   if (DEV_AVAILABLE) Object.assign(window, { __game: controller, __renderer: renderer });
   // ölçüm turu: ilk kare çizilince (menü görünür) otomatik başlar

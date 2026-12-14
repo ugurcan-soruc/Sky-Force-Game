@@ -146,17 +146,17 @@ describe('rastgele düşürme', () => {
     expect(d.pickups.length).toBe(1);
   });
 
-  it('dağılım (PR #2): weapon 0.50, overdrive 0.15, heal 0.35', () => {
+  it('dağılım (PR #2): weapon 0.25, overdrive 0.15, heal 0.60', () => {
     const kindFor = (r: number) => {
       const w = mk(1);
       seq(w, [0, r]);
       kill(w, w.enemies[0]!);
       return w.pickups[0]!.kind;
     };
-    expect(kindFor(0.49)).toBe('weapon');
-    expect(kindFor(0.5)).toBe('overdrive');
-    expect(kindFor(0.64)).toBe('overdrive');
-    expect(kindFor(0.65)).toBe('heal');
+    expect(kindFor(0.24)).toBe('weapon');
+    expect(kindFor(0.25)).toBe('overdrive');
+    expect(kindFor(0.39)).toBe('overdrive');
+    expect(kindFor(0.4)).toBe('heal');
     expect(kindFor(0.99)).toBe('heal');
   });
 

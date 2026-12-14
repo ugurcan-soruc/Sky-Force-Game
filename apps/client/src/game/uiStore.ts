@@ -102,6 +102,8 @@ export interface UiState {
   hitPulse: number;
   /** giriş/çıkış bandı */
   banner: { title: string; sub: string; tone: 'info' | 'win' | 'lose' } | null;
+  /** görev başı perdesi: arazi yeniden kurulurken (ağır kareler) sahneyi örter */
+  curtain: boolean;
   result: RunResult | null;
   /** görev sonu ödülleri (Öz, XP, seviye) */
   rewards: RunRewards | null;
@@ -149,6 +151,7 @@ let state: UiState = {
   bossBand: null,
   hitPulse: 0,
   banner: null,
+  curtain: false,
   result: null,
   rewards: null,
   toast: null,

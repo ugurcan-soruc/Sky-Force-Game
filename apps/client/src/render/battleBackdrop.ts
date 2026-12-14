@@ -19,10 +19,11 @@ export const PUFF_MAX = 28;
 export const GLOW_MAX = 150;
 export const ASH_MAX = 48;
 /** havada uçuşan kıvılcım ve kül sayısı */
-export const EMBER_N = 44;
-export const ASH_N = 40;
+// kullanıcı: havadaki kıvılcım, kül ve uzak flak lekeleri gereksiz (alakasız yerde duman/ateş): kapalı
+export const EMBER_N = 0;
+export const ASH_N = 0;
 /** uzak flak patlaması yuvaları ve iz mermisi yayları */
-export const FLAK_N = 6;
+export const FLAK_N = 0;
 export const TRACE_STREAMS = 4;
 export const TRACE_DOTS = 4;
 const TRACE_TAIL = 3;

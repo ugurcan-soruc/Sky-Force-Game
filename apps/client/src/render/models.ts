@@ -15,6 +15,7 @@ import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 import { DEFAULT_PALETTE, hexToRgb, hullTintAmount, tintHull, type EnemyPalette, type RGB } from './palette';
+import { outlinesEnabled } from './quality';
 import { propBlurTexture } from './textures';
 
 /**
@@ -74,12 +75,71 @@ export async function loadModelManifest(scene: Scene): Promise<void> {
             tintHullMat(h);
           }
         }
+        if (!PLAYER_MODELS.has(name)) mergeContainerSiblings(c, scene);
         containers.set(name, c);
       } catch (e) {
         console.warn(`Model yüklenemedi: ${m.file}`, e);
       }
     }),
   );
+}
+
+/** birleştirmeye girmeyen düğümler: dönen/bağlı/kopan parçalar ve alev çıkış noktası */
+const UNMERGEABLE = /(^|_)(rotorx?|taret|parca|nozul)(_|$)/i;
+
+/**
+ * GLB örneklenmeden önce (şablonda bir kez): aynı ebeveyn altındaki, aynı malzemeli yaprak parçaları (glTF primitive'leri)
+ * tek modelde birleştirir. Düşman başına çizim çağrısı parça sayısından malzeme sayısına iner (sürü dronu 9 → 4, jet 13 → 5);
+ * konturlu modelde kazanç iki katıdır. Parçalar ebeveyn uzayında birleştiği için görünüm aynı kalır.
+ * Dokunulmayanlar: rotor_/taret_/parca_/nozul düğümleri, animasyon hedefleri, çocuklu mesh'ler, iskelet/morf taşıyanlar.
+ */
+function mergeContainerSiblings(c: AssetContainer, scene: Scene): void {
+  const animated = new Set<unknown>();
+  for (const g of c.animationGroups) for (const ta of g.targetedAnimations) animated.add(ta.target);
+  const groups = new Map<string, Mesh[]>();
+  for (const m of c.meshes) {
+    if (!(m instanceof Mesh) || m.getTotalVertices() === 0 || !m.parent || !m.material) continue;
+    if (animated.has(m) || UNMERGEABLE.test(m.name) || m.getChildren().length > 0 || m.skeleton || m.morphTargetManager) continue;
+    const k = `${m.parent.uniqueId}:${m.material.uniqueId}`;
+    const g = groups.get(k);
+    if (g) g.push(m);
+    else groups.set(k, [m]);
+  }
+  for (const g of groups.values()) {
+    if (g.length < 2) continue;
+    const first = g[0]!;
+    const parent = first.parent as TransformNode;
+    // ebeveynden ayrılınca yerel dönüşüm dünya dönüşümü olur: birleşik köşeler ebeveyn uzayında kalır
+    for (const m of g) m.parent = null;
+    let merged: Mesh | null = null;
+    try {
+      merged = Mesh.MergeMeshes(g, false, true);
+    } catch {
+      merged = null;
+    }
+    if (!merged) {
+      for (const m of g) m.parent = parent;
+      continue;
+    }
+    // MergeMeshes sahneye ekler: şablon sahnede çizilmesin, kapsayıcıya taşınır
+    scene.removeMesh(merged);
+    if (merged.geometry) {
+      scene.removeGeometry(merged.geometry);
+      c.geometries.push(merged.geometry);
+    }
+    merged.name = first.name;
+    merged.parent = parent;
+    merged.isPickable = first.isPickable;
+    merged.receiveShadows = first.receiveShadows;
+    for (const m of g) {
+      const i = c.meshes.indexOf(m);
+      if (i >= 0) c.meshes.splice(i, 1);
+      const gi = m.geometry ? c.geometries.indexOf(m.geometry) : -1;
+      if (gi >= 0) c.geometries.splice(gi, 1);
+      m.dispose(false, false);
+    }
+    c.meshes.push(merged);
+  }
 }
 
 /** GLB modeli varsa örnekler, boyutunu ve yönünü manifest kaydına göre ayarlar. */
@@ -258,6 +318,7 @@ const ENEMY_OUTLINE_MIN = 0.5;
  * normalsiz ağlar atlanır. Çağrıdan önce kök dünya matrisi güncel olmalı (acquire'da kök orijinde).
  */
 export function outlineEnemyMeshes(meshes: readonly AbstractMesh[]): void {
+  if (!outlinesEnabled()) return; // low katman: kontur mesh'i ikinci kez çizdirir
   for (const m of meshes) {
     if (!(m instanceof Mesh) || m.getTotalVertices() < 12) continue;
     if (m.material && m.material.alpha < 0.9) continue;
@@ -697,6 +758,8 @@ export function makeAfterburner(scene: Scene, root: TransformNode, at: Vector3):
   ab.material = emissiveMat(scene, 'jet_ab', new Color3(1, 0.55, 0.18), 2.2);
   ab.parent = root;
   ab.position.copyFrom(at);
+  // ışıksız alev yalnız z'de titrer: NONUNIFORMSCALING varyantı açmasın (ilk jette oyunda shader derlemesi)
+  ab.ignoreNonUniformScaling = true;
   return ab;
 }
 
@@ -1268,6 +1331,45 @@ export type DecorVariant = Mesh[];
  * Dekor modellerini yükler. `lod`: yalnızca verilen türlerin düşük üçgenli sürümleri (models/decor/lod/, `npm run lod`);
  * canlı 3B çizilen dekor için. Dosyası olmayan varyant atlanır.
  */
+/**
+ * Aynı malzemeyi paylaşan dekor parçalarını tek modelde birleştirir. Parçaların dönüşümü zaten köşelere pişmiş ve
+ * ebeveynsiz olduğundan görünüm birebir aynı kalır; çizim çağrısı parça başına değil malzeme başına olur
+ * (iskele 7-10, tekne 5-7 parça → 1). Birleştirilemeyen grup (farklı köşe öznitelikleri) olduğu gibi kalır.
+ */
+export function mergeDecorParts(meshes: Mesh[]): Mesh[] {
+  const groups = new Map<Material | null, Mesh[]>();
+  for (const m of meshes) {
+    const k = m.material ?? null;
+    const g = groups.get(k);
+    if (g) g.push(m);
+    else groups.set(k, [m]);
+  }
+  const out: Mesh[] = [];
+  for (const g of groups.values()) {
+    if (g.length < 2) {
+      out.push(...g);
+      continue;
+    }
+    const first = g[0]!;
+    let merged: Mesh | null = null;
+    try {
+      merged = Mesh.MergeMeshes(g, false, true);
+    } catch {
+      merged = null;
+    }
+    if (!merged) {
+      out.push(...g);
+      continue;
+    }
+    merged.name = first.name;
+    merged.isVisible = first.isVisible;
+    merged.isPickable = false;
+    for (const m of g) m.dispose(false, false);
+    out.push(merged);
+  }
+  return out;
+}
+
 export async function loadDecorVariants(scene: Scene, lod?: readonly DecorKind[]): Promise<Partial<Record<DecorKind, DecorVariant[]>>> {
   const out: Partial<Record<DecorKind, DecorVariant[]>> = {};
   const kinds = lod
@@ -1326,7 +1428,8 @@ export async function loadDecorVariants(scene: Scene, lod?: readonly DecorKind[]
                 if (m.material && !src.keepPbr) m.material = natureMaterial(scene, m.material);
               }
               if (src.keepPbr) await brightenDecorVariant(meshes, src.light, !!lod);
-              return meshes.length ? meshes : null;
+              const parts = mergeDecorParts(meshes);
+              return parts.length ? parts : null;
             } catch (e) {
               if (lod) return null; // LOD üretilmemiş: o varyant canlı çizilmez
               console.warn(`Dekor modeli yüklenemedi: ${src.url}`, e);

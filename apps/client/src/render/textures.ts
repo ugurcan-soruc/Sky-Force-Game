@@ -86,7 +86,7 @@ export function puffTexture(scene: Scene, name: string, seed: number, size = 256
 /** Drop (güçlendirme) rozetleri: tür başına renk ve kısa etiket (rozet dokusu + yüzen yazı ortak kullanır). */
 export const PICKUP_STYLE: Record<PickupKind, { hex: string; rgb: [number, number, number]; label: string }> = {
   weapon: { hex: '#ffa21f', rgb: [1, 0.64, 0.12], label: 'ROKET +1' },
-  overdrive: { hex: '#3cf0ff', rgb: [0.24, 0.94, 1], label: 'OVERDRIVE' },
+  overdrive: { hex: '#3cf0ff', rgb: [0.24, 0.94, 1], label: 'GÜDÜM' },
   heal: { hex: '#4cf06c', rgb: [0.3, 0.94, 0.42], label: 'ONARIM +30' },
   shield: { hex: '#5aa8ff', rgb: [0.35, 0.66, 1], label: 'KALKAN' },
 };

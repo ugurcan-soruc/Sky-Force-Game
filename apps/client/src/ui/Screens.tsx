@@ -150,7 +150,7 @@ export function Result({ c }: { c: Controller }) {
               {rw.medalOz > 0 && <small className="label">madalya +{rw.medalOz}</small>}
             </div>
             <div>
-              <span className="label">Pilot XP</span>
+              <span className="label">Pilot Tecrübesi</span>
               <span className="mono">+{rw.xp}</span>
             </div>
             <div>
@@ -237,6 +237,15 @@ function Total({ value, from, delay, multDelay, onDone, stamp }: { value: number
   );
 }
 
+/**
+ * Görev başı perdesi: görev kurulurken arazi yeniden pişer (telefonda ~0,5 sn donuk kare); sahne bu sürede örtülür.
+ * Geçiş CSS ile (ana iş parçacığı meşgulken de akar); her zaman takılı, yalnız sınıf değişir.
+ */
+export function Curtain() {
+  const on = useUi((s) => s.curtain);
+  return <div className={on ? 'curtain on' : 'curtain'} aria-hidden="true" />;
+}
+
 /** Açılış: logo, sonra menü */
 export function Boot() {
   return (
@@ -252,5 +261,5 @@ export function Boot() {
 export function Fps() {
   const fps = useUi((s) => s.fps);
   if (!fps) return null;
-  return <div className="fps">{fps} fps</div>;
+  return <div className="fps">{fps} kare/sn</div>;
 }

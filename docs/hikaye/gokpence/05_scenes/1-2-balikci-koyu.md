@@ -102,7 +102,7 @@ Durum: **telsiz satırlarını Claude yazdı, kullanıcının 1-1 üslubuyla; ku
 - `pickup:weapon` (sabit; ilk kez geliyor) · **Çaylak:** Silah paketinin ne yaptığını heyecanla anlatıyor.
 -Çaylak: OOO! Silah paketi! Komutanım, roketler artık çok daha güçlü çıkacak!
 - `pickup:overdrive` · 1-1'deki satır ya da yeni bir alternatif.
--Çaylak: Overdrive geldi! Komutanım, şimdi gösterin onlara!
+-Çaylak: Güdüm geldi! Komutanım, şimdi gösterin onlara!
 - `lowHp` · Koca öne geçip yükü paylaşmayı teklif ediyor (alternatif).
 -Koca: Komutanım, gövde zorlanıyor. Siz uçağı toparlayın, etrafı ben kollarım.
 - `abilityFirst` (alternatif) · Çaylak manevrayla gurur duyuyor.

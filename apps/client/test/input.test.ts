@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { Input, SHIP_HIT_PX, TOUCH_OFFSET_PX, bindWebViewPause } from '../src/input/input';
+import { Input, SHIP_HIT_PX, TOUCH_OFFSET_PX, TOUCH_SETTLE_MS, bindWebViewPause } from '../src/input/input';
 
 /** Ekran (px) -> sahte dünya: x = px/10, z = -py/10 (yukarı = ileri) */
 const fakeWorld = (px: number, py: number) => ({ x: px / 10, z: -py / 10 });
@@ -143,6 +143,52 @@ describe('Input (mutlak takip + ofset)', () => {
     input.enabled = false;
     el.dispatchEvent(pointerEvent('pointerdown', 1, 100, 500));
     expect(input.frame().targetX).toBeUndefined();
+  });
+});
+
+describe('Input (göreli sürükleme: parmak geminin arkasında)', () => {
+  function relHarness(ship: { x: number; y: number }) {
+    const target = new EventTarget();
+    const el = Object.assign(target, {
+      setPointerCapture: vi.fn(),
+      getBoundingClientRect: () => ({ left: 0, top: 0 }),
+    }) as unknown as HTMLElement;
+    vi.stubGlobal('window', new EventTarget());
+    const input = new Input(el, { toWorld: fakeWorld, shipScreen: () => ship });
+    input.enabled = true;
+    return { el: target, input };
+  }
+
+  it('gemiye dokununca gemi sıçramaz; ofset TOUCH_SETTLE_MS içinde yumuşakça TOUCH_OFFSET_PX öne açılır', () => {
+    const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+    const { el, input } = relHarness(SHIP);
+    el.dispatchEvent(pointerEvent('pointerdown', 1, SHIP.x, SHIP.y));
+    let f = input.frame();
+    expect(f.targetX).toBeCloseTo(SHIP.x / 10, 5);
+    expect(f.targetZ).toBeCloseTo(-SHIP.y / 10, 5);
+    now.mockReturnValue(1000 + TOUCH_SETTLE_MS / 2);
+    f = input.frame();
+    expect(f.targetZ!).toBeGreaterThan(-SHIP.y / 10);
+    expect(f.targetZ!).toBeLessThan(-(SHIP.y - TOUCH_OFFSET_PX) / 10);
+    now.mockReturnValue(1000 + TOUCH_SETTLE_MS + 50);
+    f = input.frame();
+    expect(f.targetZ).toBeCloseTo(-(SHIP.y - TOUCH_OFFSET_PX) / 10, 5);
+    now.mockRestore();
+  });
+
+  it('geminin uzak arkasından dokunuş: ofset korunur, gemi parmakla aynı miktar gider', () => {
+    const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+    const { el, input } = relHarness(SHIP);
+    el.dispatchEvent(pointerEvent('pointerdown', 1, SHIP.x - 40, SHIP.y + 200));
+    let f = input.frame();
+    expect(f.targetX).toBeCloseTo(SHIP.x / 10, 5);
+    expect(f.targetZ).toBeCloseTo(-SHIP.y / 10, 5);
+    now.mockReturnValue(5000);
+    el.dispatchEvent(pointerEvent('pointermove', 1, SHIP.x - 40 + 30, SHIP.y + 200 - 50));
+    f = input.frame();
+    expect(f.targetX).toBeCloseTo((SHIP.x + 30) / 10, 5);
+    expect(f.targetZ).toBeCloseTo(-(SHIP.y - 50) / 10, 5);
+    now.mockRestore();
   });
 });
 

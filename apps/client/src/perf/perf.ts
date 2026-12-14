@@ -1,7 +1,32 @@
 import type { Engine } from '@babylonjs/core/Engines/engine';
 import type { SceneInstrumentation } from '@babylonjs/core/Instrumentation/sceneInstrumentation';
 import type { Scene } from '@babylonjs/core/scene';
-import { seriesStat, summarizeFrames, windowSummaries, type FrameSummary, type SeriesStat, type WindowSummary } from './stats';
+import {
+  BOOT_SLOW_KEEP,
+  BOOT_SLOW_MS,
+  BOOT_WINDOW_MS,
+  SPIKE_KEEP,
+  SPIKE_MS,
+  addBootWindowFrame,
+  bootWindowStat,
+  compactLongTasks,
+  defineNames,
+  keepTopN,
+  mapToRecord,
+  newBootWindowAcc,
+  pushShaderRecord,
+  seriesStat,
+  shaderName,
+  summarizeFrames,
+  windowSummaries,
+  type BootSlowFrame,
+  type BootWindowStat,
+  type FrameSummary,
+  type SeriesStat,
+  type ShaderRecord,
+  type SpikeRecord,
+  type WindowSummary,
+} from './stats';
 
 /**
  * Oyun içi ölçüm katmanı (cihaz testi). Yalnız `?perf=1` ile açılır; kapalıyken hiçbir gözlemci kurulmaz, kare başına iş yoktur.
@@ -15,8 +40,11 @@ export const PERF_ON = params.get('perf') === '1';
 export const PERF_BOT = PERF_ON && params.get('bot') === '1';
 /** rapor dev sunucusuna gönderilebilir mi (oyuncu paketinde asla) */
 export const PERF_SEND = import.meta.env.DEV || import.meta.env.VITE_ALLOW_DEV === '1';
-/** ölçüm turu süresi (gerçek zaman, ms): intro bitip oyun başladıktan sonra */
-export const BOT_MS = 90_000;
+/**
+ * ölçüm turu üst sınırı (gerçek zaman, ms): intro bitip oyun başladıktan sonra. Tur normalde harita bitince
+ * (boss dahil) biter; 1-1 ~220 sn + boss. Bu sınır yalnız bot boss'u indiremezse turu keser.
+ */
+export const BOT_MS = 360_000;
 
 /** tek kayıt için kare sayısı üst sınırı (uzun oturumda bellek şişmesin) */
 const MAX_FRAMES = 200_000;
@@ -62,8 +90,48 @@ export interface PerfReport {
   activeMeshes: SeriesStat;
   heapMB: { start: number; end: number; max: number } | null;
   contextLost: number;
-  /** intro sırasındaki en uzun kare (ms): görev kurulumu takılması */
+  /** intro sırasındaki en uzun GÖRÜNÜR kare (ms): görev kurulumu takılması (perde altındakiler sayılmaz) */
   introMaxFrameMs: number;
+  /** görev başı perdesi altındaki en uzun kare (ms; oyuncu görmez) */
+  introCoveredMaxMs?: number;
+  /**
+   * Kaçan kareler (aralık >= MISS_MS): bir önceki karenin işi. cpuHeavy: o karenin JS'i >= 14 ms; light: JS hafif
+   * (GPU, çöp toplama ya da tarayıcı). bySection: o karede >= 2 ms süren iş → [kaç kez, ortalama ms].
+   */
+  misses?: { frames: number; cpuHeavy: number; light: number; bySection: Record<string, [number, number]> };
+  /**
+   * Kare başına işlemci kırılımı (ms): sim = World.step + olaylar, sync = sahne senkronu, logic = render öncesi tüm JS,
+   * tick = logic + scene.render. Kare süresi − tick ≈ GPU bekleme + React + çöp toplama.
+   */
+  cpu?: { simMs: SeriesStat; syncMs: SeriesStat; logicMs: SeriesStat; tickMs: SeriesStat };
+  /** kalite katmanı ve çözünürlük ölçeği (renderer bildiriyorsa) */
+  quality?: unknown;
+  /** tick >= 40 ms kareler (en uzun 25, zamana göre sıralı): hangi işin ne kadar sürdüğü */
+  spikes?: SpikeRecord[];
+  /** çözünürlük ölçeği zaman çizelgesi: [oyun sn, ölçek] (değiştiğinde) */
+  scaleLog?: [number, number][];
+  /** derlenen her yeni shader (createEffect, en çok 150): t = oyun ms (phase run) ya da sayfa ms (boot), ad, #define adları */
+  shaderLog?: ShaderRecord[];
+  /** açılış evresi (sayfa açılışından ilk göreve kadar); missionStart'ta silinmez */
+  boot?: BootReport;
+}
+
+/** Açılış ölçümü. Zamanlar ms, sayfa açılışından (performance.now / timeOrigin). */
+export interface BootReport {
+  /** `boot*` yükleme işaretleri (adım bitiş anları) */
+  marks: Record<string, number>;
+  /** uzun görevler `[başlangıç, süre]`, görev başlangıcına kadar, en uzun 60 (başlangıca göre sıralı); longtask desteklenmiyorsa null */
+  longTasks: [number, number][] | null;
+  /** tutulan longTasks sürelerinin toplamı; null = desteklenmiyor */
+  longTaskTotalMs: number | null;
+  /** render döngüsü başlamadan (Renderer.init sırasında) biriken bölüm toplamları (ms) ve sayaçlar */
+  init: { sections: Record<string, number>; counts: Record<string, number> };
+  /** menü evresindeki (render döngüsü başladı, görev başlamadı) kare sayısı */
+  menuFrames: number;
+  /** menü evresinde kare süresi veya tick'i >50 ms olan en uzun 30 kare (zamana göre sıralı) */
+  menuSlow: BootSlowFrame[];
+  /** ilk kareden sonraki ilk 5 sn: kare sayısı, ortalama ve en kötü kare süresi (görev başlasa da sürer) */
+  first5s: BootWindowStat;
 }
 
 export interface LiveView {
@@ -92,6 +160,10 @@ interface Series {
   tris: number[];
   meshes: number[];
   heap: number[];
+  sim: number[];
+  sync: number[];
+  logic: number[];
+  tick: number[];
 }
 
 const marks: Record<string, number> = {};
@@ -114,6 +186,16 @@ let aircraftId = '';
 let runT0 = 0;
 let invalid: string | undefined;
 let introMax = 0;
+let introCoveredMax = 0;
+/** görev başı perdesi kapalı (giriş kareleri oyuncuya görünmüyor) */
+let covered = false;
+/** kaçan kare eşiği (ms): 60 Hz'de bir vsync kaçınca aralık ~33 ms */
+const MISS_MS = 25;
+let prevTick = 0;
+const prevSections = new Map<string, number>();
+let missN = 0;
+let missHeavy = 0;
+const missBy = new Map<string, [number, number]>();
 let series: Series = newSeries();
 // canlı pencere (son PUBLISH_MS)
 let lN = 0;
@@ -124,9 +206,46 @@ let lTris = 0;
 let lMeshes = 0;
 let lLast = 0;
 let firstFrameCb: (() => void) | null = null;
+let qualityFn: (() => unknown) | null = null;
+// takılma kaydı: karedeki biriktiriciler (cpu() sıfırlar) ve tur boyunca tutulanlar
+const accSections = new Map<string, number>();
+const accCounts = new Map<string, number>();
+let spikes: SpikeRecord[] = [];
+let scaleLog: [number, number][] = [];
+let shaderLog: ShaderRecord[] = [];
+let scaleFrames = 0;
+let lastScale = NaN;
+// açılış evresi: ilk missionStart'a kadar açık; missionStart'ta SİLİNMEZ (yalnız toplama durur)
+let booting = PERF_ON;
+let bootLooping = false;
+let lastDt = 0;
+let bootFrames = 0;
+let bootSlow: BootSlowFrame[] = [];
+let bootFirstT = NaN;
+const bootWin = newBootWindowAcc();
+const initSections = new Map<string, number>();
+const initCounts = new Map<string, number>();
+let longTasks: PerformanceEntry[] | null = null;
+let longObs: PerformanceObserver | null = null;
+let longTasksEnd = Infinity;
+
+if (PERF_ON) {
+  try {
+    if (typeof PerformanceObserver !== 'undefined' && PerformanceObserver.supportedEntryTypes?.includes('longtask')) {
+      longTasks = [];
+      longObs = new PerformanceObserver((list) => {
+        for (const e of list.getEntries()) if (longTasks && longTasks.length < 400) longTasks.push(e);
+      });
+      longObs.observe({ type: 'longtask', buffered: true });
+    }
+  } catch {
+    longTasks = null;
+    longObs = null;
+  }
+}
 
 function newSeries(): Series {
-  return { frame: [], render: [], draw: [], tris: [], meshes: [], heap: [] };
+  return { frame: [], render: [], draw: [], tris: [], meshes: [], heap: [], sim: [], sync: [], logic: [], tick: [] };
 }
 
 function emit(patch: Partial<PerfView>): void {
@@ -152,7 +271,16 @@ function onFrame(): void {
   const draw = inst ? inst.drawCallsCounter.current : 0;
   const meshes = sc.getActiveMeshes().length;
   const tris = sc.getActiveIndices() / 3;
-  if (state === 'intro' && dt > introMax) introMax = dt;
+  lastDt = dt;
+  {
+    const t = performance.now();
+    if (Number.isNaN(bootFirstT)) bootFirstT = t;
+    if (t - bootFirstT <= BOOT_WINDOW_MS) addBootWindowFrame(bootWin, dt);
+  }
+  if (state === 'intro') {
+    if (covered) introCoveredMax = Math.max(introCoveredMax, dt);
+    else if (dt > introMax) introMax = dt;
+  }
   if (state === 'running' && series.frame.length < MAX_FRAMES) {
     series.frame.push(dt);
     series.render.push(render);
@@ -250,6 +378,42 @@ function buildReport(endedBy: string): PerfReport {
     heapMB: heap && { start: round(heap.start), end: round(heap.end), max: round(heap.max) },
     contextLost: lost,
     introMaxFrameMs: round(introMax),
+    ...(introCoveredMax > 0 ? { introCoveredMaxMs: round(introCoveredMax) } : {}),
+    ...(missN > 0
+      ? {
+          misses: {
+            frames: missN,
+            cpuHeavy: missHeavy,
+            light: missN - missHeavy,
+            bySection: Object.fromEntries(
+              [...missBy.entries()].sort((a, b) => b[1][0] - a[1][0]).map(([k, [n, ms]]) => [k, [n, Math.round((ms / n) * 10) / 10]]),
+            ),
+          },
+        }
+      : {}),
+    ...(s.tick.length > 0
+      ? { cpu: { simMs: seriesStat(s.sim), syncMs: seriesStat(s.sync), logicMs: seriesStat(s.logic), tickMs: seriesStat(s.tick) } }
+      : {}),
+    ...(qualityFn ? { quality: qualityFn() } : {}),
+    ...(spikes.length > 0 ? { spikes: [...spikes].sort((a, b) => a.tMs - b.tMs) } : {}),
+    ...(scaleLog.length > 0 ? { scaleLog: [...scaleLog] } : {}),
+    ...(shaderLog.length > 0 ? { shaderLog: [...shaderLog] } : {}),
+    boot: bootReport(),
+  };
+}
+
+function bootReport(): BootReport {
+  const bm: Record<string, number> = {};
+  for (const [k, v] of Object.entries(marks)) if (k.startsWith('boot')) bm[k] = Math.round(v);
+  const lt = longTasks ? compactLongTasks(longTasks, 60, longTasksEnd) : null;
+  return {
+    marks: bm,
+    longTasks: lt,
+    longTaskTotalMs: lt ? Math.round(lt.reduce((a, x) => a + x[1], 0) * 10) / 10 : null,
+    init: { sections: mapToRecord(initSections, 0.5), counts: mapToRecord(initCounts) },
+    menuFrames: bootFrames,
+    menuSlow: [...bootSlow].sort((a, b) => a.tMs - b.tMs),
+    first5s: bootWindowStat(bootWin),
   };
 }
 
@@ -300,6 +464,33 @@ export const perf = {
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && state === 'running') invalid = 'sekme gizlendi';
     });
+    // shader derleme sayacı (program oluşturma anı) ve render hedefleri (RTT/gölge haritası) süresi
+    eng.onBeforeShaderCompilationObservable.add(() => perf.count('shader'));
+    // her yeni Effect'in adı ve zamanı (createEffect aynı Effect'i önbellekten döndürürse WeakSet ile tekrar yazılmaz)
+    const seen = new WeakSet<object>();
+    const origCreate = eng.createEffect.bind(eng) as (...a: unknown[]) => unknown;
+    (eng as unknown as { createEffect: (...a: unknown[]) => unknown }).createEffect = (...a: unknown[]): unknown => {
+      const eff = origCreate(...a);
+      if (eff && typeof eff === 'object' && !seen.has(eff)) {
+        seen.add(eff);
+        const running = state === 'running';
+        const o = a[1] as { defines?: unknown } | undefined;
+        pushShaderRecord(shaderLog, {
+          t: Math.round(running ? perf.runMs() : performance.now()),
+          phase: running ? 'run' : 'boot',
+          name: shaderName(a[0]),
+          defines: defineNames(o?.defines),
+        });
+      }
+      return eff;
+    };
+    let tTargets = 0;
+    sc.onBeforeRenderTargetsRenderObservable.add(() => {
+      tTargets = performance.now();
+    });
+    sc.onAfterRenderTargetsRenderObservable.add(() => {
+      perf.section('render.targets', performance.now() - tTargets);
+    });
     const first = sc.onAfterRenderObservable.add(() => {
       sc.onAfterRenderObservable.remove(first);
       perf.mark('firstFrame');
@@ -323,6 +514,15 @@ export const perf = {
   /** Görev kuruldu (intro başlıyor). `t0` = startMission'a girilen an, `t1` = kurulum bitti. */
   missionStart(map: string, aircraft: string, isTour: boolean, t0: number, t1: number): void {
     if (!PERF_ON) return;
+    if (booting) {
+      // açılış evresi biter: uzun görev toplama durur, açılış verisi raporda kalır
+      booting = false;
+      longTasksEnd = t0;
+      if (longObs && longTasks) {
+        for (const e of longObs.takeRecords()) if (longTasks.length < 400) longTasks.push(e);
+        longObs.disconnect();
+      }
+    }
     marks.missionStart = t0;
     marks.missionEnd = t1;
     delete marks.playing;
@@ -332,8 +532,28 @@ export const perf = {
     state = 'intro';
     invalid = undefined;
     introMax = 0;
+    introCoveredMax = 0;
+    missN = 0;
+    missHeavy = 0;
+    missBy.clear();
+    prevTick = 0;
+    prevSections.clear();
     series = newSeries();
+    spikes = [];
+    scaleLog = [];
+    shaderLog = shaderLog.filter((r) => r.phase === 'boot');
+    scaleFrames = 0;
+    lastScale = NaN;
+    accSections.clear();
+    accCounts.clear();
     emit({ report: null, send: { kind: 'none' } });
+  },
+
+  /** Görev başı perdesi: kapalıyken giriş kareleri introMaxFrameMs'e değil introCoveredMaxMs'e sayılır. */
+  cover(on: boolean): void {
+    if (!PERF_ON) return;
+    covered = on;
+    if (!on) marks.curtainLifted = performance.now();
   },
 
   /** Intro bitti, oyun başladı: kare kaydı ve tur sayacı başlar. */
@@ -342,6 +562,98 @@ export const perf = {
     marks.playing = performance.now();
     runT0 = marks.playing;
     state = 'running';
+  },
+
+  /** Kare başına işlemci süreleri (ms); yalnız ölçüm sürerken kaydedilir. */
+  cpu(sim: number, sync: number, logic: number, tick: number): void {
+    if (!PERF_ON) return;
+    if (booting) {
+      if (!bootLooping) {
+        bootLooping = true;
+        marks.bootFirstTick = performance.now();
+      }
+      bootFrames++;
+      if (Math.max(tick, lastDt) > BOOT_SLOW_MS) {
+        keepTopN(
+          bootSlow,
+          {
+            tMs: Math.round(performance.now() * 10) / 10,
+            frameMs: Math.round(lastDt * 10) / 10,
+            tickMs: Math.round(tick * 10) / 10,
+            sections: mapToRecord(accSections, 0.5),
+            counts: mapToRecord(accCounts),
+          },
+          BOOT_SLOW_KEEP,
+          (r) => Math.max(r.frameMs, r.tickMs),
+        );
+      }
+    }
+    if (state === 'running' && series.tick.length < MAX_FRAMES) {
+      series.sim.push(sim);
+      series.sync.push(sync);
+      series.logic.push(logic);
+      series.tick.push(tick);
+      if (tick >= SPIKE_MS) {
+        const sections: Record<string, number> = {};
+        for (const [k, v] of accSections) if (v >= 0.5) sections[k] = Math.round(v * 10) / 10;
+        keepTopN(
+          spikes,
+          { tMs: Math.round(performance.now() - runT0), tickMs: tick, simMs: sim, syncMs: sync, renderMs: tick - logic, sections, counts: Object.fromEntries(accCounts) },
+          SPIKE_KEEP,
+          (r) => r.tickMs,
+        );
+      }
+      // bu karenin aralığı (lastDt) bir önceki karenin süresi: kaçtıysa suç önceki karenin işinde
+      if (lastDt >= MISS_MS && series.tick.length > 1) {
+        missN++;
+        if (prevTick >= 14) missHeavy++;
+        for (const [k, v] of prevSections) {
+          if (v < 2) continue;
+          const e = missBy.get(k) ?? [0, 0];
+          e[0]++;
+          e[1] += v;
+          missBy.set(k, e);
+        }
+      }
+      prevTick = tick;
+      prevSections.clear();
+      for (const [k, v] of accSections) prevSections.set(k, v);
+      if (qualityFn && scaleFrames++ % 30 === 0) {
+        const sc = (qualityFn() as { scale?: number } | null)?.scale;
+        if (typeof sc === 'number' && sc !== lastScale) {
+          lastScale = sc;
+          scaleLog.push([Math.round((performance.now() - runT0) / 100) / 10, sc]);
+        }
+      }
+    }
+    accSections.clear();
+    accCounts.clear();
+  },
+
+  /** Bu karedeki işin süresini (ms) isme göre biriktirir; kare sonunda cpu() sıfırlar. */
+  section(name: string, ms: number): void {
+    if (!PERF_ON) return;
+    if (state === 'running') accSections.set(name, (accSections.get(name) ?? 0) + ms);
+    else if (booting) {
+      // render döngüsü başlamadan (init) toplamlar ayrı tutulur; döngü başlayınca kare birikimine gider
+      const m = bootLooping ? accSections : initSections;
+      m.set(name, (m.get(name) ?? 0) + ms);
+    }
+  },
+
+  /** Bu karedeki olay sayısını artırır. */
+  count(name: string): void {
+    if (!PERF_ON) return;
+    if (state === 'running') accCounts.set(name, (accCounts.get(name) ?? 0) + 1);
+    else if (booting) {
+      const m = bootLooping ? accCounts : initCounts;
+      m.set(name, (m.get(name) ?? 0) + 1);
+    }
+  },
+
+  /** Rapora eklenecek kalite bilgisinin kaynağı (renderer). */
+  qualitySource(fn: () => unknown): void {
+    qualityFn = fn;
   },
 
   /** Oyunda geçen gerçek süre (ms); ölçüm çalışmıyorsa 0. */

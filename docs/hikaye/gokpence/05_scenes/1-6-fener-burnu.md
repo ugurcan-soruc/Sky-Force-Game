@@ -6,7 +6,7 @@ Durum: **Claude yazdı, kullanıcının üslubuyla; kullanıcı kontrol edecek.*
 - Uzunluk ve süre harita dosyasına bakın (harita ajanı güncelledi). Gökyüzü: sabah.
 - Bölümler: Açık deniz → Burun → Onarım noktası → Boğaz → Fener adası → Fener köyü → Çıkış → Ağır helikopter (boss).
 - İlk görülme: swarm_drone, patrol_boat, jet, aa_gun, depot, tank, bunker, radar, gunboat, helicopter, corvette; **gunship (Ağır taarruz helikopteri), haritanın son boss'u**.
-- Onarım noktası: yaralı uçak için onarım bölgesi. Sabit pickup: weapon, heal.
+- Onarım noktası: hasarlı uçak için onarım bölgesi. Sabit pickup: weapon, heal.
 - Görevler: imha oranı, hasarsız, yapıların çoğunu yık, tüm radarları yık.
 
 ## Beat haritası
@@ -63,7 +63,7 @@ Durum: **Claude yazdı, kullanıcının üslubuyla; kullanıcı kontrol edecek.*
 
 **2. `section:Onarım noktası`** · Kontrol → Çaylak → Kontrol
 - **Kontrol:** Burnun girişindeki onarım bölgesini bildiriyor.
--Kontrol: Burnun girişinde onarım noktası var komutanım. Yaralıysanız içinden geçin, gövde toparlanır.
+-Kontrol: Burnun girişinde onarım noktası var komutanım. Hasarlıysanız içinden geçin, gövde toparlanır.
 - **Çaylak:** Dayanamayıp soruyor.
 -Çaylak: Kontrol abla... köy daha ne kadar var? Fener görünüyor mu?
 - **Kontrol:** Sakin ve yumuşak.

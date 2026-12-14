@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MIN_TAIL_MS, percentile, seriesStat, summarizeFrames, windowSummaries } from '../src/perf/stats';
+import { MIN_TAIL_MS, addBootWindowFrame, bootWindowStat, compactLongTasks, defineNames, keepTopN, mapToRecord, newBootWindowAcc, percentile, pushShaderRecord, seriesStat, shaderName, summarizeFrames, windowSummaries, type ShaderRecord } from '../src/perf/stats';
 
 describe('percentile (nearest-rank)', () => {
   it('boş dizide 0', () => {
@@ -97,9 +97,89 @@ describe('windowSummaries', () => {
   });
 });
 
+describe('keepTopN', () => {
+  const key = (r: { v: number }): number => r.v;
+  it('n dolana kadar hepsini tutar', () => {
+    const l: { v: number }[] = [];
+    keepTopN(l, { v: 1 }, 3, key);
+    keepTopN(l, { v: 2 }, 3, key);
+    expect(l.map(key)).toEqual([1, 2]);
+  });
+  it('dolunca en küçüğü atar, en büyük n tutulur', () => {
+    const l: { v: number }[] = [];
+    for (const v of [5, 1, 9, 3, 7, 2]) keepTopN(l, { v }, 3, key);
+    expect(l.map(key).sort((a, b) => a - b)).toEqual([5, 7, 9]);
+  });
+  it('eşit değer mevcut en küçüğü yerinden etmez', () => {
+    const l = [{ v: 4 }, { v: 6 }];
+    keepTopN(l, { v: 4 }, 2, key);
+    expect(l.map(key)).toEqual([4, 6]);
+  });
+  it('n <= 0 hiçbir şey eklemez', () => {
+    expect(keepTopN([], { v: 1 }, 0, key)).toEqual([]);
+  });
+});
+
 describe('seriesStat', () => {
   it('ortalama ve en büyük', () => {
     expect(seriesStat([1, 2, 3, 10])).toEqual({ avg: 4, max: 10 });
     expect(seriesStat([])).toEqual({ avg: 0, max: 0 });
+  });
+});
+
+describe('açılış (boot) yardımcıları', () => {
+  it('compactLongTasks: yuvarlar, en uzunları tutar, başlangıca göre sıralar', () => {
+    const e = [
+      { startTime: 300.04, duration: 80.06 },
+      { startTime: 100, duration: 50 },
+      { startTime: 200, duration: 120.44 },
+    ];
+    expect(compactLongTasks(e, 2)).toEqual([
+      [200, 120.4],
+      [300, 80.1],
+    ]);
+  });
+  it('compactLongTasks: beforeMs sonrası başlayanlar atılır, boş girdi boş döner', () => {
+    expect(compactLongTasks([{ startTime: 10, duration: 60 }, { startTime: 500, duration: 90 }], 60, 100)).toEqual([[10, 60]]);
+    expect(compactLongTasks([])).toEqual([]);
+  });
+  it('compactLongTasks: 60 kayıt sınırı', () => {
+    const e = Array.from({ length: 100 }, (_, i) => ({ startTime: i, duration: 50 + i }));
+    const out = compactLongTasks(e);
+    expect(out.length).toBe(60);
+    expect(out[0]![0]).toBe(40);
+  });
+  it('pencere biriktiricisi: ortalama, en büyük, geçersiz yok sayılır', () => {
+    const a = newBootWindowAcc();
+    expect(bootWindowStat(a)).toEqual({ frames: 0, avgMs: 0, maxMs: 0 });
+    for (const v of [16, 20, 100, 0, NaN, -3]) addBootWindowFrame(a, v);
+    expect(bootWindowStat(a)).toEqual({ frames: 3, avgMs: 45.3, maxMs: 100 });
+  });
+  it('mapToRecord: eşik altını atar, 0.1 yuvarlar', () => {
+    const m = new Map([['a', 0.3], ['b', 12.34], ['c', 1]]);
+    expect(mapToRecord(m, 0.5)).toEqual({ b: 12.3, c: 1 });
+    expect(mapToRecord(m)).toEqual({ a: 0.3, b: 12.3, c: 1 });
+  });
+});
+
+describe('shader kaydı yardımcıları', () => {
+  it('shaderName: string, nesne alan sırası, yoksa ?', () => {
+    expect(shaderName('default')).toBe('default');
+    expect(shaderName({ vertex: 'v', fragment: 'f' })).toBe('v');
+    expect(shaderName({ fragmentElement: 'fe', fragment: 'f' })).toBe('fe');
+    expect(shaderName({})).toBe('?');
+    expect(shaderName(null)).toBe('?');
+  });
+  it('defineNames: #define adları virgülle, 6000 karakter tavan', () => {
+    expect(defineNames('#define A\n#define B 1\n#define C_2\n')).toBe('A,B,C_2');
+    expect(defineNames(undefined)).toBe('');
+    expect(defineNames(Array.from({ length: 600 }, (_, i) => `#define LONG_NAME_${i}`).join('\n')).length).toBe(6000);
+  });
+  it('pushShaderRecord: toplam 150, boot 60', () => {
+    const log: ShaderRecord[] = [];
+    for (let i = 0; i < 100; i++) pushShaderRecord(log, { t: i, phase: 'boot', name: 'b', defines: '' });
+    expect(log.length).toBe(60);
+    for (let i = 0; i < 200; i++) pushShaderRecord(log, { t: i, phase: 'run', name: 'r', defines: '' });
+    expect(log.length).toBe(150);
   });
 });

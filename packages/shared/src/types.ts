@@ -95,6 +95,13 @@ export interface WeaponDef {
   shot?: EnemyShotKind;
   /** boss: bu silahın sahibi parça (EnemyDef.parts[].id); parça yok edilince silah susar. Yoksa gövde/çekirdek silahıdır */
   part?: string;
+  /**
+   * boss: çok namlulu silah: listedeki parçalardan SAĞLAM olanlar sırayla (salvo sayacına göre, listedeki sıraya göre) ateş eder;
+   * çıkış noktası o parçanın `at` konumudur (`at` yok sayılır, yalnız gösterim/varsayılan). Listedeki tüm parçalar yok edilince
+   * silah susar. Salvo sayısı ve sıklığı değişmez (her salvo tek namludan). `part` ile birlikte kullanılmaz; yalnız yönlü
+   * (namlu) desenlerde (beam/blast/mine/ring ve `phase: 'core'` silahları gövdeden/çekirdekten ateş eder, parçaya bağlanmaz)
+   */
+  parts?: string[];
   /** boss: 'core' ise silah yalnız çekirdek fazında (tüm parçalar yok edilince) ateş eder */
   phase?: 'core';
   /** spiral: kol sayısı (varsayılan 2) */

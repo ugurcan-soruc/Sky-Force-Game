@@ -59,7 +59,7 @@ Kaynak: telsiz satırları kullanıcının (`notes/1-1_telsiz_niyetleri.md`), ha
 - **Usta:** Gazamız mübarek olsun çocuklar.
 
 **2. `firstSight:swarm_drone`**
-- **Çaylak:** Şurdaki bi kargo uçağı... Eski tarım drone'ları... Hepsi özün eline geçmiş...
+- **Çaylak:** Şurdaki bi kargo uçağı... Eski tarım dronları... Hepsi özün eline geçmiş...
 - **Koca:** Üzülme çaylak. Onları özün elinden kurtarmak bizim görevimiz. Vurduğumuz her makine kurtardığımız 1 makine demek.
 
 **3. `section:Düşman gemileri`**
@@ -104,7 +104,7 @@ Kaynak: telsiz satırları kullanıcının (`notes/1-1_telsiz_niyetleri.md`), ha
 - `lowHp` · **Çaylak:** Komutanım, uçak ölmek üzere, dikkatli olun!
 - `abilityFirst` (Fıçı Tonosu) · **Koca:** Heyt be! Çaylak, bu manevra senin marifetindi değil mi? · **Çaylak:** He he he... Çok bir şey yapmadım ya >_<
 - `noDamageBroken` · **Koca:** Yara izleri yiğidin nişanesidir, taşımaktan onur duyar.
-- `pickup:overdrive` (ilk pickup) · **Çaylak:** OOO! Overdrive! Komutanım, roketleri düşmana hedeflemenize gerek bile yok!
+- `pickup:overdrive` (ilk pickup) · **Çaylak:** OOO! Güdüm! Komutanım, roketleri düşmana hedeflemenize gerek bile yok!
 - `pickup:weapon`, `pickup:heal`: satır bekliyor (kullanıcı). 1-1'de sabit pickup yok; düşmandan rastgele düşebilir.
 
 ## Görev sonu raporu

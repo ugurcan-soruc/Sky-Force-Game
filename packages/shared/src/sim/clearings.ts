@@ -1,6 +1,6 @@
 import { enemyById } from '../data';
 import type { EnemyDef, MapDef, SpawnEvent, ZoneEvent } from '../types';
-import { SCROLL_SPEED, ZONE_RADIUS, type FieldDef } from './constants';
+import { BOSS_CLEAR_TIMEOUT, SCROLL_SPEED, ZONE_RADIUS, type FieldDef } from './constants';
 import { groundPairDist, groundShoreDist, groundStructRadius, type Clearing, type LandmarkMap } from './landmarks';
 import { coastHeight, coastX, landDist, type TerrainProfile } from './terrain';
 
@@ -151,8 +151,8 @@ export function treeClearings(map: MapDef, origin: number, field: FieldDef, terr
   const out: Clearing[] = [];
   const shapeOf = (def: EnemyDef, x: number, z: number): Clearing => {
     const moving = def.behavior === 'ground';
-    const half = groundStructRadius(def.radius) + (moving ? LANE_SLACK + (def.boss ? (def.weave ?? 0) : 0) : STATIC_SLACK);
-    return moving ? { shape: 'rect', x0: x - half, x1: x + half, z0: z - groundWalkLength(def, field), z1: z + LANE_TOP_PAD } : { shape: 'disc', x, z, r: half };
+    const half = groundStructRadius(def.radius) + (moving ? LANE_SLACK + (def.boss ? (def.weave ?? 0) + (def.maneuver?.slide ?? 0) : 0) : STATIC_SLACK);
+    return moving ? { shape: 'rect', x0: x - half, x1: x + half, z0: z - groundWalkLength(def, field), z1: z + LANE_TOP_PAD + (def.boss ? BOSS_CLEAR_TIMEOUT * SCROLL_SPEED : 0) } : { shape: 'disc', x, z, r: half };
   };
   const seen = new Set<string>();
   for (const crowded of [false, true]) {

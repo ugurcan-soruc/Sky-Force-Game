@@ -20,6 +20,10 @@ import { ui, type StoryItem, type StoryView, type UiState } from './uiStore';
  */
 const INTRO_TIME = 2.4;
 const OUTRO_TIME = 2.6;
+/** Kazanma çıkış uçuşu: süre (sn), toplam ileri mesafe (dünya birimi), ease-in üssü (büyük = sonda daha hızlı) */
+const EXIT_TIME = 1.2;
+const EXIT_DIST = 60;
+const EXIT_EASE = 2.4;
 /** oyun içi bildirimin ekranda kalma süresi (sn) */
 const TOAST_TIME = 2.8;
 /** sıradaki bildirim gelmeden önce en az bu kadar gösterilir */
@@ -29,7 +33,7 @@ const PERF_MAP = '1-1';
 const PERF_AIRCRAFT = 'tb2';
 
 /** ready: intro bitti, dünya donuk; oyuncu gemiye dokununca (ya da hareket tuşuna basınca) playing başlar */
-type Phase = 'menu' | 'intro' | 'ready' | 'playing' | 'outro' | 'result';
+type Phase = 'menu' | 'intro' | 'ready' | 'playing' | 'outro' | 'exit' | 'result';
 
 /**
  * Hit-stop süreleri (sn, gerçek zaman). Yalnız istemcinin step çağırma zamanlamasını etkiler;
@@ -44,12 +48,23 @@ function isConsumable(kind: PickupKind): kind is ConsumableKind {
 
 const MID_RADIUS = 2.2;
 const BIG_RADIUS = 3.4;
+/** açılış yükleme ekranı: bu kadar art arda akıcı kare (ms altı) ve en çok bu kadar bekleme (sn) */
+const BOOT_CALM_MS = 34;
+const BOOT_CALM_FRAMES = 20;
+const BOOT_MAX_S = 8;
+/** görev başı perdesi: kararma süresi (CSS 0,15 sn + boyama payı), açılma için akıcı kare sayısı ve en uzun bekleme */
+const CURTAIN_IN_MS = 200;
+const CURTAIN_CALM_FRAMES = 10;
+const CURTAIN_MAX_S = 3;
 
 export class Controller {
   private world: World | null = null;
   private phase: Phase = 'menu';
   private phaseT = 0;
   private acc = 0;
+  /** ölçüm (perf=1): bu karede World adımları ve sahne senkronu (ms) */
+  private simMs = 0;
+  private syncMs = 0;
   /** kalan hit-stop süresi (sn); >0 iken World.step çağrılmaz ve acc'ye zaman eklenmez */
   private freeze = 0;
   /** bu karenin gerçek süresi (duraklatılmışsa 0): hit-stop sayacı yalnız bununla azalır */
@@ -69,6 +84,19 @@ export class Controller {
   private toastId = 0;
   /** ölçüm turu çalışıyor: bot girdisi, ölümsüz dünya, kayda/ödüle asla yazılmaz */
   private perfTour = false;
+  /**
+   * Açılış: yükleme ekranı (opak) sahne oturana dek açık kalır. Altında ilk kareler shader derler ve arazi pişirir;
+   * menü önce bunları beklemeden açılıyordu, ilk 1-1,5 sn kareler 120-490 ms (telefonda menü donuk görünüyordu).
+   */
+  private bootHold = true;
+  private bootT = 0;
+  private bootCalm = 0;
+  /** görev başı perdesi: kararma bekleniyor (coverAndLaunch) / görev kuruldu, perde açılmayı bekliyor (liftCurtain) */
+  private curtainPending = false;
+  private curtainHold = false;
+  private curtainT = 0;
+  private curtainCalm = 0;
+  private pendingBanner: UiState['banner'] = null;
   readonly input: Input;
   private floaters: Floaters;
   private partTags: PartTags;
@@ -91,6 +119,7 @@ export class Controller {
     this.input = new Input(stage, {
       toWorld: (px, py) => this.screenToWorld(px, py),
       shipHit: (px, py) => this.shipHit(px, py),
+      shipScreen: () => this.shipScreen(),
       onStart: () => this.beginPlaying(),
     });
     const floatersEl = document.getElementById('floaters')!;
@@ -134,7 +163,8 @@ export class Controller {
     this.r.setTheme(nextMap.theme);
     this.r.setChapter(nextMap.chapter);
     this.r.setCameraMode('menu', true);
-    ui.set({ screen: 'menu', aircraft: id });
+    // menü ekranı sahne oturunca açılır (bkz. bootHold, releaseBoot)
+    ui.set({ aircraft: id });
     this.r.engine.runRenderLoop(() => this.tick());
     perf.mark('menuReady');
   }
@@ -269,7 +299,39 @@ export class Controller {
     // seçili kademe bu harita için kilitliyse normal'e düş
     this.runTier = tour || this.isTierUnlocked(mapId, tier) ? tier : 'normal';
     // ölçüm turunda hikâye ekranı yok (profil/kayıt değişmez)
-    this.playStory(tour ? [] : this.preMissionStory(mapId), () => this.launchMission(mapId));
+    this.playStory(tour ? [] : this.preMissionStory(mapId), () => this.coverAndLaunch(mapId));
+  }
+
+  /**
+   * Görev kurulumu arazinin yeniden pişmesini tetikler (ilk giriş karesi telefonda ~0,5 sn). Önce perde kararır
+   * (CSS geçişi boyanabilsin diye kısa bekleme), görev onun altında kurulur; arazi oturunca liftCurtain açar.
+   */
+  private coverAndLaunch(mapId: string): void {
+    if (this.phase !== 'menu' || this.curtainPending) return;
+    this.curtainPending = true;
+    ui.set({ curtain: true });
+    if (PERF_ON) perf.cover(true);
+    window.setTimeout(() => {
+      this.curtainPending = false;
+      this.launchMission(mapId);
+      // görev kurulamadıysa (kilit) perde açılır
+      if (this.phase !== 'intro') {
+        ui.set({ curtain: false });
+        if (PERF_ON) perf.cover(false);
+      }
+    }, CURTAIN_IN_MS);
+  }
+
+  /** Perde açık kalma koşulu: görünen arazi pişmiş ve art arda CURTAIN_CALM_FRAMES akıcı kare (ya da CURTAIN_MAX_S) */
+  private liftCurtain(): void {
+    const ms = this.r.engine.getDeltaTime();
+    this.curtainT += ms / 1000;
+    this.curtainCalm = ms > 0 && ms < BOOT_CALM_MS ? this.curtainCalm + 1 : 0;
+    if (!(this.r.terrainReady && this.curtainCalm >= CURTAIN_CALM_FRAMES) && this.curtainT < CURTAIN_MAX_S) return;
+    this.curtainHold = false;
+    ui.set({ curtain: false, banner: this.pendingBanner });
+    this.pendingBanner = null;
+    if (PERF_ON) perf.cover(false);
   }
 
   launchMission(mapId: string): void {
@@ -302,11 +364,18 @@ export class Controller {
     this.timeScale = 1;
     this.setPhase('intro');
     this.r.setCameraMode('game');
+    // başlık bandı perde açılınca girer (perde altında ağır karede animasyonu takılmasın); giriş süresi de o an başlar
+    const banner = { title: `${map.id} · ${map.name.toLocaleUpperCase('tr')}`, sub: `${ac.name} · Bölüm ${map.chapter}: Kıyı`, tone: 'info' as const };
+    const covered = ui.get().curtain;
+    this.curtainHold = covered;
+    this.curtainT = 0;
+    this.curtainCalm = 0;
+    this.pendingBanner = covered ? banner : null;
     ui.set({
       screen: 'intro',
       result: null,
       rewards: null,
-      banner: { title: `${map.id} · ${map.name.toLocaleUpperCase('tr')}`, sub: `${ac.name} · Bölüm ${map.chapter}: Kıyı`, tone: 'info' },
+      banner: covered ? null : banner,
       hud: this.hudSnapshot(this.world),
       toast: null,
       radio: null,
@@ -445,9 +514,33 @@ export class Controller {
     }
   }
 
+  /**
+   * Yükleme ekranını kaldırır: görünen arazi pişmiş ve art arda BOOT_CALM_FRAMES kare akıcı (gerçek süre, sınırsız)
+   * ya da BOOT_MAX_S dolmuşsa. Ölçüm turu kendi ekranını açar: bekletmez.
+   */
+  private releaseBoot(): void {
+    const ms = this.r.engine.getDeltaTime();
+    this.bootT += ms / 1000;
+    this.bootCalm = ms > 0 && ms < BOOT_CALM_MS ? this.bootCalm + 1 : 0;
+    const settled = this.r.terrainReady && this.bootCalm >= BOOT_CALM_FRAMES;
+    if (!settled && this.bootT < BOOT_MAX_S && !this.perfTour) return;
+    this.bootHold = false;
+    if (ui.get().screen === 'boot') ui.set({ screen: 'menu' });
+    perf.mark('bootReleased');
+  }
+
   private tick(override?: number, skipRender = false): void {
+    const tickT0 = PERF_ON ? performance.now() : 0;
+    this.simMs = 0;
+    this.syncMs = 0;
     const raw = override ?? Math.min(0.1, this.r.engine.getDeltaTime() / 1000);
     this.countFps(raw);
+    if (this.bootHold) this.releaseBoot();
+    if (this.curtainHold) {
+      this.liftCurtain();
+      // giriş sahnesi perde açılınca baştan oynar
+      if (this.phase === 'intro') this.phaseT = 0;
+    }
     const paused = ui.get().paused;
     const dt = paused ? 0 : this.perfTour ? raw : raw * gameSpeed();
     this.phaseT += raw;
@@ -494,15 +587,28 @@ export class Controller {
           this.radio.update(paused ? 0 : raw);
         }
         if (this.world?.finished) {
-          // kazanınca ara sinema yok: doğrudan görev raporu. Düşünce patlama ve ağır çekim kalır.
+          // kazanınca kısa çıkış uçuşu (bant yok), sonra görev raporu. Düşünce patlama ve ağır çekim kalır.
           if (this.world.result?.cleared) {
             if (PERF_ON) perf.end('görev temizlendi');
             this.input.enabled = false;
             this.slowT = -1;
-            this.showResult();
+            if (this.perfTour) this.showResult();
+            else {
+              this.radio = null;
+              ui.set({ radio: null });
+              this.setPhase('exit');
+            }
           } else this.beginOutro();
         }
         break;
+      case 'exit': {
+        // dünya durmuş (finished); uçak ease-in ile ileri hızlanıp ekranın üstünden çıkar
+        this.stepWorld(dt, false);
+        const k = Math.min(1, this.phaseT / EXIT_TIME);
+        this.r.flyOut(EXIT_DIST * Math.pow(k, EXIT_EASE));
+        if (this.phaseT >= EXIT_TIME) this.showResult();
+        break;
+      }
       case 'outro': {
         // ağır çekimden normale dön
         this.timeScale = Math.min(1, 0.2 + this.phaseT * 0.45);
@@ -524,7 +630,10 @@ export class Controller {
     this.floaters.update(raw, (x, y, z) => this.r.project(x, y, z));
     this.partTags.update(paused ? 0 : raw, (x, y, z) => this.r.project(x, y, z));
     this.updateShipOverlay();
-    if (!skipRender) this.r.render();
+    if (skipRender) return;
+    const renderT0 = PERF_ON ? performance.now() : 0;
+    this.r.render();
+    if (PERF_ON) perf.cpu(this.simMs, this.syncMs, renderT0 - tickT0, performance.now() - tickT0);
   }
 
   /** Boss ölümü yavaş çekimi: dünya dt çarpanı (1 = normal). Yalnız playing fazında çağrılır; duraklatmada ilerlemez. */
@@ -624,6 +733,7 @@ export class Controller {
 
 
   private runSteps(w: World, dt: number, withInput: boolean): void {
+    const simT0 = PERF_ON ? performance.now() : 0;
     this.acc += dt;
     let steps = 0;
     while (this.acc >= SIM_DT && steps < 8) {
@@ -642,7 +752,12 @@ export class Controller {
       this.acc -= SIM_DT;
       steps++;
     }
+    const syncT0 = PERF_ON ? performance.now() : 0;
     this.r.sync(w, dt);
+    if (PERF_ON) {
+      this.simMs += syncT0 - simT0;
+      this.syncMs += performance.now() - syncT0;
+    }
   }
 
   /** Simülasyonu en az `sec` sn dondurur; üst üste binerse en uzunu alınır, toplam HITSTOP.max ile sınırlı. */
@@ -755,7 +870,10 @@ export class Controller {
         if (ev.phase === 'hold') {
           const def = enemyById(ev.enemy);
           this.bandT = BOSS_BAND_TIME;
-          ui.set({ bossBand: { id: ++this.bandId, name: bossBandName(def.name), sub: bossBandSub(def.boss === 'final' ? 'final' : 'mini'), kind: def.boss === 'final' ? 'final' : 'mini' } });
+          // alt yazı konuma göre: haritanın son boss'u "BÖLÜM SONU DÜŞMANI", ondan sonra boss olan "ARA ANA DÜŞMAN"; bant stili boss türünden
+          const w = this.world;
+          const last = !w || !w.map.spawns.some((s) => s.at > w.distance && enemyById(s.enemy).boss !== undefined);
+          ui.set({ bossBand: { id: ++this.bandId, name: bossBandName(def.name), sub: bossBandSub(last ? 'final' : 'mini'), kind: def.boss === 'final' ? 'final' : 'mini' } });
         } else if (ev.phase === 'core') {
           this.toast(ARMOR_BROKEN_TEXT, 'lose');
         } else if (ev.phase === 'stage' && ev.stage !== undefined) {
