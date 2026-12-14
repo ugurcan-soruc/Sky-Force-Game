@@ -40,14 +40,14 @@ describe('roket istasyonları (hardpoint)', () => {
   });
 
   for (const ac of AIRCRAFT) {
-    it(`${ac.id}: ana roketler istasyon çevriminden, salvo ekstraları en dış istasyonun belirgin dışından (salvo 0..3, geçici güç dahil)`, () => {
+    it(`${ac.id}: ana roketler istasyon çevriminden, salvo ekstraları en dış istasyonun belirgin dışından (geçici salvo 0..3)`, () => {
       const stations = stationsOf(ac.stats.hardpoints);
       const outer = ac.stats.hardpoints[ac.stats.hardpoints.length - 1]!;
       for (const salvo of [0, 1, 2, 3]) {
-        for (const temp of [0, 2]) {
-          const w = new World(emptyMap(), ac.id, { god: true, upgrades: { salvo } });
-          w.player.tempSalvo = Math.min(temp, 3 - salvo);
-          const n = Math.min(stations.length, ac.stats.barrels + Math.min(3, salvo + w.player.tempSalvo));
+        for (const temp of [0]) {
+          const w = new World(emptyMap(), ac.id, { god: true });
+          w.player.tempSalvo = salvo + temp;
+          const n = Math.min(stations.length, ac.stats.barrels + Math.min(3, w.player.tempSalvo));
           const nMain = Math.min(n, ac.stats.barrels);
           const mains: number[] = [];
           let extraSum = 0;

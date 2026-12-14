@@ -98,8 +98,8 @@ describe('gemi şeridi ve seyri', () => {
       }
     }
     expect(checked).toBeGreaterThan(10000);
-    // 4 sınıf x 4 origin x 70 sn sim: tek başına ~3 sn, paralel yük altında 5 sn sınırını aşıyordu
-  }, 20000);
+    // 4 sınıf x 4 origin x 70 sn sim: tek başına ~3 sn, paralel yük altında 5 sn sınırını aşıyordu; final boss ölene dek kalır (ağır)
+  }, 30_000);
 
   it('1-1 pasif god koşusunda hiçbir karede iki canlı gemi gövdesi örtüşmez', () => {
     const w = new World(mapById('1-1'), 'tb2', { god: true });

@@ -5,7 +5,7 @@ import { useSyncExternalStore } from 'react';
 /** Oyun denetleyicisi ile React arayüzü arasındaki küçük durum deposu. */
 
 /** hangar ve harita menünün üstünde açılan ekranlar (oyun evresi yine 'menu') */
-export type Screen = 'boot' | 'menu' | 'hangar' | 'map' | 'intro' | 'game' | 'outro' | 'result' | 'story';
+export type Screen = 'boot' | 'menu' | 'hangar' | 'map' | 'crew' | 'intro' | 'game' | 'outro' | 'result' | 'story';
 
 /** Hikâye ekranının bir satırı: `who` yoksa anlatım; `radio` telsizden gelen (kapanış yoklaması) */
 export interface StoryItem {
@@ -98,8 +98,6 @@ export interface UiState {
   paused: boolean;
   hud: HudState;
   boss: BossState | null;
-  /** her hasarda artar (kırmızı flaş animasyonunu tetikler) */
-  hitPulse: number;
   /** giriş/çıkış bandı */
   banner: { title: string; sub: string; tone: 'info' | 'win' | 'lose' } | null;
   /** görev başı perdesi: arazi yeniden kurulurken (ağır kareler) sahneyi örter */
@@ -124,6 +122,8 @@ export interface UiState {
   profileRev: number;
   fps: number;
   /** hangarda geliştirme sayfası açık mı (uçağa dokununca) */
+  /** hangar odak tanıtımında sıradaki adım (HANGAR_TOUR indeksi); null = tanıtım yok */
+  hangarTour: number | null;
   hangarSheet: boolean;
 }
 
@@ -149,7 +149,6 @@ let state: UiState = {
   },
   boss: null,
   bossBand: null,
-  hitPulse: 0,
   banner: null,
   curtain: false,
   result: null,
@@ -165,6 +164,7 @@ let state: UiState = {
   profileRev: 0,
   fps: 0,
   hangarSheet: false,
+  hangarTour: null,
 };
 
 const listeners = new Set<() => void>();

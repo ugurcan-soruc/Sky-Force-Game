@@ -82,7 +82,18 @@ function tiered<T>(raw: unknown, version: unknown, clean: (x: unknown) => Record
   return out;
 }
 
-/** Bilinmeyen/eksik alanları varsayılanla doldurur; v1 kaydı v2'ye yükseltir; bozuk kayıtta yeni profil döner. */
+/** eski "Roket Sayısı" (salvo) seviyeleri "Roket Hasarı" (damage) olarak taşınır: ödenen Öz boşa gitmez */
+function migrateUpgrades(raw: Profile['upgrades'] | undefined): Profile['upgrades'] {
+  const out: Profile['upgrades'] = {};
+  for (const [ac, lv] of Object.entries(raw ?? {})) {
+    const { salvo, ...rest } = lv ?? {};
+    out[ac] = { ...rest };
+    if (salvo !== undefined && rest.damage === undefined) out[ac]!.damage = salvo;
+  }
+  return out;
+}
+
+/** Bilinmeyen/eksik alanları varsayılanla doldurur; v1 kaydı v2'ye yükseltir; eski salvo seviyelerini damage'a taşır; bozuk kayıtta yeni profil döner. */
 export function migrateProfile(raw: unknown, id: string, now: number): Profile {
   const base = createProfile(id, now);
   if (!raw || typeof raw !== 'object') return base;
@@ -92,7 +103,7 @@ export function migrateProfile(raw: unknown, id: string, now: number): Profile {
     ...(r as Partial<Profile>),
     version: PROFILE_VERSION,
     unlocked: Array.isArray(r.unlocked) && r.unlocked.length ? [...r.unlocked] : base.unlocked,
-    upgrades: { ...(r.upgrades ?? {}) },
+    upgrades: migrateUpgrades(r.upgrades),
     bestScore: tiered(r.bestScore, r.version, cleanNums),
     // eski kayıtta bestScore'u olan haritalar cleared sayılmaz: boş başlar
     cleared: Array.isArray(r.cleared) ? r.cleared.filter((x): x is string => typeof x === 'string') : [],

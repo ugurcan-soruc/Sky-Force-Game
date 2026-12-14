@@ -7,6 +7,7 @@ import { stageMarkPercents } from './bossFx';
 import { fmt, useRolling } from './hooks';
 import './hud.css';
 import { RadioBox } from './Story';
+import { SettingsBody } from './Settings';
 
 const STAGE_MARKS = stageMarkPercents();
 
@@ -409,24 +410,6 @@ export function MissionList({
   );
 }
 
-export function HitFlash() {
-  const pulse = useUi((s) => s.hitPulse);
-  return (
-    <AnimatePresence>
-      {pulse > 0 && (
-        <motion.div
-          key={pulse}
-          className="hit-flash"
-          initial={{ opacity: 0.85 }}
-          animate={{ opacity: 0 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.45 }}
-        />
-      )}
-    </AnimatePresence>
-  );
-}
-
 export function PauseOverlay({ c }: { c: Controller }) {
   const paused = useUi((s) => s.paused);
   const missions = useUi((s) => s.missions);
@@ -452,7 +435,7 @@ export function PauseOverlay({ c }: { c: Controller }) {
             <button className="btn primary" onClick={() => c.setPaused(false)}>
               <span>DEVAM ET</span>
             </button>
-            <MuteButton c={c} />
+            <PauseSettings c={c} />
             <button className="btn" onClick={() => c.quitMission()}>
               <span>GÖREVİ BIRAK</span>
             </button>
@@ -463,12 +446,15 @@ export function PauseOverlay({ c }: { c: Controller }) {
   );
 }
 
-/** Ses aç/kapat (tercih localStorage'da kalır) */
-function MuteButton({ c }: { c: Controller }) {
-  const [muted, setMuted] = useState(() => c.muted);
-  return (
-    <button className="btn" onClick={() => setMuted(c.toggleMute())}>
-      <span>SES: {muted ? 'KAPALI' : 'AÇIK'}</span>
+/** Duraklatma menüsünde açılır ses ayarları */
+function PauseSettings({ c }: { c: Controller }) {
+  const [open, setOpen] = useState(false);
+  return open ? (
+    <SettingsBody c={c} />
+  ) : (
+    <button className="btn" onClick={() => setOpen(true)}>
+      <span>AYARLAR</span>
+      <small>SES</small>
     </button>
   );
 }

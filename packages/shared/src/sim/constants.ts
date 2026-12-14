@@ -242,8 +242,14 @@ export const ABILITY_COOLDOWN: Readonly<Record<string, number>> = {
 };
 /** bölüm başında yeteneğin kilitli kaldığı başlangıç şarj süresi (sn; abilityCdMul ile çarpılır) */
 export const ABILITY_START_CHARGE = 15;
-/** TB2 roket alan hasarı yarıçapı (MAM-T) ve güdümlü dönüş hızı çarpanı (MAM-L) */
-export const ROCKET_SPLASH_R = 3.2;
+/**
+ * Roket alan hasarı (MAM-T) yarıçapı: vuruş noktasından düşmanın gövde kenarına kadar ölçülür. Eskiden 3.2 ve
+ * merkezden ölçülüyordu; dronlar 3.4, kara hedefleri 4 aralıkla dizildiği için yandakine neredeyse hiç değmiyordu.
+ */
+export const ROCKET_SPLASH_R = 4.5;
+/** alan hasarının ana vuruş hasarına oranı */
+export const ROCKET_SPLASH_DMG = 0.6;
+/** güdümlü dönüş hızı çarpanı (MAM-L) */
 export const ROCKET_HOMING_TURN = 3.4;
 /** overdrive pickup süresi (sn) */
 export const OVERDRIVE_DURATION = 8;

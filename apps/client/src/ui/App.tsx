@@ -2,9 +2,10 @@ import { AnimatePresence } from 'motion/react';
 import type { Controller } from '../game/controller';
 import { useUi } from '../game/uiStore';
 import { PerfOverlay } from '../perf/PerfOverlay';
-import { HitFlash, Hud, PauseOverlay } from './Hud';
+import { Hud, PauseOverlay } from './Hud';
 import { Menu } from './Menu';
 import { Hangar, MapScreen } from './Panels';
+import { CrewScreen } from './Crew';
 import { Banner, Boot, Curtain, Fps, Letterbox, Result } from './Screens';
 import { StoryScreen } from './Story';
 
@@ -14,12 +15,12 @@ export function App({ c }: { c: Controller }) {
   return (
     <>
       <AnimatePresence>{inGame && <Hud key="hud" c={c} />}</AnimatePresence>
-      <HitFlash />
       <Letterbox />
       <Banner />
       <AnimatePresence>{screen === 'menu' && <Menu key="menu" c={c} />}</AnimatePresence>
       <AnimatePresence>{screen === 'hangar' && <Hangar key="hangar" c={c} />}</AnimatePresence>
       <AnimatePresence>{screen === 'map' && <MapScreen key="map" c={c} />}</AnimatePresence>
+      <AnimatePresence>{screen === 'crew' && <CrewScreen key="crew" c={c} />}</AnimatePresence>
       <AnimatePresence>{screen === 'result' && <Result key="result" c={c} />}</AnimatePresence>
       <AnimatePresence>{screen === 'story' && <StoryScreen key="story" c={c} />}</AnimatePresence>
       <PauseOverlay c={c} />

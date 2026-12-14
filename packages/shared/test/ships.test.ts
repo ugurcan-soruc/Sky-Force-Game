@@ -20,6 +20,7 @@ import {
   type InputFrame,
   type MapDef,
   type MapTuning,
+  type SpawnEvent,
   type WeaponDef,
   type WorldEvent,
 } from '../src';
@@ -576,6 +577,34 @@ describe('gemi davranışı', () => {
     for (let i = 0; i < 60 * 2; i++) w.step(idle);
     expect(w.finished).toBe(true);
     expect(w.kills).toBe(1);
+  });
+
+  it('final boss ölünce sahadaki diğer düşmanlar da patlar: boss son öldürülen düşmandır, harita BOSS_CLEAR_DELAY sonra biter', () => {
+    const map: MapDef = {
+      ...mapById('1-1'),
+      length: 400,
+      spawns: [{ at: 0, enemy: 'destroyer', pattern: 'sea', count: 1 }],
+      tuning: NEUTRAL,
+    };
+    const w = new World(map, 'tb2', { god: true });
+    for (let i = 0; i < 60 * 30 && !w.enemies.some((e) => e.def.id === 'destroyer' && e.bossState === 'hold'); i++) {
+      w.step(idle);
+      keepAlive(w);
+    }
+    const boss = w.enemies.find((e) => e.def.id === 'destroyer')!;
+    expect(boss.finale).toBe(true);
+    // boss tek başına gelir: eşlik eden düşman doğum kuyruğundan değil, doğrudan sahaya eklenir
+    (w as unknown as { spawnGroup(ev: SpawnEvent): void }).spawnGroup({ at: 0, enemy: 'helicopter', pattern: 'pair', count: 2, x: 0, width: 10 });
+    expect(w.enemies.filter((e) => e.def.id === 'helicopter' && e.hp > 0).length).toBe(2);
+    boss.hp = 0;
+    (w as unknown as { kill(e: unknown): void }).kill(boss);
+    expect(w.finaleDownT).not.toBeNull();
+    expect(w.enemies.every((e) => e.hp <= 0)).toBe(true);
+    expect(w.kills).toBe(3);
+    for (let i = 0; i < 60 * 12 && !w.finished; i++) w.step(idle);
+    expect(w.finished).toBe(true);
+    expect(w.result!.cleared).toBe(true);
+    expect(w.spawned).toBe(3);
   });
 
   it('fırkateyn ara boss: yavaşlayıp bekleme çizgisine oturur, holdTime x3 sonra da ekranda durur (aşağı kaymaz)', () => {

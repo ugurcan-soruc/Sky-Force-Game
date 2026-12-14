@@ -6,6 +6,7 @@ import {
   ENEMIES,
   FIELD,
   HIT_INVULN,
+  ROCKET_SPLASH_DMG,
   SES_DUVARI_BOSS_DAMAGE,
   World,
   botInput,
@@ -437,7 +438,7 @@ describe('alan hasarı parçaya gider', () => {
     w.bullets.push({ x: decoy.x, y: e.y, z, vx: 0, vz: 0, dmg: 4, life: 1, kind: 'mam_t' });
     priv(w).collide();
     expect(decoy.hp).toBeLessThan(100);
-    expect(e.parts![i]!.hp).toBeCloseTo(e.parts![i]!.maxHp - 2, 9);
+    expect(e.parts![i]!.hp).toBeCloseTo(e.parts![i]!.maxHp - 4 * ROCKET_SPLASH_DMG, 9);
   });
 });
 

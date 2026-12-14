@@ -1,5 +1,6 @@
 import { AIRCRAFT, CHAPTERS, CONSUMABLE_KINDS, CONSUMABLE_NAMES, SHIELD_DURATION, BOMB_COOLDOWN, MAPS, OVERDRIVE_DURATION, SIM_DT, World, aircraftById, applyRunRewards, SCORING, botInput, buyUpgrade as purchaseUpgrade, enemyById, isMapUnlocked, isTierUnlocked, mapById, markCleared, setTerrain, storyFor, unlockAircraft, unlockBlocker, upgradesUnlocked, HANGAR_TUTORIAL, type ConsumableKind, type PickupKind, type RunResult, type StoryLine, type Tier, type UpgradeKey, type WorldEvent } from '@gokpence/shared';
-import { sfx, type BoomSize } from '../audio/sfx';
+import { sfx, type BoomSize, type Volumes } from '../audio/sfx';
+import { RESULT_MUSIC_DELAY } from '../audio/tuning';
 import { DEV_AVAILABLE, devBus, devFlags, gameSpeed, isUnlockAll, type DevCommand } from '../dev/dev';
 import { Input, SHIP_HIT_PX, bindWebViewPause } from '../input/input';
 import { BOT_MS, PERF_BOT, PERF_ON, perf } from '../perf/perf';
@@ -39,7 +40,9 @@ type Phase = 'menu' | 'intro' | 'ready' | 'playing' | 'outro' | 'exit' | 'result
  * Hit-stop süreleri (sn, gerçek zaman). Yalnız istemcinin step çağırma zamanlamasını etkiler;
  * World'e dokunulmaz, simülasyon deterministik kalır.
  */
-const HITSTOP = { kill: 0.06, bigKill: 0.09, boss: 0.22, playerHit: 0.05, max: 0.3 };
+/** can bu oranın altına inince uyarı sesi (bir kez; can yükselince yeniden kurulur) */
+const LOW_HP_FRAC = 0.3;
+const HITSTOP = { kill: 0.06, bigKill: 0.09, boss: 0.22, max: 0.3 };
 /** Bu yarıçaptan büyük düşmanlar "büyük gemi" sayılır (hücumbotu 2.3, korvet 3.4, fırkateyn 4.2, muhrip 5.2) */
 /** drop türü sarf malzemesi mi (rozet stili render'da yalnız silah/overdrive/onarım için tanımlı) */
 function isConsumable(kind: PickupKind): kind is ConsumableKind {
@@ -78,6 +81,10 @@ export class Controller {
   /** art arda Öz toplama sırası (ses perdesi): son toplamadan beri geçen gerçek zaman */
   private ozChain = 0;
   private ozLast = -10;
+  /** düşük can uyarısı çaldı mı (can eşiğin üstüne çıkınca sıfırlanır) */
+  private lowHpOn = false;
+  /** telsizde şu an bir satır var mı (açılış/kapanış cızırtısı için) */
+  private radioOn = false;
   private fpsT = 0;
   private frames = 0;
   private toastT = 0;
@@ -130,9 +137,11 @@ export class Controller {
     devBus.addEventListener('refresh', () => this.r.applyFlags());
     window.addEventListener('keydown', (e) => {
       const scr = ui.get().screen;
+      // hangar tanıtımı sürerken klavye ekranı değiştirmesin (adımlar ekrandaki öğelere bağlı)
+      if (scr === 'hangar' && ui.get().hangarTour !== null) return;
       if (scr === 'hangar' && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) this.hangarStep(e.code === 'ArrowLeft' ? -1 : 1);
       else if (e.code === 'Escape' && scr === 'hangar' && ui.get().hangarSheet) ui.set({ hangarSheet: false });
-      else if (e.code === 'Escape' && (scr === 'hangar' || scr === 'map')) this.closeScreen();
+      else if (e.code === 'Escape' && (scr === 'hangar' || scr === 'map' || scr === 'crew')) this.closeScreen();
       else if (e.code === 'Escape' || e.code === 'KeyP') this.togglePause();
     });
     bindWebViewPause(window, document, () => {
@@ -155,6 +164,27 @@ export class Controller {
     return sfx.toggleMute();
   }
 
+  volumes(): Volumes {
+    return sfx.volumes();
+  }
+
+  channelMuted(k: keyof Volumes): boolean {
+    return sfx.channelMuted(k);
+  }
+
+  toggleChannelMute(k: keyof Volumes): boolean {
+    return sfx.toggleChannel(k);
+  }
+
+  setVolume(k: keyof Volumes, v: number): void {
+    sfx.setVolume(k, v);
+  }
+
+  /** ayarlardaki kaydırıcı bırakılınca örnek ses (efekt düzeyini duymak için) */
+  previewSfx(): void {
+    sfx.pickup('weapon');
+  }
+
   start(): void {
     const id = store.profile.selectedAircraft;
     this.r.setAircraft(id);
@@ -165,6 +195,7 @@ export class Controller {
     this.r.setCameraMode('menu', true);
     // menü ekranı sahne oturunca açılır (bkz. bootHold, releaseBoot)
     ui.set({ aircraft: id });
+    sfx.playMusic('menu');
     this.r.engine.runRenderLoop(() => this.tick());
     perf.mark('menuReady');
   }
@@ -191,7 +222,7 @@ export class Controller {
 
   /** Hangarda sağ/sol ok: sıradaki uçağa geç (kilitliler de gezilir, siluet görünür). */
   hangarStep(dir: -1 | 1): void {
-    if (this.phase !== 'menu' || ui.get().screen !== 'hangar') return;
+    if (this.phase !== 'menu' || ui.get().screen !== 'hangar' || ui.get().hangarTour !== null) return;
     const i = AIRCRAFT.findIndex((a) => a.id === ui.get().aircraft);
     const next = AIRCRAFT[(i + dir + AIRCRAFT.length) % AIRCRAFT.length]!;
     this.selectAircraft(next.id);
@@ -199,13 +230,16 @@ export class Controller {
   }
 
   /** Menünün üstünde hangar / harita ekranı (yalnızca menüdeyken). */
-  openScreen(s: 'hangar' | 'map'): void {
+  openScreen(s: 'hangar' | 'map' | 'crew'): void {
     if (this.phase !== 'menu') return;
     // geliştirmeler açıldıktan sonra hangara ilk girişte Ece'nin tanıtımı (bir kez); bitince geliştirme paneli açık gelir
+    // önce giriş konuşması (düz diyalog), sonra hangarda adım adım odak: uçak, geliştirme satırları, kapanış
     if (s === 'hangar' && upgradesUnlocked(store.profile) && this.firstTime('tut:hangar')) {
-      this.playStory([this.view('dialog', HANGAR_KICKER, 'Kristal dolabı', HANGAR_TUTORIAL.map(lineItem))], () =>
-        ui.set({ screen: 'hangar', hangarSheet: store.profile.unlocked.includes(ui.get().aircraft) }),
-      );
+      this.playStory([this.view('dialog', HANGAR_KICKER, 'Kristal dolabı', HANGAR_INTRO.map(lineItem))], () => {
+        // tanıtım sahip olunan uçakla yapılır (menüde kilitli bir uçak seçili olabilir)
+        this.selectAircraft(store.profile.selectedAircraft);
+        ui.set({ screen: 'hangar', hangarSheet: false, hangarTour: HANGAR_TOUR.length ? 0 : null });
+      });
       return;
     }
     ui.set({ screen: s, hangarSheet: false });
@@ -223,7 +257,20 @@ export class Controller {
 
   closeScreen(): void {
     if (this.phase !== 'menu') return;
-    ui.set({ screen: 'menu' });
+    ui.set({ screen: 'menu', hangarTour: null });
+  }
+
+  /** Hangar odak tanıtımının adımları */
+  hangarTourSteps(): readonly StoryLine[] {
+    return HANGAR_TOUR;
+  }
+
+  /** Tanıtımda sonraki adım: uçak adımında geliştirme sayfası açılır; son adımdan sonra tanıtım biter. */
+  hangarTourNext(): void {
+    const i = ui.get().hangarTour;
+    if (i === null) return;
+    if (HANGAR_TOUR[i]?.focus === 'aircraft') ui.set({ hangarSheet: true });
+    ui.set({ hangarTour: i + 1 < HANGAR_TOUR.length ? i + 1 : null });
   }
 
   /** Uçak açma koşulu: pilot seviyesi ve Öz. Neden açılamadığını döner (null = açılabilir). */
@@ -233,6 +280,7 @@ export class Controller {
 
   unlockAircraft(id: string): boolean {
     if (!unlockAircraft(store.profile, aircraftById(id))) return false;
+    sfx.success();
     store.save();
     ui.set({ profileRev: ui.get().profileRev + 1 });
     this.selectAircraft(id);
@@ -241,6 +289,7 @@ export class Controller {
 
   buyUpgrade(aircraftId: string, key: UpgradeKey): boolean {
     if (!purchaseUpgrade(store.profile, aircraftId, key)) return false;
+    sfx.success();
     store.save();
     ui.set({ profileRev: ui.get().profileRev + 1 });
     return true;
@@ -358,11 +407,12 @@ export class Controller {
     this.r.setClearings(this.world.clearings);
     const ac = aircraftById(id);
     const st = storyFor(mapId);
-    this.radio = st ? new RadioDirector(st, (line) => ui.set({ radio: line })) : null;
+    this.radio = st ? new RadioDirector(st, (line) => this.radioLine(line)) : null;
     this.acc = 0;
     this.resetFeedback();
     this.timeScale = 1;
     this.setPhase('intro');
+    sfx.takeoff();
     this.r.setCameraMode('game');
     // başlık bandı perde açılınca girer (perde altında ağır karede animasyonu takılmasın); giriş süresi de o an başlar
     const banner = { title: `${map.id} · ${map.name.toLocaleUpperCase('tr')}`, sub: `${ac.name} · Bölüm ${map.chapter}: Kıyı`, tone: 'info' as const };
@@ -494,6 +544,8 @@ export class Controller {
   setPaused(p: boolean): void {
     ui.set({ paused: p, missions: p && this.world ? this.world.liveMissions() : ui.get().missions });
     this.input.reset();
+    sfx.duckMusic(p);
+    if (p) sfx.stopLoops();
   }
 
   // ------------------------------------------------------------ döngü
@@ -501,6 +553,17 @@ export class Controller {
   private setPhase(p: Phase): void {
     this.phase = p;
     this.phaseT = 0;
+    // menü: menü listesi; giriş ve oyun: görev listesi (liste aynıysa parça kesilmez).
+    // çıkış (düşme) sessiz; sonuç ekranında menü müziği zafer/yenilgi sesi bitince başlar.
+    if (p === 'menu') sfx.playMusic('menu');
+    else if (p === 'result') sfx.playMusic('menu', RESULT_MUSIC_DELAY);
+    else if (p === 'outro' || p === 'exit') sfx.playMusic(null);
+    else sfx.playMusic('game');
+    if (p === 'menu' || p === 'result') {
+      sfx.stopLoops();
+      sfx.duckMusic(false);
+      this.radioOn = false;
+    }
   }
 
   /** Geliştirici: zamanı sabit adımlarla ilerletir (kare hızı kısıtlı ortamlarda test için). */
@@ -592,6 +655,8 @@ export class Controller {
             if (PERF_ON) perf.end('görev temizlendi');
             this.input.enabled = false;
             this.slowT = -1;
+            sfx.playMusic(null);
+            sfx.victory();
             if (this.perfTour) this.showResult();
             else {
               this.radio = null;
@@ -773,6 +838,7 @@ export class Controller {
     this.slowT = -1;
     this.bandT = 0;
     this.partTags.clear();
+    this.lowHpOn = false;
     ui.set({ boss: null, bossBand: null, missions: [] });
   }
 
@@ -839,7 +905,6 @@ export class Controller {
         this.floaters.addText(ev.x, ev.y + 1.2, ev.z, label, `floater pk-${ev.kind}`);
       }
       if (ev.type === 'playerHit') {
-        ui.set({ hitPulse: ui.get().hitPulse + 1 });
         if (ev.lostPower) this.floaters.addText(w.player.x, w.player.y + 1.4, w.player.z, 'GÜÇ KAYBI', 'floater lost');
       }
       this.radio?.onEvent(ev);
@@ -909,9 +974,32 @@ export class Controller {
         sfx.oz(this.pan(ev.x), this.ozChain);
         break;
       }
-      case 'playerHit':
-        sfx.playerHurt();
-        this.hitStop(HITSTOP.playerHit);
+      case 'playerHit': {
+        // hasarda hit-stop yok: kurşun yağmurunda üst üste 0.05 sn donmalar kare düşüşü gibi hissettiriyordu
+        sfx.playerHurt(ev.lostPower);
+        const p = w.player;
+        if (p.hp > 0 && p.hp / p.maxHp <= LOW_HP_FRAC && !this.lowHpOn) {
+          this.lowHpOn = true;
+          sfx.lowHp();
+        }
+        break;
+      }
+      case 'pickup':
+        // sfx.pickup yalnız weapon/overdrive/heal bilir; kalkan (sarf) kutusu güç artışı sesini kullanır
+        sfx.pickup(ev.kind === 'shield' ? 'overdrive' : ev.kind, this.pan(ev.x));
+        if (ev.kind === 'heal' && w.player.hp / w.player.maxHp > LOW_HP_FRAC) this.lowHpOn = false;
+        break;
+      case 'deflect':
+        sfx.deflect(this.pan(ev.x));
+        break;
+      case 'bombHit':
+        sfx.bombHit(this.pan(ev.x));
+        break;
+      case 'barrelRoll':
+        sfx.barrelRoll(this.pan(ev.x));
+        break;
+      case 'missionTarget':
+        sfx.missionTarget();
         break;
       case 'kill': {
         const def = enemyById(ev.enemy);
@@ -923,12 +1011,22 @@ export class Controller {
           break;
         }
         const size: BoomSize = def.radius >= BIG_RADIUS ? 2 : def.radius >= MID_RADIUS || ev.big ? 1 : 0;
-        sfx.explosion(size, this.pan(ev.x));
+        sfx.explosion(size, this.pan(ev.x), ev.enemy === 'swarm_drone');
         if (size === 2) this.hitStop(HITSTOP.bigKill);
         else if (size === 1) this.hitStop(HITSTOP.kill);
         break;
       }
     }
+  }
+
+  /** Telsiz satırı: konuşma açılırken cızırtı, her satırda kısa sinyal, kapanırken kapanış cızırtısı */
+  private radioLine(line: UiState['radio']): void {
+    if (line) {
+      if (!this.radioOn) sfx.radioOpen();
+      else sfx.radioLine();
+    } else if (this.radioOn) sfx.radioClose();
+    this.radioOn = !!line;
+    ui.set({ radio: line });
   }
 
   private beginOutro(): void {
@@ -940,7 +1038,9 @@ export class Controller {
     this.setPhase('outro');
     this.slowT = -1;
     this.timeScale = 0.2;
+    sfx.stopLoops();
     if (!res.cleared) {
+      sfx.gameOver();
       const p = this.world!.player;
       this.r.fx.explode(this.r.playerPos.clone(), 3);
       this.r.addShake(1);
@@ -1088,3 +1188,7 @@ export class Controller {
 
 const lineItem = (l: StoryLine): StoryItem => ({ who: l.who, text: l.text });
 const HANGAR_KICKER = 'HANGAR';
+/** hangar tanıtımı: odaklı ilk satıra kadar düz diyalog, sonrası hangarda adım adım odak */
+const TOUR_START = Math.max(0, HANGAR_TUTORIAL.findIndex((l) => l.focus));
+const HANGAR_INTRO = HANGAR_TUTORIAL.slice(0, TOUR_START);
+const HANGAR_TOUR = HANGAR_TUTORIAL.slice(TOUR_START);

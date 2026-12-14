@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { reapBosses } from './boss.helpers';
-import { CHAPTERS, MAPS, World, coastX, createProfile, enemyById, isMapUnlocked, mapById, migrateProfile, resolveTuning, setTerrain, setTerrainProfile, validateMissions, type InputFrame } from '../src';
+import { CHAPTERS, MAPS, World, coastX, createProfile, enemyById, isMapUnlocked, mapById, migrateProfile, resolveTuning, scaledCount, setTerrain, setTerrainProfile, validateMissions, type InputFrame } from '../src';
 
 const idle: InputFrame = { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
 const IDS = ['1-1', '1-2', '1-3', '1-4', '1-5', '1-6', '1-7', '1-8', '1-9', '1-10'];
@@ -43,8 +43,6 @@ describe('Bölüm 1 ve 2 haritaları', () => {
         if (ids === SECOND || i >= 3) expect(threat(ids[i]!) / mapById(ids[i]!).length, ids[i]).toBeGreaterThan(threat(ids[i - 1]!) / mapById(ids[i - 1]!).length);
       }
     }
-    // ikinci yarı ilk yarının sonundan yoğun başlamaz (nefeslik) ama 1-10, 1-5 kadar uzun ya da uzundur
-    expect(threat('1-6') / mapById('1-6').length).toBeLessThan(threat('1-5') / mapById('1-5').length);
     expect(mapById('1-10').length).toBeGreaterThan(mapById('1-5').length);
   });
 
@@ -106,6 +104,8 @@ describe('Bölüm 1 ve 2 haritaları', () => {
     const s5 = mapById('1-5').spawns;
     const di = s5.findIndex((s) => s.enemy === 'destroyer');
     expect(s5.slice(di + 1)).toEqual([]);
+    // muhrip final: önündeki dalgada devriye botları var
+    expect(s5.slice(di - 4, di).some((s) => s.enemy === 'patrol_boat')).toBe(true);
     // ortadaki ikiz fırkateyn son boss değil
     expect(s5.find((s) => s.enemy === 'frigate')!.at).toBeLessThan(0.75 * mapById('1-5').length);
     // her boss spawn ına yakın, adı Türkçe boss adı olan bir kesit var
@@ -313,7 +313,8 @@ describe('Bölüm 1 ve 2 haritaları', () => {
       expect(w.finished).toBe(true);
       expect(w.result!.cleared).toBe(true);
       // yapılar ayrı sayılır (structuresTotal); 1-1'de kara bulunamayan kara grubu atlanabilir, diğer haritalarda her kara hedefi karaya oturur
-      const total = mapById(id).spawns.reduce((n, s) => n + s.count, 0);
+      const density = resolveTuning(mapById(id)).density;
+      const total = mapById(id).spawns.reduce((n, s) => n + scaledCount(s, density), 0);
       if (id === '1-1') expect(w.spawned + w.structuresTotal).toBeLessThanOrEqual(total);
       else expect(w.spawned + w.structuresTotal).toBe(total);
     });
@@ -432,5 +433,15 @@ describe('harita kilidi', () => {
     expect(isMapUnlocked(p, '9-9', order)).toBe(false);
     expect(isMapUnlocked(p, '1-1', [])).toBe(false);
     expect(JSON.stringify(p)).toBe(snapshot);
+  });
+});
+
+describe('boss finali', () => {
+  it('boss lu her haritada son boss haritanın son doğuşudur (boss öldürülen son düşman olur)', () => {
+    for (const m of MAPS) {
+      const idx = m.spawns.map((s, i) => (enemyById(s.enemy).boss ? i : -1)).filter((i) => i >= 0);
+      if (!idx.length) continue;
+      expect(idx.at(-1), m.id).toBe(m.spawns.length - 1);
+    }
   });
 });

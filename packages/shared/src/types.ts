@@ -272,6 +272,8 @@ export interface MapTuning {
   easeIn?: number;
   /** easeIn'in söndüğü mesafe (birim) */
   easeLen?: number;
+  /** hava sürüsü kalabalığı çarpanı (3+ kişilik gruplarda sayıyı büyütür) */
+  density?: number;
 }
 
 /** Bekleme bölgesi: üstünde durulunca çalışır. 'repair': tamir. */

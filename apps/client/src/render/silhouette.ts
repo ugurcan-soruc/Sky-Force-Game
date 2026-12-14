@@ -24,9 +24,15 @@ interface Silhouette {
 
 const cache = new Map<string, Silhouette>();
 
+/** maske, tuvalin bu katı çözünürlükte boyanır; küçültülürken kenarlar yumuşar */
+const SS = 2;
+
 /**
  * Modelin üstten görünüş siluetini (x/z düzlemi) bir kez tuvale çizer. Üçgenler tek renk doldurulur,
  * üst üste binen yüzeyler koyulaşmaz. Kök orijinde ve dönüşsüz olmalı (ölçek dahil edilir).
+ *
+ * Üçgenler tuval yoluyla değil, küçük bir maskeye doğrudan boyanır: binlerce alt yolu olan tek bir tuval
+ * yolu (yeni, 10-20 bin köşeli modeller) tarayıcıda yüzlerce ms sürüyordu (ilk görünüşte takılma).
  */
 function bake(scene: Scene, key: string, root: TransformNode): Silhouette | null {
   const hit = cache.get(key);
@@ -57,10 +63,7 @@ function bake(scene: Scene, key: string, root: TransformNode): Silhouette | null
     }
     for (let i = 0; i + 2 < idx.length; i += 3) {
       const a = idx[i]!, b = idx[i + 1]!, c = idx[i + 2]!;
-      // üst ve alt yüzeyler izdüşümde ters sarımlı: 'nonzero' dolguda birbirini götürmesin diye tek yöne çevir
-      const cross = (xs[b]! - xs[a]!) * (zs[c]! - zs[a]!) - (zs[b]! - zs[a]!) * (xs[c]! - xs[a]!);
-      if (cross >= 0) tris.push(xs[a]!, zs[a]!, xs[b]!, zs[b]!, xs[c]!, zs[c]!);
-      else tris.push(xs[a]!, zs[a]!, xs[c]!, zs[c]!, xs[b]!, zs[b]!);
+      tris.push(xs[a]!, zs[a]!, xs[b]!, zs[b]!, xs[c]!, zs[c]!);
     }
   }
   if (!tris.length || !Number.isFinite(minX)) return null;
@@ -71,19 +74,46 @@ function bake(scene: Scene, key: string, root: TransformNode): Silhouette | null
   const ch = Math.max(8, Math.ceil(d * k) + PAD * 2);
   const tex = new DynamicTexture(`sil_${key}`, { width: cw, height: ch }, scene, true);
   tex.hasAlpha = true;
+  // maske: SS kat çözünürlükte, piksel merkezi üçgenin içindeyse dolu (sarım yönünden bağımsız birleşim)
+  const mw = cw * SS;
+  const mh = ch * SS;
+  const img = new ImageData(mw, mh);
+  const px = img.data;
+  const ks = k * SS;
+  const padS = PAD * SS;
+  for (let i = 0; i < tris.length; i += 6) {
+    // tuval üst satırı = +z (burun yukarı); DynamicTexture invertY ile v=1 üst satıra denk gelir
+    const ax = padS + (tris[i]! - minX) * ks, ay = mh - padS - (tris[i + 1]! - minZ) * ks;
+    const bx = padS + (tris[i + 2]! - minX) * ks, by = mh - padS - (tris[i + 3]! - minZ) * ks;
+    const cx = padS + (tris[i + 4]! - minX) * ks, cy = mh - padS - (tris[i + 5]! - minZ) * ks;
+    const area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+    if (area === 0) continue;
+    const x0 = Math.max(0, Math.floor(Math.min(ax, bx, cx))), x1 = Math.min(mw - 1, Math.ceil(Math.max(ax, bx, cx)));
+    const y0 = Math.max(0, Math.floor(Math.min(ay, by, cy))), y1 = Math.min(mh - 1, Math.ceil(Math.max(ay, by, cy)));
+    const sg = area > 0 ? 1 : -1;
+    for (let y = y0; y <= y1; y++) {
+      const py = y + 0.5;
+      for (let x = x0; x <= x1; x++) {
+        const qx = x + 0.5;
+        const w0 = ((bx - ax) * (py - ay) - (by - ay) * (qx - ax)) * sg;
+        if (w0 < 0) continue;
+        const w1 = ((cx - bx) * (py - by) - (cy - by) * (qx - bx)) * sg;
+        if (w1 < 0) continue;
+        const w2 = ((ax - cx) * (py - cy) - (ay - cy) * (qx - cx)) * sg;
+        if (w2 < 0) continue;
+        px[(y * mw + x) * 4 + 3] = 255;
+      }
+    }
+  }
+  const mask = document.createElement('canvas');
+  mask.width = mw;
+  mask.height = mh;
+  mask.getContext('2d')!.putImageData(img, 0, 0);
   const ctx = tex.getContext() as unknown as CanvasRenderingContext2D;
   ctx.clearRect(0, 0, cw, ch);
   ctx.filter = 'blur(2.2px)';
-  ctx.fillStyle = '#000';
-  ctx.beginPath();
-  for (let i = 0; i < tris.length; i += 6) {
-    // tuval üst satırı = +z (burun yukarı); DynamicTexture invertY ile v=1 üst satıra denk gelir
-    ctx.moveTo(PAD + (tris[i]! - minX) * k, ch - PAD - (tris[i + 1]! - minZ) * k);
-    ctx.lineTo(PAD + (tris[i + 2]! - minX) * k, ch - PAD - (tris[i + 3]! - minZ) * k);
-    ctx.lineTo(PAD + (tris[i + 4]! - minX) * k, ch - PAD - (tris[i + 5]! - minZ) * k);
-    ctx.closePath();
-  }
-  ctx.fill('nonzero');
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(mask, 0, 0, cw, ch);
   ctx.filter = 'none';
   tex.update();
   const pad = PAD / k;

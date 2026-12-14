@@ -3,7 +3,7 @@ import type { AircraftStats } from './types';
 
 export type UpgradeKey =
   | 'fireRate'
-  | 'salvo'
+  | 'damage'
   | 'wingGun'
   | 'munition'
   | 'hull'
@@ -23,11 +23,11 @@ export interface UpgradeDef {
 }
 
 export const UPGRADES: readonly UpgradeDef[] = [
-  { key: 'fireRate', category: 'weapon', name: 'Atış Hızı', desc: 'Roket atış aralığını %15 kısaltır', costs: [250, 600, 1250, 2500] },
-  { key: 'salvo', category: 'weapon', name: 'Roket Sayısı', desc: 'Tekli → Çift → Üçlü → Dörtlü kanat salvosu', costs: [400, 1000, 2250] },
+  { key: 'fireRate', category: 'weapon', name: 'Atış Hızı', desc: 'Roket atış aralığını her seviyede %10 kısaltır', costs: [250, 600, 1250, 2500] },
+  { key: 'damage', category: 'weapon', name: 'Roket Hasarı', desc: 'Roket hasarı her seviyede +%25', costs: [400, 1000, 2250] },
   { key: 'wingGun', category: 'weapon', name: 'Kanat Topları', desc: 'İki kanat topu → atış hızı +%30 → hasar +%40 ve hafif yelpaze', costs: [450, 1100, 2400] },
-  { key: 'hull', category: 'hull', name: 'Gövde Zırhı', desc: 'Azami gövde dayanımı her seviyede +%20', costs: [300, 750, 1750] },
-  { key: 'munition', category: 'munition', name: 'Mühimmat Tipi', desc: 'MAM-C → Alan Hasarlı MAM-T → Güdümlü MAM-L (alan hasarı korunur)', costs: [1500, 3000] },
+  { key: 'hull', category: 'hull', name: 'Gövde Zırhı', desc: 'Uçağın canı her seviyede +%20', costs: [300, 750, 1750] },
+  { key: 'munition', category: 'munition', name: 'Mühimmat Tipi', desc: 'MAM-C → Alan Hasarlı MAM-T → MAM-L güdümlü füze rampası (ana roketler alan hasarlı kalır, rampa aralıklarla kendiliğinden hedef bulan iki füze atar)', costs: [1500, 3000] },
   { key: 'magnet', category: 'support', name: 'Öz Mıknatısı', desc: 'Kristal çekme menzili her seviyede +%25', costs: [200, 500, 1200] },
   { key: 'abilityCd', category: 'ability', name: 'Yetenek Bekleme', desc: 'Yetenek bekleme süresi her seviyede %15 kısalır', costs: [500, 1250, 2500] },
   { key: 'shield', category: 'consumable', name: 'Kalkan', desc: 'Kısa süre hasar almazsın, değen mermiler silinir', costs: [750, 1500, 3000] },
@@ -76,9 +76,24 @@ export function buyUpgrade(p: Profile, aircraftId: string, key: UpgradeKey): boo
   return true;
 }
 
+/** Atış Hızı seviyesi başına atış aralığı çarpanı; Roket Hasarı seviyesi başına hasar artışı */
+export const FIRE_RATE_STEP = 0.9;
+export const DAMAGE_STEP = 0.25;
+/**
+ * Bölüm içi hızlanma: roket sayısı tavana (4) ulaştıktan sonra alınan her güçlendirme atış aralığını bu kadar kısaltır.
+ * Kademe tavanı hangardaki Atış Hızı seviyesine bağlı: 1 + seviye/2 (Sv0-1: 1, Sv2-3: 2, Sv4: 3).
+ */
+export const RATE_BOOST_STEP = 0.9;
+export function rateBoostMax(rateLv: number): number {
+  return 1 + Math.floor(rateLv / 2);
+}
+
 export interface EffectiveCombatStats {
   fireInterval: number;
-  salvo: number;
+  /** bölüm içi hızlanma güçlendirmesinin kademe tavanı (Atış Hızı seviyesine bağlı) */
+  rateBoostMax: number;
+  /** roket hasarı çarpanı (Roket Hasarı) */
+  damageMul: number;
   munition: MunitionKind;
   /** azami can çarpanı (Gövde) */
   hpMul: number;
@@ -133,12 +148,12 @@ export function effectiveCombatStats(
 ): EffectiveCombatStats {
   const lv = (k: UpgradeKey) => Math.max(0, Math.min(upgradeDef(k).costs.length, Math.floor(upgrades?.[k] ?? 0)));
   const rateLv = lv('fireRate');
-  const salvoLv = lv('salvo');
   const munLv = lv('munition');
   const munition: MunitionKind = munLv === 0 ? 'mam_c' : munLv === 1 ? 'mam_t' : 'mam_l';
   return {
-    fireInterval: base.fireInterval * 0.85 ** rateLv,
-    salvo: salvoLv,
+    fireInterval: base.fireInterval * FIRE_RATE_STEP ** rateLv,
+    rateBoostMax: rateBoostMax(rateLv),
+    damageMul: 1 + DAMAGE_STEP * lv('damage'),
     munition,
     hpMul: 1 + 0.2 * lv('hull'),
     magnetMul: 1 + 0.25 * lv('magnet'),

@@ -24,7 +24,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { ParticleSystem } from '@babylonjs/core/Particles/particleSystem';
 import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline';
 import { Scene } from '@babylonjs/core/scene';
-import { ALT_HIGH, BEAM_PLANE_Y, BARREL_ROLL_DURATION, PLAYER_VISUAL_SCALE, BOMB_FALL, aircraftById, VIEW_CENTER_DZ, SCROLL_SPEED, VIEW_ZOOM, ZONE_RADIUS, coastHeight, coastX, landDist, type Bomb, type Bullet, type Enemy, type EnemyDef, type Pickup, type PickupKind, type World, type WorldEvent, type Zone } from '@gokpence/shared';
+import { ALT_HIGH, BEAM_PLANE_Y, BARREL_ROLL_DURATION, PLAYER_VISUAL_SCALE, BOMB_FALL, LAND_CLEARANCE, aircraftById, VIEW_CENTER_DZ, SCROLL_SPEED, VIEW_ZOOM, ZONE_RADIUS, coastHeight, coastX, landDist, type Bomb, type Bullet, type Enemy, type EnemyDef, type Pickup, type PickupKind, type World, type WorldEvent, type Zone } from '@gokpence/shared';
 import { devFlags } from '../dev/dev';
 import { VISIBLE_WIDTH } from '../game/layout';
 import { CHAPTERS, ENEMIES, resolveTerrainProfile, type Clearing, type MapTheme } from '@gokpence/shared';
@@ -34,7 +34,7 @@ import { paletteForChapter, hexToRgb, shotHalo } from './palette';
 import { Clouds } from './clouds';
 import { buildPartViews, createDetachedPart, isSplitPartNode, partRingColor, stepDetachedPart, type DetachedPartState, type PartView } from './bossParts';
 import { buildBossCoreRing, clonePartMeshesIntoDetached, decoratePartViews } from './bossPartVisuals';
-import { Fx, type Trail } from './fx';
+import { Fx, type EnemyShotCtx, type Trail } from './fx';
 import { HazardFx } from './hazards';
 import { BossCues } from './bossCues';
 import { entryHeading } from './entryHeading';
@@ -60,6 +60,11 @@ let FOG_DENSITY = 0.0055;
 
 type CamMode = 'menu' | 'game' | 'hangar';
 /** hangar ekranı: kamera yalnız bu bitteki ağları (uçak, gölgesi) ve hangar arka planını çizer */
+/** vinyet rengi (çarpma kipi): normalde koyu lacivert, hasarda kırmızı */
+const VIGNETTE_BASE = { r: 0.03, g: 0.03, b: 0.045 };
+const HURT_TINT = { r: 1, g: 0.05, b: 0.08 };
+const VIGNETTE_WEIGHT = 3.1;
+const HURT_WEIGHT = 13;
 const HANGAR_MASK = 0x10000000;
 const NORMAL_MASK = 0x0fffffff;
 
@@ -336,6 +341,8 @@ export class Renderer {
   private tmpV = new Vector3();
   private tmpP = new Vector3();
   private tmpC = new Color3();
+  /** düşman mermisi çarpma tespiti için oyuncu bağlamı (kare başı yerinde güncellenir) */
+  private readonly shotCtx: EnemyShotCtx = { x: 0, z: 0, rolling: false };
   private wakePool: WakeSource[] = Array.from({ length: MAX_WAKES }, () => ({ x: 0, z: 0, len: 0, width: 0, speed: 0, fx: 0, fz: 1 }));
   private wakeList: WakeSource[] = [];
   private pickupViews = new Map<number, PickupSlot>();
@@ -354,6 +361,9 @@ export class Renderer {
   private blend = 0;
   private blendFrom: { pos: Vector3; target: Vector3; fov: number } | null = null;
   private shake = 0;
+  /** hasar kızarması 1 → 0 (bkz. updateHurt) */
+  private hurt = 0;
+  private hurtDirty = false;
   private time = 0;
   /** menüde sahnenin kendi kaydırması */
   private showcaseZ = 0;
@@ -494,6 +504,15 @@ export class Renderer {
 
     this.pipeline = new DefaultRenderingPipeline('pipe', this.qs.hdr, s, [this.camera]);
     const p = this.pipeline;
+    // Son işleme kendi ayarını kullanır. Sahnenin ortak ayarına her malzeme (~380) abone; şimşekte her karede pozlama
+    // değişince hepsi kirlenip yeniden değerlendiriliyordu (render ~0.8 ms → ~9.6 ms). Pipeline her yeniden kurulduğunda
+    // sonişlemeyi sahne ayarıyla baştan yarattığı için ayar her kurulumda yeniden bağlanır.
+    const ppConfig = new ImageProcessingConfiguration();
+    const bindPP = () => {
+      if (p.imageProcessing && p.imageProcessing.imageProcessingConfiguration !== ppConfig) p.imageProcessing.imageProcessingConfiguration = ppConfig;
+    };
+    bindPP();
+    p.onBuildObservable.add(bindPP);
     p.samples = this.qs.samples;
     // MSAA (samples = 2) kenar yumuşatır; FXAA, sharpen, chromaticAberration ve grain mobilde kapalı
     p.fxaaEnabled = false;
@@ -1087,7 +1106,10 @@ export class Renderer {
     this.syncPickups(world.pickups);
     this.oz.sync(world.crystals, this.time);
     this.fx.playerBullets.sync(world.bullets);
-    this.fx.enemyBullets.sync(world.enemyBullets, this.onShotExpire, this.bulletMuzzle);
+    this.shotCtx.x = p.x;
+    this.shotCtx.z = p.z;
+    this.shotCtx.rolling = p.rollTimer > 0;
+    this.fx.enemyBullets.sync(world.enemyBullets, p.alive ? this.shotCtx : undefined, this.onShotExpire, this.bulletMuzzle);
     // yer/ışın tehlikeleri: ışın oyuncu uçuş düzleminin biraz altında çizilir (uçak üstte kalır)
     this.hazardFx.sync(world.hazards, world.frame, world.scroll, BEAM_PLANE_Y, this.time);
     // sarf malzemeleri: kalkan sim zamanlayıcısından (olaya bağımlı değil)
@@ -1117,6 +1139,8 @@ export class Renderer {
         case 'playerHit':
           this.addShake(0.5);
           this.fx.hit(this.playerPos.clone());
+          this.hurt = 1;
+          this.hurtDirty = true;
           break;
         case 'fire':
           // yalnız ateşlenen ('missile') istasyonlarda namlu ışığı + duman pufu; 'glide' bırakılır, parlama yok
@@ -1157,7 +1181,8 @@ export class Renderer {
           this.fx.hit(new Vector3(ev.x, ev.y + 0.2, ev.z));
           break;
         case 'splash':
-          this.fx.ring(new Vector3(ev.x, ev.y, ev.z), ev.r * 1.4, new Color3(1, 0.55, 0.2));
+          // halka sonunda 0.5 + size çapına açılır: çap = 2r olsun ki görünen alan hasar alanıyla aynı olsun
+          this.fx.ring(new Vector3(ev.x, ev.y, ev.z), ev.r * 2 - 0.5, new Color3(1, 0.55, 0.2));
           break;
         case 'oz':
           this.oz.glint(this.playerPos, this.time);
@@ -1477,8 +1502,7 @@ export class Renderer {
       const y = v ? (v.sea ? v.y + v.deckY : v.y) : 0.5;
       pos.set(ev.wx, y, ev.wz);
     }
-    // namlu parlaması: büyük sıcak flaş + kıvılcım + küçük duman (mermi çekirdeğiyle aynı sarı-beyaz)
-    this.fx.flare(pos, sea ? 2.1 : 1.5);
+    // namlu parlaması mermi türüne göre Fx.enemyBullets'ta (yeni mermi doğunca); burada kıvılcım + duman pufu
     this.fx.hit(pos, sea ? 4 : 3);
     this.fx.puff(pos, sea ? 0.7 : 0.45, 2);
   }
@@ -1947,6 +1971,8 @@ export class Renderer {
         v = this.acquire(e.def);
         this.views.set(e.uid, v);
         fresh = true;
+        // sabit kara yapısı (bunker, radar, uçaksavar, depo) bir binanın içine doğmasın: altındaki canlı binalar kalkar
+        if (e.def.layer === 'ground' && e.def.behavior === 'static') this.terrain.clearAt(e.x, e.z, e.def.radius + LAND_CLEARANCE);
       }
       const r = v.model.root;
       const air = e.def.layer === 'air';
@@ -2538,6 +2564,7 @@ export class Renderer {
     this.backdrop.sync(this.anchorZ, this.time, this.camera.getViewMatrix().m);
     if (PERF_ON) tf = perfLap('frame.backdrop', tf);
     this.updateWeather(dt);
+    this.updateHurt(dt);
     if (PERF_ON) tf = performance.now();
     this.fx.update(dt);
     if (PERF_ON) perfLap('frame.fx', tf);
@@ -2900,6 +2927,25 @@ export class Renderer {
     if (!this.rain) return;
     if (on) this.rain.start();
     else this.rain.stop();
+  }
+
+  /**
+   * Hasar kızarması: vinyet rengi kısa süre kırmızıya döner. Eskiden tam ekran DOM katmanı (radial-gradient,
+   * opacity animasyonu) WebGL tuvalinin üstünde birleştirildiği için hasar anında kare düşüyordu; vinyet zaten
+   * sonişlemede hesaplanıyor, yalnız uniform değişir.
+   */
+  private updateHurt(dt: number): void {
+    if (this.hurt <= 0 && !this.hurtDirty) return;
+    this.hurt = Math.max(0, this.hurt - dt / 0.45);
+    const k = this.hurt * this.hurt;
+    const ip = this.pipeline.imageProcessing;
+    // çarpma kipinde renk tek başına silik kalıyor; ağırlık da artınca kenarlar belirgin kızarır
+    ip.vignetteWeight = VIGNETTE_WEIGHT + (HURT_WEIGHT - VIGNETTE_WEIGHT) * k;
+    const c = ip.vignetteColor;
+    c.r = VIGNETTE_BASE.r + (HURT_TINT.r - VIGNETTE_BASE.r) * k;
+    c.g = VIGNETTE_BASE.g + (HURT_TINT.g - VIGNETTE_BASE.g) * k;
+    c.b = VIGNETTE_BASE.b + (HURT_TINT.b - VIGNETTE_BASE.b) * k;
+    this.hurtDirty = this.hurt > 0;
   }
 
   /** Fırtına: yağmur emitörünü kameraya bağlar, ara sıra şimşek (pozlama sıçraması) çıkarır. */

@@ -12,7 +12,7 @@ describe('kademe çarpanları', () => {
     expect(tierScale('nightmare')).toEqual({ hp: 1.8, fireInterval: 0.72, bulletSpeed: 1.25 });
   });
   it('applyTier saf; easeIn/easeLen değişmez', () => {
-    const t = { hp: 2, fireInterval: 1, bulletSpeed: 1.5, easeIn: 1.3, easeLen: 400 };
+    const t = { hp: 2, fireInterval: 1, bulletSpeed: 1.5, easeIn: 1.3, easeLen: 400, density: 1 };
     const o = applyTier(t, 'nightmare');
     expect(o.hp).toBeCloseTo(3.6);
     expect(o.fireInterval).toBeCloseTo(0.72);

@@ -10,6 +10,12 @@ export type Speaker = 'kontrol' | 'koca' | 'caylak' | 'usta' | 'ece' | 'kurtarma
 export interface StoryLine {
   who?: Speaker;
   text: string;
+  /**
+   * Yalnız hangar tanıtımı: satır söylenirken ekranda aydınlatılacak öğe. 'aircraft' (uçağa dokun),
+   * 'sheet' (geliştirme sayfasının başlığı) ya da bir geliştirme anahtarı (UpgradeKey, o satır).
+   * Odaklı ilk satırdan önceki satırlar düz diyalog olarak gösterilir.
+   */
+  focus?: string;
 }
 
 /**

@@ -1,5 +1,5 @@
-GOKPENCE - gelistirme surumu (M0: iskelet ve gorsel dilim)
-==========================================================
+GOKPENCE - test surumu
+======================
 
 NASIL ACILIR (Windows)
 1. Zip'i bir klasore cikartin (zip'in icinden dogrudan calistirmayin).
@@ -7,18 +7,28 @@ NASIL ACILIR (Windows)
    - Windows "bilinmeyen uygulama" uyarisi verirse: "Ek bilgi" > "Yine de calistir".
 3. Oyun tarayicida acilir (http://localhost:8080). Acilmazsa siyah penceredeki
    adresi Chrome veya Edge'e yapistirin.
-4. Bitirince siyah pencereyi kapatin.
+4. Bitirince siyah pencereyi kapatin. Oyun acikken bu pencere acik kalmali.
 
 MAC / LINUX
 "oyun" klasorunde bir terminal acip:  python3 -m http.server 8080
 Sonra tarayicida:  http://localhost:8080
 
-KONTROLLER
-- Telefon: parmagi ekranda surukleyin, ucak parmaginizi takip eder. Ates otomatik.
-- Bilgisayar: WASD / ok tuslari ya da fareyle surukleme.
-- Duraklatma: sag ustteki buton, Esc ya da P.
+EKRAN
+- Oyun yatay ekran icin; tarayiciyi tam ekran yapin (F11) daha iyi gorunur.
+- Ses: ilk tiklamadan sonra baslar (tarayici kurali). Ses ayarlari ana menudeki
+  disli dugmesinde ve duraklatma menusunde.
 
-OYUN (M0)
-- Harita 1-1 Sahil Hatti: dron surusu, avci jet ve hucumbotlar.
-- Ard arda vurus zincir carpanini x4'e kadar cikarir; hasar alinca sifirlanir.
-- Ilerleme bu tarayicida saklanir.
+KONTROLLER
+- Fare ya da parmakla surukleyin, ucak takip eder. Ates otomatik.
+- Klavye: WASD / ok tuslari.
+- Yetenek: cift tiklama, Space/Shift ya da sag alttaki dugme.
+- Duraklatma: sag ustteki dugme, Esc ya da P.
+
+OYUN
+- Bolge 1: 10 harita, hikaye sahneleri ve telsiz konusmalariyla.
+- Haritalarda toplanan Oz ile hangarda ucagi gelistirin.
+- Ilerleme bu tarayicida saklanir (baska tarayicida sifirdan baslar).
+
+GERI BILDIRIM
+Takildigin, zorlandigin ya da hata gordugun yerleri (harita adi ve ne oldugu)
+not alip gonder. Ekran goruntusu cok ise yarar.

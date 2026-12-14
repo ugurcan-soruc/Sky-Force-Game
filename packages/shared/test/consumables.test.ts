@@ -57,7 +57,7 @@ describe('kanat topları', () => {
     expect(plain.caps).toEqual({ shield: 0 });
     expect(plain.wingGun).toBeNull();
     expect(plain.fireInterval).toBe(base.fireInterval);
-    expect(plain.salvo).toBe(0);
+    expect(plain.damageMul).toBe(1);
     expect(plain.munition).toBe('mam_c');
     expect(plain.hpMul).toBe(1);
     const up = effectiveCombatStats(base, { wingGun: 3, shield: 1 });

@@ -29,6 +29,7 @@ describe('resolveTuning', () => {
     // varsayılan formül (harita verisindeki açık tuning değil): 1-1 verisi artık açık tuning taşır (zorluk raporu)
     const t = resolveTuning({ ...mapById('1-1'), tuning: undefined });
     expect(t.hp).toBeCloseTo(1.02, 9);
+    expect(t.density).toBe(1);
     expect(t.hp).toBeGreaterThan(1);
     expect(t.fireInterval).toBeCloseTo(1.0, 9);
     expect(t.fireInterval).toBeLessThanOrEqual(1);
@@ -47,6 +48,7 @@ describe('resolveTuning', () => {
     }
     const late = resolveTuning(withId('9-5'));
     expect(late.hp).toBe(1.6);
+    expect(late.density).toBe(1);
     expect(late.fireInterval).toBe(0.8);
     expect(late.bulletSpeed).toBe(1.2);
   });
