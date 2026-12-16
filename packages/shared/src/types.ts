@@ -274,6 +274,8 @@ export interface MapTuning {
   easeLen?: number;
   /** hava sürüsü kalabalığı çarpanı (3+ kişilik gruplarda sayıyı büyütür) */
   density?: number;
+  /** sıradan düşmanların (boss ve yapı değil: uçak, helikopter, gemi, kara aracı) `hp` üstüne ek can çarpanı */
+  unitHp?: number;
 }
 
 /** Bekleme bölgesi: üstünde durulunca çalışır. 'repair': tamir. */

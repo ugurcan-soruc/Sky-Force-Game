@@ -1,0 +1,334 @@
+/* ---------- sefer haritası (WorldMap.tsx): açık mavi deniz haritası */
+.wm {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.wm-frame {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: #030c1c;
+  border: 1px solid rgba(95, 242, 255, 0.45);
+  box-shadow:
+    0 0 18px rgba(95, 242, 255, 0.25),
+    inset 0 0 40px rgba(95, 242, 255, 0.12);
+}
+.wm-scroll {
+  position: absolute;
+  inset: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(95, 242, 255, 0.5) transparent;
+}
+.wm-svg {
+  display: block;
+  user-select: none;
+}
+/* tarama çizgileri + kenar kararması */
+.wm-scan {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(0deg, rgba(95, 242, 255, 0.035) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at center, transparent 55%, rgba(1, 6, 16, 0.75) 100%);
+}
+/* köşe çerçeveleri */
+.wm-corners i {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border: 2px solid #8ff6ff;
+  filter: drop-shadow(0 0 4px rgba(95, 242, 255, 0.9));
+  pointer-events: none;
+}
+.wm-corners i:nth-child(1) { top: 5px; left: 5px; border-right: 0; border-bottom: 0; }
+.wm-corners i:nth-child(2) { top: 5px; right: 5px; border-left: 0; border-bottom: 0; }
+.wm-corners i:nth-child(3) { bottom: 5px; left: 5px; border-right: 0; border-top: 0; }
+.wm-corners i:nth-child(4) { bottom: 5px; right: 5px; border-left: 0; border-top: 0; }
+.wm-hud {
+  position: absolute;
+  top: 10px;
+  left: 30px;
+  right: 30px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  color: rgba(143, 246, 255, 0.85);
+  text-shadow: 0 0 6px rgba(95, 242, 255, 0.8);
+  pointer-events: none;
+}
+.wm-hud span:last-child {
+  color: #ffd27a;
+  text-shadow: 0 0 6px rgba(255, 181, 71, 0.8);
+}
+/* kara */
+.wm-contour {
+  fill: none;
+  stroke-linejoin: round;
+}
+.wm-contour.far {
+  stroke: rgba(95, 242, 255, 0.07);
+  stroke-width: 34;
+}
+.wm-contour.near {
+  stroke: rgba(95, 242, 255, 0.1);
+  stroke-width: 16;
+}
+.wm-contour.dim {
+  stroke: rgba(95, 242, 255, 0.04);
+}
+.wm-coast {
+  fill: rgba(40, 150, 210, 0.12);
+  stroke: #7ff4ff;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.wm-coast.dim {
+  fill: rgba(40, 150, 210, 0.04);
+  stroke: rgba(127, 244, 255, 0.35);
+  stroke-width: 1.1;
+}
+
+/* bölge adları */
+.wm-region-rule {
+  fill: none;
+  stroke: rgba(127, 244, 255, 0.7);
+  stroke-width: 1;
+}
+.wm-region-no {
+  font: 700 10px var(--f-mono);
+  letter-spacing: 0.24em;
+  fill: #8ff6ff;
+}
+.wm-region-name {
+  font: 700 28px var(--f-head);
+  letter-spacing: 0.2em;
+  fill: #dffcff;
+}
+.wm-region.soon text,
+.wm-region.soon path {
+  opacity: 0.45;
+}
+
+/* rota */
+.wm-route {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.wm-route.done {
+  stroke: #8ff6ff;
+  stroke-width: 3;
+}
+.wm-route.todo {
+  stroke: rgba(95, 242, 255, 0.75);
+  stroke-width: 1.8;
+  stroke-dasharray: 3 8;
+  animation: wm-flow 1.4s linear infinite;
+}
+@keyframes wm-flow {
+  to { stroke-dashoffset: -11; }
+}
+
+/* görev noktaları (altıgen) */
+.wm-pt {
+  cursor: pointer;
+}
+.wm-node {
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+}
+.wm-pt.done .wm-node {
+  fill: #5ff2ff;
+  stroke: #dffcff;
+}
+.wm-pt.open .wm-node {
+  fill: rgba(255, 181, 71, 0.18);
+  stroke: #ffb547;
+  stroke-width: 2.6;
+}
+.wm-pt.locked .wm-node,
+.wm-node.soon {
+  fill: rgba(3, 12, 28, 0.8);
+  stroke: rgba(127, 244, 255, 0.35);
+  stroke-width: 1.4;
+}
+.wm-check {
+  fill: none;
+  stroke: #04213a;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.wm-lock {
+  fill: rgba(127, 244, 255, 0.45);
+  pointer-events: none;
+}
+.wm-halo {
+  pointer-events: none;
+  opacity: 0.55;
+}
+.wm-pt.open .wm-halo {
+  animation: wm-breathe 2.2s ease-in-out infinite;
+}
+@keyframes wm-breathe {
+  50% { opacity: 1; }
+}
+.wm-id {
+  font: 700 14px var(--f-head);
+  fill: #dffcff;
+  letter-spacing: 0.06em;
+}
+.wm-name {
+  font: 600 10px var(--f-mono);
+  letter-spacing: 0.12em;
+  fill: rgba(143, 246, 255, 0.8);
+}
+.wm-pt.open .wm-id {
+  fill: #ffd27a;
+}
+.wm-pt.locked .wm-id,
+.wm-pt.locked .wm-name {
+  opacity: 0.45;
+}
+.wm-pt.sel .wm-id {
+  fill: #ffb547;
+}
+.wm-pt:hover .wm-node {
+  stroke: #fff;
+}
+.wm-soon {
+  font: 700 10px var(--f-mono);
+  letter-spacing: 0.32em;
+  fill: rgba(143, 246, 255, 0.6);
+  text-anchor: middle;
+}
+.wm-pulse {
+  fill: none;
+  stroke: #ffb547;
+  stroke-width: 1.6;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: wm-pulse 1.8s ease-out infinite;
+}
+@keyframes wm-pulse {
+  from { transform: scale(1); opacity: 0.9; }
+  to { transform: scale(2.4); opacity: 0; }
+}
+
+/* uçak ve hedef halkası */
+.wm-reticle {
+  fill: none;
+  stroke: #ffb547;
+  stroke-width: 1.1;
+  opacity: 0.85;
+  animation: wm-spin 5s linear infinite;
+  filter: drop-shadow(0 0 3px rgba(255, 181, 71, 0.9));
+}
+.wm-reticle circle {
+  stroke-dasharray: 10 6;
+}
+@keyframes wm-spin {
+  to { transform: rotate(360deg); }
+}
+.wm-plane {
+  fill: #fff4dc;
+  stroke: #ffb547;
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+}
+.wm-plane-line {
+  fill: none;
+  stroke: rgba(255, 181, 71, 0.55);
+  stroke-width: 0.8;
+}
+.wm-plane-fin {
+  fill: none;
+  stroke: #ffb547;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.wm-plane-bob {
+  animation: wm-bob 2.4s ease-in-out infinite;
+}
+@keyframes wm-bob {
+  50% { transform: translateY(-2.5px); }
+}
+
+/* alt kart */
+.wm-card {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+}
+.wm-card-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.wm-card-id {
+  font-size: 26px;
+  color: var(--cyan);
+  min-width: 2.6em;
+}
+.wm-card-titles {
+  flex: 1;
+  min-width: 0;
+}
+.wm-card-name {
+  font: 700 19px var(--f-head);
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.btn.wm-fly {
+  width: auto;
+  flex: 0 0 auto;
+  min-width: 86px;
+  min-height: 46px;
+  font-size: 18px;
+}
+.wm-medals {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 10px;
+  font: 13px var(--f-body);
+  opacity: 0.9;
+}
+.wm-medals span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.wm-medals i {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+}
+.wm-medals span.on i {
+  background: var(--green);
+  border-color: var(--green);
+  box-shadow: 0 0 6px rgba(125, 255, 154, 0.8);
+}
+.wm-reason {
+  font: 13px var(--f-body);
+  color: var(--amber);
+}

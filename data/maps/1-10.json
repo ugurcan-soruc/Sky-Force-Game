@@ -21,20 +21,25 @@
       { "at": 707, "shift": -9, "town": 1 },
       { "at": 746, "shift": 6 },
       { "at": 1461, "shift": 6 }
+    ],
+    "islands": [
+      { "at": 1074, "x": -9, "r": 9 }
     ]
   },
   "sections": [
     { "at": 0, "name": "Son yaklaşma" },
     { "at": 226, "name": "Kıyı bataryaları", "hint": "topları sustur" },
-    { "at": 275, "name": "Onarım noktası", "hint": "hasarlıysan onarım bölgesine gir" },
     { "at": 507, "name": "Demir Kale", "hint": "kaleyi yık" },
     { "at": 541, "name": "Kale avlusu" },
+    { "at": 660, "name": "Onarım noktası", "hint": "hasarlıysan onarım bölgesine gir" },
     { "at": 673, "name": "Filo perdesi" },
     { "at": 749, "name": "Fırkateyn", "hint": "fırkateyni batır" },
     { "at": 881, "name": "Açık deniz" },
+    { "at": 1006, "name": "Son onarım", "hint": "hasarlıysan onarım bölgesine gir" },
     { "at": 1066, "name": "Muhrip", "hint": "muhribi batır" }
   ],
   "spawns": [
+    { "at": 12, "enemy": "swarm_drone", "pattern": "line", "count": 4, "x": 0, "width": 10 },
     { "at": 34, "enemy": "swarm_drone", "pattern": "v", "count": 6, "x": 0 },
     { "at": 49, "enemy": "swarm_drone", "pattern": "line", "count": 6, "width": 10, "drop": "weapon", "x": 0 },
     { "at": 65, "enemy": "patrol_boat", "pattern": "sea", "count": 1, "x": -2 },
@@ -47,6 +52,11 @@
     { "at": 174, "enemy": "swarm_drone", "pattern": "snake", "count": 6, "x": 0 },
     { "at": 192, "enemy": "swarm_drone", "pattern": "v", "count": 6, "x": 0, "entry": "arc", "side": 1 },
     { "at": 210, "enemy": "swarm_drone", "pattern": "line", "count": 6, "width": 10, "x": 0 },
+    { "at": 225, "enemy": "swarm_drone", "pattern": "snake", "count": 4, "x": 3 },
+    { "at": 245, "enemy": "swarm_drone", "pattern": "v", "count": 5, "x": -3 },
+    { "at": 265, "enemy": "swarm_drone", "pattern": "line", "count": 4, "x": 0, "width": 10 },
+    { "at": 285, "enemy": "swarm_drone", "pattern": "snake", "count": 4, "x": -3 },
+    { "at": 305, "enemy": "swarm_drone", "pattern": "v", "count": 5, "x": 3 },
     { "at": 325, "enemy": "bunker", "pattern": "land", "count": 2, "x": 6, "width": 4 },
     { "at": 330, "enemy": "aa_gun", "pattern": "land", "count": 2, "x": 5, "width": 4 },
     { "at": 343, "enemy": "tank", "pattern": "land", "count": 2, "x": 5, "width": 4 },
@@ -99,7 +109,8 @@
     { "at": 1066, "enemy": "destroyer", "pattern": "sea", "count": 1, "x": 0 }
   ],
   "zones": [
-    { "at": 277, "type": "repair" }
+    { "at": 666, "type": "repair" },
+    { "at": 1014, "type": "repair" }
   ],
   "missions": [
     { "type": "killPct", "value": 1 },

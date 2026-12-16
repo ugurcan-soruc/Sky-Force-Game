@@ -11,18 +11,6 @@
     {
       "who": "kontrol",
       "text": "*bir an duraksıyor* O botlar balıkçıların kendi tekneleri, komutanım. Batırmamız gerekecek."
-    },
-    {
-      "who": "caylak",
-      "text": "K-kendi tekneleri mi? Ama onlar... onlar o teknelerle geçiniyor..."
-    },
-    {
-      "who": "usta",
-      "text": "*çay bardağını avuçlarının arasında çeviriyor* Tekne yapılır kızım. Balıkçı yapılmaz."
-    },
-    {
-      "who": "koca",
-      "text": "*düğümü sıkıp halatı bırakıyor, ama dönmüyor* Haklısın Usta. *bir an sonra dönüp her zamanki gibi gülümsüyor* Hadi komutanım, balıkçılara koylarını geri verelim!"
     }
   ],
   "radio": [
@@ -36,14 +24,6 @@
         {
           "who": "koca",
           "text": "Anlaşıldı kontrol. Hazırız komutanım."
-        },
-        {
-          "who": "caylak",
-          "text": "E-emredersiniz komutanım! Teknelere üzülüyorum ama... balıkçılar daha önemli. Elimden geleni yapacağım!"
-        },
-        {
-          "who": "usta",
-          "text": "Kanadınız kırılmasın çocuklar."
         }
       ]
     },
@@ -53,10 +33,6 @@
         {
           "who": "koca",
           "text": "Mavi Martı... Hacı Ömer... Nazlı Gelin... Adları hâlâ gövdelerinde duruyor. Bunlar bu kıyının tekneleri komutanım."
-        },
-        {
-          "who": "caylak",
-          "text": "Koca abi... İstersen hedefleri ben işaretleyeyim, sen biraz soluklan."
         }
       ]
     },
@@ -66,10 +42,6 @@
         {
           "who": "kontrol",
           "text": "İskelenin ucunda balıkçılar toplanmış, bizi izliyorlar. İçlerinden biri koydaki teknesine bakıp duruyor, kıpırdamıyor."
-        },
-        {
-          "who": "koca",
-          "text": "Amca, ben de kayıkçıyım. Teknen bize emanet, onu güzelce uğurlayacağız. Sen gözünü ayırma, gerisini bize bırak."
         }
       ]
     },
@@ -79,10 +51,6 @@
         {
           "who": "kontrol",
           "text": "Koyun içinde hücumbotları tespit edildi. Koydaki silahlı gemiler yalnızca bunlar. Hepsini batırırsak balıkçıların yolu tamamen açılır."
-        },
-        {
-          "who": "koca",
-          "text": "Anlaşıldı. Hedefler bende."
         }
       ]
     },
@@ -102,10 +70,6 @@
         {
           "who": "kontrol",
           "text": "Kuşatma tankı göründü komutanım. Koyun çıkışını karadan topa tutuyor. Balıkçıların yolu onun menzilinden geçiyor."
-        },
-        {
-          "who": "koca",
-          "text": "Kuşatma tankı ha. Önü zırhlı, arkası değil komutanım. Yanlardan girin, paletlerine yüklenin."
         }
       ]
     },
@@ -116,10 +80,6 @@
         {
           "who": "usta",
           "text": "Yarısı gitti. Tank yavaştır ama ağır vurur. Acele etmeyin çocuklar."
-        },
-        {
-          "who": "koca",
-          "text": "Anlaşıldı Usta. Bitiriyoruz."
         }
       ]
     },
@@ -130,10 +90,6 @@
         {
           "who": "kontrol",
           "text": "Kuşatma tankı sustu komutanım. Koyun çıkışı açıldı."
-        },
-        {
-          "who": "caylak",
-          "text": "Du-durdu! Duman tüten tek şey o artık komutanım."
         }
       ]
     },
@@ -143,38 +99,6 @@
         {
           "who": "kontrol",
           "text": "Kuşatma tankı sustu, koyda düşman kalmadı. Balıkçıların yolu açık. Görev başarılı."
-        },
-        {
-          "who": "caylak",
-          "text": "Yaşasın! Koyu aldık komutanım! Koyu... *sesini alçaltıyor* ...balıkçılara geri verdik."
-        },
-        {
-          "who": "koca",
-          "text": "Elinize sağlık komutanım."
-        },
-        {
-          "who": "usta",
-          "text": "Şükür. Emeğine sağlık, Koca adam."
-        }
-      ]
-    },
-    {
-      "on": "pickup:weapon",
-      "optional": true,
-      "lines": [
-        {
-          "who": "caylak",
-          "text": "OOO! Silah paketi! Komutanım, roketler artık çok daha güçlü çıkacak!"
-        }
-      ]
-    },
-    {
-      "on": "pickup:overdrive",
-      "optional": true,
-      "lines": [
-        {
-          "who": "caylak",
-          "text": "Güdüm geldi! Komutanım, şimdi gösterin onlara!"
         }
       ]
     },
@@ -201,29 +125,11 @@
   ],
   "win": [
     {
-      "text": "*Uçak sabah güneşinde piste iniyor. Koyun ağzında, suyun üstünde hâlâ birkaç kırık direk yüzüyor.*"
-    },
-    {
-      "who": "kontrol",
-      "text": "Koy temiz komutanım. Kuşatma tankı sustu, balıkçıların yolu açık. *kurşun kalemi bir an havada tutuyor, sonra yazıyor*"
-    },
-    {
       "who": "caylak",
       "text": "Koyu aldık! Yolu açtık, komutanım! *sonra sesini alçaltıyor* ...Tekneler hariç."
-    },
-    {
-      "who": "koca",
-      "text": "*uçağın kanadını avucuyla iki kez sıvazlıyor* Tekneler de yolunu buldu, çaylak. Merak etme."
-    },
-    {
-      "who": "usta",
-      "text": "Şükür. Eyvallah çocuklar."
     }
   ],
   "lose": [
-    {
-      "text": "*Koyun ağzından duman yükseliyor. Uçak sarsılarak iniyor; kanadının ucu kararmış.*"
-    },
     {
       "who": "caylak",
       "text": "*daha uçak durmadan merdiveni dayıyor* Kanat ucu gitmiş, gövde sağlam. Akşama kadar hallederim komutanım."
@@ -231,14 +137,6 @@
     {
       "who": "kontrol",
       "text": "Kuşatma tankı koyun çıkışında hâlâ duruyor. Balıkçılar iskelede bekliyor."
-    },
-    {
-      "who": "koca",
-      "text": "*koya doğru bakıyor* Bekleyin biraz daha, amcalar. Geliyoruz."
-    },
-    {
-      "who": "usta",
-      "text": "Acele işe şeytan karışır komutanım. Yarın, temiz bir sabahla."
     }
   ],
   "interlude": {
@@ -246,8 +144,7 @@
     "paragraphs": [
       "Koyun yolu açıldığında iskeleden hangara kadar yalnızca bir adam çıktı. Yaşlı bir balıkçıydı; kapıya gelmeden önce dönüp koyun ağzında teknelerin battığı yere uzun süre baktı. Sonra Koca'yı buldu, elini sıktı ve tek kelime etmeden gitti.",
       "Koca o akşam sofrayı yine kurdu. Çorbayı herkese o koydu, Usta'ya ilk tabağı o verdi.",
-      "Ama kendisi oturmadı.",
-      "Çaylak bir ara başını kaldırıp pistin ucuna baktı. Sonra kimseye bir şey demeden çorbasına döndü."
+      "Ama kendisi oturmadı."
     ]
   }
 }

@@ -44,15 +44,22 @@ export const WATER_TUNING = {
 export const WAR_SEA = {
   sat: 0.78,
   gain: 0.78,
+  /**
+   * lacivert tonu (lineer RGB), karışım gücü (0 = kapalı) ve parlaklık: renk tonu bu laciverte çekilir; navyGain rampanın
+   * parlaklığına göre (1 = aynı) laciverdi koyultur, yoksa aynı parlaklıkta mavi göze kral mavisi gibi açık gelir
+   */
+  navy: [0.025, 0.08, 0.27],
+  navyAmt: 0.55,
+  navyGain: 0.72,
   foamDirt: [0.92, 0.93, 0.94],
   glint: 0.42,
   caustic: 0.35,
   slick: 0.65,
   slickAmt: 0.3,
   slickReach: 16,
-  /** kıyı sığlığı: turkuaz renk (savaş tonuna çekilmez), karışım gücü ve kıyıdan etki uzaklığı (birim) */
-  shore: [0.1, 0.46, 0.44],
-  shoreAmt: 0.75,
+  /** kıyı sığlığı: açık gök-mavisi renk (savaş tonuna çekilmez; lacivert denizle uyumlu, yeşile kaçmaz), karışım gücü ve kıyıdan etki uzaklığı (birim) */
+  shore: [0.07, 0.3, 0.55],
+  shoreAmt: 0.65,
   shoreReach: 9,
 } as const;
 
@@ -203,6 +210,9 @@ const float SHORE_SPACING = ${f(T.shoreSpacing)};
 const float SHORE_SPEED = ${f(T.shoreSpeed)};
 const float SEA_SAT = ${f(WAR_SEA.sat)};
 const float SEA_GAIN = ${f(WAR_SEA.gain)};
+const vec3 SEA_NAVY = vec3(${WAR_SEA.navy.map(f).join(', ')});
+const float SEA_NAVY_AMT = ${f(WAR_SEA.navyAmt)};
+const float SEA_NAVY_GAIN = ${f(WAR_SEA.navyGain)};
 const vec3 FOAM_DIRT = vec3(${WAR_SEA.foamDirt.map(f).join(', ')});
 const float GLINT = ${f(WAR_SEA.glint)};
 const float CAUSTIC = ${f(WAR_SEA.caustic)};
@@ -213,10 +223,13 @@ const vec3 SHORE_TURQ = vec3(${WAR_SEA.shore.map(f).join(', ')});
 const float SHORE_AMT = ${f(WAR_SEA.shoreAmt)};
 const float SHORE_REACH = ${f(WAR_SEA.shoreReach)};
 
-// preset renklerini savaş denizine çeker: doygunluğu kıs, koyulaştır
+// preset renklerini savaş denizine çeker: doygunluğu kıs, tonu laciverte kaydır (parlaklık korunur), koyulaştır
 vec3 warSea(vec3 c) {
-  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-  return mix(vec3(l), c, SEA_SAT) * SEA_GAIN;
+  const vec3 LUM = vec3(0.2126, 0.7152, 0.0722);
+  float l = dot(c, LUM);
+  vec3 g = mix(vec3(l), c, SEA_SAT);
+  vec3 navy = SEA_NAVY * (l / dot(SEA_NAVY, LUM)) * SEA_NAVY_GAIN;
+  return mix(g, navy, SEA_NAVY_AMT) * SEA_GAIN;
 }
 
 float hash12(vec2 p) {

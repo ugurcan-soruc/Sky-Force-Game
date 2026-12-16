@@ -1,6 +1,8 @@
 // Zorluk ölçümü: 10 haritayı geliştirmesiz TB2 ile, ateş eden + kaçan botlarla (ölümlü) oynatır; hasar, en düşük can,
 // bitiş, öldürme/yapı oranı, süre ve boss başına sonuçları yazar.
-// Kullanım: node tools/balans/zorluk.mjs [--maps 1-1,2-3] [--bots insan,usta,acemi] [--shifts -3,0,3] [--json cikti.json]
+// Kullanım: node tools/balans/zorluk.mjs [--maps 1-1,2-3] [--bots insan,usta,acemi] [--shifts -3,0,3] [--up yok|iyi] [--json cikti.json]
+//   --up iyi : her haritaya, iyi oyuncunun (ilerleme raporu, docs/ILERLEME_RAPORU.md) o haritaya girerken sahip olduğu TB2
+//              geliştirmeleriyle girer (1-3 sonunda açılır). Varsayılan 'yok': geliştirmesiz.
 //   insan : klavye hızıyla, 0,15 sn'de bir karar veren, yalnız ~1,6 sn ilerisini gören kaçak bot (orta oyuncu)
 //   usta  : World.escapeAim ile kaçan (escape.helpers.dodge) süper-insan bot; isabet beklenmez (kaçış garantisi)
 //   acemi : kaçmaz, yalnız düşmanın hizasına gider (alt sınır)
@@ -24,6 +26,33 @@ const SHIFTS = arg('shifts', '-3,0,3').split(',').map(Number);
 const BOTS = arg('bots', 'insan,usta,acemi').split(',');
 const MAP_IDS = arg('maps', MAPS.map((m) => m.id).join(',')).split(',');
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+
+/** iyi oyuncunun haritaya girerken sahip olduğu geliştirmeler (ilerleme raporundaki satın alma sırası; her satır bir önceki haritanın sonunda alınanlar) */
+const UP_STEPS = [
+  ['1-4', { magnet: 1, fireRate: 1, hull: 1, damage: 1, wingGun: 1 }],
+  ['1-5', { magnet: 2 }],
+  ['1-6', { abilityCd: 1, fireRate: 2, hull: 2 }],
+  ['1-7', { shield: 1 }],
+  ['1-8', { damage: 2 }],
+  ['1-9', { wingGun: 2 }],
+  ['1-10', { magnet: 3 }],
+  ['2-1', { fireRate: 3 }],
+  ['2-2', { abilityCd: 2 }],
+  ['2-3', { munition: 1 }],
+  ['2-4', { shield: 2 }],
+  ['2-5', { hull: 3 }],
+];
+const UP_MODE = arg('up', 'yok');
+const mapOrder = (id) => {
+  const [c, m] = id.split('-').map(Number);
+  return c * 100 + m;
+};
+function upgradesFor(mapId) {
+  if (UP_MODE !== 'iyi') return undefined;
+  const ups = {};
+  for (const [id, add] of UP_STEPS) if (mapOrder(id) <= mapOrder(mapId)) Object.assign(ups, add);
+  return ups;
+}
 
 const EDGE = 7.5;
 const FAT = 0.7;
@@ -147,7 +176,7 @@ function acemiInput(w, shift) {
 // ---- tek koşu ----
 
 function run(map, bot, shift) {
-  const w = new World(map, 'tb2');
+  const w = new World(map, 'tb2', { upgrades: upgradesFor(map.id) });
   const p = w.player;
   const st = { f: 0 };
   let minHp = p.hp;

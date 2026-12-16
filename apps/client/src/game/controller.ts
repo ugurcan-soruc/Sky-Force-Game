@@ -60,6 +60,9 @@ const CURTAIN_IN_MS = 200;
 const CURTAIN_CALM_FRAMES = 10;
 const CURTAIN_MAX_S = 3;
 
+/** ara anlatım tek ekranda: paragraflar tek parça (tek tıklama), aralarında boş satır */
+const proseItems = (paragraphs: readonly string[]): StoryItem[] => [{ text: paragraphs.join('\n\n') }];
+
 export class Controller {
   private world: World | null = null;
   private phase: Phase = 'menu';
@@ -1142,7 +1145,7 @@ export class Controller {
     const map = mapById(mapId);
     const out: StoryView[] = [];
     if (st.prologue?.length && this.firstTime('prologue')) out.push(this.view('cards', 'ÖNSÖZ', 'Gökpençe', st.prologue.map((text) => ({ text }))));
-    if (st.preInterlude && this.firstTime(`pre:${mapId}`)) out.push(this.view('prose', 'ARA ANLATIM', st.preInterlude.title, st.preInterlude.paragraphs.map((text) => ({ text }))));
+    if (st.preInterlude && this.firstTime(`pre:${mapId}`)) out.push(this.view('prose', 'ARA ANLATIM', st.preInterlude.title, proseItems(st.preInterlude.paragraphs)));
     out.push(this.view('dialog', `BRİFİNG · ${map.id}`, map.name, st.briefing.map(lineItem)));
     return out;
   }
@@ -1161,7 +1164,7 @@ export class Controller {
   private interludeOnce(mapId: string): StoryView | null {
     const st = storyFor(mapId);
     if (!st?.interlude || !this.firstTime(`int:${mapId}`)) return null;
-    return this.view('prose', 'ARA ANLATIM', st.interlude.title, st.interlude.paragraphs.map((text) => ({ text })));
+    return this.view('prose', 'ARA ANLATIM', st.interlude.title, proseItems(st.interlude.paragraphs));
   }
 
   private devCommand(c: DevCommand): void {

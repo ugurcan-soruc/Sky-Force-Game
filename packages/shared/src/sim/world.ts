@@ -9,6 +9,7 @@ import type { AircraftHit, AircraftStats, BossManeuver, BossMoveKind, EnemyDef, 
 import { RATE_BOOST_STEP, effectiveCombatStats, type ConsumableCaps, type MunitionKind, type UpgradeKey } from '../upgrades';
 import {
   CONSUMABLE_DROP_CHANCE,
+  CONSUMABLE_DROP_COOLDOWN,
   CONSUMABLE_KINDS,
   SHIELD_DURATION,
   type ConsumableKind,
@@ -17,6 +18,7 @@ import {
   ABILITY_COOLDOWN,
   ABILITY_START_CHARGE,
   ALT_HIGH,
+  AIR_LIFT,
   BOMB_COOLDOWN,
   BOMB_DAMAGE,
   BOMB_FALL,
@@ -29,6 +31,8 @@ import {
   BULLET_SPEED,
   BOSS_CLEAR_DELAY,
   BOSS_CLEAR_TIMEOUT,
+  BOSS_OZ_GATHER_MAX,
+  BOSS_SCREEN_CLEAR_BEAT,
   BOSS_ENGAGE_MOVE_DELAY,
   BOSS_INTRO_TIME,
   BOSS_SALVO_GAP,
@@ -132,7 +136,7 @@ const HELI_BACK_SPEED = 0.8;
 /** geri çekilmede ulaşılan en üst nokta: ekran yüksekliğinin bu oranı (1 = üst kenar); helikopter tamamen görünür kalır */
 const HELI_TOP_SY = 0.72;
 /** helikopter uçuş yüksekliği (doğuş y'si ile aynı) */
-const HELI_Y = 5.8;
+const HELI_Y = 5.8 + AIR_LIFT;
 let heliTopRel: number | null = null;
 /** helikopterin ekranın üst kısmında (HELI_TOP_SY) durduğu çapa mesafesi; kameradan bir kez hesaplanır */
 function heliTop(minRel: number, maxRel: number): number {
@@ -222,6 +226,8 @@ export const ENEMY_BULLET_LIFE = 12;
 const BAY_MAX_OFF = HIT_BODY_HALF_W + 0.05;
 /** rastgele pickup düşürmeleri arası en az süre (sn; World.time); garantili `drop` grupları muaf */
 const DROP_COOLDOWN = 6;
+/** ara boss ölümünde onarım düşme olasılığı */
+export const BOSS_HEAL_CHANCE = 0.85;
 /** rastgele düşürmede tür payları: +1 roket %25, güdümlü (overdrive) %15, kalanı (%60) onarım */
 export const RANDOM_DROP_WEAPON_SHARE = 0.25;
 export const RANDOM_DROP_OVERDRIVE_SHARE = 0.15;
@@ -290,6 +296,8 @@ const BOAT_SEP_BOSS_LOOK = 3;
 /** boss içeren çiftte yanal ayrışma hızı çarpanı (zikzak itişini yenip geniş gövdeden kaçabilsin) */
 const BOAT_SEP_BOSS_SPEED = 2;
 const BOAT_SEP_ROOM = 1;
+/** gemi salınımının ada itişi eşiğinden önce durduğu pay (birim) */
+const BOAT_LAND_BAND = 0.4;
 /** gemi pruvası: bu yanal hızın (birim/sn) altı yaw'ı etkilemez (titreme ölü bölgesi) */
 const BOAT_YAW_DEAD = 0.1;
 /** gemi: şerit içi doğuş sapması, aday sayısı ve aralarındaki en az boşluk */
@@ -358,12 +366,12 @@ const WORLD_TMP: [number, number] = [0, 0];
  * geminin gidebileceği en küçük x (açık deniz tarafı): alan kenarından 0,5 içeride; gövde kutulu (geniş) gemide
  * yarı enin yarısı kadar daha içeride (gövdenin büyük kısmı oyuncunun ulaşabildiği alanda kalır)
  */
-function laneMinX(def: EnemyDef, halfW: number, laneMax: number): number {
+export function laneMinX(def: EnemyDef, halfW: number, laneMax: number): number {
   return Math.min(-halfW + 0.5 + (def.hull ? def.hull.halfWid * 0.5 : 0), Math.max(laneMax, -halfW + 0.5));
 }
 
 /** geminin sabit dekor şeridine girmeden gidebileceği en büyük x (gövde boyunca en yakın kıyıya göre) */
-function laneMaxX(z: number, def: EnemyDef, halfW: number, terrain: TerrainProfile): number {
+export function laneMaxX(z: number, def: EnemyDef, halfW: number, terrain: TerrainProfile): number {
   const hl = hullHalfLen(def);
   let c = Infinity;
   for (let k = 0; k < 5; k++) c = Math.min(c, coastX(z - hl + (hl * 2 * k) / 4, terrain));
@@ -441,13 +449,31 @@ export function resolveTuning(map: MapDef): Required<MapTuning> {
   const n = m ? (Number(m[1]) - 1) * 10 + k : 0;
   const base: Required<MapTuning> = {
     hp: Math.min(1.6, 1.02 + 0.06 * n),
-    density: 1,
+    density: unitDensity(n),
+    unitHp: unitHpMul(n),
     fireInterval: Math.max(0.8, 1.0 - 0.04 * n),
     bulletSpeed: Math.min(1.2, 1.02 + 0.025 * n),
     easeIn: 1.05,
     easeLen: 0.25 * map.length,
   };
   return { ...base, ...stripUndefined(map.tuning) };
+}
+
+/**
+ * Sıradan düşman ek can çarpanı (harita sırası n: 1-1 = 0, 2-1 = 10). Geliştirmeler 1-3 sonunda açılır: oyuncunun vuruş gücü oradan
+ * sonra katlandığı için 1-4'ten itibaren artar; 1-5 (zaten zorlayan harita) hafif, 1-6'dan sonra harita başına +0,1, en çok 2.
+ * Boss'lar ve yapılar etkilenmez (boss dövüşü süresi kendi can değerleriyle ayarlı).
+ */
+export function unitHpMul(n: number): number {
+  if (n <= 2) return 1;
+  if (n === 3) return 1.1;
+  if (n === 4) return 1.15;
+  return Math.min(2, 1.15 + 0.1 * (n - 4));
+}
+
+/** Hava sürüsü yoğunluğu (harita sırası n): 1-3'e dek 1, 1-4'ten itibaren 1,1 ve harita başına +0,03, en çok 1,4. */
+export function unitDensity(n: number): number {
+  return n <= 2 ? 1 : Math.min(1.4, 1.1 + 0.03 * (n - 3));
 }
 
 /** Hava sürüsü grubunun yoğunluk çarpılmış sayısı. Tekil düşmanlar, gemiler, yapılar ve boss'lar değişmez. */
@@ -603,6 +629,11 @@ export interface Enemy {
   mvAz?: number;
   /** kara boss'u: bekleme z'si (atılma ofseti buna eklenir) */
   holdZ?: number;
+  /** deniz boss'u yaklaşırken: ulaştığı en küçük ekran z'si ve o andan beri ilerleyemediği süre (takılma algısı, bkz. moveBoss) */
+  approachBest?: number;
+  approachStallT?: number;
+  /** takılıp bekleme çizgisinin gerisinde (yukarısında) beklemeye geçen deniz boss'unun çizgiye uzaklığı (ekran z); yoksa 0 */
+  holdOff?: number;
   /** giriş yayı (bezier; sürü/jet/helikopter): ekrana göre z ile; süre dolunca yön teğetle devralınır */
   path?: EntryPath;
   /** hava boss'u: süzülme genliği çarpanı (0..1; dalışta söner) */
@@ -845,6 +876,8 @@ export type WorldEvent =
   | { type: 'missionTarget'; enemy: string; name: string }
   | { type: 'barrelRoll'; x: number; y: number; z: number; dir: -1 | 1 }
   | { type: 'deflect'; x: number; y: number; z: number }
+  /** son boss sonrası ekran temizliği: bu noktadaki mermi/füze/bomba söndü (küçük patlama, ses yok) */
+  | { type: 'shotClear'; x: number; y: number; z: number }
   /** özgün yetenek tetiklendi (TB3/Akıncı/Kızılelma; TB2 için yalnız 'barrelRoll'); id: ability.id */
   | { type: 'ability'; id: string; x: number; y: number; z: number }
   /** Ses Duvarı şok dalgası: r yarıçaplı halka (dünya birimi) */
@@ -953,6 +986,9 @@ const HOMING_MIN_DZ = 8;
 /** oyuncu mermisinin güdümlü füzeye isabet yarıçapı */
 const MISSILE_HIT_R = 0.6;
 /** boss Öz yağmuru: boss'un Öz değerinin payı ve kristal sayısı aralığı */
+/** deniz boss'u yaklaşırken bu kadar sn boyunca ekranda BOSS_STALL_EPS'ten fazla ilerleyemezse olduğu yerde beklemeye geçer */
+const BOSS_STALL_TIME = 1.5;
+const BOSS_STALL_EPS = 0.05;
 /** boss kristalleri ölümden bu kadar sn sonra (kısa saçılma/yağış görülsün) kendiliğinden oyuncuya uçar */
 const BOSS_OZ_PULL_DELAY = 0.8;
 const OZ_RAIN_SHARE = 0.5;
@@ -1057,6 +1093,8 @@ export class World {
   private extraRocketSide = 1;
   /** son rastgele pickup düşürmenin World.time değeri */
   private lastRandomDrop = -Infinity;
+  /** son sarf düşüşünün zamanı (CONSUMABLE_DROP_COOLDOWN) */
+  private lastConsDrop = -Infinity;
   private groupSeq = 1;
   /** Halı Bombardımanı: bu seride bırakılan bomba sayısı ve bombaların x konumları (tetik anında kilitlenir) */
   private carpetDropped = HALI_COUNT;
@@ -1451,8 +1489,8 @@ export class World {
 
   private firePlayer(dt: number): void {
     const p = this.player;
-    // boss girişinde oyuncu ateş etmez (sayaç da ilerlemez; giriş bitince atış normal ritmiyle sürer)
-    if (!p.alive || this.introOn) return;
+    // boss girişinde oyuncu ateş etmez (sayaç da ilerlemez; giriş bitince atış normal ritmiyle sürer); son boss sonrası ekran temizlenince de
+    if (!p.alive || this.introOn || this.screenClearedAt !== null) return;
     this.fireSeekers(dt);
     p.fireCd -= dt;
     if (p.fireCd > 0) return;
@@ -1683,6 +1721,11 @@ export class World {
    * Boss girişi ("sinematik"): canlı bir boss'un doğumundan, 'hold'a girdikten sonra BOSS_INTRO_TIME dolana dek (ikiz boss: biri yeter).
    * Süresince kimse (boss, diğer düşmanlar, oyuncu) yeni mermi atmaz; boss dokunulmazdır, hareket/uyarı başlamaz. Uçuştaki mermiler sürer.
    */
+  /** sıradan düşmanın ek can çarpanı (boss ve yapı için 1) */
+  private unitHp(def: EnemyDef): number {
+    return def.boss || def.structure ? 1 : this.tuning.unitHp;
+  }
+
   bossIntro(): boolean {
     return this.enemies.some((e) => e.hp > 0 && e.def.boss !== undefined && (e.introT ?? 0) > 0);
   }
@@ -1834,14 +1877,14 @@ export class World {
       }
       const fm = this.fireMul();
       const y =
-        def.layer === 'air' ? (def.behavior === 'pass' ? 7.5 : def.behavior === 'hover' ? 5.8 : 6.5) : def.layer === 'ground' ? Math.max(0, coastHeight(x, z, this.terrain)) : 0;
+        def.layer === 'air' ? (def.behavior === 'pass' ? 7.5 : def.behavior === 'hover' ? 5.8 : 6.5) + AIR_LIFT : def.layer === 'ground' ? Math.max(0, coastHeight(x, z, this.terrain)) : 0;
       this.enemies.push({
         uid: this.uid++,
         def,
         x,
         y,
         z,
-        hp: def.hp * this.tuning.hp,
+        hp: def.hp * this.tuning.hp * this.unitHp(def),
         t: 0,
         baseX: x,
         phase: ev.pattern === 'snake' && def.behavior === 'swarm' ? i * 0.75 + this.rng.next() * 0 : i * 0.55 + this.rng.next() * 6,
@@ -1857,7 +1900,7 @@ export class World {
         holdFrom: path ? (path.delay ?? 0) + path.dur : undefined,
         hitFlash: 1,
         entered: false,
-        maxHp: def.hp * this.tuning.hp,
+        maxHp: def.hp * this.tuning.hp * this.unitHp(def),
         weapons: def.weapons?.map((w) => ({
           cd: (w.delay ?? w.interval * (0.3 + 0.6 * this.rng.next())) * fm,
           burstLeft: 0,
@@ -2108,7 +2151,16 @@ export class World {
             lat += e.def.weave * BOAT_WEAVE_AMP * w * Math.cos(w * e.t + e.phase);
           }
           const latMax = this.boatRefSpeed(e) * Math.tan(BOAT_MAX_YAW);
-          e.x += clamp(lat, -latMax, latMax) * dt;
+          {
+            // salınım/zikzak gemiyi ada kıyısına (aşağıdaki ada itişinin eşiğine) doğru götürmez: götürseydi ada geri iter, gemi
+            // saniyede birkaç kez ileri geri sıçrardı. Karaya doğru adım, eşiğe kalan pay BOAT_LAND_BAND'den azaldıkça yumuşakça
+            // söner (açıp kapanan eşik de sınırda titretirdi); karadan uzaklaştıran yön her zaman tam işlenir.
+            let step = clamp(lat, -latMax, latMax) * dt;
+            const clear = e.def.hull ? hullHalfWid(e.def) + 1 : e.def.radius;
+            const ld0 = landDist(e.x, e.z, this.terrain);
+            if (step !== 0 && landDist(e.x + step, e.z, this.terrain) > ld0) step *= clamp((-ld0 - clear) / BOAT_LAND_BAND, 0, 1);
+            e.x += step;
+          }
           // boss hareketi (yana kayma / dönüşlü yer değiştirme): ofset farkı konuma işlenir
           if (e.def.boss) {
             const dm = (e.mvX ?? 0) - (e.mvAX ?? 0);
@@ -2443,7 +2495,17 @@ export class World {
   /** geminin `dir` yönünde (−1 sol, +1 sağ) alan kenarına ya da sabit dekor şeridine kalan boşluğu, 0 (dayalı) .. 1 (>= BOAT_SEP_ROOM) */
   private boatRoom(e: Enemy, dir: number): number {
     const hi = laneMaxX(e.z, e.def, this.field.halfW, this.terrain);
-    const room = dir < 0 ? e.x - laneMinX(e.def, this.field.halfW, hi) : hi - e.x;
+    let room = dir < 0 ? e.x - laneMinX(e.def, this.field.halfW, hi) : hi - e.x;
+    // ada (ya da kıyı çıkıntısı) da duvardır: gövde karaya değmeden kayabileceği mesafe (moveBoat'taki ada itişiyle aynı pay).
+    // Sayılmazsa yol veren gemi adaya doğru itilir, ada geri iter: saniyede birkaç kez ileri geri titrer.
+    const clear = e.def.hull ? hullHalfWid(e.def) + 1 : e.def.radius;
+    const step = BOAT_SEP_ROOM / 6;
+    for (let d = 0; d < Math.min(room, BOAT_SEP_ROOM) + step; d += step) {
+      if (landDist(e.x + dir * (d + step), e.z, this.terrain) > -clear + 0.1) {
+        room = Math.min(room, d);
+        break;
+      }
+    }
     return clamp(room / BOAT_SEP_ROOM, 0, 1);
   }
 
@@ -2477,8 +2539,8 @@ export class World {
       // tam üst üste: yol veren açık denize (sol), öbürü sağa
       const dir = Math.abs(dx) > 1e-6 ? Math.sign(dx) : yields ? -1 : 1;
       const k = clamp((need - Math.abs(dx)) / BOAT_SEP_PAD, 0, 1) * clamp((zReach - Math.abs(dz)) / BOAT_SEP_Z_RAMP, 0, 1);
-      // yol veren tam kayar; öbürü yalnız yol verenin kaçamadığı kısmı üstlenir
-      const w = yields ? 1 : 1 - this.boatRoom(o, -dir);
+      // yol veren kaçabildiği kadar kayar (duvara/adaya dayalıysa durur); öbürü yol verenin kaçamadığı kısmı üstlenir
+      const w = yields ? this.boatRoom(e, dir) : 1 - this.boatRoom(o, -dir);
       push += dir * w * k;
       if (eb || ob) bossPair = true;
     }
@@ -2561,19 +2623,29 @@ export class World {
   private moveBoss(e: Enemy, dt: number): void {
     const def = e.def;
     const ground = def.behavior === 'ground';
-    const want = this.field.maxDz + (def.hold ?? 5);
+    const want = this.field.maxDz + (def.hold ?? 5) + (e.holdOff ?? 0);
     const rel = e.z - this.scroll;
     switch (e.bossState) {
       case 'approach': {
         const diff = rel - want;
-        if (diff <= 0.2) {
+        // takılma: gemi boss'u önündeki gövdenin (ikiz boss dar şeritte, sağ kalan gemi) arkasına oturtulursa bekleme çizgisine
+        // hiç varamaz; giriş sayacı yalnız hold'da işlediğinden giriş bitmez ve kimse ateş edemezdi. İlerleyemezse olduğu yerde bekler.
+        if (def.behavior === 'boat') {
+          if (e.approachBest === undefined || rel < e.approachBest - BOSS_STALL_EPS) {
+            e.approachBest = rel;
+            e.approachStallT = 0;
+          } else e.approachStallT = (e.approachStallT ?? 0) + dt;
+        }
+        if (diff <= 0.2 || (e.approachStallT ?? 0) >= BOSS_STALL_TIME) {
+          // takılarak geçtiyse bulunduğu yerde bekler (çizgiye ışınlanıp önündeki gövdeye girmesin)
+          if (diff > 0.2) e.holdOff = diff;
           e.bossState = 'hold';
           e.holdZ = e.z;
           if (def.maneuver) e.mv = { kind: 'idle', t: 0, dur: 0, next: def.maneuver.gap * 0.7, x0: 0, x1: 0, dz: 0, yaw: 0, prefer: false };
           this.events.push({ type: 'bossPhase', uid: e.uid, enemy: def.id, phase: 'hold', x: e.x, y: e.y, z: e.z });
           if (!ground) {
             e.vz = this.scrollSpeed;
-            e.z = this.scroll + want - this.scrollSpeed * dt; // z += vz*dt ile tam dz'ye oturur
+            e.z = this.scroll + want + (e.holdOff ?? 0) - this.scrollSpeed * dt; // z += vz*dt ile tam dz'ye oturur
           }
         } else if (!ground) {
           e.vz = this.scrollSpeed - clamp(diff * BOSS_APPROACH_GAIN, BOSS_APPROACH_MIN, BOSS_APPROACH_MAX);
@@ -4237,8 +4309,12 @@ export class World {
     else this.kills++;
     (this.byEnemy[e.def.id] ??= [0, 0])[0]++;
     this.events.push({ type: 'kill', uid: e.uid, x: e.x, y: e.y, z: e.z, enemy: e.def.id, points: pts, mult: this.multiplier, big: e.def.score >= 1000 });
-    this.rollPickupDrop(e);
-    this.rollConsumableDrop(e);
+    // bölüm sonu boss'u (ikizlerde her biri) ve onun ölümüyle patlayanlar güçlendirme/sarf düşürmez: bölüm bitiyor, işe yaramaz.
+    // Ara boss'lar (finale değil) düşürmeye devam eder.
+    if (!e.finale && this.finaleDownT === null) {
+      this.rollPickupDrop(e);
+      this.rollConsumableDrop(e);
+    }
     if (e.finale && this.finaleDownT === null && !this.bossAlive()) this.finaleDown(e);
    // Öz rng'yi pickup zarlarından SONRA tüketir (pickup dizisi Öz'den etkilenmesin)
     this.dropOz(e);
@@ -4286,6 +4362,12 @@ export class World {
       this.dropPickup(guaranteed, e);
       return;
     }
+    // ara boss: yüksek olasılıkla onarım (zorlu savaştan sonra can), bekleme süresine bakılmaz
+    if (e.def.boss && this.rng.next() < BOSS_HEAL_CHANCE) {
+      this.lastRandomDrop = this.time;
+      this.dropPickup('heal', e);
+      return;
+    }
     // rastgele düşürme: en az DROP_COOLDOWN sn arayla (bekleme sürerken zar atılmaz)
     if (this.time - this.lastRandomDrop < DROP_COOLDOWN) return;
     const chance = e.def.score >= 400 ? 0.5 : 0.08;
@@ -4302,6 +4384,8 @@ export class World {
    */
   private rollConsumableDrop(e: Enemy): void {
     if (this.consRng.next() >= CONSUMABLE_DROP_CHANCE) return;
+    if (this.time - this.lastConsDrop < CONSUMABLE_DROP_COOLDOWN) return;
+    this.lastConsDrop = this.time;
     const kinds = CONSUMABLE_KINDS.filter((k) => this.caps[k] > 0);
     if (kinds.length === 0) return;
     // ortak uid sayacından çekilmez: varlık uid'leri (ve eşit-z sıralaması) sarf drop'undan etkilenmesin
@@ -4447,7 +4531,8 @@ export class World {
   private damagePlayer(dmg: number): void {
     const p = this.player;
     // hasar sonrası, fıçı tonosunda ve Ses Duvarı'nda dokunulmazlık
-    if (p.invuln > 0 || p.rollTimer > 0 || p.shieldTimer > 0 || (this.abilityId === 'ses_duvari' && p.abilityTimer > 0) || this.opts.god) return;
+    // son boss düştükten sonra (kristal toplama ve ekran temizliği sürerken) kalan mermiler zarar vermez
+    if (p.invuln > 0 || p.rollTimer > 0 || p.shieldTimer > 0 || (this.abilityId === 'ses_duvari' && p.abilityTimer > 0) || this.opts.god || this.bossClearedT > 0) return;
     p.hp = Math.max(0, p.hp - dmg);
     p.invuln = HIT_INVULN;
     this.damageTaken += dmg;
@@ -4479,8 +4564,10 @@ export class World {
     }
   }
 
-  /** son boss öldükten beri geçen süre (sn); BOSS_CLEAR_DELAY dolunca seviye biter */
+  /** son boss öldükten beri geçen süre (sn); > 0 iken bitiş sırası sürer (bkz. checkEnd) ve oyuncu hasar almaz */
   private bossClearedT = 0;
+  /** ekran temizliğinin yapıldığı bossClearedT (henüz yapılmadıysa null) */
+  private screenClearedAt: number | null = null;
 
   private checkEnd(dt: number): void {
     // boss yaşarken (ölene dek) harita bitmez; güvenlik sınırı da onu kesmez
@@ -4488,7 +4575,20 @@ export class World {
     // haritada boss vardı, hepsi öldü, kalan doğum yok: BOSS_CLEAR_DELAY sonra biter (mesafe/kristal/kalan düşman beklenmez)
     if (this.nextSpawn >= this.map.spawns.length && this.pendingBoss.length === 0 && this.map.spawns.some((s) => enemyById(s.enemy).boss)) {
       this.bossClearedT += dt;
-      if (this.bossClearedT >= BOSS_CLEAR_DELAY) {
+      const t = this.bossClearedT;
+      // 1) kısa saçılmadan sonra ekrandaki bütün kristaller (boss yağmuru + son patlayan düşmanlarınki) oyuncuya uçar
+      if (t >= BOSS_OZ_PULL_DELAY) for (const c of this.crystals) c.pulled = true;
+      // 2) hepsi toplanınca (ya da üst sınır dolunca) ekrandaki mermi/füze/bomba temizlenir
+      if (this.screenClearedAt === null) {
+        const gathered = this.crystals.length === 0 || !this.player.alive;
+        if (t >= BOSS_CLEAR_DELAY && (gathered || t >= BOSS_OZ_GATHER_MAX)) {
+          this.clearScreen();
+          this.screenClearedAt = t;
+        }
+        return;
+      }
+      // 3) temiz ekran bir an görünür, sonra bitiş animasyonu
+      if (t - this.screenClearedAt >= BOSS_SCREEN_CLEAR_BEAT) {
         this.enemies = this.enemies.filter((e) => e.hp > 0);
         this.finish(true);
       }
@@ -4503,6 +4603,18 @@ export class World {
     if (busy && this.distance < this.map.length + 200) return;
     this.enemies = this.enemies.filter((e) => e.hp > 0);
     this.finish(true);
+  }
+
+  /** son boss sonrası: havadaki düşman/oyuncu mermileri, füzeler, düşen bombalar, sıradaki seri atışları ve boss tehlike uyarıları silinir */
+  private clearScreen(): void {
+    for (const b of this.enemyBullets) this.events.push({ type: 'shotClear', x: b.x, y: b.y, z: b.z });
+    for (const b of this.bullets) this.events.push({ type: 'shotClear', x: b.x, y: b.y, z: b.z });
+    for (const b of this.bombs) this.events.push({ type: 'shotClear', x: b.x, y: 0.5, z: b.z });
+    this.enemyBullets = [];
+    this.bullets = [];
+    this.bombs = [];
+    this.reservedShots.length = 0;
+    this.hazards = [];
   }
 
   private finish(cleared: boolean): void {

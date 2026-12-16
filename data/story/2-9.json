@@ -1,0 +1,222 @@
+{
+  "map": "2-9",
+  "briefing": [
+    {
+      "text": "*Hangarın tonozunda rüzgâr uğulduyor. Kapının aralığından içeri yağmur sızıyor. Ece pencerenin önünde, sırtı ekibe dönük duruyor.*"
+    },
+    {
+      "who": "ece",
+      "text": "Aynı gece. *pencereden dönmeden* Rüzgâr kuzeyden. Bulutlar alçak. Üç yıl önce de böyleydi."
+    },
+    {
+      "who": "kontrol",
+      "text": "*defterinin eski sayfalarını çeviriyor, bir yerde duruyor* Komutanım, halkanın ortasına giden son yol Gökçeada açıklarından geçiyor. Fırtına bizi yavaşlatacak. Ama Fırtına Hattı'nda yazdığım not Kasırga Kanalı'nda da doğru çıktı: fırtınada Öz'ün sinyali zayıflıyor. *Ece'ye dönerek* Bugün fırtına bizim tarafımızda doktor."
+    }
+  ],
+  "radio": [
+    {
+      "on": "mapStart",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Gökpençe filosunun değerli askerleri. Bugün fırtınanın içinden geçip halkanın ortasına giden son yolu açacağız. Gökyüzü kapalı, hat açık. Herkes yerinde mi?"
+        },
+        {
+          "who": "koca",
+          "text": "Emriniz başımız üstüne komutanım! Fırtına mı? Ben fırtınada doğdum, ha ha ha!"
+        },
+        {
+          "who": "caylak",
+          "text": "E-e-emredersiniz! Komutanım, uçağın her yerini kontrol ettim, şimşek çarparsa da... çarpmasın ama!"
+        }
+      ]
+    },
+    {
+      "on": "section:Gökçeada Açığı",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Komutanım, Gökçeada açığındaki küçük adaya hava savunma bataryası ve sığınak kurulmuş. Bataryaları yıkmazsak rotorlulara yaklaşamayız."
+        }
+      ]
+    },
+    {
+      "on": "section:Rotor Fırtınası",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Saat 12 istikametinden eğik rotorlular. Rüzgâra karşı duruyorlar komutanım; yerlerinde sabit kalıp ateş edecekler."
+        },
+        {
+          "who": "caylak",
+          "text": "BU RÜZGÂRDA NASIL DURUYORLAR!! Bizim uçak yaprak gibi sallanıyor!"
+        }
+      ]
+    },
+    {
+      "on": "section:Şimşek Adası",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Şimşek Adası'nda bir radar var komutanım. Şimşek çaktıkça ekranında bir saniyelik boşluk oluyor; Fırtına Hattı'ndaki gibi. O boşlukta radarı yıkın."
+        }
+      ]
+    },
+    {
+      "on": "section:Kırık Dalga",
+      "lines": [
+        {
+          "who": "ece",
+          "text": "O gece de dalgalar böyle kırılıyordu. Köprünün camına vuruyordu. Kaptan bana döndü ve..."
+        }
+      ]
+    },
+    {
+      "on": "section:Fener Kalıntısı",
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Komutanım, bakın! Kayanın üstünde yıkık bi fener! Bizim Deniz görse ağlardı. Dedem hep der ki biri bakıyorsa ışık yanmalı..."
+        }
+      ]
+    },
+    {
+      "on": "section:Kara Bulut",
+      "lines": [
+        {
+          "who": "ece",
+          "text": "Kaptan bana dönüp geri dönelim dedi. Ben hayır dedim. Örnekler bozulur dedim. Gemi battı, mürettebat kurtuldu, örnekler suya karıştı. Öz'ü o denize ben bıraktım."
+        },
+        {
+          "who": "kontrol",
+          "text": "Doktor, bunu defterime yazmıyorum. Defterime yalnızca şunu yazıyorum: Öz'ü durdurmak için gereken bilgiyi bize getiren kişi sensin."
+        }
+      ]
+    },
+    {
+      "on": "section:Onarım Adası",
+      "lines": [
+        {
+          "who": "usta",
+          "text": "Adaya inin çocuklar. Fırtına geçer. Geçmeyen fırtına görmedim."
+        }
+      ]
+    },
+    {
+      "on": "section:Nefes",
+      "lines": [
+        {
+          "who": "kurtarma",
+          "text": "Kurtarma burada! Komutanım, fırtına sert ama Kurtarma'nın helikopteri daha serttir! Kurtarma bugün kimseyi almaya gelmedi, sadece yanınızda!"
+        }
+      ]
+    },
+    {
+      "on": "bossAppear",
+      "enemy": "gunship",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Ağır taarruz helikopteri saat 12 istikametinden geliyor komutanım. Halkanın ortasına giden yolun son bekçisi."
+        },
+        {
+          "who": "koca",
+          "text": "Burun topu ve kanat altında roket kovanları komutanım! Kovanlardan başlayalım!"
+        }
+      ]
+    },
+    {
+      "on": "bossHalf",
+      "enemy": "gunship",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Helikopter yarı hasarlı komutanım. Şimşek çaktıkça gözü sönüyor, sonra yeniden yanıyor."
+        }
+      ]
+    },
+    {
+      "on": "bossDown",
+      "enemy": "gunship",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Ağır taarruz helikopteri düştü komutanım. Yol açık."
+        }
+      ]
+    },
+    {
+      "on": "mapClear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Görünürde düşman birliği yok. Fuu... Görev başarılı. Komutanım, şimşek çaktığında suyun altındaki ışık bir saniyeliğine söndü. Yerini artık biliyorum: halkanın tam ortası."
+        }
+      ]
+    },
+    {
+      "on": "firstSight:tiltrotor",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Eğik rotorlu komutanım! Rüzgâra yaslanmış, yerinden kıpırdamıyor. Bize kolaylık!"
+        }
+      ]
+    },
+    {
+      "on": "chainHigh",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Heyt be! Fırtınanın içinde zincir! Böyle devam komutanım!"
+        }
+      ]
+    },
+    {
+      "on": "lowHp",
+      "optional": true,
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Komutanım, uçak ölmek üzere! Adaya inin, lütfen!"
+        }
+      ]
+    },
+    {
+      "on": "noDamageBroken",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Fırtına iz bırakır komutanım. Yara izleri yiğidin nişanesidir."
+        }
+      ]
+    }
+  ],
+  "win": [
+    {
+      "who": "ece",
+      "text": "*uçağa* Teşekkür ederim. *sonra komutana* Size de komutanım."
+    }
+  ],
+  "lose": [
+    {
+      "who": "kontrol",
+      "text": "Ağır helikopter ayakta. Yol kapalı."
+    },
+    {
+      "who": "ece",
+      "text": "*bu kez sırtını dönmüyor* Fırtına yarın da olur. Yarın yine deneriz."
+    }
+  ],
+  "interlude": {
+    "title": "Defterin ilk sayfası",
+    "paragraphs": [
+      "Fırtına gece yarısı dindi. Hangarın içinde yalnızca kovaya damlayan suyun sesi kalmıştı.",
+      "Kontrol masasından kalktı, Ece'nin yanına geldi ve eski, köşeleri yıpranmış bir defteri önüne koydu. Kurşun kalem yazıları solmuştu.",
+      "\"Erzurum'daki ilk gecem,\" dedi. \"Kar fırtınasında elektrik kesildi. Uçaklardan biri hattan düştü. Kimse ölmedi ama sabaha kadar ne olduğunu bilmedim.\""
+    ]
+  }
+}

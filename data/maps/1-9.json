@@ -21,18 +21,22 @@
       { "at": 733, "shift": -9, "town": 1 },
       { "at": 772, "shift": 5 },
       { "at": 1461, "shift": 5 }
+    ],
+    "islands": [
+      { "at": 1038, "x": -9, "r": 9 }
     ]
   },
   "sections": [
     { "at": 0, "name": "Yaklaşma" },
     { "at": 213, "name": "Kuru havuzlar", "hint": "depoları yık" },
-    { "at": 283, "name": "Onarım noktası", "hint": "hasarlıysan onarım bölgesine gir" },
     { "at": 507, "name": "Tersane merkezi", "hint": "kara savunmasını kır" },
     { "at": 699, "name": "İç liman" },
     { "at": 881, "name": "Çıkış kanalı" },
+    { "at": 974, "name": "Onarım noktası", "hint": "hasarlıysan onarım bölgesine gir" },
     { "at": 1034, "name": "İkiz fırkateyn", "hint": "fırkateynleri batır" }
   ],
   "spawns": [
+    { "at": 12, "enemy": "swarm_drone", "pattern": "line", "count": 4, "x": 0, "width": 10 },
     { "at": 34, "enemy": "swarm_drone", "pattern": "line", "count": 6, "width": 10, "x": 0 },
     { "at": 49, "enemy": "swarm_drone", "pattern": "v", "count": 6, "drop": "weapon", "x": 0 },
     { "at": 65, "enemy": "patrol_boat", "pattern": "sea", "count": 1, "x": -2 },
@@ -44,10 +48,14 @@
     { "at": 171, "enemy": "swarm_drone", "pattern": "v", "count": 6, "x": 0 },
     { "at": 190, "enemy": "swarm_drone", "pattern": "snake", "count": 6, "x": 0, "entry": "arc", "side": 1 },
     { "at": 208, "enemy": "swarm_drone", "pattern": "line", "count": 6, "width": 10, "x": 0 },
+    { "at": 224, "enemy": "swarm_drone", "pattern": "v", "count": 5, "x": 3 },
     { "at": 236, "enemy": "aa_gun", "pattern": "land", "count": 1, "x": 5 },
     { "at": 239, "enemy": "depot", "pattern": "land", "count": 3, "x": 6, "width": 5 },
     { "at": 242, "enemy": "bunker", "pattern": "land", "count": 1, "x": 4 },
     { "at": 249, "enemy": "jet", "pattern": "pair", "count": 2, "x": 0 },
+    { "at": 280, "enemy": "swarm_drone", "pattern": "snake", "count": 4, "x": -3 },
+    { "at": 291, "enemy": "swarm_drone", "pattern": "line", "count": 4, "x": 0, "width": 10 },
+    { "at": 311, "enemy": "swarm_drone", "pattern": "v", "count": 5, "x": -3 },
     { "at": 333, "enemy": "tank", "pattern": "land", "count": 2, "x": 5, "width": 4 },
     { "at": 343, "enemy": "aa_gun", "pattern": "land", "count": 1, "x": 6 },
     { "at": 353, "enemy": "patrol_boat", "pattern": "sea", "count": 3, "x": -5 },
@@ -81,6 +89,7 @@
     { "at": 728, "enemy": "corvette", "pattern": "sea", "count": 1, "x": -3 },
     { "at": 743, "enemy": "swarm_drone", "pattern": "snake", "count": 9, "x": 0 },
     { "at": 759, "enemy": "gunboat", "pattern": "sea", "count": 1, "x": 0 },
+    { "at": 790, "enemy": "swarm_drone", "pattern": "snake", "count": 4, "x": -3 },
     { "at": 814, "enemy": "swarm_drone", "pattern": "line", "count": 9, "x": 0 },
     { "at": 829, "enemy": "helicopter", "pattern": "line", "count": 1, "x": 0, "entry": "arc" },
     { "at": 847, "enemy": "patrol_boat", "pattern": "sea", "count": 3, "x": 2 },
@@ -88,6 +97,8 @@
     { "at": 881, "enemy": "corvette", "pattern": "sea", "count": 1, "x": -3 },
     { "at": 899, "enemy": "swarm_drone", "pattern": "v", "count": 10, "x": 0, "entry": "arc", "side": 1 },
     { "at": 915, "enemy": "gunboat", "pattern": "sea", "count": 1, "x": -3 },
+    { "at": 947, "enemy": "swarm_drone", "pattern": "line", "count": 4, "x": 0, "width": 10 },
+    { "at": 956, "enemy": "swarm_drone", "pattern": "line", "count": 4, "x": 0, "width": 10 },
     { "at": 970, "enemy": "swarm_drone", "pattern": "snake", "count": 10, "x": 0 },
     { "at": 988, "enemy": "helicopter", "pattern": "pair", "count": 2, "width": 10, "x": 0 },
     { "at": 1006, "enemy": "patrol_boat", "pattern": "sea", "count": 3, "x": 0 },
@@ -95,7 +106,7 @@
     { "at": 1034, "enemy": "frigate", "pattern": "sea", "count": 2, "x": 0 }
   ],
   "zones": [
-    { "at": 283, "type": "repair" }
+    { "at": 978, "type": "repair" }
   ],
   "missions": [
     { "type": "killPct", "value": 1 },

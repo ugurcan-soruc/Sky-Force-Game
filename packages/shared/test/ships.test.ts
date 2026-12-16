@@ -573,8 +573,8 @@ describe('gemi davranışı', () => {
     expect(w.finished).toBe(false);
     expect(w.bossTarget()).not.toBeNull();
     w.devKillAll();
-    // son boss ölünce BOSS_CLEAR_DELAY (1,5 sn) sonra biter
-    for (let i = 0; i < 60 * 2; i++) w.step(idle);
+    // son boss ölünce Öz kristalleri oyuncuya uçar, ekran temizlenir, sonra biter (BOSS_OZ_GATHER_MAX üst sınırıyla)
+    for (let i = 0; i < 60 * 8 && !w.finished; i++) w.step(idle);
     expect(w.finished).toBe(true);
     expect(w.kills).toBe(1);
   });

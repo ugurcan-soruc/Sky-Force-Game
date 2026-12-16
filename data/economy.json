@@ -6,8 +6,8 @@
   "scatterSpeed": 3.5,
   "collectRadius": 1.2,
   "medalOz": 40,
-  "xpPerPoint": 0.021,
-  "medalXp": 120,
+  "xpPerPoint": 0.0095,
+  "medalXp": 55,
   "xpBase": 3000,
   "xpGrowth": 1.07
 }

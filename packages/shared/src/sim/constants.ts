@@ -117,8 +117,13 @@ export const KEY_SPEED_MUL = 1.3;
 export const KEY_ACCEL = 25;
 /** sürükleme: kare başına en fazla bu hızla (uçak hızına göre) */
 export const DRAG_MAX_MUL = 2.3;
+/**
+ * Hava katmanının yükseltmesi: oyuncu ve bütün hava birimleri bu kadar yukarıda uçar. Tepelerdeki kule/cami (tepe ~10)
+ * eski irtifada (oyuncu 7, düşman 5,8-7,5) uçakların içinden geçiyormuş gibi görünüyordu.
+ */
+export const AIR_LIFT = 4;
 /** uçuş yüksekliği (tek irtifa) */
-export const ALT_HIGH = 7;
+export const ALT_HIGH = 7 + AIR_LIFT;
 
 /** oyuncu uçağı ekranın alt/üst kenarına bu kadar (dünya z birimi) yaklaşabilir; uçak modeli kenarda yarı kesilmesin */
 export const PLAYER_EDGE_Z = 1.5;
@@ -274,8 +279,17 @@ export const BOSS_INTRO_TIME = 2;
 /** Boss girişi biter bitmez ilk manevranın başlama gecikmesi (sn): giriş sonrası boş bekleme olmaz. */
 export const BOSS_ENGAGE_MOVE_DELAY = 0.3;
 
-/** Haritadaki son boss öldükten sonra seviyenin tamamlanma gecikmesi (sn): mesafe/kristal/kalan düşman beklenmez. */
+/**
+ * Haritadaki son boss öldükten sonra bitişin en erken başlayabileceği an (sn). Bitiş sırası: boss düşer -> ekrandaki bütün Öz kristalleri
+ * oyuncuya uçar (BOSS_OZ_GATHER_MAX'a dek beklenir) -> ekrandaki mermi/füze/bomba temizlenir -> BOSS_SCREEN_CLEAR_BEAT sonra harita biter.
+ */
 export const BOSS_CLEAR_DELAY = 1.5;
+
+/** Son boss sonrası kristallerin oyuncuya ulaşmasını bekleme üst sınırı (boss ölümünden, sn): dolunca kalanlar bitişte toplanmış sayılır. */
+export const BOSS_OZ_GATHER_MAX = 6;
+
+/** Son boss sonrası ekran temizlendikten bitiş animasyonuna kadar geçen süre (sn): temizlenen ekran bir an görünsün. */
+export const BOSS_SCREEN_CLEAR_BEAT = 0.5;
 
 /**
  * Bekleyen boss için sahnedeki sıradan düşmanların temizlenmesini bekleme üst sınırı (sn): dolunca kalanlar sessizce silinir (kilitlenme koruması).

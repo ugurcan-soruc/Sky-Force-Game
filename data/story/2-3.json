@@ -1,0 +1,214 @@
+{
+  "map": "2-3",
+  "briefing": [
+    {
+      "text": "*Bulutlu bir sabah. Kontrol'ün haritasında güneybatıya bakan okların yanına yeni bir işaret eklenmiş: sisli küçük bir ada ve altında kalın bir daire.*"
+    },
+    {
+      "who": "kontrol",
+      "text": "Komutanım, dünkü okların bir kısmı bu adada kayboluyor. Adanın dibinde eski bir denizaltı sığınağı var; Öz denizaltılarını orada topluyor. Yuvanın kapısında da bir amiral denizaltısı bekliyor."
+    },
+    {
+      "who": "caylak",
+      "text": "Sığınak mı? Suyun altında? *tulumunun paçasını farkında olmadan bir kez daha kıvırıyor* Ben suyun altını düşünmeyi hiç sevmem. Karanlık, soğuk, ne olduğu belli değil..."
+    }
+  ],
+  "radio": [
+    {
+      "on": "mapStart",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Gökpençe filosunun değerli askerleri. Bugün Öz'ün denizaltı yuvasını kapatacağız. Denizaltılar yüzeye çıkmadıkça görünmez; gözünüz suda olsun."
+        },
+        {
+          "who": "koca",
+          "text": "Emriniz başımız üstüne komutanım! Su altı, su üstü, hepsi bizim işimiz evelallah!"
+        },
+        {
+          "who": "caylak",
+          "text": "E-e-emredersiniz... Komutanım, ben kabarcıklara bakarım. Suyun altına bakmam ama, kabarcıklara bakarım!"
+        }
+      ]
+    },
+    {
+      "on": "section:Sığ Sular",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Sığ sularda torpidobotlar ve önleyici jetler var komutanım. Yuvanın ön nöbetçileri."
+        }
+      ]
+    },
+    {
+      "on": "section:Denizaltı Avı",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Denizaltı izleri komutanım. Beş ayrı iz sayıyorum; yüzeye çıktıkları anda vurmanız gerekiyor."
+        },
+        {
+          "who": "caylak",
+          "text": "Kabarcık bir... kabarcık iki... ÜÇ TANE BİRDEN!! Komutanım, saat 12'de!"
+        }
+      ]
+    },
+    {
+      "on": "section:Sis Adası",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Sis Adası saat 9 istikametinde. Kayalarda hava savunması, sığınak ve radar var. Sis yüzünden kameraya geç girecekler komutanım; yakından bakın."
+        }
+      ]
+    },
+    {
+      "on": "section:Derin Su",
+      "lines": [
+        {
+          "who": "ece",
+          "text": "Burada su iki yüz metre derin. Dipte kablolar var, kabloların üstünde Öz'ün mor dalları. Yuva o dalların ortasında."
+        },
+        {
+          "who": "caylak",
+          "text": "İki yüz metre... Ece abla, lütfen anlatma... Ben küçükken iskeleden düştüm, ayağım dibe değmedi... O günden beri..."
+        }
+      ]
+    },
+    {
+      "on": "section:Onarım Adası",
+      "lines": [
+        {
+          "who": "usta",
+          "text": "Adaya inerseniz uçak tazelenir, görev listesindeki o satır gider. Karar sizin komutanım. Gövde dayanıyorsa geçin, dayanmıyorsa inin; ikisi de ayıp değil."
+        }
+      ]
+    },
+    {
+      "on": "section:Sessiz Çukur",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Sinyal kesildi komutanım. Hiçbir şey hareket etmiyor."
+        }
+      ]
+    },
+    {
+      "on": "section:Yuva Sığınağı",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Yuvanın girişinde sığınaklar var komutanım. Sağ yakada. Yıkmamız gerekiyor ki amiral denizaltısı yüzeye çıksın."
+        }
+      ]
+    },
+    {
+      "on": "bossAppear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Amiral denizaltısı yüzeyde komutanım. Yuvanın bekçisi."
+        },
+        {
+          "who": "koca",
+          "text": "Halka halka ateş eder bu komutanım! Halkalar arasındaki boşluğu bekleyin, sonra kulesine!"
+        }
+      ]
+    },
+    {
+      "on": "bossHalf",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Denizaltı yarı hasarlı komutanım. Dalmak istiyor, dalamıyor."
+        }
+      ]
+    },
+    {
+      "on": "bossDown",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Amiral denizaltısı battı komutanım. Yuvanın kapısı kapandı."
+        },
+        {
+          "who": "caylak",
+          "text": "Battı... Yani bu sefer dibe giden o oldu, biz değil! He he..."
+        }
+      ]
+    },
+    {
+      "on": "mapClear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Görünürde düşman birliği yok. Fuu... Görev başarılı. Yuva kapandı. Ama defterdeki okların hepsi buraya gelmiyordu komutanım; çoğu daha güneybatıya gidiyor."
+        }
+      ]
+    },
+    {
+      "on": "firstSight:submarine",
+      "optional": true,
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "KABARCIK!! Komutanım, altından çıkıyor, altından!"
+        }
+      ]
+    },
+    {
+      "on": "ozMilestone",
+      "optional": true,
+      "lines": [
+        {
+          "who": "ece",
+          "text": "Bu kristaller kıyıdakilerden koyu. Deniz dibinde uzun süre büyümüşler."
+        }
+      ]
+    },
+    {
+      "on": "lowHp",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Komutanım, gövde zorlanıyor. Görev listesi beklesin, uçak önce gelir!"
+        }
+      ]
+    },
+    {
+      "on": "noDamageBroken",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Yara izleri yiğidin nişanesidir komutanım. Su altından gelen izi de taşırız!"
+        }
+      ]
+    }
+  ],
+  "win": [
+    {
+      "who": "caylak",
+      "text": "Gövdede su izi bile yok! Komutanım, hep yukarıda kaldınız!"
+    }
+  ],
+  "lose": [
+    {
+      "who": "kontrol",
+      "text": "Amiral denizaltısı ayakta komutanım. Yuva açık."
+    },
+    {
+      "who": "caylak",
+      "text": "Ben uçağı hazırlarım... Suya bakmadan hazırlarım."
+    }
+  ],
+  "interlude": {
+    "title": "Kabarcıklar",
+    "paragraphs": [
+      "Gece yarısı tezgâhın lambası hâlâ yanıyordu. Çaylak elindeki dronu tamir etmiyordu; vidaları sökmüş, sonra yerine takmış, sonra yeniden sökmüştü.",
+      "Koca iki bardak ıhlamurla geldi. \"Uyuyamadın,\" dedi.",
+      "\"Kabarcıkları görüyorum,\" dedi Çaylak. \"Gözümü kapatınca.\""
+    ]
+  }
+}

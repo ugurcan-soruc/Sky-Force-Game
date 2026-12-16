@@ -10,22 +10,6 @@
     },
     {
       "text": "*Çaylak'ın elindeki tornavida yere düşüyor. Eğilip almıyor.*"
-    },
-    {
-      "who": "caylak",
-      "text": "Fe-Fener Burnu... Komutanım, orası benim köyüm. Kardeşim orada. Dedem de..."
-    },
-    {
-      "who": "koca",
-      "text": "*tepsiyi bırakıp Çaylak'ın önüne çömeliyor, tornavidayı alıp avucuna koyuyor* Ha ha! O hâlde bugün senin günün çaylak. Köyünü geri alacağız, sen de uçağı ayakta tutacaksın. Anlaştık mı?"
-    },
-    {
-      "who": "caylak",
-      "text": "*tornavidayı sıkıca kavrıyor* A-anlaştık."
-    },
-    {
-      "who": "usta",
-      "text": "Bugün ekrana iki göz yetmez kızım. Sen bize köyünü tarif et, biz de yolumuzu bulalım."
     }
   ],
   "radio": [
@@ -39,14 +23,6 @@
         {
           "who": "koca",
           "text": "Emriniz başımız üstüne komutanım! Bugün çaylağın köyü için uçuyoruz!"
-        },
-        {
-          "who": "caylak",
-          "text": "E-e-emredersiniz komutanım. Lütfen... lütfen köyümü geri alın."
-        },
-        {
-          "who": "usta",
-          "text": "Kanadınız kırılmasın çocuklar."
         }
       ]
     },
@@ -60,10 +36,6 @@
         {
           "who": "caylak",
           "text": "Kontrol abla... köy daha ne kadar var? Fener görünüyor mu?"
-        },
-        {
-          "who": "kontrol",
-          "text": "Önce fener adası çaylak, sonra köy. Biraz daha. Ümidini kesme."
         }
       ]
     },
@@ -82,10 +54,6 @@
         {
           "who": "caylak",
           "text": "Fener! Komutanım, bu dedemin feneri! Işığı yanıyor... dedem hâlâ yakıyor!"
-        },
-        {
-          "who": "koca",
-          "text": "Duydunuz komutanım! Fener yanıyorsa, yakan biri var demektir!"
         }
       ]
     },
@@ -99,14 +67,6 @@
         {
           "who": "caylak",
           "text": "DENİZ! O DENİZ! Komutanım, kanat sallayın lütfen, görsün! Beni görmese bile uçağı görsün!"
-        },
-        {
-          "who": "koca",
-          "text": "Ha ha! Duydunuz komutanım! Selam verelim küçük hanıma, kuşlar el sallıyor bugün!"
-        },
-        {
-          "who": "caylak",
-          "text": "Gördün mü Deniz'im... gördün mü? Dur orada, dedeni de bırakma. Geliyorum. Köyü bitirince geliyorum."
         }
       ]
     },
@@ -130,10 +90,6 @@
         {
           "who": "caylak",
           "text": "Dedemin feneri... Komutanım, lütfen. Lütfen onu fenere yaklaştırmayın!"
-        },
-        {
-          "who": "koca",
-          "text": "Sakin ol çaylak. Biz buradayız, fener de yanmaya devam edecek. Önce yanlardaki silah kanatlarına komutanım, sonra gövdeye!"
         }
       ]
     },
@@ -144,10 +100,6 @@
         {
           "who": "usta",
           "text": "Yarısı gitti ama yaralı hayvan en tehlikelisidir. Acele etmeyin çocuklar. Sabreden indirir."
-        },
-        {
-          "who": "caylak",
-          "text": "Gövdesi sallanıyor komutanım! Az kaldı, az kaldı!"
         }
       ]
     },
@@ -162,10 +114,6 @@
         {
           "who": "caylak",
           "text": "Fener... fener hâlâ yanıyor komutanım."
-        },
-        {
-          "who": "koca",
-          "text": "Yansın çaylak! Bu gece herkes görsün, komutanın kuşları geldi!"
         }
       ]
     },
@@ -175,42 +123,6 @@
         {
           "who": "kontrol",
           "text": "Fener Burnu temiz. Radarlar sustu, ağır helikopter düştü, köy artık özgür. Fuu... Görev başarılı."
-        },
-        {
-          "who": "koca",
-          "text": "Ha ha ha ha! Duydun mu çaylak? Köyün artık özgür!"
-        },
-        {
-          "who": "caylak",
-          "text": "Komutanım... hepinize... çok teşekkür ederim. Ç-çok..."
-        },
-        {
-          "who": "ece",
-          "text": "Ne güzel bir gün."
-        },
-        {
-          "who": "usta",
-          "text": "Fenerin ışığı bu gece boşa yanmayacak."
-        }
-      ]
-    },
-    {
-      "on": "pickup:weapon",
-      "optional": true,
-      "lines": [
-        {
-          "who": "koca",
-          "text": "Silah paketi! Çaylak, bak sen konuşmayınca ben söylüyorum, roketler artık daha güçlü!"
-        }
-      ]
-    },
-    {
-      "on": "pickup:heal",
-      "optional": true,
-      "lines": [
-        {
-          "who": "caylak",
-          "text": "Onarım paketi! Komutanım alın, bugün uçak bütün dönmeli!"
         }
       ]
     },
@@ -237,32 +149,11 @@
   ],
   "win": [
     {
-      "text": "*Uçak piste iniyor. Kontrol'ün masasındaki eski sahil telsizi cızırdıyor; Çaylak tornavidayı bırakıp telsize koşuyor.*"
-    },
-    {
-      "who": "kontrol",
-      "text": "*defterini kapatıyor ve uzun süre açmıyor* Fener Burnu temiz komutanım. Köyün telsizi yeniden açıldı; biri sizi çağırıyor."
-    },
-    {
       "who": "deniz",
       "text": "*telsizin cızırtısı arasından, soluk soluğa* Abla? ABLA! Kuşları gördüm abla! Fenerin üstünden geçtiler, ben de el salladım. Gördüler mi?"
-    },
-    {
-      "who": "caylak",
-      "text": "*telsizi iki eliyle tutuyor, gülüyor* Gördüler Deniz'im, gördüler. Uçağı ben topladım, biliyor musun?"
-    },
-    {
-      "who": "koca",
-      "text": "Ha ha ha! Selam sana küçük hanım! Yol açılınca sofrada başköşe senin."
-    },
-    {
-      "text": "*Çaylak telsizi bırakıp hangarın kapısına çıkıyor ve ufka doğru el sallıyor. Çok uzakta, fenerin yanında küçük bir el de ona sallıyor olmalı.*"
     }
   ],
   "lose": [
-    {
-      "text": "*Uçak dumanlar içinde iniyor. Çaylak gövdenin altına koşuyor, ama elleri titriyor.*"
-    },
     {
       "who": "caylak",
       "text": "Gövde... gövde sağlam. Hemen hallederim komutanım. Hemen. Köy bekliyor."
@@ -270,14 +161,6 @@
     {
       "who": "kontrol",
       "text": "Burnun savunma hattı kırıldı ama ağır helikopter hâlâ köyün üstünde. Fener hâlâ yanıyor."
-    },
-    {
-      "who": "koca",
-      "text": "*Çaylak'ın yanına çömeliyor* Fener yanıyorsa bekliyorlar demektir çaylak. Yarın ilk iş oraya gidiyoruz."
-    },
-    {
-      "who": "usta",
-      "text": "Fener bir gece daha yanar kızım. Biz de yarın oradayız."
     }
   ],
   "preInterlude": {
@@ -285,11 +168,7 @@
     "paragraphs": [
       "O gece fener yine yandı, ama ışığına yaklaşan tek bir gemi bile olmadı.",
       "Dedem pencerenin önüne oturup uzun uzun denize baktı. Hiçbir şey söylemedi.",
-      "Sabaha karşı tepemizden bir uğultu geçti; alçaktan, çok hızlı.",
-      "Yorganı fırlatıp pencereye koştum.",
-      "...Yoktu. Her seferinde böyle oluyor.",
-      "Kasabada onlara artık bir ad takmışlar: \"komutanın kuşları.\" Ablam da onların yanındaymış, öyle diyorlar.",
-      "Bir gün birini görürsem el sallayacağım. Görürler mi bilmem, ama sallayacağım."
+      "Sabaha karşı tepemizden bir uğultu geçti; alçaktan, çok hızlı."
     ]
   },
   "interlude": {
@@ -297,11 +176,7 @@
     "paragraphs": [
       "Ertesi sabah köy yolu açıldı. Öğleye doğru hangarın kapısına eski bir balıkçı arabası yanaştı; direksiyonda Deniz'in dedesi, yanında Deniz.",
       "Deniz sofrada Koca'nın pişirdiği köfteden üç tane yedi, dördüncüyü elinde tuttu. Çaylak saçlarını okşadı ve uzun süre kimseyle konuşmadı.",
-      "Öz'ün gözleri artık o kıyıya bakmıyordu; fener yine yanabilirdi. Akşam olunca dede fenerin vaktini hatırlattı.",
-      "Deniz arabaya binmeden önce ablasına sarıldı. \"Kalsana,\" dedi.",
-      "Çaylak gülümsedi. \"Daha bitmedi Deniz'im. Kıyının geri kalanı da var.\"",
-      "Araba yola çıktığında Çaylak pistin ucunda durdu ve el salladı. Arabanın penceresinde küçük bir el de ona sallıyordu.",
-      "Koca, hangarın kapısından ikisini de izledi. Sonra içeri girdi, Çaylak'ın tezgâhına bir bardak çay bıraktı ve mutfağa döndü."
+      "Öz'ün gözleri artık o kıyıya bakmıyordu; fener yine yanabilirdi. Akşam olunca dede fenerin vaktini hatırlattı."
     ]
   }
 }

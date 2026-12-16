@@ -11,22 +11,6 @@
     {
       "who": "koca",
       "text": "Balıkhane ha! Ha ha! Akşama balık var demek!"
-    },
-    {
-      "who": "caylak",
-      "text": "Koca abi, fabrikada Öz var, balık değil!"
-    },
-    {
-      "who": "ece",
-      "text": "*camlı dolabın önünden kalkıyor; gözlerinin altı mor* Komutanım, bir şey söylemem lazım. Son haftalarda topladığımız kristaller... her seferinde biraz daha büyük geliyor. Bugün bunu kendi gözümle görmek istiyorum."
-    },
-    {
-      "who": "usta",
-      "text": "*gözlüğünün üstünden Ece'ye bakıyor* Uyumadınız mı doktor?"
-    },
-    {
-      "who": "ece",
-      "text": "Uyurum. Sonra."
     }
   ],
   "radio": [
@@ -40,14 +24,6 @@
         {
           "who": "koca",
           "text": "Anlaşıldı kontrol! Kameralar bende, roketler komutanımda!"
-        },
-        {
-          "who": "caylak",
-          "text": "Emredersiniz komutanım! Uçak pırıl pırıl, bugün çok iyi uçacak!"
-        },
-        {
-          "who": "usta",
-          "text": "Kanadınız kırılmasın çocuklar."
         }
       ]
     },
@@ -57,10 +33,6 @@
         {
           "who": "kontrol",
           "text": "Balıkhanenin binaları Öz'ün elinde. Depoları ve sığınakları yıkarsak fabrikayı ondan geri almış oluruz."
-        },
-        {
-          "who": "koca",
-          "text": "Anlaşıldı. Fabrikayı balıkçılara geri veriyoruz!"
         }
       ]
     },
@@ -74,10 +46,6 @@
         {
           "who": "koca",
           "text": "Bak şuna! Fabrikanın çatısında bir kedi oturmuş, bizi seyrediyor. Bekçisi o herhalde!"
-        },
-        {
-          "who": "caylak",
-          "text": "Kedi düşmesin oradan komutanım! Çatıya dikkat edin, lütfen!"
         }
       ]
     },
@@ -91,10 +59,6 @@
         {
           "who": "kontrol",
           "text": "Ne kadar büyük doktor? Defterime yazmam lazım."
-        },
-        {
-          "who": "ece",
-          "text": "İki katı. Büyüyor Kontrol."
         }
       ]
     },
@@ -104,10 +68,6 @@
         {
           "who": "kontrol",
           "text": "Rıhtımın vinçleri ve iskeleleri Öz'ün elinde, körfezin çıkışını da onlar tutuyor. Hepsini yıkarsak rıhtım yeniden balıkçıların olur."
-        },
-        {
-          "who": "koca",
-          "text": "Sen yolu göster Kontrol, rıhtımı da balıkçılara geri veririz. İlk balık da bizim sofraya!"
         }
       ]
     },
@@ -122,10 +82,6 @@
         {
           "who": "ece",
           "text": "Bacaya nişan alın ama bu sefer daha uzun sürecek. Çekirdek büyüdükçe daha derine gömülüyor."
-        },
-        {
-          "who": "koca",
-          "text": "Derinse derin doktor hanım! Biz de daha çok atarız!"
         }
       ]
     },
@@ -146,10 +102,6 @@
         {
           "who": "ece",
           "text": "Çekirdeği gördüm komutanım. Şimdiye kadar gördüklerimin en büyüğü. Kameradan çıkarmayın lütfen."
-        },
-        {
-          "who": "koca",
-          "text": "Derine gömüldüğü yerden çıkardık doktor hanım! Şimdi sıra balıkta!"
         }
       ]
     },
@@ -159,42 +111,6 @@
         {
           "who": "kontrol",
           "text": "Fırkateyn battı. Balıkhane ve rıhtım temiz, körfez yeniden açık. Görev başarılı."
-        },
-        {
-          "who": "koca",
-          "text": "Akşam balık var dediğimi kimse unutmasın! Elinize sağlık komutanım!"
-        },
-        {
-          "who": "caylak",
-          "text": "Elinize sağlık komutanım! Kontrol abla, çatıdaki kedi hâlâ orada mı?"
-        },
-        {
-          "who": "ece",
-          "text": "Teşekkür ederim komutanım. Kristalleri hangara getirin lütfen. Hepsini."
-        },
-        {
-          "who": "usta",
-          "text": "Doktor, bu akşam biraz uyuyun. Kristaller sabaha kaçmaz."
-        }
-      ]
-    },
-    {
-      "on": "pickup:weapon",
-      "optional": true,
-      "lines": [
-        {
-          "who": "caylak",
-          "text": "Silah paketi! Komutanım, fabrikanın çatısını bile delip geçer!"
-        }
-      ]
-    },
-    {
-      "on": "pickup:heal",
-      "optional": true,
-      "lines": [
-        {
-          "who": "caylak",
-          "text": "Onarım paketi! Alın komutanım, gövde bayram etsin!"
         }
       ]
     },
@@ -231,29 +147,11 @@
   ],
   "win": [
     {
-      "text": "*Uçak piste iniyor. Hangarın önünde yeni bir balık sandığı duruyor; üstüne kıyıdan gelen bir not iliştirilmiş. Sandığın kenarında bir kedi oturmuş, uçağa bakıyor.*"
-    },
-    {
-      "who": "kontrol",
-      "text": "Balıkhane temiz komutanım. Rıhtım yeniden balıkçıların, körfez açık. Not da onlardan: \"Akşam balık bizden.\""
-    },
-    {
       "who": "caylak",
       "text": "*kediyi sevmeye koşuyor* Bu da çatıdaki kediye benziyor! Yürüyerek mi gelmiş?"
-    },
-    {
-      "who": "ece",
-      "text": "*kristal kutusunu iki eliyle taşıyor, kutu ağır* Komutanım, bu akşam size bir şey göstereceğim."
-    },
-    {
-      "who": "koca",
-      "text": "Ha ha ha! Önce balık doktor hanım! Sonra ne isterseniz!"
     }
   ],
   "lose": [
-    {
-      "text": "*Uçak sarsılarak iniyor; kanadında yeşil bir leke var.*"
-    },
     {
       "who": "caylak",
       "text": "*lekeye bakıp kaşlarını çatıyor* Bu ne? Kristal tozu mu? Hemen temizlerim komutanım."
@@ -261,14 +159,6 @@
     {
       "who": "ece",
       "text": "Dokunma kızım! Önce ben bakayım."
-    },
-    {
-      "who": "kontrol",
-      "text": "Fırkateyn körfezin çıkışında kaldı. Rıhtım hâlâ Öz'ün elinde."
-    },
-    {
-      "who": "koca",
-      "text": "Rıhtım bir yere kaçmıyor komutanım. Yarın ilk iş oraya, fırkateynin bacasına da."
     }
   ],
   "interlude": {
@@ -276,10 +166,7 @@
     "paragraphs": [
       "Ece akşam yemeğinden sonra Koca'dan mutfak terazisini istedi. Koca \"Balığı tartacaksanız ben tarttım zaten,\" dedi ama teraziyi getirdi.",
       "Ece kristalleri tek tek tarttı. İlk haftanın kristallerini, sonra bugünküleri. Kontrol her sayıyı defterine yazdı.",
-      "İş bitince Kontrol sayıları alt alta topladı, bir süre baktı ve defteri Ece'ye çevirdi.",
-      "Ece sayılara bakmadı. Bugünün en büyük kristalini avucuna alıp lambanın ışığına tuttu.",
-      "\"Büyüyor,\" dedi. \"Onardıkça büyüyor.\"",
-      "Usta masanın öbür ucundan uçağın gövdesindeki küçük, sönük yeşil ışığa baktı ve çayını soğumaya bıraktı."
+      "İş bitince Kontrol sayıları alt alta topladı, bir süre baktı ve defteri Ece'ye çevirdi."
     ]
   }
 }

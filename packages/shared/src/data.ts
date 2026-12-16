@@ -18,6 +18,11 @@ import map22 from '../../../data/maps/2-2.json';
 import map23 from '../../../data/maps/2-3.json';
 import map24 from '../../../data/maps/2-4.json';
 import map25 from '../../../data/maps/2-5.json';
+import map26 from '../../../data/maps/2-6.json';
+import map27 from '../../../data/maps/2-7.json';
+import map28 from '../../../data/maps/2-8.json';
+import map29 from '../../../data/maps/2-9.json';
+import map210 from '../../../data/maps/2-10.json';
 import type { StoryDef, StoryLine } from './story';
 import story11 from '../../../data/story/1-1.json';
 import story12 from '../../../data/story/1-2.json';
@@ -29,6 +34,16 @@ import story17 from '../../../data/story/1-7.json';
 import story18 from '../../../data/story/1-8.json';
 import story19 from '../../../data/story/1-9.json';
 import story110 from '../../../data/story/1-10.json';
+import story21 from '../../../data/story/2-1.json';
+import story22 from '../../../data/story/2-2.json';
+import story23 from '../../../data/story/2-3.json';
+import story24 from '../../../data/story/2-4.json';
+import story25 from '../../../data/story/2-5.json';
+import story26 from '../../../data/story/2-6.json';
+import story27 from '../../../data/story/2-7.json';
+import story28 from '../../../data/story/2-8.json';
+import story29 from '../../../data/story/2-9.json';
+import story210 from '../../../data/story/2-10.json';
 import hangarStory from '../../../data/story/hangar.json';
 import type { AircraftDef, ChapterDef, EconomyConfig, EnemyDef, MapDef, ScoringConfig } from './types';
 
@@ -40,11 +55,15 @@ export const ECONOMY: EconomyConfig = economyJson as EconomyConfig;
 /** Yapılmış haritalar. Yeni harita: data/maps/<id>.json + buraya bir satır. */
 export const MAPS: readonly MapDef[] = [
   map11, map12, map13, map14, map15, map16, map17, map18, map19, map110,
-  map21, map22, map23, map24, map25,
+  map21, map22, map23, map24, map25, map26, map27, map28, map29, map210,
 ] as MapDef[];
 
 /** Haritaların hikâyesi (data/story, `npm run hikaye` ile docs/hikaye'den üretilir). */
-export const STORIES: readonly StoryDef[] = [story11, story12, story13, story14, story15, story16, story17, story18, story19, story110] as StoryDef[];
+export const STORIES: readonly StoryDef[] = [
+  story11, story12, story13, story14, story15, story16, story17, story18, story19, story110,
+  story21, story22, story23, story24, story25,
+  story26, story27, story28, story29, story210,
+] as StoryDef[];
 /** Haritanın hikâyesi (yoksa null) */
 export const storyFor = (mapId: string): StoryDef | null => STORIES.find((s) => s.map === mapId) ?? null;
 

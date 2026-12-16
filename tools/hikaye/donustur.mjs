@@ -3,6 +3,12 @@
 // Kaynak md dosyalarıdır; data/story/<harita>.json elle düzenlenmez, bu araçla yeniden üretilir.
 // Okunan bölümler: Önsöz kartları, Ara anlatım (öncesi), Brifing, Telsiz (+ Koşullu anlar),
 // Görev sonu raporu (Kazanma / Kaybetme), Ara anlatım / Bölge kapanışı.
+//
+// Oyun kısaltması (oyunKisalt): md dosyaları tam metni tutar, oyuna sade hâli girer. Giriş ve çıkış en çok
+// 3 tıklama olsun, oyun içi telsiz yarıya insin diye: brifing 3 satır; rapor = kapanış telsizinin ilk satırı +
+// zafer raporunun (farklı konuşmacıdan) ilk konuşma satırı; kaybetme 2 konuşma satırı; ara anlatım en çok 3
+// paragraf (tek ekranda gösterilir); önsöz kartları ikişer birleştirilir; güçlendirme toplama (pickup:*)
+// telsizleri atılır; telsiz zincirleri baştan yarısına kısalır (2 satır → 1).
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -56,7 +62,7 @@ function sections(md) {
   return out;
 }
 
-const BOSS_WORDS = { muhrip: 'destroyer', fırkateyn: 'frigate', ağır: 'gunship', kuşatma: 'siege_tank', bombardıman: 'bomber' };
+const BOSS_WORDS = { muhrip: 'destroyer', fırkateyn: 'frigate', ağır: 'gunship', kuşatma: 'siege_tank', bombardıman: 'bomber', 'amiral bombardıman': 'bomber_heavy' };
 
 /** Telsiz başlığından tetikleyiciyi çıkarır: ilk `...` kodu + boss için düşman/sıra */
 function parseTrigger(header, file) {
@@ -153,16 +159,49 @@ function convert(file) {
   return story;
 }
 
+/** Kısaltma sınırları (bkz. dosya başı) */
+const BRIEFING_MAX = 3;
+const LOSE_MAX = 2;
+const PROSE_MAX = 3;
+
+function oyunKisalt(story) {
+  const spoken = (lines) => lines.filter((l) => l.who);
+  story.briefing = story.briefing.slice(0, BRIEFING_MAX);
+  story.radio = story.radio
+    .filter((c) => !c.on.startsWith('pickup:'))
+    .map((c) => {
+      if (c.on === 'mapClear') return { ...c, lines: c.lines.slice(0, 1) };
+      return { ...c, lines: c.lines.slice(0, Math.ceil(c.lines.length / 2)) };
+    });
+  const clearWho = story.radio.find((c) => c.on === 'mapClear')?.lines[0]?.who;
+  const win = spoken(story.win);
+  story.win = [win.find((l) => l.who !== clearWho) ?? win[0]].filter(Boolean);
+  story.lose = spoken(story.lose).slice(0, LOSE_MAX);
+  for (const k of ['interlude', 'preInterlude']) if (story[k]) story[k] = { ...story[k], paragraphs: story[k].paragraphs.slice(0, PROSE_MAX) };
+  if (story.prologue) {
+    const cards = [];
+    for (let i = 0; i < story.prologue.length; i += 2) cards.push(story.prologue.slice(i, i + 2).join(' '));
+    story.prologue = cards;
+  }
+  return story;
+}
+
 const files = readdirSync(SRC)
   .filter((f) => /^\d+-\d+-.*\.md$/.test(f))
   .sort((a, b) => a.localeCompare(b, 'tr', { numeric: true }));
-const stories = files.map(convert);
+const stories = files.map(convert).map(oyunKisalt);
 
 // hangar tanıtımı (haritaya bağlı değil): "## Diyalog" bölümü → data/story/hangar.json
 const HANGAR = 'hangar-gelistirme.md';
 const hangarMd = readFileSync(join(SRC, HANGAR), 'utf8').replace(/\r\n/g, '\n');
 const hangarSec = sections(hangarMd).find((s) => s.title === 'Diyalog');
-const hangar = { id: 'hangar', lines: hangarSec ? quoteLines(hangarSec.body).map((l) => storyLine(l, HANGAR)) : [] };
+/** satır sonundaki "{odak: x}" işareti → focus alanı (rehberin vurguladığı yer) */
+const focusLine = (raw) => {
+  const m = raw.match(/\s*\{odak:\s*([\w-]+)\}\s*$/);
+  const line = storyLine(m ? raw.slice(0, m.index) : raw, HANGAR);
+  return m ? { ...line, focus: m[1] } : line;
+};
+const hangar = { id: 'hangar', lines: hangarSec ? quoteLines(hangarSec.body).map(focusLine) : [] };
 if (!hangar.lines.length) problems.push(`${HANGAR}: "Diyalog" boş`);
 if (problems.length) {
   console.error('Hikâye dönüştürülemedi:\n  ' + problems.join('\n  '));

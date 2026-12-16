@@ -51,8 +51,9 @@ export function runMap(map: MapDef, shift: number): MapRun {
   let f = 0;
   const failures: string[] = [];
   const tag = `${map.id}/kayma=${shift}`;
-  // üst sınır: siege hp x20 stresi oyuncu hasarı düşünce ~650 sn sürer
-  for (; f < 60 * 900 && !w.finished; f++) {
+  // üst sınır: siege hp x20 stresi oyuncu hasarı düşünce ~650 sn sürer; 2-10'un ikiz fırkateyn + muhribi kaydırılmış
+  // nişanla (kayma -3) 900 sn'yi aşabiliyor (kaydırmasız ~750 sn). Test kaçışı ölçer, bitirme süresini değil.
+  for (; f < 60 * 1200 && !w.finished; f++) {
     const b = botInput(w);
     p.hp = p.maxHp;
     p.invuln = 0;

@@ -43,7 +43,7 @@ export const WAR_SMOKE_SIZE = 1.1;
 /** kaynak belirme süresi (sn; parça kurulunca) ve pencerenin üst kenarındaki solma mesafesi: duman birden belirmesin */
 const WAR_FADE_IN = 1.2;
 const WAR_EDGE_FADE = 8;
-/** duman en çok bu irtifaya kadar çıkar (uçuş irtifası ALT_HIGH = 7'nin altında: uçak/mermi üstte kalır) */
+/** duman en çok bu irtifaya kadar çıkar (uçuş irtifası ALT_HIGH = 11'in altında: uçak/mermi üstte kalır) */
 export const WAR_SMOKE_CEIL = 6;
 /** alev boyut ve parlaklık çarpanı */
 export const WAR_FLAME_SIZE = 1.5;

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   SCROLL_SPEED,
   ALT_HIGH,
+  CAM_Y,
   BOMB_FALL,
   BOMB_LEAD,
   MAPS,
@@ -44,9 +45,10 @@ describe('tek irtifa', () => {
     steps(w, 30);
     const b = w.enemies.find((e) => e.def.id === 'bunker')!;
     expect(b).toBeTruthy();
-    // sığınağın altına git ve ateş et (menzile girmesi alan boyuna bağlı)
+    // ekranda sığınağın hizasına git ve ateş et (menzile girmesi alan boyuna bağlı). İsabet ekrandaki üst üste binmeyle sayılır:
+    // kamera x = 0'dan eğik baktığı için uçuş irtifasındaki hiza x'i, yerdeki x'in (CAM_Y - ALT_HIGH) / CAM_Y katıdır.
     for (let i = 0; i < lead(w) + 60 * 3 && w.structuresDestroyed === 0; i++) {
-      w.player.x = b.x;
+      w.player.x = (b.x * (CAM_Y - ALT_HIGH)) / (CAM_Y - b.y);
       w.step(idle);
     }
     expect(w.structuresDestroyed).toBe(1);

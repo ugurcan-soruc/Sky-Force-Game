@@ -11,25 +11,6 @@
     {
       "who": "koca",
       "text": "*sesi her zamanki gibi gür, ama gözleri haritada* Son gemiler... Kontrol, aralarında bir muhrip var mı?"
-    },
-    {
-      "text": "*Kontrol cevap vermeden önce defterine bakıyor. Sonra başını kaldırıyor.*"
-    },
-    {
-      "who": "kontrol",
-      "text": "Var Koca."
-    },
-    {
-      "who": "koca",
-      "text": "Ha ha... Biliyordum. *haritadaki son boş noktaya parmağını koyuyor* Hadi komutanım. Bu kıyının işini bitirelim."
-    },
-    {
-      "who": "ece",
-      "text": "Fırtına var komutanım. Fırtına Hattı'ndaki notları hatırlıyor musunuz? Bugün işimize yarayabilir."
-    },
-    {
-      "who": "usta",
-      "text": "*herkesin bardağını dolduruyor* Bugün herkes birbirine yaslansın."
     }
   ],
   "radio": [
@@ -47,14 +28,6 @@
         {
           "who": "caylak",
           "text": "E-emredersiniz komutanım! Uçak hazır! Hepimiz hazırız!"
-        },
-        {
-          "who": "ece",
-          "text": "Hazırım komutanım."
-        },
-        {
-          "who": "usta",
-          "text": "Kanadınız kırılmasın çocuklar."
         }
       ]
     },
@@ -64,10 +37,6 @@
         {
           "who": "kontrol",
           "text": "Onarım noktası komutanım. Fırtına sert, uçağınız yorulduysa girin."
-        },
-        {
-          "who": "koca",
-          "text": "Arkanızdayım komutanım. Fırtına da olsa, kale de olsa."
         }
       ]
     },
@@ -77,10 +46,6 @@
         {
           "who": "kontrol",
           "text": "Komutanım, kale Öz'ün kıyıdaki son mevzii. Surlardaki sığınakları ve avludaki bataryaları yıkarsanız kale yeniden bizim."
-        },
-        {
-          "who": "koca",
-          "text": "Anlaşıldı kontrol. Surları bataryalar tutuyorsa bataryaları kaldırırız!"
         }
       ]
     },
@@ -109,10 +74,6 @@
         {
           "who": "kontrol",
           "text": "Fırkateyn göründü komutanım. Muhribin önündeki son gemi."
-        },
-        {
-          "who": "koca",
-          "text": "Karayel'in kapı bekçisi bu komutanım. Bunu geçersek yol açılır. Bacasına!"
         }
       ]
     },
@@ -123,10 +84,6 @@
         {
           "who": "kontrol",
           "text": "Fırkateyn battı komutanım. Muhribin önü açıldı. Açık denizde bekliyor."
-        },
-        {
-          "who": "usta",
-          "text": "İyi. Şimdi bir nefes alın çocuklar. Asıl iş şimdi başlıyor."
         }
       ]
     },
@@ -136,10 +93,6 @@
         {
           "who": "kontrol",
           "text": "Şimşek çaktıkça gözleri sönüyor. Fırtına Hattı'ndaki notum doğruymuş. Komutanım, şimşekten sonraki saniye sizin!"
-        },
-        {
-          "who": "ece",
-          "text": "Sen olmasan bunu hiç fark etmezdik Kontrol."
         }
       ]
     },
@@ -154,14 +107,6 @@
         {
           "who": "koca",
           "text": "Biliyordum. Hep geri gelir o. Hiç yarı yolda bırakmadı beni."
-        },
-        {
-          "who": "caylak",
-          "text": "Koca abi..."
-        },
-        {
-          "who": "koca",
-          "text": "Bu sefer yalnız değilim çaylak. Sen de buradasın, hepiniz buradasınız."
         }
       ]
     },
@@ -172,10 +117,6 @@
         {
           "who": "koca",
           "text": "Makine dairesi orta güvertenin altında komutanım. Ben size yolu göstereyim. Ama son atış... son atış sizin."
-        },
-        {
-          "who": "koca",
-          "text": "Hadi Karayel. Bu sefer gerçekten dinlen."
         }
       ]
     },
@@ -190,10 +131,6 @@
         {
           "who": "caylak",
           "text": "Koca abi... iyi misin?"
-        },
-        {
-          "who": "koca",
-          "text": "İyiyim çaylak. Uzun zamandır ilk kez gerçekten iyiyim."
         }
       ]
     },
@@ -203,42 +140,6 @@
         {
           "who": "kontrol",
           "text": "Muhrip battı. Demir Kale temiz, kıyıda Öz'ün tek bir gemisi kalmadı. Fuu... Görev başarılı. Kıyı... kıyı bizim."
-        },
-        {
-          "who": "koca",
-          "text": "Ha ha ha ha! Hoşça kal Karayel! Zafer sizin komutanım!"
-        },
-        {
-          "who": "caylak",
-          "text": "Kıyının hepsi bizim komutanım! Deniz'e anlatacağım, hepsini anlatacağım!"
-        },
-        {
-          "who": "ece",
-          "text": "Teşekkür ederim. Hepinize."
-        },
-        {
-          "who": "usta",
-          "text": "Şükür. Bugünü de atlattık. Eyvallah çocuklar."
-        }
-      ]
-    },
-    {
-      "on": "pickup:weapon",
-      "optional": true,
-      "lines": [
-        {
-          "who": "caylak",
-          "text": "Silah paketi! Komutanım, son gün için tam zamanında!"
-        }
-      ]
-    },
-    {
-      "on": "pickup:heal",
-      "optional": true,
-      "lines": [
-        {
-          "who": "caylak",
-          "text": "Onarım paketi! Alın komutanım, kale duvarları sert!"
         }
       ]
     },
@@ -275,29 +176,11 @@
   ],
   "win": [
     {
-      "text": "*Fırtına dinerken uçak piste iniyor. Hangarın kapısında Koca duruyor; bu kez dışarı çıkıp gitmiyor, uçağı bekliyor.*"
-    },
-    {
-      "who": "kontrol",
-      "text": "Demir Kale alındı komutanım. Bataryalar sustu, kıyıda Öz'ün gemisi kalmadı. *defterine bir şey yazıp kapatıyor* Fırkateyn de muhrip de battı."
-    },
-    {
       "who": "koca",
       "text": "*uçağın burnunu avucuyla sıvazlıyor* Ha ha ha! Sağ ol kuş. Sağ olun komutanım."
-    },
-    {
-      "who": "caylak",
-      "text": "*kanatlardaki izleri sayıyor* Yedi, sekiz... Komutanım, bu kanat kıyının bütün hikâyesini taşıyor!"
-    },
-    {
-      "who": "usta",
-      "text": "Şükür."
     }
   ],
   "lose": [
-    {
-      "text": "*Fırtınanın içinde uçak yalpalayarak iniyor. Ufukta muhribin karaltısı hâlâ duruyor.*"
-    },
     {
       "who": "caylak",
       "text": "Bu gece uyumuyorum komutanım. Sabaha uçak hazır."
@@ -305,14 +188,6 @@
     {
       "who": "kontrol",
       "text": "Muhrip ayakta, kalenin bataryaları da. Kıyı henüz bizim değil."
-    },
-    {
-      "who": "koca",
-      "text": "*ufka bakıyor; sonra komutana dönüp gülümsüyor* O bekler komutanım. Hep bekler. Yarın yine."
-    },
-    {
-      "who": "usta",
-      "text": "Bu kıyıya çok emek verdik. Bir gün daha veririz."
     }
   ],
   "interlude": {
@@ -320,11 +195,7 @@
     "paragraphs": [
       "Demir Kale'nin bataryaları sustuğunda surların üstünde yalnızca kristallerin mor ışığı kalmıştı. Öz kıyıdaki son mevziini burada kurmuş, burayı bırakmak istememişti.",
       "Önce fırkateyn battı, sonra muhrip ikinci kez battı. Bu sefer Koca, son atışı komutana bıraktı. Kıyıda Öz'ün tek bir gemisi kalmadı.",
-      "O gece sofrayı Usta kurdu. Koca kenara çekilmek için bir hamle yaptı; Usta bir şey demeden ona bir sandalye çekti. Koca oturdu. Bütün yemek boyunca konuşmadı, ama kalkmadı da.",
-      "Yemekten sonra Kontrol büyük haritayı masaya serdi. Sis Adaları'ndan başlayan ince çizgi artık kâğıdın ortasına kadar uzanıyordu: kıyıdan içeri, Anadolu'nun ortasına.",
-      "Doktor Ece çizginin ucuna parmağını koydu. \"Krater,\" dedi.",
-      "Ertesi sabah sandıklar yeniden kapatıldı. \"BATTANIYE\", \"GULUMSE\", \"KAFEIN\". Kontrol defterlerini bir kutuya dizdi, Ece camlı dolaptaki tüpleri tek tek pamuğa sardı, Çaylak tezgâhın köşesindeki uçak resmini katlayıp cebine koydu.",
-      "Usta her zamankinden erken kalktı ve çayı iki demlik yaptı. Yol uzundu."
+      "O gece sofrayı Usta kurdu. Koca kenara çekilmek için bir hamle yaptı; Usta bir şey demeden ona bir sandalye çekti. Koca oturdu. Bütün yemek boyunca konuşmadı, ama kalkmadı da."
     ]
   }
 }

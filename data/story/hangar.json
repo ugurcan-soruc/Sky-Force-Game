@@ -2,9 +2,6 @@
   "id": "hangar",
   "lines": [
     {
-      "text": "*Hangarın camlı dolabı yeşil bir ışıkla parlıyor. Ece dolabın önünde, elinde bir cam tüp. Çaylak uçağın kanadının altında, tornavidası ağzında.*"
-    },
-    {
       "who": "ece",
       "text": "Komutanım, topladığınız kristaller burada. Hepsi susmuş; ağla bağı kopmuş ama onarma huyu yerinde. Artık onları uçağa rastgele sıkıştırmayacağız."
     },
@@ -13,47 +10,13 @@
       "text": "*tornavidayı ağzından alıyor* He he he... Rastgele değildi ki, şey... biraz rastgeleydi >_<"
     },
     {
-      "who": "ece",
-      "text": "Damla'nın elleri doğru yeri buluyor. Ben yalnızca hangi kristalin nereye gideceğini söyleyeceğim. Takan o olacak."
-    },
-    {
-      "text": "*Geliştirmeler için uçağa dokunun. Her geliştirme dolaptaki Öz'le ödenir ve yalnızca o uçağa takılır.*",
+      "text": "*Geliştirmeler için uçağa dokunun. Her geliştirme dolaptaki Öz'le ödenir.*",
       "focus": "aircraft"
     },
     {
       "who": "ece",
-      "text": "Ateşleme devresine giden kristal, iki roket arasındaki bekleyişi kısaltır. Her kademede yüzde on.",
-      "focus": "fireRate"
-    },
-    {
-      "who": "caylak",
-      "text": "OOO! Bir de roket başlıkları var komutanım! Her başlığa bi tutam kristal tozu, roket her kademede yüzde yirmi beş daha sert vurur! Hepsi bende!",
-      "focus": "damage"
-    },
-    {
-      "who": "ece",
-      "text": "Gövdeye giden kristal tozu kaplamaya karışır ve kaplama küçük çizikleri kendi kapatır. Her kademede gövde yüzde yirmi daha fazla dayanır.",
-      "focus": "hull"
-    },
-    {
-      "who": "ece",
-      "text": "Mühimmat ayrı bir iş. İlk kademede roket çarptığı yerin çevresindekileri de vurur. İkincide kanadın altına bir rampa takarız: arada bir, hedefini kendisi bulan iki füze atar. Nişanı yine siz alırsınız. Pahalıdır, ama bir kez takılınca bir daha sökmeyiz.",
-      "focus": "munition"
-    },
-    {
-      "who": "caylak",
-      "text": "Gü-güdümlü roket... Komutanım, onu taktığım gün herkese pasta yapacağım. Söz.",
-      "focus": "munition"
-    },
-    {
-      "who": "ece",
-      "text": "Uçaktaki kristal yerdekileri kendine çeker. Mıknatısı güçlendirirsek çekme menzili her kademede yüzde yirmi beş artar. Daha az dolaşır, daha çok toplarsınız.",
-      "focus": "magnet"
-    },
-    {
-      "who": "ece",
-      "text": "Son olarak batarya. Kristal destekli batarya, uçağın yeteneğini her kademede yüzde on beş daha çabuk hazırlar.",
-      "focus": "abilityCd"
+      "text": "Her satır uçağın bir parçası: ateşleme, kanatlar, gövde, mühimmat, mıknatıs, batarya. Neye yaradığı altında yazıyor; Öz'ünüz hangisine yetiyorsa Damla onu takar.",
+      "focus": "sheet"
     },
     {
       "who": "ece",

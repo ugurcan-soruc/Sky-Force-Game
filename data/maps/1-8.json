@@ -28,11 +28,13 @@
     { "at": 0, "name": "Sis" },
     { "at": 200, "name": "Birinci ada", "hint": "adayı temizle" },
     { "at": 382, "name": "Radar adası", "hint": "radarları sustur" },
-    { "at": 603, "name": "Köy adası", "hint": "hasarlıysan onarım bölgesine gir" },
+    { "at": 603, "name": "Köy adası" },
     { "at": 868, "name": "Son ada" },
+    { "at": 870, "name": "Onarım noktası", "hint": "hasarlıysan onarım bölgesine gir" },
     { "at": 990, "name": "Bombardıman uçağı" }
   ],
   "spawns": [
+    { "at": 12, "enemy": "swarm_drone", "pattern": "line", "count": 4, "x": 0, "width": 10 },
     { "at": 34, "enemy": "swarm_drone", "pattern": "v", "count": 6, "x": 0 },
     { "at": 49, "enemy": "patrol_boat", "pattern": "sea", "count": 1, "x": -4 },
     { "at": 65, "enemy": "swarm_drone", "pattern": "line", "count": 5, "drop": "weapon", "x": 0 },
@@ -70,6 +72,8 @@
     { "at": 572, "enemy": "swarm_drone", "pattern": "v", "count": 8, "x": 0, "entry": "arc", "side": -1 },
     { "at": 620, "enemy": "depot", "pattern": "land", "count": 2, "x": -7, "width": 3 },
     { "at": 628, "enemy": "bunker", "pattern": "land", "count": 1, "x": -7 },
+    { "at": 666, "enemy": "swarm_drone", "pattern": "snake", "count": 4, "x": 3 },
+    { "at": 686, "enemy": "swarm_drone", "pattern": "snake", "count": 4, "x": -3 },
     { "at": 713, "enemy": "tank", "pattern": "land", "count": 2, "x": -7, "width": 4 },
     { "at": 718, "enemy": "swarm_drone", "pattern": "line", "count": 8, "x": 0 },
     { "at": 719, "enemy": "aa_gun", "pattern": "land", "count": 1, "x": -6 },
@@ -79,6 +83,7 @@
     { "at": 780, "enemy": "swarm_drone", "pattern": "snake", "count": 9, "x": 0 },
     { "at": 795, "enemy": "patrol_boat", "pattern": "sea", "count": 3, "x": 0 },
     { "at": 814, "enemy": "gunboat", "pattern": "sea", "count": 1, "x": -3 },
+    { "at": 844, "enemy": "swarm_drone", "pattern": "line", "count": 4, "x": 0, "width": 10 },
     { "at": 867, "enemy": "swarm_drone", "pattern": "v", "count": 9, "x": 0, "entry": "arc", "side": 1 },
     { "at": 877, "enemy": "aa_gun", "pattern": "land", "count": 2, "x": -6, "width": 3 },
     { "at": 883, "enemy": "bunker", "pattern": "land", "count": 1, "x": -6 },
@@ -92,7 +97,7 @@
     { "at": 990, "enemy": "bomber", "pattern": "line", "count": 1, "x": 0 }
   ],
   "zones": [
-    { "at": 624, "type": "repair" }
+    { "at": 884, "type": "repair" }
   ],
   "missions": [
     { "type": "killPct", "value": 1 },

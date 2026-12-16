@@ -5,6 +5,7 @@ import type { Controller } from '../game/controller';
 import { ui, useUi } from '../game/uiStore';
 import { store } from '../state';
 import { HangarTour } from './HangarTour';
+import { WorldMap } from './WorldMap';
 import { fmt } from './hooks';
 import './panels.css';
 
@@ -206,11 +207,8 @@ export function MapScreen({ c }: { c: Controller }) {
   const canFly = c.isUnlocked(aircraft);
   useUi((s) => s.profileRev);
   const tier = useUi((s) => s.tier);
-  const best = store.profile.bestScore[tier];
-  const cleared = store.profile.cleared;
-  const medals = store.profile.medals[tier];
   return (
-    <Shell c={c} title="HARİTA" kicker="10 bölüm">
+    <Shell c={c} title="HARİTA" kicker="Sefer rotası">
       <div className="tier-pick" role="tablist">
         {TIERS.map((t) => (
           <button key={t} role="tab" aria-selected={t === tier} className={`tier-btn${t === tier ? ' on' : ''}`} onClick={() => c.setTier(t)}>
@@ -218,62 +216,7 @@ export function MapScreen({ c }: { c: Controller }) {
           </button>
         ))}
       </div>
-      <div className="map-grid">
-        {CHAPTERS.map((ch) => {
-          const built = ch.maps.filter((id) => MAPS.some((m) => m.id === id));
-          return (
-            <div key={ch.id} className={`map-ch panel ${built.length ? '' : 'locked'}`}>
-              <div className="map-ch-head">
-                <span className="mono">{String(ch.id).padStart(2, '0')}</span>
-                <span className="map-ch-name">{ch.name}</span>
-              </div>
-              {ch.maps.length ? (
-                <div className="map-nodes">
-                  {ch.maps.map((id) => {
-                    const map = MAPS.find((m) => m.id === id);
-                    const mapOpen = !!map && c.isMapUnlocked(id);
-                    const open = mapOpen && c.isTierUnlocked(id, tier);
-                    const prevTier = previousTier(tier);
-                    const tierReason = map && prevTier ? `${TIER_NAMES[prevTier]}'de ${map.missions.length} madalya gerekli` : '';
-                    const lockReason = !mapOpen ? 'Önceki haritayı bitir' : tierReason;
-                    const done = cleared.includes(id);
-                    const sub = !map ? 'yakında' : !open ? (mapOpen ? 'kilitli' : 'önceki haritayı bitir') : best[id] ? fmt.format(best[id]) : map.name;
-                    return (
-                      <button
-                        key={id}
-                        className={`map-node${map && !open ? ' locked' : ''}${done ? ' cleared' : ''}`}
-                        disabled={!open || !canFly}
-                        onClick={() => c.startMission(id, tier)}
-                        title={!map ? 'Yakında' : open ? map.name : lockReason}
-                      >
-                        <span className="mono">
-                          {done ? '✓ ' : ''}
-                          {map && mapOpen && !open ? '🔒 ' : ''}
-                          {id}
-                        </span>
-                        <small>{sub}</small>
-                        {map && map.missions.length > 0 && (
-                          <span
-                            className="map-medals"
-                            title={`Madalya ${map.missions.filter((m) => (medals[id] ?? []).includes(missionId(m))).length}/${map.missions.length}`}
-                          >
-                            {map.missions.map((m) => (
-                              <i key={missionId(m)} className={(medals[id] ?? []).includes(missionId(m)) ? 'on' : ''} title={missionLabel(m)} />
-                            ))}
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="map-soon">Yakında</div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-      {!canFly && <div className="hg-note warn">Seçili uçak kilitli: Hangar'dan açık bir uçak seçin.</div>}
+      <WorldMap c={c} tier={tier} canFly={canFly} />
     </Shell>
   );
 }

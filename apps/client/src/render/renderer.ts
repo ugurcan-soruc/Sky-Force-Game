@@ -13,7 +13,7 @@ import { ColorCurves } from '@babylonjs/core/Materials/colorCurves';
 import { Effect } from '@babylonjs/core/Materials/effect';
 import { ImageProcessingConfiguration } from '@babylonjs/core/Materials/imageProcessingConfiguration';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
-import type { Texture } from '@babylonjs/core/Materials/Textures/texture';
+import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
@@ -66,7 +66,9 @@ const HURT_TINT = { r: 1, g: 0.05, b: 0.08 };
 const VIGNETTE_WEIGHT = 3.1;
 const HURT_WEIGHT = 13;
 const HANGAR_MASK = 0x10000000;
-/** hangarda uçağın ekran dikey konumu (NDC, -1 alt); hg-arrow okları aynı yüzdeye --hg-plane-y ile bağlanır */
+/** hangar arka planı (Blender'da render edilmiş hangar içi, tools/blender/hangar_sahne.py) */
+const HANGAR_BG_URL = 'ui/hangar.jpg';
+/** hangarda uçağın ekran dikey konumu (NDC, -1 alt); hg-arrow okları aynı orana --hg-plane-y ile bağlanır */
 const HANGAR_NDC_Y = -0.24;
 const NORMAL_MASK = 0x0fffffff;
 
@@ -667,12 +669,17 @@ export class Renderer {
   setHangar(on: boolean): void {
     if (on === this.hangarOn) return;
     this.hangarOn = on;
-    document.documentElement.style.setProperty('--hg-plane-y', `${(((1 - HANGAR_NDC_Y) / 2) * 100).toFixed(2)}%`);
+    // birimsiz oran (0 üst, 1 alt): CSS sahne (#stage) yüksekliğiyle çarpar
+    document.documentElement.style.setProperty('--hg-plane-y', ((1 - HANGAR_NDC_Y) / 2).toFixed(4));
     if (on && !this.hangarBg) {
-      this.hangarBg = new Layer('hangarBg', 'ui/hangar.jpg', this.scene, true);
-      this.hangarBg.layerMask = HANGAR_MASK;
+      const bg = new Layer('hangarBg', null, this.scene, true);
+      bg.layerMask = HANGAR_MASK;
       // resim zaten render edilmiş (ışıklı): pozlama + ACES + bloom onu patlatmasın diye kısılır
-      this.hangarBg.color = new Color4(0.42, 0.42, 0.42, 1);
+      bg.color = new Color4(0.42, 0.42, 0.42, 1);
+      // resim gelene dek kapalı: yüklenemeyen doku Babylon'da kırmızı-siyah dama çizer
+      bg.isEnabled = false;
+      this.hangarBg = bg;
+      this.loadHangarBg(0);
     }
     this.camera.layerMask = on ? HANGAR_MASK : NORMAL_MASK;
     if (on) {
@@ -687,6 +694,33 @@ export class Renderer {
       if (this.player) this.player.root.rotation.y = 0;
     }
     this.setCameraMode(on ? 'hangar' : 'menu', true);
+  }
+
+  /**
+   * Hangar arka plan resmini yükler; başarılıysa katmana bağlayıp açar. Yüklenemezse (ör. dev sunucusu o an yeniden başlıyor)
+   * artan aralıkla (1, 2, 4, 8, en çok 10 sn) yeniden dener; o sürede katman kapalı kalır, dama deseni hiç görünmez.
+   */
+  private loadHangarBg(attempt: number): void {
+    const bg = this.hangarBg;
+    if (!bg) return;
+    const tex: Texture = new Texture(
+      HANGAR_BG_URL,
+      this.scene,
+      true,
+      true,
+      Texture.TRILINEAR_SAMPLINGMODE,
+      () => {
+        if (this.hangarBg !== bg) return tex.dispose();
+        bg.texture?.dispose();
+        bg.texture = tex;
+        bg.isEnabled = true;
+      },
+      () => {
+        tex.dispose();
+        if (this.hangarBg !== bg) return;
+        window.setTimeout(() => this.loadHangarBg(attempt + 1), Math.min(10_000, 1000 * 2 ** attempt));
+      },
+    );
   }
 
   /** Oklarla uçak değişimi: yeni uçak dir yönünden kayarak gelir (setAircraft'tan hemen sonra çağrılır). */
@@ -1212,6 +1246,9 @@ export class Renderer {
           this.onShockwave(ev);
           break;
         case 'deflect':
+          this.fx.hit(new Vector3(ev.x, ev.y + 0.2, ev.z));
+          break;
+        case 'shotClear':
           this.fx.hit(new Vector3(ev.x, ev.y + 0.2, ev.z));
           break;
         case 'splash':

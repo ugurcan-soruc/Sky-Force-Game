@@ -3,7 +3,8 @@ import { HANGAR_TUTORIAL, MAPS, STORIES, enemyById, mapById, storyFor, validateS
 
 describe('hikâye verisi', () => {
   it('her haritanın hikâyesi var', () => {
-    for (const m of MAPS.filter((x) => x.id.startsWith('1-'))) expect(storyFor(m.id), m.id).not.toBeNull(); // Bölüm 2'nin hikâyesi yok (storyFor null döner)
+    const WITH_STORY = MAPS.map((m) => m.id);
+    for (const id of WITH_STORY) expect(storyFor(id), id).not.toBeNull();
   });
 
   for (const s of STORIES) {
@@ -37,13 +38,16 @@ describe('hikâye verisi', () => {
 });
 
 describe('hangar tanıtımı', () => {
-  it('Ece anlatır, Çaylak takar; bütün geliştirmeler anılır, uzun çizgi yok', () => {
-    expect(HANGAR_TUTORIAL.length).toBeGreaterThan(5);
+  it('kısa rehber: 5-6 adım, Ece ve Çaylak; önce uçağa dokundurur, sonra listeyi gösterir, uzun çizgi yok', () => {
+    expect(HANGAR_TUTORIAL.length).toBeGreaterThanOrEqual(5);
+    expect(HANGAR_TUTORIAL.length).toBeLessThanOrEqual(6);
     const who = new Set(HANGAR_TUTORIAL.map((l) => l.who).filter(Boolean));
     expect(who.has('ece')).toBe(true);
     expect(who.has('caylak')).toBe(true);
+    const focus = HANGAR_TUTORIAL.map((l) => l.focus);
+    expect(focus.indexOf('aircraft')).toBeGreaterThanOrEqual(0);
+    expect(focus.indexOf('sheet')).toBeGreaterThan(focus.indexOf('aircraft'));
     const all = HANGAR_TUTORIAL.map((l) => l.text).join(' ');
-    for (const w of ['yüzde on beş', 'yüzde yirmi', 'yüzde yirmi beş', 'Mühimmat', 'batarya']) expect(all).toContain(w);
-    expect(all).not.toMatch(/[—–]/);
+    expect(all).not.toMatch(/[—–{}]/);
   });
 });

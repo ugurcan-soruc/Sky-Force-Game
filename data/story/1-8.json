@@ -11,22 +11,6 @@
     {
       "who": "caylak",
       "text": "O zaman... nasıl yolu bulacağız?"
-    },
-    {
-      "who": "kontrol",
-      "text": "*kâğıdı komutana doğru çeviriyor; adalar, rotalar, küçük saat işaretleri* Ekranlara hiç güvenmedim zaten. Erzurum'da kar fırtınasında elektrik kesildiğinde böyle çalışırdık. Ben size yolu söyleyeceğim."
-    },
-    {
-      "who": "koca",
-      "text": "Ha ha ha! Kontrol, sen bu defterle gemi bile yürütürsün!"
-    },
-    {
-      "who": "ece",
-      "text": "*kâğıda eğiliyor* Radarların yerlerini de işaretlemişsiniz... Bu çizgiler nereye gidiyor?"
-    },
-    {
-      "who": "kontrol",
-      "text": "Henüz bilmiyorum doktor. Bugün öğreneceğiz."
     }
   ],
   "radio": [
@@ -40,14 +24,6 @@
         {
           "who": "koca",
           "text": "Anlaşıldı kontrol! Sen yolu söyle, biz gideriz!"
-        },
-        {
-          "who": "caylak",
-          "text": "E-emredersiniz komutanım. Sis... sis sevmiyorum ama Kontrol abla varken korkmam."
-        },
-        {
-          "who": "usta",
-          "text": "Kanadınız kırılmasın çocuklar."
         }
       ]
     },
@@ -70,10 +46,6 @@
         {
           "who": "ece",
           "text": "Karaya mı? Öz neden karaya baksın ki?"
-        },
-        {
-          "who": "kontrol",
-          "text": "Doğuya doktor. Hepsi doğuya bakıyor. Not ediyorum."
         }
       ]
     },
@@ -87,10 +59,6 @@
         {
           "who": "koca",
           "text": "Ha ha! Ben hiçbir şey görmüyorum ama Kontrol görüyor! Kontrol, sen bir harikasın!"
-        },
-        {
-          "who": "kontrol",
-          "text": "Bana değil adaya bakın komutanım. Saat 3'te bir batarya var, sis onu saklıyor."
         }
       ]
     },
@@ -100,10 +68,6 @@
         {
           "who": "kontrol",
           "text": "Son radar sustu. Ama... sinyal hâlâ gidiyor. Adalardan değil artık. Daha derinden. Karaya doğru."
-        },
-        {
-          "who": "ece",
-          "text": "Bir yeri çağırıyor."
         }
       ]
     },
@@ -114,10 +78,6 @@
         {
           "who": "kontrol",
           "text": "Sensörlere sisin içinden bir uğultu geliyor komutanım... Bombardıman uçağı! Saat 12, alçalıyor!"
-        },
-        {
-          "who": "caylak",
-          "text": "Ekranda şurada! Sisin içinde kanatların altında yeşil ışıklar var, motorlar orası!"
         }
       ]
     },
@@ -138,10 +98,6 @@
         {
           "who": "kontrol",
           "text": "Bombardıman uçağı sisin içinde düştü komutanım. Saat 12'de artık hiçbir şey yok."
-        },
-        {
-          "who": "ece",
-          "text": "Düşerken doğuya dönmeye çalıştı Kontrol. Bunu da yaz lütfen."
         }
       ]
     },
@@ -151,38 +107,6 @@
         {
           "who": "kontrol",
           "text": "Bombardıman uçağı düştü, bütün radarlar yıkıldı, adalar temiz. Görev başarılı. ...Hangara dönün komutanım. Çizmem gereken bir şey var."
-        },
-        {
-          "who": "koca",
-          "text": "Bugünün kahramanı kontrol! Bu akşam ilk çay ona!"
-        },
-        {
-          "who": "caylak",
-          "text": "Sisten çıktık! Kontrol abla, sen olmasan kaybolurduk!"
-        },
-        {
-          "who": "usta",
-          "text": "Kontrol, sende pilot gözü var kızım. Bunu benden duy."
-        }
-      ]
-    },
-    {
-      "on": "pickup:weapon",
-      "optional": true,
-      "lines": [
-        {
-          "who": "caylak",
-          "text": "Sisin içinde parlayan şu şey... silah paketi! Alın komutanım!"
-        }
-      ]
-    },
-    {
-      "on": "pickup:heal",
-      "optional": true,
-      "lines": [
-        {
-          "who": "caylak",
-          "text": "Onarım paketi! Komutanım alın, sis gövdeyi ıslatmış!"
         }
       ]
     },
@@ -209,29 +133,11 @@
   ],
   "win": [
     {
-      "text": "*Uçak sisin içinden pistin ışıklarına doğru iniyor. Kontrol daha motor susmadan masadaki kâğıdın başına geçmiş.*"
-    },
-    {
-      "who": "kontrol",
-      "text": "Sis Adaları temiz komutanım. Bombardıman uçağı düştü. *kâğıda bir çizgi çekiyor* Ve radarların hepsi aynı yere bakıyordu."
-    },
-    {
       "who": "ece",
       "text": "*kâğıdın üstüne eğiliyor* Doğu... Anadolu'nun içi."
-    },
-    {
-      "who": "caylak",
-      "text": "Orada ne var ki?"
-    },
-    {
-      "who": "usta",
-      "text": "*çayını yudumluyor* Bunu öğreneceğiz kızım. Ama bugün değil."
     }
   ],
   "lose": [
-    {
-      "text": "*Uçak sisin içinden zar zor çıkıp iniyor.*"
-    },
     {
       "who": "caylak",
       "text": "Sis kanatlara su doldurmuş. Bu gece kuruturum, sabaha hazır."
@@ -239,14 +145,6 @@
     {
       "who": "kontrol",
       "text": "Bombardıman uçağı sisin içinde kayboldu, adalardaki radarlar da ayakta. Sis yarın da sürerse yine ben yol göstereceğim."
-    },
-    {
-      "who": "koca",
-      "text": "Kontrol yolu biliyorsa biz kaybolmayız komutanım."
-    },
-    {
-      "who": "usta",
-      "text": "Sis kalkar. Sabır."
     }
   ],
   "interlude": {
@@ -254,9 +152,7 @@
     "paragraphs": [
       "O gece Kontrol, defterinin son sayfasını yırtmadan çevirdi ve arka kapağın içine bir harita çizdi.",
       "Önce kıyıyı çizdi; sonra Sahil Hattı'nı, Balıkçı Koyu'nu, Liman Ağzı'nı, fırtınayı ve sisi. Her birinin yanına küçük bir tarih yazdı.",
-      "En son, Sis Adaları'ndan doğuya doğru ince bir çizgi çekti. Çizgi kâğıdın kenarına kadar gitti ve orada durdu, çünkü kâğıt bitmişti.",
-      "Ece bir süre arkasında durup baktı. \"Kâğıt yetmiyor,\" dedi.",
-      "Kontrol başını kaldırmadı. \"Yarın daha büyüğünü bulurum.\""
+      "En son, Sis Adaları'ndan doğuya doğru ince bir çizgi çekti. Çizgi kâğıdın kenarına kadar gitti ve orada durdu, çünkü kâğıt bitmişti."
     ]
   }
 }

@@ -18,6 +18,7 @@
     { "type": "structuresPct", "value": 0.6 }
   ],
   "spawns": [
+    { "at": 12, "enemy": "swarm_drone", "pattern": "line", "count": 4, "x": 0, "width": 10 },
     { "at": 34, "enemy": "swarm_drone", "pattern": "line", "count": 4, "x": 0, "width": 6 },
     { "at": 52, "enemy": "swarm_drone", "pattern": "snake", "count": 5, "x": -3 },
     { "at": 70, "enemy": "swarm_drone", "pattern": "v", "count": 5, "x": 0, "width": 10 },
@@ -27,6 +28,10 @@
     { "at": 143, "enemy": "swarm_drone", "pattern": "line", "count": 6, "x": 0, "width": 12 },
     { "at": 161, "enemy": "swarm_drone", "pattern": "snake", "count": 5, "x": -3, "entry": "arc", "side": 1 },
     { "at": 184, "enemy": "patrol_boat", "pattern": "sea", "count": 1 },
+    { "at": 205, "enemy": "swarm_drone", "pattern": "line", "count": 4, "x": 0, "width": 10 },
+    { "at": 225, "enemy": "swarm_drone", "pattern": "line", "count": 4, "x": 0, "width": 10 },
+    { "at": 245, "enemy": "swarm_drone", "pattern": "snake", "count": 4, "x": -3 },
+    { "at": 265, "enemy": "swarm_drone", "pattern": "line", "count": 4, "x": 0, "width": 10 },
     { "at": 288, "enemy": "gunboat", "pattern": "sea", "count": 1 },
     { "at": 291, "enemy": "aa_gun", "pattern": "land", "count": 1, "x": 5 },
     { "at": 299, "enemy": "depot", "pattern": "land", "count": 2, "x": 6, "width": 3 },
@@ -52,6 +57,8 @@
     { "at": 538, "enemy": "corvette", "pattern": "sea", "count": 1, "drop": "heal" },
     { "at": 554, "enemy": "swarm_drone", "pattern": "line", "count": 7, "x": 0, "width": 14 },
     { "at": 577, "enemy": "swarm_drone", "pattern": "line", "count": 5, "x": 0, "width": 10 },
+    { "at": 599, "enemy": "swarm_drone", "pattern": "snake", "count": 4, "x": -3 },
+    { "at": 619, "enemy": "swarm_drone", "pattern": "line", "count": 4, "x": 0, "width": 10 },
     { "at": 634, "enemy": "swarm_drone", "pattern": "v", "count": 7, "x": 0, "width": 14 },
     { "at": 650, "enemy": "swarm_drone", "pattern": "snake", "count": 7, "x": 4, "entry": "arc", "side": 1 },
     { "at": 665, "enemy": "helicopter", "pattern": "pair", "count": 2, "x": 0, "width": 12, "entry": "arc" },
@@ -73,16 +80,20 @@
       { "at": 460, "shift": -6 },
       { "at": 494, "shift": 0 },
       { "at": 1279, "shift": 0 }
+    ],
+    "islands": [
+      { "at": 793, "x": -9, "r": 9 }
     ]
   },
   "zones": [
-    { "at": 242, "type": "repair" }
+    { "at": 733, "type": "repair" }
   ],
   "sections": [
     { "at": 0, "name": "Liman girişi" },
     { "at": 200, "name": "Liman depoları", "hint": "depoları yık" },
-    { "at": 234, "name": "Liman atölyesi", "hint": "hasarlıysan onarım bölgesine gir" },
+    { "at": 234, "name": "Liman atölyesi" },
     { "at": 426, "name": "Liman ağzı" },
+    { "at": 718, "name": "Onarım noktası", "hint": "hasarlıysan onarım bölgesine gir" },
     { "at": 778, "name": "Fırkateyn" }
   ]
 }

@@ -1,0 +1,214 @@
+{
+  "map": "2-8",
+  "briefing": [
+    {
+      "text": "*Gri bir sabah. Hangarın tonozundan damlayan su bir kovada tıkırdıyor. Kontrol'ün haritasında halkanın batısına, yeni bir kurşun kalem dairesi eklenmiş.*"
+    },
+    {
+      "who": "kontrol",
+      "text": "Komutanım, halkanın batısında eski bir gemi mezarlığı var. Yıllar içinde orada batan ya da terk edilen gemiler. Dün gece oradan geçen kablo sinyalleri tek bir noktada birleşiyor. Öz o noktayı bir amiral denizaltısıyla koruyor."
+    },
+    {
+      "who": "caylak",
+      "text": "Kablo dediğiniz... internet kablosu falan mı?"
+    }
+  ],
+  "radio": [
+    {
+      "on": "mapStart",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Gökpençe filosunun değerli askerleri. Bugün Öz'ün kablolarının düğümlendiği yere iniyoruz. Düğümü koruyan amiral denizaltısını batırırsak, halkanın ortasına giden son kapıyı da açmış oluruz."
+        },
+        {
+          "who": "koca",
+          "text": "Emriniz başımız üstüne komutanım! Düğümü çözmek bizim işimiz, evelallah!"
+        },
+        {
+          "who": "caylak",
+          "text": "E-emredersiniz komutanım. Gemi mezarlığı... adı bile tüylerimi diken diken etti ama olsun!"
+        }
+      ]
+    },
+    {
+      "on": "section:Şamandıralar",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Komutanım, şamandıraların arasından botlar geçiyor, üstlerinde önleyici jetler. Şamandıralar kabloların yerini gösteriyor; Öz nöbetini onların başında tutuyor."
+        }
+      ]
+    },
+    {
+      "on": "section:Kablo Hattı",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Kablo hattının üstünde denizaltılar var. Komutanım, hepsini batırmamız gerekiyor; onlar kabloların bekçisi."
+        }
+      ]
+    },
+    {
+      "on": "section:Batık Adası",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Batık Adası saat 9 istikametinde. Kayalara hava savunması, sığınak ve radar kurulmuş. Radarı yıkarsak düğümün çevresi kör kalır."
+        }
+      ]
+    },
+    {
+      "on": "section:Gemi Mezarlığı",
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Şu paslı olan bi yük gemisi komutanım, makinesi benim gençliğimden kalma. Yanındaki eski bir römorkör. Hepsinin çarkını bilirim ben..."
+        },
+        {
+          "who": "caylak",
+          "text": "Hepsi burada yatıyor... Kimse onlara bakmamış..."
+        }
+      ]
+    },
+    {
+      "on": "section:Onarım Adası",
+      "lines": [
+        {
+          "who": "usta",
+          "text": "Adaya inin çocuklar. Mezarlıkta acele edilmez."
+        }
+      ]
+    },
+    {
+      "on": "section:Paslı Direkler",
+      "lines": [
+        {
+          "who": "ece",
+          "text": "Komutanım, kamerayı biraz sola alın. Kablolara bakın. Hepsi... hepsi aynı yöne gidiyor."
+        },
+        {
+          "who": "kontrol",
+          "text": "Doğrulanıyor. Kabloların hepsi halkanın ortasına uzanıyor."
+        }
+      ]
+    },
+    {
+      "on": "section:Kablo Düğümü",
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Düğüm karşımızda komutanım! Sığınaklar düğümün başında, önce onlar!"
+        }
+      ]
+    },
+    {
+      "on": "bossAppear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Amiral denizaltısı yüzeye çıkıyor komutanım. Düğümün bekçisi bu."
+        },
+        {
+          "who": "koca",
+          "text": "Derin Yuva'dakinin aynısı komutanım! Kablo düğümünün üstünde duruyor, kaçamaz. Ateşi bitince kulesine!"
+        }
+      ]
+    },
+    {
+      "on": "bossHalf",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Denizaltı yarı hasarlı komutanım. Kablolardaki ışık titriyor."
+        }
+      ]
+    },
+    {
+      "on": "bossDown",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Amiral denizaltısı battı komutanım. Düğüm koptu."
+        },
+        {
+          "who": "koca",
+          "text": "Ha ha ha! Rahat uyu koca balık. Zafer sizin komutanım!"
+        }
+      ]
+    },
+    {
+      "on": "mapClear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Görünürde düşman birliği yok. Denizaltılar battı, düğüm koptu. Fuu... Görev başarılı. Halkanın ortasına giden bütün kapılar açık."
+        }
+      ]
+    },
+    {
+      "on": "firstSight:submarine",
+      "optional": true,
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Kabarcık! Kabarcık var komutanım! Altından bi şey çıkıyor!"
+        }
+      ]
+    },
+    {
+      "on": "ozMilestone",
+      "optional": true,
+      "lines": [
+        {
+          "who": "ece",
+          "text": "Bu kristaller çok eski. Öz burada üç yıldır büyüyor."
+        }
+      ]
+    },
+    {
+      "on": "lowHp",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Komutanım, gövde zorlanıyor. Bir adaya uğrayalım, mezarlık bizi beklesin!"
+        }
+      ]
+    },
+    {
+      "on": "noDamageBroken",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Yara izleri yiğidin nişanesidir komutanım. Gemiler de böyle anlatır hikâyesini."
+        }
+      ]
+    }
+  ],
+  "win": [
+    {
+      "who": "caylak",
+      "text": "*uçağın gövdesindeki tuz lekesini siliyor* Bugün çok üzüldüm komutanım... ama gemiler artık rahat. Değil mi?"
+    }
+  ],
+  "lose": [
+    {
+      "who": "kontrol",
+      "text": "Amiral denizaltısı ayakta. Düğüm sağlam."
+    },
+    {
+      "who": "caylak",
+      "text": "Ben uçağı hazırlarım komutanım. Bu gece hiç uyumam."
+    }
+  ],
+  "interlude": {
+    "title": "Eşik",
+    "paragraphs": [
+      "O akşam Koca çorbayı pişirdi, herkese dağıttı, sonra kendi tabağını almadan hangarın kapısına çıktı.",
+      "Ece de oradaydı. Eşiğe oturmuş, karanlık denize bakıyordu. Koca bir şey sormadan yanına oturdu.",
+      "\"Ben onu oraya götürdüm Koca,\" dedi Ece. \"Fırtına çıktığında kaptan geri dönelim dedi. Ben hayır dedim. Sonra gemi battı, örnekler suya karıştı. Kimse ölmedi, ama her şey oradan başladı.\""
+    ]
+  }
+}

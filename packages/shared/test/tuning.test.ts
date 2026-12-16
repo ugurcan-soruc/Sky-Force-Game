@@ -48,7 +48,8 @@ describe('resolveTuning', () => {
     }
     const late = resolveTuning(withId('9-5'));
     expect(late.hp).toBe(1.6);
-    expect(late.density).toBe(1);
+    expect(late.density).toBe(1.4);
+    expect(late.unitHp).toBe(2);
     expect(late.fireInterval).toBe(0.8);
     expect(late.bulletSpeed).toBe(1.2);
   });

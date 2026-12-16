@@ -18,6 +18,7 @@
     { "type": "structuresPct", "value": 0.6 }
   ],
   "spawns": [
+    { "at": 12, "enemy": "swarm_drone", "pattern": "line", "count": 4, "x": 0, "width": 10 },
     { "at": 34, "enemy": "swarm_drone", "pattern": "line", "count": 4, "x": 0, "width": 6 },
     { "at": 52, "enemy": "swarm_drone", "pattern": "snake", "count": 4, "x": -3 },
     { "at": 70, "enemy": "swarm_drone", "pattern": "line", "count": 4, "x": 3, "width": 8, "drop": "weapon" },
@@ -31,6 +32,10 @@
     { "at": 208, "enemy": "patrol_boat", "pattern": "sea", "count": 3 },
     { "at": 229, "enemy": "jet", "pattern": "pair", "count": 2, "x": 0 },
     { "at": 242, "enemy": "swarm_drone", "pattern": "v", "count": 6, "x": 0, "width": 12 },
+    { "at": 270, "enemy": "swarm_drone", "pattern": "line", "count": 4, "x": 0, "width": 10 },
+    { "at": 290, "enemy": "swarm_drone", "pattern": "snake", "count": 4, "x": 3 },
+    { "at": 310, "enemy": "swarm_drone", "pattern": "v", "count": 5, "x": -3 },
+    { "at": 330, "enemy": "swarm_drone", "pattern": "line", "count": 4, "x": 0, "width": 10 },
     { "at": 348, "enemy": "swarm_drone", "pattern": "snake", "count": 6, "x": 3 },
     { "at": 356, "enemy": "aa_gun", "pattern": "land", "count": 1, "x": 5 },
     { "at": 364, "enemy": "swarm_drone", "pattern": "line", "count": 6, "x": 0, "width": 14 },
@@ -75,12 +80,13 @@
     ]
   },
   "zones": [
-    { "at": 259, "type": "repair" }
+    { "at": 648, "type": "repair" }
   ],
   "sections": [
     { "at": 0, "name": "Koy ağzı" },
-    { "at": 256, "name": "İskele", "hint": "hasarlıysan onarım bölgesine gir" },
+    { "at": 256, "name": "İskele" },
     { "at": 478, "name": "Koyun içi" },
+    { "at": 640, "name": "Onarım noktası", "hint": "hasarlıysan onarım bölgesine gir" },
     { "at": 700, "name": "Kuşatma tankı" }
   ]
 }

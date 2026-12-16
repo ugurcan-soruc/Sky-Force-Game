@@ -366,17 +366,20 @@
   cursor: pointer;
   transition: transform 0.15s;
 }
-/* oklar uçağın ekran yüksekliğinde: renderer --hg-plane-y'yi (uçağın dikey ekran yüzdesi) yazar */
+/* oklar uçağın ekran yüksekliğinde: renderer --hg-plane-y'yi (uçağın sahnedeki dikey oranı, 0-1) yazar.
+   fixed konum pencereye göredir; sahne (#stage, boyut kabı) ortalandığından cq birimleriyle sahnenin kenarına taşınır:
+   masaüstündeki 9:16 sütunun içinde kalır, telefonda sahne = pencere olduğundan aynı sonuç */
 .hg-arrow {
   position: fixed;
-  top: var(--hg-plane-y, 62%);
+  top: calc(50vh - 50cqh + var(--hg-plane-y, 0.62) * 100cqh);
+  top: calc(50dvh - 50cqh + var(--hg-plane-y, 0.62) * 100cqh);
   margin-top: -36px;
 }
 .hg-arrow.left {
-  left: 14px;
+  left: calc(50vw - 50cqw + 14px);
 }
 .hg-arrow.right {
-  right: 14px;
+  right: calc(50vw - 50cqw + 14px);
 }
 .hg-arrow svg {
   display: block;

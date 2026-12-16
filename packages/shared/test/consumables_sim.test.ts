@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { refill } from './boss.helpers';
 import {
   BULLET_SPEED,
+  CONSUMABLE_DROP_COOLDOWN,
   CONSUMABLE_KINDS,
   CONSUMABLE_UID_BASE,
   SHIELD_DURATION,
@@ -237,17 +238,21 @@ describe('toplanabilir sarf', () => {
   /** n hedef doğrudan öldürülür; düşen sarf pickup'ları döner */
   function killMany(upgrades: Up | undefined, n: number): { w: World; kinds: string[] } {
     const w = mk(upgrades);
-    for (let i = 0; i < n; i++) addEnemy(w, 'tank', (i % 7) - 3, w.player.z + 10, 1);
-    w.devKillAll();
+    // ölümler 1 sn arayla: sarf düşüşleri arasında CONSUMABLE_DROP_COOLDOWN bekleme var
+    for (let i = 0; i < n; i++) {
+      addEnemy(w, 'tank', (i % 7) - 3, w.player.z + 10, 1);
+      w.devKillAll();
+      w.time += 1;
+    }
     return { w, kinds: w.pickups.filter((pk) => CONSUMABLE_KINDS.includes(pk.kind as never)).map((pk) => pk.kind) };
   }
 
-  it('ölümde ~%6 olasılıkla düşer; yalnız kapasitesi > 0 olan türlerden', () => {
+  it('ölümde ~%2 olasılıkla, en az 15 sn arayla düşer; yalnız kapasitesi > 0 olan türlerden', () => {
     const none = killMany(undefined, 600);
     expect(none.kinds).toHaveLength(0); // kalkan kapasitesi 0
     const only = killMany({ shield: 1 }, 600);
-    expect(only.kinds.length).toBeGreaterThan(10);
-    expect(only.kinds.length).toBeLessThan(80);
+    expect(only.kinds.length).toBeGreaterThan(3);
+    expect(only.kinds.length).toBeLessThanOrEqual(600 / CONSUMABLE_DROP_COOLDOWN + 1);
     expect(new Set(only.kinds)).toEqual(new Set(['shield']));
     for (const pk of only.w.pickups.filter((q) => CONSUMABLE_KINDS.includes(q.kind as never))) expect(pk.uid).toBeGreaterThanOrEqual(CONSUMABLE_UID_BASE);
   });

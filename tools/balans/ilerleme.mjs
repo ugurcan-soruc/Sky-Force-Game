@@ -25,30 +25,8 @@ const PLAYERS = [
 ];
 const HARD = (id) => id.startsWith('killPct') || id.startsWith('noDamage');
 
-function botInput(w) {
-  const p = w.player;
-  let tx = null;
-  let best = Infinity;
-  for (const e of w.enemies) {
-    if (e.hp <= 0 || e.z < p.z) continue;
-    const d = e.z - p.z;
-    if (d < best) {
-      best = d;
-      tx = e.x;
-    }
-  }
-  if (tx === null) {
-    for (const c of w.crystals) {
-      const d = Math.abs(c.z - p.z) + Math.abs(c.x - p.x);
-      if (d < best) {
-        best = d;
-        tx = c.x;
-      }
-    }
-  }
-  const dx = tx === null ? -p.x : tx - p.x;
-  return { dragX: 0, dragZ: 0, axisX: Math.max(-1, Math.min(1, dx * 0.8)), axisZ: 0 };
-}
+/** oyunun kendi botu (packages/shared/src/sim/bot.ts): boss'ları da indirir */
+const botInput = S.botInput;
 
 // aynı harita + aynı geliştirmelerle sonuç değişmez (deterministik): önbellek
 const cache = new Map();
@@ -56,7 +34,8 @@ function play(map, upgrades) {
   const key = map.id + JSON.stringify(upgrades);
   if (!cache.has(key)) {
     const w = new World(map, 'tb2', { god: true, upgrades });
-    for (let i = 0; i < 60 * 600 && !w.finished; i++) w.step(botInput(w));
+    for (let i = 0; i < 60 * 900 && !w.finished; i++) w.step(botInput(w));
+    if (!w.result) throw new Error(`${map.id}: bot 15 dk içinde bitiremedi`);
     cache.set(key, w.result);
   }
   return cache.get(key);
@@ -81,11 +60,11 @@ function simulate(player) {
       score: raw.score * player.score,
       medals: raw.medals.map((m) => ({ ...m, done: m.done && (player.hardMedals || !HARD(m.id)) })),
     };
-    const prev = p.medals[mapId] ?? [];
+    const prev = p.medals.normal[mapId] ?? [];
     const wasUnlocked = upgradesUnlocked(p);
     const levelBefore = p.pilotLevel;
     const rw = applyRunRewards(p, res, prev);
-    p.medals[mapId] = [...new Set([...prev, ...res.medals.filter((m) => m.done).map((m) => m.id)])];
+    p.medals.normal[mapId] = [...new Set([...prev, ...res.medals.filter((m) => m.done).map((m) => m.id)])];
     markCleared(p, mapId);
     earned += rw.oz + rw.medalOz;
     if (!wasUnlocked && upgradesUnlocked(p)) events.push(`${i + 1}. görev (${mapId}): geliştirmeler açıldı, elde ${Math.round(p.oz)} Öz`);

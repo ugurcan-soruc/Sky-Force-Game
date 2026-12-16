@@ -11,22 +11,6 @@
     {
       "who": "kontrol",
       "text": "Hattın ucunda ağır bir taarruz helikopteri nöbet tutuyor. İki saldırı koridoru tespit ettik."
-    },
-    {
-      "who": "koca",
-      "text": "İki mi? *kahkahası tonozda yankılanıyor* Siz emredin komutanım, üçüncüsünü de biz buluruz!"
-    },
-    {
-      "who": "usta",
-      "text": "*çay bardağını tezgâha bırakıyor* Önce denizi temizleyin çocuklar, sonra kıyıya dönün. Kıyı sizi bekler, deniz beklemez."
-    },
-    {
-      "who": "caylak",
-      "text": "K-komutanım! Uçakları... yani, şey, uçakları ben topladım. İlk seferden bütün getirirseniz çok sevinirim! *tornavidasını arkasına saklıyor*"
-    },
-    {
-      "who": "koca",
-      "text": "Ha ha ha ha! Duydunuz komutanım, çaylağın emri bu!"
     }
   ],
   "radio": [
@@ -40,14 +24,6 @@
         {
           "who": "koca",
           "text": "Emriniz başımız üstüne komutanım! Her zorluğu aşarız evelallah!"
-        },
-        {
-          "who": "caylak",
-          "text": "E-e-emredersiniz komutanım. B-bu yeşil şeyler beni geriyor biraz, ama elimden geleni yapacağım!"
-        },
-        {
-          "who": "usta",
-          "text": "Gazamız mübarek olsun çocuklar."
         }
       ]
     },
@@ -57,10 +33,6 @@
         {
           "who": "caylak",
           "text": "Şurdaki bi kargo uçağı... Eski tarım dronları... Hepsi özün eline geçmiş..."
-        },
-        {
-          "who": "koca",
-          "text": "Üzülme çaylak. Onları özün elinden kurtarmak bizim görevimiz. Vurduğumuz her makine kurtardığımız 1 makine demek."
         }
       ]
     },
@@ -70,10 +42,6 @@
         {
           "who": "kontrol",
           "text": "Koca, saat 12 istikametinden eski kıyı sahil güvenlik botları olan düşman gemileri yaklaşıyor."
-        },
-        {
-          "who": "koca",
-          "text": "Anlaşıldı kontrol. Yanlış adama çattılar."
         }
       ]
     },
@@ -83,10 +51,6 @@
         {
           "who": "kontrol",
           "text": "Kıyı köyünün önündeyiz komutanım. Öz buraya savunma hattı kurmuş: toplar, bunkerler, tanklar. Hepsini yıkmadan kasabaya girmeyin."
-        },
-        {
-          "who": "koca",
-          "text": "Anlaşıldı kontrol. Hattın arkasını ben kolluyorum komutanım, siz önüne bakın!"
         }
       ]
     },
@@ -105,10 +69,6 @@
         {
           "who": "caylak",
           "text": "Ne-neden görünürde kimse yok? KİMSE YOK MUUU!!"
-        },
-        {
-          "who": "koca",
-          "text": "Durumu erken fark edip kaçmışlardır muhtemelen. Biz de kasabayı geri almak için geldik zaten, sen endişe etme çaylak."
         }
       ]
     },
@@ -132,10 +92,6 @@
         {
           "who": "koca",
           "text": "Ağırsa ağır vururuz Kontrol. Hadi komutanım, bakalım kimin rotoru dayanacak!"
-        },
-        {
-          "who": "caylak",
-          "text": "B-bu çok büyük komutanım! Ama uçak sağlam, söz veriyorum, sağlam!"
         }
       ]
     },
@@ -146,10 +102,6 @@
         {
           "who": "usta",
           "text": "Yarısı gitti. Şimdi sabır çocuklar; yaralı kuş en çok o zaman çırpınır."
-        },
-        {
-          "who": "caylak",
-          "text": "Du-dumanı çıkmaya başladı! Devam edin komutanım, devam edin!"
         }
       ]
     },
@@ -164,10 +116,6 @@
         {
           "who": "caylak",
           "text": "Düştü... Bir zamanlar belki bir yük helikopteriydi, yazık."
-        },
-        {
-          "who": "koca",
-          "text": "Artık kimsenin esiri değil çaylak. O da kurtuldu."
         }
       ]
     },
@@ -177,18 +125,6 @@
         {
           "who": "kontrol",
           "text": "Ağır helikopter düştü, sahil hattı bizim. Görünürde düşman birliği yok. Fuu... Görev başarılı."
-        },
-        {
-          "who": "koca",
-          "text": "Ha ha ha ha! Zafer sizin komutanım!"
-        },
-        {
-          "who": "caylak",
-          "text": "Uçağımız düşecek diye çok korktum! Elinize sağlık komutanım!"
-        },
-        {
-          "who": "usta",
-          "text": "Şükür bugünü de atlattık. Eyvallah çocuklar."
         }
       ]
     },
@@ -209,10 +145,6 @@
         {
           "who": "koca",
           "text": "Heyt be! Çaylak, bu manevra senin marifetindi değil mi?"
-        },
-        {
-          "who": "caylak",
-          "text": "He he he... Çok bir şey yapmadım ya >_<"
         }
       ]
     },
@@ -225,43 +157,15 @@
           "text": "Yara izleri yiğidin nişanesidir, taşımaktan onur duyar."
         }
       ]
-    },
-    {
-      "on": "pickup:overdrive",
-      "optional": true,
-      "lines": [
-        {
-          "who": "caylak",
-          "text": "OOO! Güdüm! Komutanım, roketleri düşmana hedeflemenize gerek bile yok!"
-        }
-      ]
     }
   ],
   "win": [
     {
-      "text": "*Uçak piste iniyor. Çaylak, tekerlekler daha durmadan koşturmaya başlamış bile.*"
-    },
-    {
-      "who": "kontrol",
-      "text": "Sahil hattı temiz komutanım. Ağır helikopter düştü, radarlar sustu. *kurşun kalemle bir şey not ediyor*"
-    },
-    {
       "who": "koca",
       "text": "Duydunuz mu?! Ha ha ha ha! Bu akşam sofra benden, herkes davetli! Komutanım, başköşe sizin."
-    },
-    {
-      "who": "caylak",
-      "text": "*kanatlardaki izleri parmağıyla sayıyor* Bir, iki... sadece iki çizik! İlk görev için bu bir rekor olabilir!"
-    },
-    {
-      "who": "usta",
-      "text": "Şükür. Hadi çocuklar, çay demleniyor."
     }
   ],
   "lose": [
-    {
-      "text": "*Pist sessiz. Uçak dumanlar içinde iniyor. Çaylak, pervane daha durmadan alet çantasını kapıp gövdenin altına girmiş.*"
-    },
     {
       "who": "caylak",
       "text": "*gövdenin altından yalnızca sesi geliyor* Komutanım, uçak sizin, gövde benim. Siz dinlenin, ben toparlarım."
@@ -269,35 +173,19 @@
     {
       "who": "koca",
       "text": "*kocaman elini komutanın omzuna koyuyor* Kıyı bir yere kaçmıyor komutanım. Yarın yine kalkarız evelallah."
-    },
-    {
-      "who": "usta",
-      "text": "Düşmek ayıp değil. Kalkmamak ayıp."
-    },
-    {
-      "who": "kontrol",
-      "text": "Ağır helikopter hâlâ hattın ucunda. Zayıf noktalarını defterime yazdım. *defteri kapatıyor* Yarın onu indireceğiz."
     }
   ],
   "prologue": [
-    "Orta Anadolu'da, eski bir göktaşı çukurunun dibinde, yeşil bir kristal bulundu. Dokunduğu her makineyi onarıyordu. Bilim insanları ona Öz adını verdiler.",
-    "Üç yıl önce, Öz örneklerini taşıyan *Yakamoz* Ege açıklarında fırtınaya yakalandı ve battı. Mürettebat kurtuldu. Örnekler denizin dibinde kaldı.",
-    "Bir bahar sabahı, kıyıdaki balıkçılar teknelerinin motorlarının kendiliğinden çalıştığını gördü. Ertesi gün liman boşalmıştı. Bir hafta sonra, ağa bağlı tek bir makine bile insan sözü dinlemiyordu.",
-    "Her birinin üstünde mor bir büyüme vardı. Ve her biri, tek bir yeşil gözle bakıyordu.",
-    "Kaçabilen kaçtı. Geride bir dağın içine oyulmuş eski bir hangar kaldı. İçinde dört uçak; hiçbir ağa bağlanmamış dört uçak.",
-    "Gökpençe Filosu. Ve onları uçuracak bir komutan."
+    "Orta Anadolu'da, eski bir göktaşı çukurunun dibinde, yeşil bir kristal bulundu. Dokunduğu her makineyi onarıyordu. Bilim insanları ona Öz adını verdiler. Üç yıl önce, Öz örneklerini taşıyan *Yakamoz* Ege açıklarında fırtınaya yakalandı ve battı. Mürettebat kurtuldu. Örnekler denizin dibinde kaldı.",
+    "Bir bahar sabahı, kıyıdaki balıkçılar teknelerinin motorlarının kendiliğinden çalıştığını gördü. Ertesi gün liman boşalmıştı. Bir hafta sonra, ağa bağlı tek bir makine bile insan sözü dinlemiyordu. Her birinin üstünde mor bir büyüme vardı. Ve her biri, tek bir yeşil gözle bakıyordu.",
+    "Kaçabilen kaçtı. Geride bir dağın içine oyulmuş eski bir hangar kaldı. İçinde dört uçak; hiçbir ağa bağlanmamış dört uçak. Gökpençe Filosu. Ve onları uçuracak bir komutan."
   ],
   "interlude": {
     "title": "Hangar gecesi",
     "paragraphs": [
       "O gece hangarda ilk kez sofra kuruldu. Koca, kimse istemeden mutfağa girmiş, kocaman bir tencere mercimek çorbası pişirmişti; kepçeyi tutuşundan bunu yıllardır yaptığı belliydi.",
       "Çaylak masaya en son geldi. Ellerini yıkamayı unutmuştu, kimse söylemedi.",
-      "Usta çayını demledi, herkesin bardağını kendi doldurdu. Kontrol'ünkünü en son doldurdu; o hâlâ defterine bir şeyler yazıyordu.",
-      "Uzun süre kimse konuşmadı. Masanın başında dün gece gelen komutan oturuyordu ve kimse ona ne diyeceğini bilmiyordu. Kaşık sesleri, bir de dışarıda dağın üstünden esen rüzgâr.",
-      "Sonra Koca kahkahayı bastı. Neye güldüğünü kimse anlamadı, ama birkaç saniye sonra Çaylak da gülüyordu.",
-      "Gülüşler dinince Çaylak cebinden küçük, yeşil bir taş çıkardı. Uçağın gövdesindeki bir çatlağa sıkışmış bulmuştu. Onu çay bardağının yanına koydu, lambanın ışığında çevirip durdu.",
-      "Usta gördü. Bir şey demedi; yalnızca demliği alıp masanın öbür ucuna koydu.",
-      "Kontrol defterine bir satır daha ekledi."
+      "Usta çayını demledi, herkesin bardağını kendi doldurdu. Kontrol'ünkünü en son doldurdu; o hâlâ defterine bir şeyler yazıyordu."
     ]
   }
 }

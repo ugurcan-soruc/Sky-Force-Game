@@ -4,7 +4,9 @@ import { CHAPTERS, MAPS, World, coastX, createProfile, enemyById, isMapUnlocked,
 
 const idle: InputFrame = { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
 const IDS = ['1-1', '1-2', '1-3', '1-4', '1-5', '1-6', '1-7', '1-8', '1-9', '1-10'];
-const CH2 = ['2-1', '2-2', '2-3', '2-4', '2-5'];
+const CH2 = ['2-1', '2-2', '2-3', '2-4', '2-5', '2-6', '2-7', '2-8', '2-9', '2-10'];
+/** Bölüm 2'nin iki yarısı (2-1…2-5, 2-6…2-10): ad, gökyüzü ve final boss'u her yarıda benzersiz */
+const CH2_HALVES = [CH2.slice(0, 5), CH2.slice(5)];
 /** ilk yarı (1-1…1-5) ve ikinci yarı (1-6…1-10): ikinci yarı 1-5 sonrası bir nefeslikle yeniden tırmanır */
 const FIRST = IDS.slice(0, 5);
 const SECOND = IDS.slice(5);
@@ -22,7 +24,7 @@ const CH2_ROSTER = ['dart_drone', 'interceptor', 'tiltrotor', 'torpedo_boat', 's
 const threat = (id: string) => mapById(id).spawns.reduce((s, e) => s + THREAT[e.enemy]! * e.count, 0);
 
 describe('Bölüm 1 ve 2 haritaları', () => {
-  it('MAPS 15 harita, sırayla 1-1 … 1-10, 2-1 … 2-5; chapters.json ile aynı sıra', () => {
+  it('MAPS 20 harita, sırayla 1-1 … 1-10, 2-1 … 2-10; chapters.json ile aynı sıra', () => {
     expect(MAPS.map((m) => m.id)).toEqual(ALL);
     expect(CHAPTERS.find((c) => c.id === 1)!.maps).toEqual(IDS);
     expect(CHAPTERS.find((c) => c.id === 2)!.maps).toEqual(CH2);
@@ -266,12 +268,14 @@ describe('Bölüm 1 ve 2 haritaları', () => {
           reapBosses(w);
         }
         expect(w.finished, id).toBe(true);
-        expect(w.spawned + w.structuresTotal, id).toBe(m.spawns.reduce((n, s) => n + s.count, 0));
+        // hava sürüleri haritanın yoğunluk çarpanıyla büyür (scaledCount)
+        const density = resolveTuning(m).density;
+        expect(w.spawned + w.structuresTotal, id).toBe(m.spawns.reduce((n, s) => n + scaledCount(s, density), 0));
         // yapılar ayrı sayılır
         const structures = m.spawns.filter((s) => enemyById(s.enemy).structure).reduce((n, s) => n + s.count, 0);
         expect(w.structuresTotal, id).toBe(structures);
       }
-    });
+    }, 60000); // 19 haritanın tam koşusu: tek başına ~10 sn
 
     it('görev verisi geçerli; Bölüm 2 de kara yapıları olan haritada yapı/radar görevi var', () => {
       for (const id of KURGU) {
@@ -292,7 +296,7 @@ describe('Bölüm 1 ve 2 haritaları', () => {
     }
   });
 
-  it('1-1 den 2-5 e tuning (hp, atış aralığı, mermi hızı) 15 haritada monoton zorlaşır; Bölüm 2 adımları 1-5 in adımından küçük', () => {
+  it('1-1 den 2-10 a tuning (hp, atış aralığı, mermi hızı) 20 haritada monoton zorlaşır; Bölüm 2 adımları 1-5 in adımından küçük', () => {
     const t = ALL.map((id) => resolveTuning(mapById(id)));
     for (let i = 1; i < t.length; i++) {
       expect(t[i]!.hp, ALL[i]).toBeGreaterThan(t[i - 1]!.hp);
@@ -329,10 +333,15 @@ describe('Bölüm 2 (Takımada) haritaları', () => {
     '2-3': ['sub_boss'],
     '2-4': ['destroyer'],
     '2-5': ['bomber', 'bomber_heavy'],
+    '2-6': ['frigate'],
+    '2-7': ['bomber'],
+    '2-8': ['sub_boss'],
+    '2-9': ['gunship'],
+    '2-10': ['frigate', 'destroyer'],
   };
 
-  it('kimlik: bölüm 2, biyom islands, tohum 1201+i, benzersiz ad ve gökyüzü; sıra 2-1 … 2-5', () => {
-    const names = ['Sabah Adaları', 'Gelgit Boğazı', 'Derin Yuva', 'Kasırga Kanalı', 'Kızıl Ufuk'];
+  it('kimlik: bölüm 2, biyom islands, tohum 1201+i, benzersiz ad; gökyüzü her yarıda benzersiz; sıra 2-1 … 2-10', () => {
+    const names = ['Sabah Adaları', 'Gelgit Boğazı', 'Derin Yuva', 'Kasırga Kanalı', 'Kızıl Ufuk', 'Mayın Hattı', 'Bozcaada Açıkları', 'Batık Koyu', 'Fırtına Kapısı', 'Yakamoz'];
     CH2.forEach((id, i) => {
       const m = mapById(id);
       expect(m.chapter, id).toBe(2);
@@ -341,16 +350,20 @@ describe('Bölüm 2 (Takımada) haritaları', () => {
       expect(m.name, id).toBe(names[i]);
       expect(m.theme?.sky, id).toBeDefined();
     });
-    expect(new Set(CH2.map((id) => mapById(id).theme!.sky)).size).toBe(CH2.length);
+    expect(new Set(names).size).toBe(CH2.length);
+    // beş gökyüzü türü var: her yarı hepsini birer kez kullanır
+    for (const half of CH2_HALVES) expect(new Set(half.map((id) => mapById(id).theme!.sky)).size).toBe(half.length);
   });
 
-  it('boss dağılımı: 2-1 ağır helikopter, 2-2 fırkateyn (korvet öncülü), 2-3 amiral denizaltısı, 2-4 muhrip, 2-5 bombardıman + amiral bombardıman (final)', () => {
+  it('boss dağılımı: 2-1 ağır helikopter, 2-2 fırkateyn (korvet öncülü), 2-3 amiral denizaltısı, 2-4 muhrip, 2-5 bombardıman + amiral bombardıman; 2-6 fırkateyn, 2-7 bombardıman, 2-8 amiral denizaltısı, 2-9 ağır helikopter, 2-10 ikiz fırkateyn + muhrip (bölüm finali)', () => {
     for (const id of CH2) expect(bosses(id), id).toEqual(BOSS_PLAN[id]);
     const s2 = mapById('2-2').spawns;
     const fi = s2.findIndex((s) => s.enemy === 'frigate');
     expect(s2.slice(0, fi).some((s) => s.enemy === 'corvette'), 'korvet öncüsü').toBe(true);
-    // her haritanın sonu farklı boss türü: finaller birbirinden farklı
-    expect(new Set(CH2.map((id) => bosses(id).at(-1))).size).toBe(CH2.length);
+    // her yarıda haritaların sonu farklı boss türü: finaller birbirinden farklı
+    for (const half of CH2_HALVES) expect(new Set(half.map((id) => bosses(id).at(-1))).size).toBe(half.length);
+    // 2-10 bölüm finali: ortada ikiz fırkateyn (tek spawn, count 2), sonda muhrip
+    expect(mapById('2-10').spawns.filter((s) => enemyById(s.enemy).boss).map((s) => s.count)).toEqual([2, 1]);
     // boss yalnız son boss kuralı (son boss %85-100) KURGU testinde; burada türün katmanı: uçak, gemi, denizaltı, gemi, uçak
     expect(enemyById('gunship').layer).toBe('air');
     expect(enemyById('sub_boss').layer).toBe('sea');
@@ -391,7 +404,7 @@ describe('Bölüm 2 (Takımada) haritaları', () => {
     for (const id of CH2) {
       const m = mapById(id);
       const zones = (m.zones ?? []).filter((z) => z.type === 'repair');
-      expect(zones.length, id).toBeGreaterThanOrEqual(id >= '2-3' ? 2 : 1);
+      expect(zones.length, id).toBeGreaterThanOrEqual(CH2.indexOf(id) >= 2 ? 2 : 1);
       expect(zones.every((z) => z.type === 'repair'), id).toBe(true);
       const lastBoss = m.spawns.filter((s) => enemyById(s.enemy).boss).at(-1)!.at;
       expect(zones.some((z) => z.at < lastBoss), id).toBe(true);

@@ -27,6 +27,7 @@
     "balance": "node tools/balans/rapor.mjs",
     "zorluk": "node tools/balans/zorluk.mjs",
     "ilerleme": "node tools/balans/ilerleme.mjs",
+    "bosluk": "node tools/balans/bosluk.mjs",
     "hikaye": "node tools/hikaye/donustur.mjs"
   },
   "devDependencies": {

@@ -1,0 +1,224 @@
+{
+  "map": "2-5",
+  "briefing": [
+    {
+      "text": "*Kasırga dinmiş. Hangarın içi gün batımının turuncusuna boyanmış. Bu kez Ece masada, elinde bir ölçüm kâğıdıyla Kontrol'ün yanında oturuyor.*"
+    },
+    {
+      "who": "kontrol",
+      "text": "Komutanım, kanal açıldıktan sonra Öz güneybatıya giden yolu havadan kapattı. Bir adada eski bir hava üssü var; oradan bombardıman uçakları kalkıyor. Başlarında daha büyüğü var: bir amiral bombardıman uçağı."
+    },
+    {
+      "who": "ece",
+      "text": "*kâğıdı masaya bırakıyor* Sinyal o adada yoğunlaşıyor. Dün ölçümü okuyamadım Kontrol, kusura bakma. Bugün okuyacağım."
+    }
+  ],
+  "radio": [
+    {
+      "on": "mapStart",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Gökpençe filosunun değerli askerleri. Bugün güneybatıya giden gökyüzünü açacağız. Hava üssü, radar adası ve iki bombardıman uçağı. Akşam iniyor; hat açık."
+        },
+        {
+          "who": "koca",
+          "text": "Emriniz başımız üstüne komutanım! Gökyüzü kızarsın, biz de kızarız, evelallah!"
+        },
+        {
+          "who": "caylak",
+          "text": "E-emredersiniz komutanım! İki bombardıman uçağı... Tamam, tamam, sırayla!"
+        }
+      ]
+    },
+    {
+      "on": "section:Hava Filosu",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Saat 12 istikametinden önleyici jetler, arkalarında eğik rotorlular. Üssün ön perdesi bunlar komutanım."
+        }
+      ]
+    },
+    {
+      "on": "section:Hava Üssü Adası",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Hava üssü saat 3 istikametinde. Pistin kenarında hava savunması, sığınak ve radar var. Pist susarsa bombardıman uçaklarının dönecek yeri kalmaz."
+        }
+      ]
+    },
+    {
+      "on": "section:Kızıl Gökyüzü",
+      "lines": [
+        {
+          "who": "usta",
+          "text": "Çocuklar, akşam uçuşunda ufuk kızarır, deniz kararır. Gözünüz ikisini birbirine karıştırır. Ben gençken bir akşam denizi gökyüzü sandım; burnumu kaldırdığımda kanadımın ucu suya iki karış kalmıştı. O günden beri akşam uçuşunda göstergeye bakarım, ufka değil."
+        },
+        {
+          "who": "caylak",
+          "text": "Usta... sen hiç bunu anlatmamıştın! Başka ne oldu? Anlat, anlat!"
+        }
+      ]
+    },
+    {
+      "on": "section:Radar Adası",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Radar Adası saat 9 istikametinde komutanım. Bombardıman uçaklarına yol gösteren o."
+        }
+      ]
+    },
+    {
+      "on": "section:Onarım Adası",
+      "lines": [
+        {
+          "who": "usta",
+          "text": "Adaya inin çocuklar. Akşam uzun."
+        }
+      ]
+    },
+    {
+      "on": "bossAppear",
+      "enemy": "bomber",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Bombardıman uçağı saat 12 istikametinde komutanım. Bu küçüğü."
+        },
+        {
+          "who": "koca",
+          "text": "Küçüğü dediğine bakmayın! Kanat altındaki silahlardan başlayalım komutanım!"
+        }
+      ]
+    },
+    {
+      "on": "bossDown",
+      "enemy": "bomber",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Bombardıman uçağı düştü komutanım. Amiral uçağı henüz kalkmadı."
+        }
+      ]
+    },
+    {
+      "on": "section:Nefes",
+      "lines": [
+        {
+          "who": "ece",
+          "text": "Kontrol, ölçüm: sinyal amiral uçağında toplanıyor. Bir de... dün kanalda sustuğum için özür dilerim. Bir an başka bir yerdeydim."
+        }
+      ]
+    },
+    {
+      "on": "bossAppear",
+      "enemy": "bomber_heavy",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Amiral bombardıman uçağı kalktı komutanım. Saat 12 istikametinde, alçak ve yavaş."
+        },
+        {
+          "who": "koca",
+          "text": "Kocaman bir kuş komutanım! Dört kanat altı, bir burun! Ben sırayla gösteriyorum!"
+        }
+      ]
+    },
+    {
+      "on": "bossHalf",
+      "enemy": "bomber_heavy",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Amiral uçağı yarı hasarlı komutanım. Ateşi seyreliyor."
+        }
+      ]
+    },
+    {
+      "on": "bossDown",
+      "enemy": "bomber_heavy",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Amiral bombardıman uçağı düştü komutanım. Güneybatının gökyüzü açık."
+        }
+      ]
+    },
+    {
+      "on": "mapClear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Görünürde düşman birliği yok. Üs sustu, radar sustu, iki bombardıman uçağı düştü. Fuu... Görev başarılı."
+        }
+      ]
+    },
+    {
+      "on": "firstSight:interceptor",
+      "optional": true,
+      "lines": [
+        {
+          "who": "usta",
+          "text": "Önleyici jet. Akşam ışığında gövdesi parlar çocuklar; parladığı an oradadır."
+        }
+      ]
+    },
+    {
+      "on": "abilityFirst",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Heyt be! Gösterin onlara komutanım!"
+        }
+      ]
+    },
+    {
+      "on": "lowHp",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Komutanım, gövde zorlanıyor. Adaya uğrayalım, akşam kaçmaz!"
+        }
+      ]
+    },
+    {
+      "on": "noDamageBroken",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Yara izleri yiğidin nişanesidir komutanım. Akşam ışığında daha da güzel görünür!"
+        }
+      ]
+    }
+  ],
+  "win": [
+    {
+      "who": "ece",
+      "text": "Sinyal haritası tamamlandı. *kâğıdı Kontrol'e uzatıyor* Okların gittiği yer ile sinyalin toplandığı yer aynı."
+    }
+  ],
+  "lose": [
+    {
+      "who": "kontrol",
+      "text": "Amiral uçağı havada komutanım. Yol kapalı."
+    },
+    {
+      "who": "caylak",
+      "text": "Uçağı hazırlarım... Gece boyu."
+    }
+  ],
+  "interlude": {
+    "title": "Tepedeki gece",
+    "paragraphs": [
+      "O gece Usta anlatmaya başladı. Yıllar önceki akşam uçuşlarını, gözünü yanıltan ufukları, bir kez yakıtının yetmeyeceğini sandığı bir dönüşü. Çaylak masaya çenesini dayamış dinliyordu. Usta jetlerinin adını hiç söylemedi.",
+      "Kontrol masada değildi. Hava üssü adasına, Kurtarma'nın helikopteriyle, sinyali ölçmek için gitmişti. Yanında defteri ve bir termos çay vardı.",
+      "Adanın tepesinden güneybatıdaki sular görünüyordu. Gece yarısına doğru karanlığın içinden küçük ışıklar geçti. Torpidobotlar. Hep aynı sıra hâlinde, hep aynı yere gidip dönüyorlardı."
+    ]
+  }
+}

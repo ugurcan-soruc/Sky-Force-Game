@@ -18,6 +18,7 @@
     { "type": "structuresPct", "value": 0.6 }
   ],
   "spawns": [
+    { "at": 12, "enemy": "swarm_drone", "pattern": "line", "count": 4, "x": 0, "width": 10 },
     { "at": 34, "enemy": "swarm_drone", "pattern": "line", "count": 5, "x": 0, "width": 6 },
     { "at": 52, "enemy": "swarm_drone", "pattern": "snake", "count": 5, "x": -3 },
     { "at": 70, "enemy": "swarm_drone", "pattern": "v", "count": 6, "x": 0, "width": 10, "drop": "weapon" },
@@ -33,6 +34,9 @@
     { "at": 231, "enemy": "corvette", "pattern": "sea", "count": 1 },
     { "at": 255, "enemy": "jet", "pattern": "pair", "count": 2, "x": 0 },
     { "at": 273, "enemy": "aa_gun", "pattern": "land", "count": 2, "x": 5, "width": 4 },
+    { "at": 320, "enemy": "swarm_drone", "pattern": "snake", "count": 4, "x": -3 },
+    { "at": 330, "enemy": "swarm_drone", "pattern": "line", "count": 4, "x": 0, "width": 10 },
+    { "at": 350, "enemy": "swarm_drone", "pattern": "v", "count": 5, "x": -3 },
     { "at": 366, "enemy": "swarm_drone", "pattern": "snake", "count": 8, "x": 3 },
     { "at": 366, "enemy": "bunker", "pattern": "land", "count": 2, "x": 6, "width": 4 },
     { "at": 379, "enemy": "depot", "pattern": "land", "count": 2, "x": 5, "width": 3 },
@@ -75,20 +79,27 @@
       { "at": 325, "shift": -9 },
       { "at": 538, "shift": -9 },
       { "at": 572, "shift": 0 },
+      { "at": 620, "shift": 0 },
+      { "at": 650, "shift": 4 },
+      { "at": 770, "shift": 4 },
+      { "at": 800, "shift": 0 },
       { "at": 1435, "shift": 0 }
+    ],
+    "islands": [
+      { "at": 890, "x": -9, "r": 9 }
     ]
   },
   "zones": [
     { "at": 320, "type": "repair" },
-    { "at": 470, "type": "repair" }
+    { "at": 828, "type": "repair" }
   ],
   "sections": [
     { "at": 0, "name": "Demir Filo" },
     { "at": 265, "name": "Kıyı bataryası", "hint": "topları sustur" },
     { "at": 312, "name": "Sığınak", "hint": "hasarlıysan onarım bölgesine gir" },
-    { "at": 465, "name": "Onarım noktası", "hint": "hasarlıysan onarım bölgesine gir" },
     { "at": 504, "name": "Filo hattı" },
     { "at": 680, "name": "İkiz fırkateyn" },
+    { "at": 820, "name": "Onarım noktası", "hint": "hasarlıysan onarım bölgesine gir" },
     { "at": 881, "name": "Muhrip" }
   ]
 }

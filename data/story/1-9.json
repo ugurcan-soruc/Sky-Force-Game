@@ -11,22 +11,6 @@
     {
       "who": "caylak",
       "text": "Koca abi, o plan nereden çıktı?"
-    },
-    {
-      "who": "koca",
-      "text": "Ha ha! Yıllarca bu tersaneye gemi getirdim götürdüm çaylak. Bakın komutanım, kuru havuzlar burada, iç liman şurada. Çıkış kanalı dar, oraya dikkat."
-    },
-    {
-      "who": "ece",
-      "text": "Kuru havuzlar... gemilerin onarıldığı yer değil mi?"
-    },
-    {
-      "who": "koca",
-      "text": "*bir an duraksıyor* Öyle doktor hanım. Onarıldığı yer."
-    },
-    {
-      "who": "usta",
-      "text": "Tersane dardır, çıkış kanalı daha da dar. Orada iki gemiyle uğraşmak sabır ister çocuklar. Birini bırakıp ötekine koşmayın."
     }
   ],
   "radio": [
@@ -40,14 +24,6 @@
         {
           "who": "koca",
           "text": "Anlaşıldı kontrol. Bu tersaneyi avucumun içi gibi bilirim. Emriniz başımız üstüne komutanım!"
-        },
-        {
-          "who": "caylak",
-          "text": "Emredersiniz komutanım! Bu sefer elimizde harita bile var!"
-        },
-        {
-          "who": "usta",
-          "text": "Kanadınız kırılmasın çocuklar."
         }
       ]
     },
@@ -61,10 +37,6 @@
         {
           "who": "ece",
           "text": "Delikleri kapanmış. Mor damarlar kaynak yerlerini örtüyor."
-        },
-        {
-          "who": "koca",
-          "text": "Batırdığımız gemiyi... yeniden yüzdürüyor."
         }
       ]
     },
@@ -78,10 +50,6 @@
         {
           "who": "caylak",
           "text": "Koca abi, bu rampa gemiler için yapılmış değil mi? Uçak sığar mı?"
-        },
-        {
-          "who": "koca",
-          "text": "Ha ha! Gemiler için çaylak. Ama uçak da gemiden farklı değil, hasarlıysa onarılır."
         }
       ]
     },
@@ -104,10 +72,6 @@
         {
           "who": "kontrol",
           "text": "...Yok Koca. Şimdilik yok."
-        },
-        {
-          "who": "koca",
-          "text": "Şimdilik."
         }
       ]
     },
@@ -118,10 +82,6 @@
         {
           "who": "kontrol",
           "text": "İkiz fırkateyn göründü komutanım. İç limandan çıkış kanalına birlikte geliyorlar. Soldaki Liman Ağzı'nda batırdığımız gemi."
-        },
-        {
-          "who": "ece",
-          "text": "Bu gemi daha önce de onarılmış. Bacasının etrafındaki damarlar çift kat. Daha çok atış gerekecek."
         }
       ]
     },
@@ -133,10 +93,6 @@
         {
           "who": "kontrol",
           "text": "İkincisi de kanalda! İkisi yan yana çıkış kanalını kapatıyor!"
-        },
-        {
-          "who": "koca",
-          "text": "Kanal dar komutanım, sağa kaçacak yeri yok. Bacasına tam karşıdan!"
         }
       ]
     },
@@ -157,10 +113,6 @@
         {
           "who": "koca",
           "text": "Biri gitti komutanım. Bu sefer bir kuru havuza çıkamaz."
-        },
-        {
-          "who": "kontrol",
-          "text": "Bir tane daha var Koca. Kanal hâlâ kapalı."
         }
       ]
     },
@@ -172,10 +124,6 @@
         {
           "who": "kontrol",
           "text": "İkinci fırkateyn de battı komutanım. Çıkış kanalı açık."
-        },
-        {
-          "who": "ece",
-          "text": "Kuru havuzlar boş. Ama kristaller hâlâ burada, Kontrol. Bunu da yaz lütfen."
         }
       ]
     },
@@ -185,42 +133,6 @@
         {
           "who": "kontrol",
           "text": "İki fırkateyn de battı. Tersane yıkıldı, çıkış kanalı temiz. Görev başarılı."
-        },
-        {
-          "who": "koca",
-          "text": "Elinize sağlık komutanım."
-        },
-        {
-          "who": "caylak",
-          "text": "Tersanenin duvarları bile dayanamadı komutanım!"
-        },
-        {
-          "who": "ece",
-          "text": "Teşekkür ederim. Bugünün görüntülerini izlemem gerekiyor."
-        },
-        {
-          "who": "usta",
-          "text": "Batan gemi yeniden yüzüyorsa, biz de yeniden batırırız. Bu kadar."
-        }
-      ]
-    },
-    {
-      "on": "pickup:weapon",
-      "optional": true,
-      "lines": [
-        {
-          "who": "caylak",
-          "text": "Roketler güçlendi komutanım! Tersanenin duvarları dayanamaz!"
-        }
-      ]
-    },
-    {
-      "on": "pickup:heal",
-      "optional": true,
-      "lines": [
-        {
-          "who": "caylak",
-          "text": "Onarım paketi! Komutanım alın, bugün dar yerlerden geçeceğiz!"
         }
       ]
     },
@@ -247,29 +159,11 @@
   ],
   "win": [
     {
-      "text": "*Uçak alacakaranlıkta piste iniyor. Ece istasyonun yanındaki ekranın başında, kuru havuz görüntülerini geri sarıyor.*"
-    },
-    {
-      "who": "kontrol",
-      "text": "Tersane yıkıldı komutanım. İki fırkateyn battı, çıkış kanalı açık."
-    },
-    {
       "who": "caylak",
       "text": "*uçağın gövdesini yokluyor* Uçak sağlam komutanım. Tek bir vida bile oynamamış!"
-    },
-    {
-      "who": "koca",
-      "text": "*ekrana bakıyor; kanalın görüntüsünü bir süre izliyor, sonra gözünü çeviriyor* ...Sağ olun komutanım."
-    },
-    {
-      "who": "usta",
-      "text": "Hadi çocuklar. Çay demlendi."
     }
   ],
   "lose": [
-    {
-      "text": "*Uçak sarsılarak iniyor; gövdesinden duman çıkıyor.*"
-    },
     {
       "who": "caylak",
       "text": "*uçağın çevresinde koşuyor* Gövde hasarlı ama sağlam komutanım! Bu gece uyumam, sabaha hazır olur."
@@ -277,14 +171,6 @@
     {
       "who": "kontrol",
       "text": "İki fırkateyn çıkış kanalında kaldı. Tersane hâlâ Öz'ün elinde."
-    },
-    {
-      "who": "koca",
-      "text": "Tersane bir yere kaçmıyor komutanım. Ama Öz orada boş durmuyor. Yarın erkenden."
-    },
-    {
-      "who": "usta",
-      "text": "Uçak yerinde, biz yerimizde. Gerisi tamir olur."
     }
   ],
   "interlude": {
@@ -292,10 +178,7 @@
     "paragraphs": [
       "Tersaneden dönen görüntüleri ilk izleyen Doktor Ece oldu.",
       "Kuru havuzlardan birinde, Liman Ağzı'nda batırdıkları fırkateyn duruyordu. Gövdesindeki delikler kapanmıştı. Mor damarlar yeni kaynak yerlerini dikiş gibi örtüyordu.",
-      "Ece görüntüyü durdurdu, bir süre baktı, sonra camlı dolaptaki kristallere döndü.",
-      "\"Onarıyor,\" dedi. Sesi, bir hastanın durumunu anlatan bir doktorunki gibiydi. \"Hep bunu yapıyordu zaten.\"",
-      "Koca o gece mutfağa girmedi. Hangarın kapısında durup kıyıya doğru baktı.",
-      "Usta iki bardak çay getirip yanına bıraktı. Koca bardaklardan birini aldı. Öbürüne dokunmadı."
+      "Ece görüntüyü durdurdu, bir süre baktı, sonra camlı dolaptaki kristallere döndü."
     ]
   }
 }

@@ -165,6 +165,8 @@
 }
 /* ara anlatım (Tanık'ın anlatısı): düz, okunaklı */
 .dlg.narration.prose {
+  /* paragraflar tek ekranda: aralarındaki boş satır korunur */
+  white-space: pre-line;
   font-style: normal;
   font-size: clamp(15px, 3.9cqw, 19px);
   line-height: 1.45;
