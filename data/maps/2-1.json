@@ -8,7 +8,7 @@
   "tuning": { "hp": 1.19, "fireInterval": 0.72, "bulletSpeed": 1.18 },
   "theme": {
     "sky": "morning",
-    "coast": { "offset": 9, "amp": 0.4, "freq": 1, "phase": 600 },
+    "coast": { "offset": 400, "amp": 0.4, "freq": 1, "phase": 600 },
     "decor": { "village": 0.4, "trees": 0.75, "rocks": 1.4, "piers": 0.55 }
   },
   "terrain": {
@@ -40,13 +40,7 @@
       {"at": 700, "shift": -0.3},
       {"at": 780, "shift": -0.3}
     ],
-    "islands": [
-      {"at": 120, "x": -11, "r": 5},
-      {"at": 219, "x": -10, "r": 10},
-      {"at": 475, "x": -6.0, "r": 9.0},
-      {"at": 570, "x": -10, "r": 12},
-      {"at": 620, "x": -12, "r": 5.5}
-    ]
+    "islands": [{"at":95,"x":-17,"r":12.5,"big":1},{"at":95,"x":17,"r":12.5,"big":1},{"at":120,"x":-11,"r":5},{"at":178,"x":0,"r":15,"big":1},{"at":214,"x":18.5,"r":12.5,"big":1},{"at":219,"x":-10,"r":10},{"at":260,"x":-18.5,"r":12.5,"big":1},{"at":306,"x":18.5,"r":12.5,"big":1},{"at":344,"x":10.5,"r":11},{"at":350,"x":10.5,"r":7.5},{"at":352,"x":-18.5,"r":12.5,"big":1},{"at":455,"x":0,"r":15,"big":1},{"at":468,"x":-7,"r":7.5},{"at":475,"x":-6,"r":9},{"at":492,"x":18.5,"r":12.5,"big":1},{"at":538,"x":-18.5,"r":12.5,"big":1},{"at":570,"x":-10,"r":12},{"at":584,"x":17,"r":12.5,"big":1},{"at":620,"x":-12,"r":5.5},{"at":696,"x":0,"r":15,"big":1}]
   },
   "sections": [
     {"at": 0, "name": "Sabah Sisi", "hint": "dronlar sisten çıkıyor"},
@@ -138,7 +132,7 @@
     {"at": 612, "enemy": "gunship", "pattern": "line", "count": 1, "x": 0}
   ],
   "missions": [
-    {"type": "killPct", "value": 0.7},
+    {"type":"killPct","value":1},
     {"type": "noDamage"},
     {"type": "destroyAll", "enemy": "sam_site"},
     {"type": "structuresPct", "value": 0.6}

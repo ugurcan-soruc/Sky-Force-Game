@@ -294,7 +294,7 @@ describe('gemi örtüşmesi ve titreme', () => {
       expect(r.maxFlipX, `${map.id} x titreme`).toBeLessThanOrEqual(FLIP_MAX);
       expect(r.maxFlipYaw, `${map.id} yaw titreme`).toBeLessThanOrEqual(FLIP_MAX);
     }
-  });
+  }, 60_000); // takımadada gemiler artık ekranda doğuyor: tüm haritalar ~25 sn
 
   it('tüm haritalarda botla (gemiler vurulabilir) örtüşme ve titreme yok', () => {
     for (const map of MAPS) {
@@ -309,7 +309,7 @@ describe('gemi örtüşmesi ve titreme', () => {
       expect(r.maxFlipX, `${map.id}`).toBeLessThanOrEqual(FLIP_MAX);
       expect(r.maxFlipYaw, `${map.id}`).toBeLessThanOrEqual(FLIP_MAX);
     }
-  });
+  }, 60_000); // takımadada gemiler artık ekranda doğuyor: tüm haritalar ~25 sn
 
   it('yapay: aynı şeritte birden çok gemi kıyı sınırına sıkışsa da örtüşme/titreme olmaz', () => {
     const mix = ['patrol_boat', 'gunboat', 'corvette', 'patrol_boat', 'frigate', 'patrol_boat'];

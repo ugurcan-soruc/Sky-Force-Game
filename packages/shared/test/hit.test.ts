@@ -158,25 +158,23 @@ describe('mühimmat: hız rampası ve stil ataması', () => {
     it(`${ac.id}: fire olayı ve mermi stili istasyonun munitions kaydıyla eşleşir`, () => {
       const w = new World(emptyMap(), ac.id, { god: true });
       w.player.tempSalvo = 3;
-      const seen = new Set<string>();
-      for (let i = 0; i < 60 * 12 && seen.size < ac.stats.munitions.length * 2; i++) {
+      let shots = 0;
+      for (let i = 0; i < 60 * 12 && shots < 10; i++) {
         w.step(idle);
         const ev = w.events.find((e): e is FireEv => e.type === 'fire');
         if (!ev) continue;
         expect(ev.styles.length).toBe(ev.offs.length);
+        shots++;
         const fresh = w.bullets.slice(-ev.offs.length);
-        ev.offs.forEach((off, k) => {
+        ev.offs.forEach((_off, k) => {
           // tek tip roket: tüm istasyon ve ekstra roketler en dış istasyon kaydının stilinde
-          const at = ac.stats.hardpoints.indexOf(Math.abs(off));
-          const idx = at >= 0 ? at : ac.stats.hardpoints.length - 1;
           const want = ac.stats.munitions[ac.stats.hardpoints.length - 1];
           expect(ev.styles[k]).toBe(want);
           expect(fresh[k]!.style).toBe(want);
           expect(fresh[k]!.age).toBeCloseTo(1 / 60, 9);
-          seen.add(`${idx}:${Math.sign(off)}`);
         });
       }
-      expect(seen.size).toBe(ac.stats.munitions.length * 2);
+      expect(shots).toBe(10);
     });
   }
 

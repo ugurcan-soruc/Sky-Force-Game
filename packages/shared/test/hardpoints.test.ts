@@ -4,6 +4,7 @@ import {
   BULLET_SPEED,
   EXTRA_ROCKET_CONVERGE_MUL,
   EXTRA_ROCKET_GAP,
+  MAX_ROCKETS,
   ROCKET_CONVERGE,
   World,
   extraRocketOffsets,
@@ -40,17 +41,17 @@ describe('roket istasyonları (hardpoint)', () => {
   });
 
   for (const ac of AIRCRAFT) {
-    it(`${ac.id}: ana roketler istasyon çevriminden, salvo ekstraları en dış istasyonun belirgin dışından (geçici salvo 0..3)`, () => {
+    it(`${ac.id}: her atış aynı ve simetrik: ana roketler en içteki istasyonlardan, salvo ekstraları burundan / en dış istasyonun belirgin dışından (geçici salvo 0..3)`, () => {
       const stations = stationsOf(ac.stats.hardpoints);
       const outer = ac.stats.hardpoints[ac.stats.hardpoints.length - 1]!;
       for (const salvo of [0, 1, 2, 3]) {
         for (const temp of [0]) {
           const w = new World(emptyMap(), ac.id, { god: true });
           w.player.tempSalvo = salvo + temp;
-          const n = Math.min(stations.length, ac.stats.barrels + Math.min(3, w.player.tempSalvo));
+          const n = Math.min(stations.length, MAX_ROCKETS, ac.stats.barrels + Math.min(3, w.player.tempSalvo));
+          expect(n).toBeLessThanOrEqual(4);
           const nMain = Math.min(n, ac.stats.barrels);
-          const mains: number[] = [];
-          let extraSum = 0;
+          let first: number[] | null = null;
           let shots = 0;
           for (let i = 0; i < 60 * 20 && shots < 25; i++) {
             w.step(idle);
@@ -58,11 +59,17 @@ describe('roket istasyonları (hardpoint)', () => {
             if (!ev) continue;
             shots++;
             expect(ev.offs.length).toBe(n);
-            mains.push(...ev.offs.slice(0, nMain));
-            const extras = ev.offs.slice(nMain);
-            // ekstra roket ana roketlerden ayrık: en dış istasyondan en az EXTRA_ROCKET_GAP dışarıda
-            for (const o of extras) expect(Math.abs(o)).toBeGreaterThanOrEqual(outer + EXTRA_ROCKET_GAP - 1e-9);
-            extraSum += extras.reduce((a, o) => a + Math.sign(o), 0);
+            // her atış aynı desen: aralık bir dar bir geniş, taraf bir sağ bir sol değişmez
+            if (first === null) first = [...ev.offs];
+            expect(ev.offs).toEqual(first);
+            // ana roketler en içteki istasyonlar; desen iki yana simetrik
+            expect(ev.offs.slice(0, nMain)).toEqual(stations.slice(0, nMain));
+            const sorted = [...ev.offs].sort((a, b) => a - b);
+            sorted.forEach((o, k) => expect(o).toBeCloseTo(-sorted[sorted.length - 1 - k]!, 9));
+            // ekstra roket ana roketlerden ayrık: burundan (0) ya da en dış istasyondan en az EXTRA_ROCKET_GAP dışarıda
+            for (const o of ev.offs.slice(nMain)) {
+              if (o !== 0) expect(Math.abs(o)).toBeGreaterThanOrEqual(outer + EXTRA_ROCKET_GAP - 1e-9);
+            }
             // yeni mermiler olaydaki ofsetlerle aynı yerde doğar (bir kare ilerlemiş), içe yakınsar
             // (ekstralar daha az) ve ekranda dimdik gitmek için perspektif payı kadar dışa açılır (oyuncu x = 0)
             const fresh = w.bullets.slice(-n);
@@ -75,24 +82,20 @@ describe('roket istasyonları (hardpoint)', () => {
             });
           }
           expect(shots).toBeGreaterThanOrEqual(25);
-          for (const o of mains) expect(Math.abs(o)).toBeGreaterThanOrEqual(0.3);
-          // dönen işaretçi: ana roketler istasyon çevrimini sırayla tüketir
-          const expected = Array.from({ length: mains.length }, (_, i) => stations[i % stations.length]!);
-          expect(mains).toEqual(expected);
-          // tek ekstra her atışta taraf değiştirir: iki yana dengeli dağılır
-          expect(Math.abs(extraSum)).toBeLessThanOrEqual(1);
         }
       }
     });
   }
 
-  it('ekstra roket ofsetleri: tek sayıda tarafa göre, çiftte simetrik, her çift bir adım dışarı', () => {
-    expect(extraRocketOffsets(0.82, 1, 1)).toEqual([0.82 + EXTRA_ROCKET_GAP]);
-    expect(extraRocketOffsets(0.82, 1, -1)).toEqual([-(0.82 + EXTRA_ROCKET_GAP)]);
-    const two = extraRocketOffsets(0.82, 2, 1);
+  it('ekstra roket ofsetleri: tek sayıda biri burundan, kalanı simetrik çiftler, her çift bir adım dışarı', () => {
+    expect(extraRocketOffsets(0.82, 1)).toEqual([0]);
+    const two = extraRocketOffsets(0.82, 2);
     expect(two[0]).toBeCloseTo(-two[1]!, 9);
-    const three = extraRocketOffsets(0.82, 3, -1);
-    expect(Math.abs(three[2]!)).toBeCloseTo(0.82 + 2 * EXTRA_ROCKET_GAP, 9);
+    expect(two[1]).toBeCloseTo(0.82 + EXTRA_ROCKET_GAP, 9);
+    const three = extraRocketOffsets(0.82, 3);
+    expect(three[0]).toBe(0);
+    expect(three[1]).toBeCloseTo(-three[2]!, 9);
+    expect(extraRocketOffsets(0.82, 4)[3]).toBeCloseTo(0.82 + 2 * EXTRA_ROCKET_GAP, 9);
   });
 
   it('mermi y ve z: kanat altı (y - 0.3) ve hardpointZ ofsetiyle doğar', () => {

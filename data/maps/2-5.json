@@ -8,7 +8,7 @@
   "tuning": { "hp": 1.31, "fireInterval": 0.64, "bulletSpeed": 1.22 },
   "theme": {
     "sky": "dusk",
-    "coast": { "offset": 8.8, "amp": 0.4, "freq": 1.2, "phase": 4200 },
+    "coast": { "offset": 400, "amp": 0.4, "freq": 1.2, "phase": 4200 },
     "decor": { "village": 0.3, "trees": 0.45, "rocks": 1.8, "piers": 0.5 }
   },
   "terrain": {
@@ -42,12 +42,7 @@
       {"at": 705, "shift": 1.8},
       {"at": 820, "shift": -0.5}
     ],
-    "islands": [
-      {"at": 175, "x": -11, "r": 5.5},
-      {"at": 430, "x": -6.0, "r": 9.5},
-      {"at": 520, "x": -10, "r": 12},
-      {"at": 670, "x": -10, "r": 12}
-    ]
+    "islands": [{"at":95,"x":-17,"r":12.5,"big":1},{"at":95,"x":17,"r":12.5,"big":1},{"at":175,"x":-11,"r":5.5},{"at":180,"x":0,"r":15,"big":1},{"at":216,"x":-17,"r":12.5,"big":1},{"at":216,"x":17,"r":12.5,"big":1},{"at":262,"x":18.5,"r":12.5,"big":1},{"at":294,"x":10,"r":11},{"at":300,"x":10,"r":7.5},{"at":308,"x":-18.5,"r":12.5,"big":1},{"at":354,"x":18.5,"r":12.5,"big":1},{"at":400,"x":-18.5,"r":12.5,"big":1},{"at":430,"x":-6,"r":9.5},{"at":430,"x":-7,"r":11},{"at":436,"x":-7,"r":7.5},{"at":446,"x":18.5,"r":12.5,"big":1},{"at":520,"x":-10,"r":12},{"at":543,"x":0,"r":15,"big":1},{"at":602,"x":0,"r":15,"big":1},{"at":662,"x":0,"r":15,"big":1},{"at":670,"x":-10,"r":12},{"at":721,"x":0,"r":15,"big":1},{"at":780,"x":0,"r":15,"big":1}]
   },
   "sections": [
     {"at": 0, "name": "Alacakaranlık"},
@@ -143,7 +138,7 @@
     {"at": 765, "enemy": "bomber_heavy", "pattern": "line", "count": 1, "x": 0}
   ],
   "missions": [
-    {"type": "killPct", "value": 0.7},
+    {"type":"killPct","value":1},
     {"type": "noDamage"},
     {"type": "destroyAll", "enemy": "radar"},
     {"type": "structuresPct", "value": 0.6}

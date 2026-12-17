@@ -121,6 +121,8 @@ export interface UiState {
   /** her profil değişiminde artar (Öz, açılan uçaklar: arayüz yenilensin) */
   profileRev: number;
   fps: number;
+  /** açılış yükleme çubuğu (0-1) */
+  bootProgress: number;
   /** hangarda geliştirme sayfası açık mı (uçağa dokununca) */
   /** hangar odak tanıtımında sıradaki adım (HANGAR_TOUR indeksi); null = tanıtım yok */
   hangarTour: number | null;
@@ -135,7 +137,7 @@ let state: UiState = {
     multiplier: 1,
     chain: 0,
     hp: 8,
-    maxHp: 8,
+    maxHp: 80,
     progress: 0,
     bombCd: 0,
     consumables: { shield: { count: 0, cap: 0, active: 0 } },
@@ -163,6 +165,7 @@ let state: UiState = {
   tier: 'normal',
   profileRev: 0,
   fps: 0,
+  bootProgress: 0,
   hangarSheet: false,
   hangarTour: null,
 };

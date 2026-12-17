@@ -8,7 +8,7 @@
   "tuning": { "hp": 1.25, "fireInterval": 0.68, "bulletSpeed": 1.2 },
   "theme": {
     "sky": "overcast",
-    "coast": { "offset": 9.3, "amp": 0.3, "freq": 0.9, "phase": 3100 },
+    "coast": { "offset": 400, "amp": 0.3, "freq": 0.9, "phase": 3100 },
     "decor": { "village": 0.18, "trees": 0.45, "rocks": 2.0, "piers": 0.4 }
   },
   "terrain": {
@@ -36,12 +36,7 @@
       {"at": 668, "shift": 2.1},
       {"at": 780, "shift": -0.5}
     ],
-    "islands": [
-      {"at": 150, "x": -11, "r": 6},
-      {"at": 308, "x": -8.0, "r": 9.5},
-      {"at": 460, "x": -10, "r": 12},
-      {"at": 640, "x": -10, "r": 12}
-    ]
+    "islands": [{"at":95,"x":-17,"r":12.5,"big":1},{"at":95,"x":17,"r":12.5,"big":1},{"at":141,"x":18.5,"r":12.5,"big":1},{"at":150,"x":-11,"r":6},{"at":187,"x":-18.5,"r":12.5,"big":1},{"at":233,"x":18.5,"r":12.5,"big":1},{"at":279,"x":-18.5,"r":12.5,"big":1},{"at":308,"x":-8,"r":9.5},{"at":314,"x":-8.5,"r":7.5},{"at":325,"x":18.5,"r":12.5,"big":1},{"at":371,"x":-18.5,"r":12.5,"big":1},{"at":417,"x":18.5,"r":12.5,"big":1},{"at":460,"x":-10,"r":12},{"at":509,"x":18.5,"r":12.5,"big":1},{"at":555,"x":-18.5,"r":12.5,"big":1},{"at":595,"x":11,"r":10.5},{"at":600,"x":11,"r":7.5},{"at":640,"x":-10,"r":12},{"at":647,"x":17,"r":12.5,"big":1}]
   },
   "sections": [
     {"at": 0, "name": "Bulutlu Açık"},
@@ -132,7 +127,7 @@
     {"at": 640, "enemy": "sub_boss", "pattern": "sea", "count": 1}
   ],
   "missions": [
-    {"type": "killPct", "value": 0.7},
+    {"type":"killPct","value":1},
     {"type": "noDamage"},
     {"type": "noRepair"},
     {"type": "structuresPct", "value": 0.5}

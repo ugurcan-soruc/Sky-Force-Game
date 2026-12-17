@@ -52,7 +52,8 @@ export const TIER_SETTINGS: Readonly<Record<QualityTier, TierSettings>> = {
     canvasAntialias: false,
     hdr: false,
     samples: 1,
-    bloom: { kernel: 16, scale: 0.25 },
+    // HDR yokken (LDR) açık kum bloom eşiğini aşıp kıyıyı beyaza boyuyordu; bloom ayrıca kare süresinin büyük payı (emülatörde 33 → 48 kare/sn)
+    bloom: null,
     outlines: true,
     dynamicResolution: true,
     startScale: 1.5,

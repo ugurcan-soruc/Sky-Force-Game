@@ -8,7 +8,7 @@
   "tuning": {"hp": 1.34, "fireInterval": 0.62, "bulletSpeed": 1.23},
   "theme": {
     "sky": "morning",
-    "coast": {"offset": 9, "amp": 0.3, "freq": 1.1, "phase": 5200},
+    "coast": {"offset": 400, "amp": 0.3, "freq": 1.1, "phase": 5200},
     "decor": {"village": 0.25, "trees": 0.55, "rocks": 1.6, "piers": 0.7}
   },
   "terrain": {
@@ -38,11 +38,7 @@
       {"at": 750, "shift": -1},
       {"at": 880, "shift": -0.3}
     ],
-    "islands": [
-      {"at": 170, "x": -11, "r": 5},
-      {"at": 448, "x": -8, "r": 9.5},
-      {"at": 700, "x": -10, "r": 12}
-    ]
+    "islands": [{"at":95,"x":-17,"r":12.5,"big":1},{"at":95,"x":17,"r":12.5,"big":1},{"at":170,"x":-11,"r":5},{"at":180,"x":0,"r":15,"big":1},{"at":216,"x":18.5,"r":12.5,"big":1},{"at":262,"x":-18.5,"r":12.5,"big":1},{"at":310,"x":10.5,"r":11},{"at":354,"x":-18.5,"r":12.5,"big":1},{"at":400,"x":18.5,"r":12.5,"big":1},{"at":446,"x":-8.5,"r":11},{"at":448,"x":-8,"r":9.5},{"at":492,"x":18.5,"r":12.5,"big":1},{"at":538,"x":-18.5,"r":12.5,"big":1},{"at":584,"x":18.5,"r":12.5,"big":1},{"at":620,"x":11,"r":7.5},{"at":630,"x":-18.5,"r":12.5,"big":1},{"at":699,"x":0,"r":15,"big":1},{"at":700,"x":-10,"r":12},{"at":736,"x":-17,"r":12.5,"big":1},{"at":736,"x":17,"r":12.5,"big":1}]
   },
   "sections": [
     {"at": 0, "name": "Sabah Ayazı"},
@@ -134,7 +130,7 @@
     {"at": 740, "enemy": "frigate", "pattern": "sea", "count": 1}
   ],
   "missions": [
-    {"type": "killPct", "value": 0.7},
+    {"type":"killPct","value":1},
     {"type": "noDamage"},
     {"type": "destroyAll", "enemy": "torpedo_boat"},
     {"type": "structuresPct", "value": 0.6}

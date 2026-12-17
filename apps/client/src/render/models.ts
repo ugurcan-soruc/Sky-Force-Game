@@ -1,3 +1,4 @@
+import { BOOT_SPAN, bootSpan } from '../game/bootProgress';
 import type { AssetContainer } from '@babylonjs/core/assetContainer';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader';
@@ -56,32 +57,33 @@ export async function loadModelManifest(scene: Scene): Promise<void> {
   } catch {
     manifest = {};
   }
-  await Promise.all(
-    Object.entries(manifest).map(async ([name, m]) => {
-      try {
-        const c = await LoadAssetContainerAsync(`models/${m.file}`, scene);
-        // Düşman modellerinde güneş parlaması kısılır: ortam yansıması (IBL) olmadan pürüzlü PBR yüzeydeki beyaz
-        // parlama tepeden bakan kamerada modeli gri-soluk gösteriyordu (hücumbot). Oyuncu uçakları parlak kalır.
-        if (!PLAYER_MODELS.has(name)) {
-          for (const mat of c.materials) {
-            if (!(mat instanceof PBRMaterial)) continue;
-            mat.specularIntensity = ENEMY_SPECULAR;
-            // palet gövde tonu: damar/çekirdek (ortak malzemeyle değişir) ve kendiliğinden ışıyan parçalar hariç
-            const em = mat.emissiveColor;
-            // (gövde malzemeleri de `gp_kovan_govde` gibi "kovan_" taşır; yalnız damar ve çekirdek ayıklanır)
-            if (/kovan_(damar|cekirdek)/i.test(mat.name) || mat.emissiveTexture || em.r + em.g + em.b > 0.15) continue;
-            const h = { mat, orig: [mat.albedoColor.r, mat.albedoColor.g, mat.albedoColor.b] as RGB, textured: !!mat.albedoTexture };
-            hullMats.push(h);
-            tintHullMat(h);
-          }
+  const load = async ([name, m]: [string, ManifestEntry]): Promise<void> => {
+    try {
+      const c = await LoadAssetContainerAsync(`models/${m.file}`, scene);
+      // Düşman modellerinde güneş parlaması kısılır: ortam yansıması (IBL) olmadan pürüzlü PBR yüzeydeki beyaz
+      // parlama tepeden bakan kamerada modeli gri-soluk gösteriyordu (hücumbot). Oyuncu uçakları parlak kalır.
+      if (!PLAYER_MODELS.has(name)) {
+        for (const mat of c.materials) {
+          if (!(mat instanceof PBRMaterial)) continue;
+          mat.specularIntensity = ENEMY_SPECULAR;
+          // palet gövde tonu: damar/çekirdek (ortak malzemeyle değişir) ve kendiliğinden ışıyan parçalar hariç
+          const em = mat.emissiveColor;
+          // (gövde malzemeleri de `gp_kovan_govde` gibi "kovan_" taşır; yalnız damar ve çekirdek ayıklanır)
+          if (/kovan_(damar|cekirdek)/i.test(mat.name) || mat.emissiveTexture || em.r + em.g + em.b > 0.15) continue;
+          const h = { mat, orig: [mat.albedoColor.r, mat.albedoColor.g, mat.albedoColor.b] as RGB, textured: !!mat.albedoTexture };
+          hullMats.push(h);
+          tintHullMat(h);
         }
-        if (!PLAYER_MODELS.has(name)) mergeContainerSiblings(c, scene);
-        containers.set(name, c);
-      } catch (e) {
-        console.warn(`Model yüklenemedi: ${m.file}`, e);
       }
-    }),
-  );
+      if (!PLAYER_MODELS.has(name)) mergeContainerSiblings(c, scene);
+      containers.set(name, c);
+    } catch (e) {
+      console.warn(`Model yüklenemedi: ${m.file}`, e);
+    }
+  };
+  const all = Object.entries(manifest);
+  let done = 0;
+  await Promise.all(all.map((e) => load(e).then(() => bootSpan(BOOT_SPAN.models, ++done, all.length))));
 }
 
 /** birleştirmeye girmeyen düğümler: dönen/bağlı/kopan parçalar ve alev çıkış noktası */
@@ -1375,6 +1377,8 @@ export async function loadDecorVariants(scene: Scene, lod?: readonly DecorKind[]
   const kinds = lod
     ? new Set<DecorKind>(lod.filter((k) => decorManifest[k]?.length))
     : new Set<DecorKind>([...(Object.keys(NATURE) as DecorKind[]), ...(Object.keys(decorManifest) as DecorKind[])]);
+  const span = lod ? BOOT_SPAN.lod : BOOT_SPAN.decor;
+  let kindsDone = 0;
   await Promise.all(
     [...kinds].map(async (kind) => {
       // manifest'teki (yapay zekâ / Meshy) modeller hazır doğa paketinin yerine geçer
@@ -1439,6 +1443,7 @@ export async function loadDecorVariants(scene: Scene, lod?: readonly DecorKind[]
         )
       ).filter((v): v is DecorVariant => v !== null);
       if (variants.length) out[kind] = variants;
+      bootSpan(span, ++kindsDone, kinds.size);
     }),
   );
   return out;

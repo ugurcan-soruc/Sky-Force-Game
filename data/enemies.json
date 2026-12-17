@@ -85,25 +85,25 @@
     ]
   },
   {
-    "id": "gunship", "name": "Ağır taarruz helikopteri", "layer": "air", "hp": 480, "radius": 2.6, "speed": 2.2, "score": 6000, "behavior": "hover",
-    "boss": "mini", "hold": 9, "holdTime": 45, "weave": 3.5, "contact": 1, "armor": 0.35, "maneuver": {"kinds":["slide","dive","slide"],"gap":3.2,"slide":6.5,"dz":5.5}, "core": {"at":[0, 0.2],"radius":1.5},
+    "id": "gunship", "name": "Ağır taarruz helikopteri", "layer": "air", "hp": 480, "radius": 3.51, "speed": 2.2, "score": 6000, "behavior": "hover",
+    "boss": "mini", "hold": 9, "holdTime": 45, "weave": 3.5, "contact": 1, "armor": 0.35, "maneuver": {"kinds":["slide","dive","slide"],"gap":3.2,"slide":6.5,"dz":5.5}, "core": {"at": [0, 0.27],"radius":2.03},
     "volley": { "on": 2.4, "off": 3.2 },
     "fire": null,
     "parts": [
-      { "id": "cannon", "at": [0, 3.75], "radius": 1, "hp": 96 },
-      { "id": "pod_l", "at": [-1.98, 2.47], "radius": 1, "hp": 72 },
-      { "id": "pod_r", "at": [1.98, 2.47], "radius": 1, "hp": 72 }
+      { "id": "cannon", "at": [0, 5.06], "radius": 1.35, "hp": 96 },
+      { "id": "pod_l", "at": [-2.67, 3.33], "radius": 1.35, "hp": 72 },
+      { "id": "pod_r", "at": [2.67, 3.33], "radius": 1.35, "hp": 72 }
     ],
     "weapons": [
-      { "part": "cannon", "at": [0, 3.75], "interval": 2.2, "speed": 7.4, "damage": 1, "pattern": "burst", "burst": 4, "burstGap": 0.08, "warn": 0.5, "delay": 0.8, "muzzle": 1.2 },
-      { "part": "pod_l", "at": [-1.98, 2.47], "interval": 3.2, "speed": 6.6, "damage": 1, "pattern": "aimed", "delay": 1.6, "shot": "missile", "muzzle": 0.9 },
-      { "part": "pod_r", "at": [1.98, 2.47], "interval": 3.2, "speed": 6.6, "damage": 1, "pattern": "aimed", "delay": 3.2, "shot": "missile", "muzzle": 0.9 },
-      { "at": [0, 0.2], "interval": 5, "speed": 3.6, "damage": 1, "pattern": "ring", "shots": 8, "delay": 4, "enraged": 0.5 },
-      { "at": [0, 0.2], "interval": 6.4, "speed": 4, "damage": 1, "pattern": "spiral", "arms": 3, "shots": 5, "turn": 0.36, "burstGap": 0.13, "delay": 5, "phase": "core", "flip": true },
-      { "part": "cannon", "at": [0, 3.75], "interval": 6.6, "speed": 5.4, "damage": 1, "pattern": "sweep", "shots": 8, "arc": 1.2, "burstGap": 0.1, "warn": 0.8, "delay": 2.4, "from": 2, "shot": "tracer", "muzzle": 1.2 },
-      { "parts": ["pod_l", "pod_r"], "at": [-1.98, 2.47], "interval": 6.2, "speed": 6.6, "damage": 1, "pattern": "flank", "shots": 3, "burstGap": 0.18, "side": 1.5, "spread": 0.18, "warn": 0.55, "delay": 3, "from": 3, "shot": "tracer", "muzzle": 0.9 },
-      { "at": [0, 0.2], "interval": 7.6, "speed": 3.4, "damage": 1, "pattern": "ring", "shots": 10, "gapArc": 1.2, "warn": 1, "delay": 4.07, "from": 3 },
-      { "parts": ["cannon", "pod_l", "pod_r"], "at": [0, 3.75], "interval": 4.8, "speed": 5.8, "damage": 1, "pattern": "fan", "shots": 5, "spread": 0.45, "delay": 2, "down": 2, "muzzle": 1 }
+      { "part": "cannon", "at": [0, 5.06], "interval": 2.2, "speed": 7.4, "damage": 1, "pattern": "burst", "burst": 4, "burstGap": 0.08, "warn": 0.5, "delay": 0.8, "muzzle": 1.62 },
+      { "part": "pod_l", "at": [-2.67, 3.33], "interval": 3.2, "speed": 6.6, "damage": 1, "pattern": "aimed", "delay": 1.6, "shot": "missile", "muzzle": 1.22 },
+      { "part": "pod_r", "at": [2.67, 3.33], "interval": 3.2, "speed": 6.6, "damage": 1, "pattern": "aimed", "delay": 3.2, "shot": "missile", "muzzle": 1.22 },
+      { "at": [0, 0.27], "interval": 5, "speed": 3.6, "damage": 1, "pattern": "ring", "shots": 8, "delay": 4, "enraged": 0.5 },
+      { "at": [0, 0.27], "interval": 6.4, "speed": 4, "damage": 1, "pattern": "spiral", "arms": 3, "shots": 5, "turn": 0.36, "burstGap": 0.13, "delay": 5, "phase": "core", "flip": true },
+      { "part": "cannon", "at": [0, 5.06], "interval": 6.6, "speed": 5.4, "damage": 1, "pattern": "sweep", "shots": 8, "arc": 1.2, "burstGap": 0.1, "warn": 0.8, "delay": 2.4, "from": 2, "shot": "tracer", "muzzle": 1.62 },
+      { "parts": ["pod_l", "pod_r"], "at": [-2.67, 3.33], "interval": 6.2, "speed": 6.6, "damage": 1, "pattern": "flank", "shots": 3, "burstGap": 0.18, "side": 1.5, "spread": 0.18, "warn": 0.55, "delay": 3, "from": 3, "shot": "tracer", "muzzle": 1.22 },
+      { "at": [0, 0.27], "interval": 7.6, "speed": 3.4, "damage": 1, "pattern": "ring", "shots": 10, "gapArc": 1.2, "warn": 1, "delay": 4.07, "from": 3 },
+      { "parts": ["cannon", "pod_l", "pod_r"], "at": [0, 5.06], "interval": 4.8, "speed": 5.8, "damage": 1, "pattern": "fan", "shots": 5, "spread": 0.45, "delay": 2, "down": 2, "muzzle": 1.35 }
     ]
   },
   {

@@ -1,18 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  SCROLL_SPEED,
-  SIM_DT,
-  World,
-  createProfile,
-  enemyById,
-  isMapUnlocked,
-  mapById,
-  markCleared,
-  type Enemy,
-  type InputFrame,
-  type MapDef,
-  type SpawnEvent,
-} from '../src';
+import { SHOT_DAMAGE_MUL, HP_SCALE, SCROLL_SPEED, SIM_DT, World, createProfile, enemyById, isMapUnlocked, mapById, markCleared, type Enemy, type InputFrame, type MapDef, type SpawnEvent } from '../src';
 
 const idle: InputFrame = { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
 const NEUTRAL = { hp: 1, fireInterval: 1, bulletSpeed: 1, easeIn: 1, easeLen: 1 };
@@ -79,7 +66,7 @@ describe('A) gövde teması hasar vermez (kamikaze dron hariç)', () => {
     const p = w.player;
     w.enemyBullets.push({ x: p.x, y: p.y, z: p.z, vx: 0, vz: 0, dmg: 1, life: 1, shot: 'shell' });
     internals(w).collide();
-    expect(p.hp).toBe(p.maxHp - 1);
+    expect(p.hp).toBeCloseTo(p.maxHp - HP_SCALE * SHOT_DAMAGE_MUL.shell!, 9);
   });
 
   it('kamikaze dron oyuncuya değince patlar: hasar verir, puan ve Öz vermez', () => {

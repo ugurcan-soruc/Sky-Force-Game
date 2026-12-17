@@ -93,7 +93,7 @@
     },
     "gunship": {
       "file": "gunship.glb",
-      "size": 7.5,
+      "size": 10.1,
       "rotY": 0,
       "y": 0,
       "source": "gunship_blender.glb"

@@ -8,6 +8,8 @@ export interface AircraftStats {
   speed: number;
   /** iki atış arası sn */
   fireInterval: number;
+  /** Atış Hızı geliştirmesinin seviye başına aralık çarpanı; yoksa FIRE_RATE_STEP (0.9) */
+  fireRateStep?: number;
   bulletDamage: number;
   /** geliştirmesiz bir atıştaki roket sayısı */
   barrels: number;

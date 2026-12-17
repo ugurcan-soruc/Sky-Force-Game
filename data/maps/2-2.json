@@ -8,7 +8,7 @@
   "tuning": { "hp": 1.22, "fireInterval": 0.7, "bulletSpeed": 1.19 },
   "theme": {
     "sky": "day",
-    "coast": { "offset": 9, "amp": 0.35, "freq": 1.1, "phase": 2400 },
+    "coast": { "offset": 400, "amp": 0.35, "freq": 1.1, "phase": 2400 },
     "decor": { "village": 0.5, "trees": 0.55, "rocks": 1.1, "piers": 0.7 }
   },
   "terrain": {
@@ -37,11 +37,7 @@
       {"at": 650, "shift": -1},
       {"at": 780, "shift": -0.3}
     ],
-    "islands": [
-      {"at": 130, "x": -11, "r": 5},
-      {"at": 408, "x": -8.0, "r": 9.5},
-      {"at": 600, "x": -10, "r": 12}
-    ]
+    "islands": [{"at":95,"x":-17,"r":12.5,"big":1},{"at":95,"x":17,"r":12.5,"big":1},{"at":130,"x":-11,"r":5},{"at":141,"x":18.5,"r":12.5,"big":1},{"at":187,"x":-18.5,"r":12.5,"big":1},{"at":233,"x":18.5,"r":12.5,"big":1},{"at":270,"x":10.5,"r":11},{"at":276,"x":10.5,"r":7.5},{"at":279,"x":-18.5,"r":12.5,"big":1},{"at":325,"x":18.5,"r":12.5,"big":1},{"at":371,"x":-18.5,"r":12.5,"big":1},{"at":400,"x":-8.5,"r":7.5},{"at":408,"x":-8,"r":9.5},{"at":417,"x":18.5,"r":12.5,"big":1},{"at":463,"x":-18.5,"r":12.5,"big":1},{"at":509,"x":18.5,"r":12.5,"big":1},{"at":598,"x":0,"r":15,"big":1},{"at":600,"x":-10,"r":12},{"at":634,"x":-17,"r":12.5,"big":1},{"at":634,"x":17,"r":12.5,"big":1}]
   },
   "sections": [
     {"at": 0, "name": "Gelgit Başlıyor"},
@@ -123,7 +119,7 @@
     {"at": 640, "enemy": "frigate", "pattern": "sea", "count": 1}
   ],
   "missions": [
-    {"type": "killPct", "value": 0.7},
+    {"type":"killPct","value":1},
     {"type": "noDamage"},
     {"type": "destroyAll", "enemy": "corvette"},
     {"type": "structuresPct", "value": 0.6}

@@ -12,6 +12,7 @@ import { ARMOR_BROKEN_TEXT, BOSS_BAND_TIME, bossBandName, bossBandSub, slowMoSca
 import { PartTags } from '../ui/partTags';
 import { ShipOverlay, hpPercent } from '../ui/shipOverlay';
 import { field } from './layout';
+import { BOOT_SPAN, bootSpan } from './bootProgress';
 import { RadioDirector } from './radio';
 import { ui, type StoryItem, type StoryView, type UiState } from './uiStore';
 
@@ -52,13 +53,17 @@ function isConsumable(kind: PickupKind): kind is ConsumableKind {
 const MID_RADIUS = 2.2;
 const BIG_RADIUS = 3.4;
 /** açılış yükleme ekranı: bu kadar art arda akıcı kare (ms altı) ve en çok bu kadar bekleme (sn) */
-const BOOT_CALM_MS = 34;
-const BOOT_CALM_FRAMES = 20;
+// 34 ms 30 Hz'e kilitli cihazlarda (pil tasarrufu, emülatör: 33,3 ms) neredeyse hiç tutmuyordu: perde her seferinde
+// BOOT_MAX_S'yi bekliyordu. 45 ms takılmayı yine yakalar (bir kare atlaması ~50 ms), 30 Hz akıcı sayılır.
+const BOOT_CALM_MS = 45;
+const BOOT_CALM_FRAMES = 15;
 const BOOT_MAX_S = 8;
 /** görev başı perdesi: kararma süresi (CSS 0,15 sn + boyama payı), açılma için akıcı kare sayısı ve en uzun bekleme */
 const CURTAIN_IN_MS = 200;
 const CURTAIN_CALM_FRAMES = 10;
-const CURTAIN_MAX_S = 3;
+const CURTAIN_MAX_S = 4;
+/** perde kapalıyken düşman ısındırmasına kare başına ayrılan süre (ms) */
+const CURTAIN_WARM_MS = 60;
 
 /** ara anlatım tek ekranda: paragraflar tek parça (tek tıklama), aralarında boş satır */
 const proseItems = (paragraphs: readonly string[]): StoryItem[] => [{ text: paragraphs.join('\n\n') }];
@@ -379,7 +384,10 @@ export class Controller {
     const ms = this.r.engine.getDeltaTime();
     this.curtainT += ms / 1000;
     this.curtainCalm = ms > 0 && ms < BOOT_CALM_MS ? this.curtainCalm + 1 : 0;
-    if (!(this.r.terrainReady && this.curtainCalm >= CURTAIN_CALM_FRAMES) && this.curtainT < CURTAIN_MAX_S) return;
+    // perde altında düşman modelleri kurulur ve derlenir (giriş animasyonunda takılma olmasın)
+    this.r.warmBudgetMs = CURTAIN_WARM_MS;
+    if (!(this.r.terrainReady && !this.r.warmPending && this.curtainCalm >= CURTAIN_CALM_FRAMES) && this.curtainT < CURTAIN_MAX_S) return;
+    this.r.warmBudgetMs = 0;
     this.curtainHold = false;
     ui.set({ curtain: false, banner: this.pendingBanner });
     this.pendingBanner = null;
@@ -418,7 +426,7 @@ export class Controller {
     sfx.takeoff();
     this.r.setCameraMode('game');
     // başlık bandı perde açılınca girer (perde altında ağır karede animasyonu takılmasın); giriş süresi de o an başlar
-    const banner = { title: `${map.id} · ${map.name.toLocaleUpperCase('tr')}`, sub: `${ac.name} · Bölüm ${map.chapter}: Kıyı`, tone: 'info' as const };
+    const banner = { title: `${map.id} · ${map.name.toLocaleUpperCase('tr')}`, sub: `${ac.name} · Bölüm ${map.chapter}: ${CHAPTERS.find((ch) => ch.id === map.chapter)?.name ?? ""}`, tone: 'info' as const };
     const covered = ui.get().curtain;
     this.curtainHold = covered;
     this.curtainT = 0;
@@ -588,6 +596,8 @@ export class Controller {
     const ms = this.r.engine.getDeltaTime();
     this.bootT += ms / 1000;
     this.bootCalm = ms > 0 && ms < BOOT_CALM_MS ? this.bootCalm + 1 : 0;
+    // son adım (akıcı kare bekleme): çubuk sakin kare sayısıyla ya da süreyle (hangisi öndeyse) dolar
+    if (this.r.terrainReady) bootSpan(BOOT_SPAN.settle, Math.max(this.bootCalm / BOOT_CALM_FRAMES, this.bootT / BOOT_MAX_S), 1);
     const settled = this.r.terrainReady && this.bootCalm >= BOOT_CALM_FRAMES;
     if (!settled && this.bootT < BOOT_MAX_S && !this.perfTour) return;
     this.bootHold = false;
@@ -602,6 +612,7 @@ export class Controller {
     const raw = override ?? Math.min(0.1, this.r.engine.getDeltaTime() / 1000);
     this.countFps(raw);
     if (this.bootHold) this.releaseBoot();
+    this.r.scaleHold = this.bootHold || this.curtainHold;
     if (this.curtainHold) {
       this.liftCurtain();
       // giriş sahnesi perde açılınca baştan oynar

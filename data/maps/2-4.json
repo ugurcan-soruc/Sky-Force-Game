@@ -8,7 +8,7 @@
   "tuning": { "hp": 1.28, "fireInterval": 0.66, "bulletSpeed": 1.21 },
   "theme": {
     "sky": "storm",
-    "coast": { "offset": 8.8, "amp": 0.4, "freq": 0.8, "phase": 1500 },
+    "coast": { "offset": 400, "amp": 0.4, "freq": 0.8, "phase": 1500 },
     "decor": { "village": 0.22, "trees": 0.4, "rocks": 2.4, "piers": 0.45 }
   },
   "terrain": {
@@ -42,13 +42,7 @@
       {"at": 668, "shift": 1.3},
       {"at": 780, "shift": -0.5}
     ],
-    "islands": [
-      {"at": 160, "x": -11, "r": 5.5},
-      {"at": 387, "x": -6.0, "r": 9.5},
-      {"at": 550, "x": -10, "r": 12},
-      {"at": 586, "x": -7.5, "r": 10.5},
-      {"at": 640, "x": -10, "r": 12}
-    ]
+    "islands": [{"at":95,"x":-17,"r":12.5,"big":1},{"at":95,"x":17,"r":12.5,"big":1},{"at":141,"x":18.5,"r":12.5,"big":1},{"at":160,"x":-11,"r":5.5},{"at":187,"x":-18.5,"r":12.5,"big":1},{"at":233,"x":18.5,"r":12.5,"big":1},{"at":279,"x":-18.5,"r":12.5,"big":1},{"at":280,"x":10.5,"r":11},{"at":286,"x":10.5,"r":7.5},{"at":325,"x":18.5,"r":12.5,"big":1},{"at":378,"x":-7,"r":7.5},{"at":387,"x":-6,"r":9.5},{"at":417,"x":18.5,"r":12.5,"big":1},{"at":463,"x":-18.5,"r":12.5,"big":1},{"at":550,"x":-10,"r":12},{"at":564,"x":0,"r":15,"big":1},{"at":586,"x":-7.5,"r":10.5},{"at":600,"x":18.5,"r":12.5,"big":1},{"at":640,"x":-10,"r":12}]
   },
   "sections": [
     {"at": 0, "name": "Fırtına Kopuyor"},
@@ -138,7 +132,7 @@
     {"at": 650, "enemy": "destroyer", "pattern": "sea", "count": 1}
   ],
   "missions": [
-    {"type": "killPct", "value": 0.7},
+    {"type":"killPct","value":1},
     {"type": "noDamage"},
     {"type": "destroyAll", "enemy": "corvette"},
     {"type": "structuresPct", "value": 0.6}

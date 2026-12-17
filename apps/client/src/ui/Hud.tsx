@@ -2,9 +2,9 @@ import { CONSUMABLE_KINDS, CONSUMABLE_NAMES, enemyById, type ConsumableKind, typ
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import type { Controller } from '../game/controller';
-import { useUi, type BossState } from '../game/uiStore';
+import { ui, useUi, type BossState } from '../game/uiStore';
 import { stageMarkPercents } from './bossFx';
-import { fmt, useRolling } from './hooks';
+import { fmt, useRollingDom, useUiDom } from './hooks';
 import './hud.css';
 import { RadioBox } from './Story';
 import { SettingsBody } from './Settings';
@@ -158,16 +158,19 @@ function Goals() {
   );
 }
 
+/** HUD'da sürekli değişen kesirleri yuvarlar: aynı değer dönünce bileşen yeniden çizilmez */
+const q = (v: number, n = 100) => Math.round(v * n) / n;
+
+/*
+ * HUD 30 Hz güncellenir. Eskiden tek bileşen tüm `hud` nesnesini dinliyordu: her güncellemede bütün HUD (motion
+ * sarmalayıcıları, düğmeler, telsiz kutusu) yeniden çiziliyordu. Şimdi her parça yalnız kendi (yuvarlanmış)
+ * değerini dinler; değişmeyen parça hiç çizilmez. Emülatörde arayüz gizliyken ~47, açıkken ~25 kare/sn idi.
+ */
 export function Hud({ c }: { c: Controller }) {
-  const hud = useUi((s) => s.hud);
-  const boss = useUi((s) => s.boss);
+  const hasBoss = useUi((s) => s.boss !== null);
   const outro = useUi((s) => s.screen === 'outro');
-  const shown = useRolling(hud.score);
-  const segCount = Math.max(1, Math.round(hud.maxHp || 8));
-  const lit = Math.min(segCount, Math.max(0, Math.ceil(hud.hp)));
-  const hpFrac = segCount ? lit / segCount : 0;
   return (
-    <motion.div className={`hud${boss ? ' has-boss' : ''}${outro ? ' outro' : ''}`} initial="hidden" animate="show" exit="exit">
+    <motion.div className={`hud${hasBoss ? ' has-boss' : ''}${outro ? ' outro' : ''}`} initial="hidden" animate="show" exit="exit">
       <motion.div
         className="hud-top"
         variants={{
@@ -179,28 +182,8 @@ export function Hud({ c }: { c: Controller }) {
           exit: { y: -90, transition: { duration: 0.4 } },
         }}
       >
-        <div className="score-wrap">
-          <div className="label">Puan</div>
-          <div className="score mono">{fmt.format(shown)}</div>
-          <AnimatePresence>
-            {hud.multiplier > 1 && (
-              <motion.div
-                key={hud.multiplier}
-                className={`mult mult-${hud.multiplier}`}
-                initial={{ scale: 2.2, opacity: 0, rotate: -8 }}
-                animate={{ scale: 1, opacity: 1, rotate: 0 }}
-                exit={{ scale: 0.6, opacity: 0 }}
-                transition={{ type: "spring", stiffness: 520, damping: 18 }}
-              >
-                <span className="mono">×{hud.multiplier}</span>
-                <span className="chain-bar">
-                  <span style={{ transform: `scaleX(${hud.chain})` }} />
-                </span>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-        <OzCounter oz={hud.oz} />
+        <ScoreBlock />
+        <OzLive />
         <button className="pause-btn interactive" onClick={() => c.togglePause()} aria-label="Duraklat">
           <span />
           <span />
@@ -208,15 +191,10 @@ export function Hud({ c }: { c: Controller }) {
         <Goals />
       </motion.div>
 
-      <AnimatePresence>{boss && <BossBar key="boss" boss={boss} />}</AnimatePresence>
+      <BossLive />
       <BossBandView />
 
-      {!boss && (
-        <motion.div className="progress" variants={{ hidden: { x: 40, opacity: 0 }, show: { x: 0, opacity: 1, transition: { delay: 0.15, duration: 0.6 } }, exit: { x: 40, opacity: 0 } }}>
-          <div className="progress-fill" style={{ transform: `scaleY(${hud.progress})` }} />
-          <div className="progress-dot" style={{ bottom: `${hud.progress * 100}%` }} />
-        </motion.div>
-      )}
+      {!hasBoss && <ProgressBar />}
 
       <motion.div
         className="hud-bottom"
@@ -229,75 +207,11 @@ export function Hud({ c }: { c: Controller }) {
           exit: { y: 90, transition: { duration: 0.4 } },
         }}
       >
-        <div className="hull panel">
-          <div className="hull-head">
-            <div className="label">Gövde</div>
-            <div className="hull-count mono">{lit}/{segCount}</div>
-          </div>
-          <div className="segs">
-            {Array.from({ length: segCount }, (_, i) => (
-              <span
-                key={i}
-                className={i < lit ? (hpFrac < 0.3 ? "on crit" : "on") : ""}
-              />
-            ))}
-          </div>
-          {hud.overdriveFrac > 0 && (
-            <div className="overdrive-bar">
-              <span className="label">GÜDÜMLÜ</span>
-              <span className="overdrive-track">
-                <span style={{ transform: `scaleX(${hud.overdriveFrac})` }} />
-              </span>
-            </div>
-          )}
-        </div>
+        <HullPanel />
         <div className="hud-right">
-          {hud.abilityName && (
-            <button
-              className={`ability-btn panel interactive ${hud.abilityActive ? "active" : hud.abilityLocked ? "locked cooling" : hud.abilityReady ? "ready" : "cooling"}`}
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={(e) => {
-                e.currentTarget.blur();
-                c.triggerAbility();
-              }}
-              aria-label={hud.abilityName}
-            >
-              <span className="ability-tag">
-                {hud.abilityActive
-                  ? "AKTİF"
-                  : hud.abilityLocked
-                    ? "ŞARJ"
-                    : hud.abilityReady
-                    ? "HAZIR"
-                    : "DOLUYOR"}
-              </span>
-              <span className="ability-name">{hud.abilityName}</span>
-              <span className="ability-bar">
-                <span
-                  style={{ transform: `scaleX(${1 - hud.abilityCdFrac})` }}
-                />
-              </span>
-            </button>
-          )}
+          <AbilityButton c={c} />
           <div className="hud-actions">
-            <button
-              className={`act bomb interactive ${hud.bombCd > 0 ? "cooling" : ""}`}
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={(e) => {
-                e.currentTarget.blur();
-                c.dropBomb();
-              }}
-              aria-label="Bomba"
-            >
-              <span
-                className="act-fill"
-                style={{ transform: `scaleY(${1 - hud.bombCd})` }}
-              />
-              <span className="act-icon">●</span>
-              <small>
-                BOMBA<span className="kbd-hint"> · B</span>
-              </small>
-            </button>
+            <BombButton c={c} />
             {CONSUMABLE_KINDS.map((k) => (
               <ConsumableButton key={k} kind={k} c={c} />
             ))}
@@ -307,6 +221,166 @@ export function Hud({ c }: { c: Controller }) {
       <Toasts />
       <RadioBox />
     </motion.div>
+  );
+}
+
+function ScoreBlock() {
+  const multiplier = useUi((s) => s.hud.multiplier);
+  const scoreEl = useRef<HTMLDivElement>(null);
+  const chainEl = useRef<HTMLSpanElement>(null);
+  // puan sayacı ve zincir çubuğu her karede değişir: React çizmeden doğrudan elemana yazılır
+  useRollingDom(scoreEl, (s) => s.hud.score);
+  useUiDom(
+    (s) => q(s.hud.chain, 50),
+    (v) => {
+      if (chainEl.current) chainEl.current.style.transform = `scaleX(${v})`;
+    },
+  );
+  return (
+    <div className="score-wrap">
+      <div className="label">Puan</div>
+      <div ref={scoreEl} className="score mono" />
+      <AnimatePresence>
+        {multiplier > 1 && (
+          <motion.div
+            key={multiplier}
+            className={`mult mult-${multiplier}`}
+            initial={{ scale: 2.2, opacity: 0, rotate: -8 }}
+            animate={{ scale: 1, opacity: 1, rotate: 0 }}
+            exit={{ scale: 0.6, opacity: 0 }}
+            transition={{ type: "spring", stiffness: 520, damping: 18 }}
+          >
+            <span className="mono">×{multiplier}</span>
+            <span className="chain-bar">
+              <span ref={chainEl} style={{ transform: `scaleX(${q(ui.get().hud.chain, 50)})` }} />
+            </span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+function OzLive() {
+  const oz = useUi((s) => s.hud.oz);
+  return <OzCounter oz={oz} />;
+}
+
+function BossLive() {
+  const boss = useUi((s) => s.boss);
+  return <AnimatePresence>{boss && <BossBar key="boss" boss={boss} />}</AnimatePresence>;
+}
+
+function ProgressBar() {
+  const fill = useRef<HTMLDivElement>(null);
+  const dot = useRef<HTMLDivElement>(null);
+  useUiDom(
+    (s) => q(s.hud.progress, 500),
+    (v) => {
+      if (fill.current) fill.current.style.transform = `scaleY(${v})`;
+      if (dot.current) dot.current.style.bottom = `${v * 100}%`;
+    },
+  );
+  return (
+    <motion.div className="progress" variants={{ hidden: { x: 40, opacity: 0 }, show: { x: 0, opacity: 1, transition: { delay: 0.15, duration: 0.6 } }, exit: { x: 40, opacity: 0 } }}>
+      <div ref={fill} className="progress-fill" />
+      <div ref={dot} className="progress-dot" />
+    </motion.div>
+  );
+}
+
+function HullPanel() {
+  // sürekli can çubuğu: hasar bölüme ve silaha göre ara değerler alır (eskiden can başına bir dilim vardı)
+  const maxHp = useUi((s) => Math.max(1, s.hud.maxHp || 80));
+  const hpNow = useUi((s) => Math.max(0, Math.min(Math.max(1, s.hud.maxHp || 80), q(s.hud.hp, 10))));
+  const overdriveOn = useUi((s) => s.hud.overdriveFrac > 0);
+  const odEl = useRef<HTMLSpanElement>(null);
+  useUiDom(
+    (s) => q(s.hud.overdriveFrac),
+    (v) => {
+      if (odEl.current) odEl.current.style.transform = `scaleX(${v})`;
+    },
+  );
+  const hpFrac = hpNow / maxHp;
+  return (
+    <div className="hull panel">
+      <div className="hull-head">
+        <div className="label">Gövde</div>
+        <div className="hull-count mono">{Math.ceil(hpNow)}/{Math.round(maxHp)}</div>
+      </div>
+      <div className={`hp-track${hpFrac < 0.3 ? " crit" : ""}`}>
+        <span className="hp-lag" style={{ transform: `scaleX(${hpFrac})` }} />
+        <span className="hp-fill" style={{ transform: `scaleX(${hpFrac})` }} />
+      </div>
+      {overdriveOn && (
+        <div className="overdrive-bar">
+          <span className="label">GÜDÜMLÜ</span>
+          <span className="overdrive-track">
+            <span ref={odEl} style={{ transform: `scaleX(${q(ui.get().hud.overdriveFrac)})` }} />
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function AbilityButton({ c }: { c: Controller }) {
+  const name = useUi((s) => s.hud.abilityName);
+  const active = useUi((s) => s.hud.abilityActive);
+  const locked = useUi((s) => s.hud.abilityLocked);
+  const ready = useUi((s) => s.hud.abilityReady);
+  const barEl = useRef<HTMLSpanElement>(null);
+  useUiDom(
+    (s) => q(s.hud.abilityCdFrac),
+    (v) => {
+      if (barEl.current) barEl.current.style.transform = `scaleX(${1 - v})`;
+    },
+  );
+  if (!name) return null;
+  return (
+    <button
+      className={`ability-btn panel interactive ${active ? "active" : locked ? "locked cooling" : ready ? "ready" : "cooling"}`}
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => {
+        e.currentTarget.blur();
+        c.triggerAbility();
+      }}
+      aria-label={name}
+    >
+      <span className="ability-tag">{active ? "AKTİF" : locked ? "ŞARJ" : ready ? "HAZIR" : "DOLUYOR"}</span>
+      <span className="ability-name">{name}</span>
+      <span className="ability-bar">
+        <span ref={barEl} style={{ transform: `scaleX(${1 - q(ui.get().hud.abilityCdFrac)})` }} />
+      </span>
+    </button>
+  );
+}
+
+function BombButton({ c }: { c: Controller }) {
+  const cooling = useUi((s) => s.hud.bombCd > 0);
+  const fill = useRef<HTMLSpanElement>(null);
+  useUiDom(
+    (s) => q(s.hud.bombCd),
+    (v) => {
+      if (fill.current) fill.current.style.transform = `scaleY(${1 - v})`;
+    },
+  );
+  return (
+    <button
+      className={`act bomb interactive ${cooling ? "cooling" : ""}`}
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => {
+        e.currentTarget.blur();
+        c.dropBomb();
+      }}
+      aria-label="Bomba"
+    >
+      <span ref={fill} className="act-fill" />
+      <span className="act-icon">●</span>
+      <small>
+        BOMBA<span className="kbd-hint"> · B</span>
+      </small>
+    </button>
   );
 }
 
@@ -324,7 +398,18 @@ function ConsumableIcon({ kind }: { kind: ConsumableKind }) {
 
 /** Sarf sayacı düğmesi: ikon + kalan/kapasite; kapasite 0 = kilitli; etkinken kalan süre halkası */
 function ConsumableButton({ kind, c }: { kind: ConsumableKind; c: Controller }) {
-  const s = useUi((st) => st.hud.consumables[kind]);
+  // nesne değil ayrı değerler: depo her güncellemede yeni nesne kurar, nesne seçmek her seferinde yeniden çizdirirdi
+  const count = useUi((st) => st.hud.consumables[kind].count);
+  const cap = useUi((st) => st.hud.consumables[kind].cap);
+  const isActive = useUi((st) => st.hud.consumables[kind].active > 0);
+  const ring = useRef<SVGCircleElement>(null);
+  useUiDom(
+    (st) => q(st.hud.consumables[kind].active),
+    (v) => {
+      ring.current?.setAttribute('stroke-dashoffset', String(RING_C * (1 - v)));
+    },
+  );
+  const s = { count, cap, active: isActive ? 1 : 0 };
   const locked = s.cap <= 0;
   const empty = !locked && s.count <= 0;
   const cls = `act sarf sarf-${kind} interactive${locked ? " locked" : empty ? " empty" : ""}${s.active > 0 ? " active" : ""}`;
@@ -348,7 +433,8 @@ function ConsumableButton({ kind, c }: { kind: ConsumableKind; c: Controller }) 
             cy="20"
             r={RING_R}
             strokeDasharray={RING_C}
-            strokeDashoffset={RING_C * (1 - s.active)}
+            ref={ring}
+            strokeDashoffset={RING_C * (1 - q(ui.get().hud.consumables[kind].active))}
             transform="rotate(-90 20 20)"
           />
         )}

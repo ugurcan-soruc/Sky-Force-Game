@@ -167,6 +167,7 @@ interface Series {
 }
 
 const marks: Record<string, number> = {};
+let markHook: ((name: string) => void) | null = null;
 const listeners = new Set<() => void>();
 let view: PerfView = {
   live: { state: 'idle', fps: 0, frameMs: 0, renderMs: 0, drawCalls: 0, triangles: 0, meshes: 0, heapMB: null, remainS: null },
@@ -444,7 +445,20 @@ export const perf = {
 
   /** Yükleme işareti (performance.now). PERF_ON değilse hiçbir şey yapmaz. */
   mark(name: string): void {
-    if (PERF_ON) marks[name] = performance.now();
+    markHook?.(name);
+    if (!PERF_ON) return;
+    marks[name] = performance.now();
+    (globalThis as { __perfMarks?: Record<string, number> }).__perfMarks = marks;
+  },
+
+  /** Her işarette çağrılır (ölçüm kapalıyken de): açılış yükleme çubuğu bunu dinler */
+  onMark(cb: (name: string) => void): void {
+    markHook = cb;
+  },
+
+  /** Açılış işaretleri (geliştirme/ölçüm: sayfa konsolundan okunur) */
+  bootMarks(): Readonly<Record<string, number>> {
+    return marks;
   },
 
   /** İlk kare çizilince bir kez çağrılır (ölçüm turunu başlatmak için). */

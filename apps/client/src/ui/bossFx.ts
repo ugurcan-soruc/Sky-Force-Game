@@ -3,8 +3,8 @@ import { BOSS_INTRO_TIME } from '@gokpence/shared';
 
 /** Parça yüzde etiketinin ekranda kalma süresi (gerçek sn) */
 export const PART_TAG_LIFE = 1;
-/** "KOPTU" etiketinin kalma süresi */
-export const PART_TAG_BREAK_LIFE = 0.8;
+/** "<PARÇA> KOPTU" etiketinin kalma süresi (adı okunacak kadar) */
+export const PART_TAG_BREAK_LIFE = 1.6;
 /** Ad bandının süresi (sim'deki boss girişi süresiyle aynı: bant bitince savaş başlar) */
 export const BOSS_BAND_TIME = BOSS_INTRO_TIME;
 /** Boss ölümü yavaş çekimi: süre (gerçek sn) ve en düşük zaman ölçeği */
@@ -24,6 +24,40 @@ export function partPctText(frac: number): string {
 }
 
 export const PART_BROKEN_TEXT = 'KOPTU';
+
+/** boss parça kimliği -> ekranda okunan ad (kopunca "SOL ROKET KAPSÜLÜ KOPTU") */
+const PART_NAMES: Record<string, string> = {
+  cannon: 'TOP',
+  pod_l: 'SOL ROKET KAPSÜLÜ',
+  pod_r: 'SAĞ ROKET KAPSÜLÜ',
+  turret_bow: 'BAŞ TARETİ',
+  turret_stern: 'KIÇ TARETİ',
+  gun_l: 'SOL TOP',
+  gun_r: 'SAĞ TOP',
+  gun_fl: 'SOL ÖN TOP',
+  gun_fr: 'SAĞ ÖN TOP',
+  launcher_l: 'SOL FÜZE RAMPASI',
+  launcher_r: 'SAĞ FÜZE RAMPASI',
+  mortar: 'HAVAN',
+  turret_top: 'ÜST TARET',
+  turret_wing_l: 'SOL KANAT TARETİ',
+  turret_wing_r: 'SAĞ KANAT TARETİ',
+  turret_tail: 'KUYRUK TARETİ',
+  bomb_bay: 'BOMBA YUVASI',
+  turret_main: 'ANA TARET',
+  turret_l: 'SOL TARET',
+  turret_r: 'SAĞ TARET',
+  tubes_l: 'SOL TORPİDO KOVANI',
+  tubes_r: 'SAĞ TORPİDO KOVANI',
+  sail: 'KULE',
+  vls: 'FÜZE SİLOSU',
+};
+
+/** kopma etiketi: bilinen parçada "<AD> KOPTU", bilinmeyende yalnız "KOPTU" */
+export function partBrokenText(part: string): string {
+  const name = PART_NAMES[part];
+  return name ? `${name} ${PART_BROKEN_TEXT}` : PART_BROKEN_TEXT;
+}
 
 /** boss ad bandının alt yazısı: 'final' = haritanın son boss'u, 'mini' = arkasından başka boss gelen ara boss */
 export function bossBandSub(kind: 'mini' | 'final'): string {
@@ -66,7 +100,7 @@ export class PartTagBook {
 
   destroyed(uid: number, part: string): string {
     const key = partTagKey(uid, part);
-    this.tags.set(key, { text: PART_BROKEN_TEXT, life: PART_TAG_BREAK_LIFE, broken: true });
+    this.tags.set(key, { text: partBrokenText(part), life: PART_TAG_BREAK_LIFE, broken: true });
     return key;
   }
 

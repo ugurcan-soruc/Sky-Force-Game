@@ -95,7 +95,7 @@ import {
   PLAYER_VISUAL_SCALE,
   type FieldDef,
 } from './constants';
-import { coastHeight, coastX, landDist, resolveTerrainProfile, setTerrain, setTerrainProfile, SEA_DECOR_REACH, type TerrainProfile } from './terrain';
+import { coastHeight, coastX, ISLAND_STRETCH, landDist, resolveTerrainProfile, setTerrain, setTerrainProfile, SEA_DECOR_REACH, terrainIslands, type TerrainProfile } from './terrain';
 import { LandmarkMap, groundPairDist, groundShoreDist, groundStructRadius, type Clearing } from './landmarks';
 import { LAND_GAP, LAND_SEARCH_DZ, LAND_SEARCH_STEP, findSpotX, treeClearings, zoneSpotX } from './clearings';
 import { setVillageDensity } from './village';
@@ -154,6 +154,8 @@ function heliTop(minRel: number, maxRel: number): number {
 }
 /** jet: oyuncunun bu kadar (z) yukarısına gelince (saldırı geçişinin sonu) yandan kıvrılıp çıkışa başlar; kıvrılma açısal hızı (rad/sn) */
 const JET_EXIT_AT = 6;
+/** jetin alan kenarına göre payı (negatif: içeride) */
+const JET_EDGE_PAD = -1;
 const JET_EXIT_TURN = 1.5;
 /**
  * jet çıkış kıvrımı, jet ekranda en az bu kadar sn görünmeden başlamaz (oyuncu ekranın üstündeyse "altına geçme" jet daha ekrana
@@ -172,6 +174,12 @@ const BOSS_APPROACH_GAIN = 1.2;
 const BOSS_APPROACH_MIN = 0.8;
 /** farklı doğum olaylarının boss'ları arasında: önceki boss öldükten sonra sıradaki boss'un doğması için nefes payı (sn) */
 const BOSS_SPAWN_GAP = 2.5;
+/**
+ * Kara ve deniz hedefleri asıl doğumlarından bu kadar (birim) önce, AYNI dünya konumuna yerleştirilir: doğum çizgisi
+ * (spawnDz) uzun ekranlarda (9:20 telefon: üst kenar ~64) ekranın içinde kaldığı için binalar/gemiler birden beliriyordu.
+ * Asıl doğum anına kadar kıpırdamaz (wakeAt), ekran dışında oldukları için ateş etmez ve vurulmaz: oynanış aynı kalır.
+ */
+const PRESPAWN_LEAD = 20;
 /** hava boss'u: yanal süzülme açısal hızı (rad/sn; genlik def.weave) ve yanal hızdan hafif yatış (hx) katsayısı / üst sınırı */
 const BOSS_AIR_WEAVE_W = 0.7;
 const BOSS_AIR_BANK = 0.08;
@@ -228,6 +236,17 @@ const BAY_MAX_OFF = HIT_BODY_HALF_W + 0.05;
 const DROP_COOLDOWN = 6;
 /** ara boss ölümünde onarım düşme olasılığı */
 export const BOSS_HEAL_CHANCE = 0.85;
+/**
+ * Oyuncu canı ölçeği: uçağın `hp` değeri x bu (TB2 8 -> 80). Düşman hasarı da aynı ölçekte: Bölüm 1'de tek mermi
+ * eskisi gibi ~1/8 can götürür; bölüm ve silah türü çarpanları ara değerler verir (can çubuğu sürekli).
+ */
+export const HP_SCALE = 10;
+/** bölüme göre düşman hasarı çarpanı: Bölüm 1 = 1, sonraki her bölüm +0,3 */
+export function chapterDamageMul(chapter: number): number {
+  return 1 + 0.3 * Math.max(0, chapter - 1);
+}
+/** düşman mermi türüne göre hasar çarpanı: makineli seri hafif, top mermisi biraz ağır, füze ağır */
+export const SHOT_DAMAGE_MUL: Record<string, number> = { tracer: 0.8, flak: 0.9, shell: 1.1, missile: 1.4 };
 /** rastgele düşürmede tür payları: +1 roket %25, güdümlü (overdrive) %15, kalanı (%60) onarım */
 export const RANDOM_DROP_WEAPON_SHARE = 0.25;
 export const RANDOM_DROP_OVERDRIVE_SHARE = 0.15;
@@ -242,18 +261,22 @@ export const ROCKET_CONVERGE = 0.4;
  * İstasyonlar birbirine yakın (TB2: 0.60 / 0.82) olduğundan ekstra roket ana roketlerle iç içe görünüyordu.
  */
 export const EXTRA_ROCKET_GAP = 0.7;
+/** bir atıştaki en çok roket (ana + salvo ekstrası), bütün uçaklarda aynı */
+export const MAX_ROCKETS = 4;
 /** ekstra roketin içe yakınsaması (ROCKET_CONVERGE x bu): ana roketlerle kesişmeden ayrık kolda gider */
 export const EXTRA_ROCKET_CONVERGE_MUL = 0.25;
 
 /**
- * Bir atıştaki ekstra (salvo) roket ofsetleri: tek sayıda ekstrada taraf her atışta değişir (`side` = +1/-1),
- * çift sayıda iki yana simetrik. j. ekstra: (dış istasyon + GAP x (1 + floor(j/2))) x taraf.
+ * Bir atıştaki ekstra (salvo) roket ofsetleri, her atışta aynı ve iki yana simetrik: tek sayıda ekstrada biri
+ * burundan (ofset 0) çıkar; kalanlar çift çift (-, +) en dış istasyonun dışına, her çift bir adım daha dışarı:
+ * k. çift ±(dış istasyon + GAP x k). Eskiden tek ekstra her atışta taraf değiştiriyordu (bir sağa 2, bir sola 1).
  */
-export function extraRocketOffsets(outer: number, count: number, side: number): number[] {
+export function extraRocketOffsets(outer: number, count: number): number[] {
   const out: number[] = [];
-  for (let j = 0; j < count; j++) {
-    const s = j % 2 === 0 ? side : -side;
-    out.push(s * (outer + EXTRA_ROCKET_GAP * (1 + Math.floor(j / 2))));
+  if (count % 2 === 1) out.push(0);
+  for (let k = 1; out.length < count; k++) {
+    const o = outer + EXTRA_ROCKET_GAP * k;
+    out.push(-o, o);
   }
   return out;
 }
@@ -366,16 +389,51 @@ const WORLD_TMP: [number, number] = [0, 0];
  * geminin gidebileceği en küçük x (açık deniz tarafı): alan kenarından 0,5 içeride; gövde kutulu (geniş) gemide
  * yarı enin yarısı kadar daha içeride (gövdenin büyük kısmı oyuncunun ulaşabildiği alanda kalır)
  */
-export function laneMinX(def: EnemyDef, halfW: number, laneMax: number): number {
-  return Math.min(-halfW + 0.5 + (def.hull ? def.hull.halfWid * 0.5 : 0), Math.max(laneMax, -halfW + 0.5));
+export function laneMinX(def: EnemyDef, halfW: number, laneMax: number, z?: number): number {
+  let lo = -halfW + 0.5 + (def.hull ? def.hull.halfWid * 0.5 : 0);
+  if (z !== undefined) {
+    // sol yarıdaki (merkezi x < 0) adalar şeridin sol sınırıdır (laneMaxX'in aynası)
+    const hl = hullHalfLen(def);
+    let c = -Infinity;
+    for (let k = 0; k < 5; k++) {
+      const zz = z - hl + (hl * 2 * k) / 4;
+      for (const i of terrainIslands()) {
+        if (i.x >= 0) continue;
+        const dz = (zz - i.z) * ISLAND_STRETCH;
+        const r = i.r + LANE_ISLAND_WOB;
+        if (Math.abs(dz) >= r) continue;
+        c = Math.max(c, i.x + Math.sqrt(r * r - dz * dz));
+      }
+    }
+    if (c > -Infinity) lo = Math.max(lo, c + SEA_DECOR_REACH + 0.5 + hullHalfWid(def));
+  }
+  return Math.min(lo, Math.max(laneMax, -halfW + 0.5));
 }
 
-/** geminin sabit dekor şeridine girmeden gidebileceği en büyük x (gövde boyunca en yakın kıyıya göre) */
+/** sağ yarıdaki ada şeridin sağ sınırı sayılır: ada kıyısının dalgası (landDist'te en çok 2) için pay */
+const LANE_ISLAND_WOB = 2;
+
+/**
+ * geminin sabit dekor şeridine girmeden gidebileceği en büyük x (gövde boyunca en yakın kıyıya göre). Sağ yarıdaki
+ * (merkezi x > 0) adalar da kıyı gibi sınırdır: ana kıyısı ekran dışında olan takımadada şerit adaya uzanmasın
+ * (ikiz boss şeridin sağ ucuna, adanın üstüne yerleşip orada titriyordu).
+ */
 export function laneMaxX(z: number, def: EnemyDef, halfW: number, terrain: TerrainProfile): number {
   const hl = hullHalfLen(def);
   let c = Infinity;
-  for (let k = 0; k < 5; k++) c = Math.min(c, coastX(z - hl + (hl * 2 * k) / 4, terrain));
-  const max = c - SEA_DECOR_REACH - 0.5 - hullHalfWid(def);
+  for (let k = 0; k < 5; k++) {
+    const zz = z - hl + (hl * 2 * k) / 4;
+    c = Math.min(c, coastX(zz, terrain));
+    for (const i of terrainIslands()) {
+      if (i.x <= 0) continue;
+      const dz = (zz - i.z) * ISLAND_STRETCH;
+      const r = i.r + LANE_ISLAND_WOB;
+      if (Math.abs(dz) >= r) continue;
+      c = Math.min(c, i.x - Math.sqrt(r * r - dz * dz));
+    }
+  }
+  // ekranın sağ kenarı da sınırdır (laneMinX'in aynası): ana kıyısı ekran dışında olan takımadada gemi ekran dışına kaçmasın
+  const max = Math.min(c - SEA_DECOR_REACH - 0.5 - hullHalfWid(def), halfW - 0.5 - (def.hull ? def.hull.halfWid * 0.5 : 0));
   return Math.max(-halfW + 0.5, max);
 }
 
@@ -576,6 +634,8 @@ export interface Enemy {
   hitFlash: number;
   /** vurulabilir alana (|x| <= halfW + EDGE_PAD) en az bir kez girdi */
   entered?: boolean;
+  /** önceden yerleştirildi (kara/deniz): harita bu mesafeye varana (asıl doğum anı) kadar kıpırdamaz */
+  wakeAt?: number;
   maxHp: number;
   /** silah başına çalışma zamanı durumu (def.weapons ile aynı sırada) */
   weapons?: WeaponState[];
@@ -1073,6 +1133,10 @@ export class World {
   /** çözülmüş zorluk çarpanları (kurucuda bir kez) */
   readonly tuning: Required<MapTuning>;
   private nextSpawn = 0;
+  /** önceden yerleştirilmiş doğum olaylarının sıraları (imleç bunları atlar) */
+  private prespawned = new Set<number>();
+  /** önceden yerleştirmede yer bulamayan kara üyeleri: asıl doğum anında normal yoldan yeniden denenir */
+  private lateMembers: { ev: SpawnEvent; only: number[] }[] = [];
   /** vakti gelmiş ama canlı boss yüzünden bekleyen boss doğum olayları (sıralı) */
   private pendingBoss: SpawnEvent[] = [];
   /** son canlı boss'tan beri kalan nefes payı (sn) */
@@ -1087,10 +1151,6 @@ export class World {
   private nextSection = 0;
   private readonly zoneEvents: ZoneEvent[];
   private uid = 1;
-  /** roket istasyonu sırası ([-h0, +h0, -h1, +h1, ...]) için dönen işaretçi */
-  private hardpointCursor = 0;
-  /** tek sayıda ekstra (salvo) roketin bu atıştaki tarafı; her atışta değişir */
-  private extraRocketSide = 1;
   /** son rastgele pickup düşürmenin World.time değeri */
   private lastRandomDrop = -Infinity;
   /** son sarf düşüşünün zamanı (CONSUMABLE_DROP_COOLDOWN) */
@@ -1187,8 +1247,8 @@ export class World {
       x: opts.startX ?? 0,
       z: this.origin + PLAYER_START_DZ,
       y: ALT_HIGH,
-      hp: Math.round(this.stats.hp * this.baseCombat.hpMul),
-      maxHp: Math.round(this.stats.hp * this.baseCombat.hpMul),
+      hp: Math.round(this.stats.hp * this.baseCombat.hpMul * HP_SCALE),
+      maxHp: Math.round(this.stats.hp * this.baseCombat.hpMul * HP_SCALE),
       vx: 0,
       kvx: 0,
       kvz: 0,
@@ -1499,17 +1559,18 @@ export class World {
     // ana roket: overdrive'da güdümlü; yoksa seviye 1+ alan hasarlı MAM-T (MAM-L'nin güdümü ayrı rampadadır)
     const munition: MunitionKind = p.overdriveTimer > 0 ? 'mam_l' : this.baseCombat.munition === 'mam_c' ? 'mam_c' : 'mam_t';
 
-    // istasyon sırası: [-h0, +h0, -h1, +h1, ...]; her atışta ardışık `barrels` istasyon ateşlenir, işaretçi o kadar ilerler.
-    // Salvo (+1 roket) ekstraları istasyonlardan değil, en dış istasyonun belirgin dışından atılır (bkz. extraRocketOffsets);
+    // istasyon sırası: [-h0, +h0, -h1, +h1, ...]; her atış en içteki `barrels` istasyondan (sabit, simetrik çift). Eskiden
+    // dönen işaretçi her atışta sonraki çifte geçiyordu: roketler bir dar bir geniş aralıkla çıkıyordu.
+    // Salvo (+1 roket) ekstraları istasyonlardan değil, burundan ve en dış istasyonun belirgin dışından (bkz. extraRocketOffsets);
     // toplam roket sayısı eskisi gibi istasyon sayısıyla sınırlı (denge değişmez).
     const stations: number[] = [];
     for (const h of this.stats.hardpoints) stations.push(-h, h);
-    const n = Math.min(stations.length, this.stats.barrels + Math.min(3, p.tempSalvo));
+    // her uçakta bir atışta en çok MAX_ROCKETS roket (TB3/Akıncı 8 istasyonla 2 + 3 salvo = 5 atıyordu)
+    const n = Math.min(stations.length, MAX_ROCKETS, this.stats.barrels + Math.min(3, p.tempSalvo));
     const nMain = Math.min(n, this.stats.barrels);
     const hp = this.stats.hardpoints;
     const outer = hp[hp.length - 1]!;
-    const extras = extraRocketOffsets(outer, n - nMain, this.extraRocketSide);
-    if ((n - nMain) % 2 === 1) this.extraRocketSide = -this.extraRocketSide;
+    const extras = extraRocketOffsets(outer, n - nMain);
     const offs: number[] = [];
     const styles: PlayerMunitionStyle[] = [];
     // tek tip roket: iç/dış istasyon ve ekstra salvo roketleri aynı stil (uçağın en dış istasyon kaydı)
@@ -1518,8 +1579,7 @@ export class World {
     const persp = (x: number, y: number, z: number) => x * screenSpread(z - this.scroll, y) * (BULLET_SPEED - this.scrollSpeed);
     for (let i = 0; i < n; i++) {
       const extra = i >= nMain;
-      const idx = (this.hardpointCursor + i) % stations.length;
-      const off = extra ? extras[i - nMain]! : stations[idx]!;
+      const off = extra ? extras[i - nMain]! : stations[i]!;
       const style = rocketStyle;
       offs.push(off);
       styles.push(style);
@@ -1537,7 +1597,6 @@ export class World {
         bay: !extra && Math.abs(off) <= BAY_MAX_OFF,
       });
     }
-    this.hardpointCursor = (this.hardpointCursor + nMain) % stations.length;
     this.events.push({ type: 'fire', offs, styles });
     // Kanat Eri: her kanat eri oyuncunun atışıyla aynı anda tek roket atar (%60 hasar, MAM-C, güdümsüz)
     for (const wm of this.wingmen) {
@@ -1689,10 +1748,36 @@ export class World {
     const spawns = this.map.spawns;
     while (this.nextSpawn < spawns.length && spawns[this.nextSpawn]!.at <= this.distance) {
       const ev = spawns[this.nextSpawn]!;
+      if (this.prespawned.has(this.nextSpawn)) {
+        this.prespawned.delete(this.nextSpawn++);
+        continue;
+      }
       if (enemyById(ev.enemy).boss) this.pendingBoss.push(ev);
       else if (this.pendingBoss.length > 0 || this.bossAlive()) break; // boss sırada/sahnede: sıradan doğum bekler
       else this.spawnGroup(ev);
       this.nextSpawn++;
+    }
+    // önceden yerleşirken yer bulamayan üyeler asıl doğum anında (o anki duruma göre) yeniden denenir
+    for (let k = 0; k < this.lateMembers.length; ) {
+      const l = this.lateMembers[k]!;
+      if (l.ev.at > this.distance) {
+        k++;
+        continue;
+      }
+      this.lateMembers.splice(k, 1);
+      this.spawnGroup(l.ev, undefined, 0, l.only);
+    }
+    // yaklaşan kara/deniz hedefleri ekran dışında önceden yerleşir (boss sırada/sahnedeyken ve boss olayının ötesinde değil)
+    if (this.pendingBoss.length === 0 && !this.bossAlive()) {
+      for (let j = this.nextSpawn; j < spawns.length; j++) {
+        const ev = spawns[j]!;
+        if (ev.at - PRESPAWN_LEAD > this.distance) break;
+        const def = enemyById(ev.enemy);
+        if (def.boss) break;
+        if (def.layer === 'air' || this.prespawned.has(j)) continue;
+        this.prespawned.add(j);
+        this.spawnGroup(ev, undefined, ev.at - this.distance);
+      }
     }
     if (this.bossAlive()) this.bossRest = BOSS_SPAWN_GAP;
     else this.bossRest = Math.max(0, this.bossRest - dt);
@@ -1759,18 +1844,21 @@ export class World {
     return findSpotX(this.field.halfW, r, want, ok);
   }
 
-  private spawnGroup(ev: SpawnEvent, finale = ev === this.map.spawns[this.finaleIdx]): void {
+  /** lead > 0: asıl doğumdan bu kadar önce (aynı dünya konumunda) önceden yerleştirme; asıl ana kadar kıpırdamaz */
+  private spawnGroup(ev: SpawnEvent, finale = ev === this.map.spawns[this.finaleIdx], lead = 0, only?: readonly number[]): void {
     const def = enemyById(ev.enemy);
     const F = this.field;
     const fs = F.xScale;
-    const z0 = this.scroll + F.spawnDz;
+    const z0 = this.scroll + F.spawnDz + lead;
     const cx = (ev.x ?? 0) * fs;
     const w = (ev.width ?? 8) * fs;
     const p = this.player;
     const group = this.groupSeq++;
     if (ev.drop) this.groupDrops.set(group, ev.drop);
     let seaZ = -Infinity;
+    const missed: number[] = [];
     for (let i = 0; i < ev.count; i++) {
+      if (only && !only.includes(i)) continue;
       const f = ev.count === 1 ? 0.5 : i / (ev.count - 1);
       let x = cx;
       let z = z0;
@@ -1871,7 +1959,11 @@ export class World {
           const zz = z;
           lx = this.findSpot(want, (xx) => landDist(xx, zz, this.terrain) >= margin && !this.landmarks.blocked(xx, zz, sr) && !this.groundBlocked(null, def.radius, xx, zz), def.radius);
         }
-        if (lx === null) continue; // kara ekranda yoksa atla
+        if (lx === null) {
+          // önceden yerleştirmede (başka birim yolu kapatıyor olabilir) asıl anda yeniden denenir; yoksa atlanır
+          if (lead > 0) missed.push(i);
+          continue;
+        }
         x = lx;
         hz = -1;
       }
@@ -1900,6 +1992,7 @@ export class World {
         holdFrom: path ? (path.delay ?? 0) + path.dur : undefined,
         hitFlash: 1,
         entered: false,
+        wakeAt: lead > 0 ? ev.at : undefined,
         maxHp: def.hp * this.tuning.hp * this.unitHp(def),
         weapons: def.weapons?.map((w) => ({
           cd: (w.delay ?? w.interval * (0.3 + 0.6 * this.rng.next())) * fm,
@@ -1922,6 +2015,7 @@ export class World {
       if (def.structure) this.structuresTotal++;
       else this.spawned++;
     }
+    if (missed.length) this.lateMembers.push({ ev, only: missed });
   }
 
   /**
@@ -2004,7 +2098,7 @@ export class World {
     for (let dz = 0; dz <= BOAT_SPAWN_Z_MAX * BOAT_SPAWN_Z_STEP; dz += BOAT_SPAWN_Z_STEP) {
       const z = z0 + dz;
       const hi = laneMaxX(z, def, this.field.halfW, this.terrain);
-      const lo = laneMinX(def, this.field.halfW, hi);
+      const lo = laneMinX(def, this.field.halfW, hi, z);
       // adalar (MapDef.terrain): gövde karaya taşmasın
       const seaOk = (x: number) => landDist(x, z, this.terrain) <= -(hw + 1);
       if (dz === 0 && f !== undefined) {
@@ -2015,7 +2109,9 @@ export class World {
       if (dz === 0) {
         // geniş gövdede aday bandı da genişler (iki gövde yan yana sığacak kadar aralık bulunabilsin)
         const wide = hw * 4;
-        const spread = wide > BOAT_SPAWN_SPREAD ? Math.min(wide, Math.max(BOAT_SPAWN_SPREAD, hi - lo)) : BOAT_SPAWN_SPREAD;
+        // takımada: ana kıyı yok, gemi tüm şeride dağılır (yoksa hepsi ekranın sağ kenarına yığılır)
+        const spread =
+          this.map.biome === 'islands' ? Math.max(0, hi - lo) : wide > BOAT_SPAWN_SPREAD ? Math.min(wide, Math.max(BOAT_SPAWN_SPREAD, hi - lo)) : BOAT_SPAWN_SPREAD;
         for (let k = 0; k < BOAT_SPAWN_TRIES; k++) {
           const x = Math.max(lo, hi - this.rng.next() * spread);
           if (!seaOk(x)) continue;
@@ -2033,7 +2129,7 @@ export class World {
     if (bestClear === -Infinity && landDist(best, z0, this.terrain) > -(hw + 1)) {
       // tüm adaylar adada: kıyıdan açığa doğru ilk deniz noktası
       const hi = laneMaxX(z0, def, this.field.halfW, this.terrain);
-      const lo = laneMinX(def, this.field.halfW, hi);
+      const lo = laneMinX(def, this.field.halfW, hi, z0);
       for (let x = hi; x >= lo; x -= 0.5) if (landDist(x, z0, this.terrain) <= -(hw + 1)) return [x, z0];
     }
     return [best, z0];
@@ -2043,6 +2139,10 @@ export class World {
     const p = this.player;
     const F = this.field;
     for (const e of this.enemies) {
+      if (e.wakeAt !== undefined) {
+        if (this.distance < e.wakeAt) continue;
+        e.wakeAt = undefined;
+      }
       e.t += dt;
       e.hitFlash += dt;
       if (e.phaseInvuln !== undefined && e.phaseInvuln > 0) e.phaseInvuln = Math.max(0, e.phaseInvuln - dt);
@@ -2097,7 +2197,8 @@ export class World {
           e.x += e.hx * e.def.speed * dt;
           e.vz = e.hz * e.def.speed + this.scrollSpeed;
           // yandan çıkışa kıvrılan jet alan kenarına çarpıp geri dönmez (keepInField yansıtırdı)
-          if (e.exitDir === undefined) this.keepInField(e);
+          // jet alanın 1 birim içinde tutulur: kenara (x = 10,4) yapışıp ekranın dışında yanlamasına uçuyordu
+          if (e.exitDir === undefined) this.keepInField(e, JET_EDGE_PAD);
           break;
         }
         case 'hover': {
@@ -2164,10 +2265,13 @@ export class World {
           // boss hareketi (yana kayma / dönüşlü yer değiştirme): ofset farkı konuma işlenir
           if (e.def.boss) {
             const dm = (e.mvX ?? 0) - (e.mvAX ?? 0);
-            // başka bir geminin gövde payına girecekse ofset işlenmez (bekler; ikiz boss'lar birbirinin içinden geçmez, sert yerleştirme titretmez)
-            if (dm !== 0 && !this.boatBlockedAt(e, e.x + dm)) {
-              e.x += dm;
-              e.mvAX = e.mvX ?? 0;
+            // başka bir geminin gövde payına girmeden gidilebildiği kadar işlenir (ikiz boss'lar birbirinin içinden geçmez); kalan ofset
+            // bekler ve hızla sınırlı yetişir. Hep-ya-hiç işlemek (engelliyken bekleyip açılınca birden sıçramak) ikiz boss'u titretiyordu.
+            if (dm !== 0) {
+              const want = e.x + clamp(dm, -BOSS_GROUND_CATCHUP * dt, BOSS_GROUND_CATCHUP * dt);
+              const nx = this.boatApproachLimit(e, want);
+              e.mvAX = (e.mvAX ?? 0) + (nx - e.x);
+              e.x = nx;
             }
             // kıyı/ada yaklaşırsa (kıyı ekranla akar, boss bekleme çizgisinde durur) önceden, en yakın güvenli x'e doğru yumuşakça kayar:
             // sert kıyı itişi (6 birim/sn) sınırında titremesin
@@ -2180,7 +2284,7 @@ export class World {
           // sabit dekor şeridine ve kıyıya girme (hareketten sonra, bu karedeki yeni z'ye göre)
           const laneHi = laneMaxX(e.z + e.vz * dt, e.def, F.halfW, this.terrain);
           e.x = Math.min(e.x, laneHi);
-          e.x = Math.max(e.x, laneMinX(e.def, F.halfW, laneHi));
+          e.x = Math.max(e.x, laneMinX(e.def, F.halfW, laneHi, e.z + e.vz * dt));
           // adalar: gövde karaya girerse denize doğru kay (ekranla sürüklenmez)
           {
             const nz = e.z + e.vz * dt;
@@ -2373,7 +2477,7 @@ export class World {
       // şerit/alan sınırı adaylara baştan uygulanır: sonradan kırpma yerleştirilmiş payı bozmasın
       const lane = (x: number, z: number): number => {
         const hi = laneMaxX(z, f.def, this.field.halfW, this.terrain);
-        return Math.max(Math.min(x, hi), laneMinX(f.def, this.field.halfW, hi));
+        return Math.max(Math.min(x, hi), laneMinX(f.def, this.field.halfW, hi, z));
       };
       f.x = lane(f.x, f.z);
       const x0 = f.ox ?? f.x;
@@ -2475,7 +2579,7 @@ export class World {
     // sabit dekor şeridi ve alan sınırı: sert yerleştirme (x0'a dönüş) bunu çiğnemesin
     for (const e of boats) {
       const hi = laneMaxX(e.z, e.def, this.field.halfW, this.terrain);
-      e.x = Math.max(Math.min(e.x, hi), laneMinX(e.def, this.field.halfW, hi));
+      e.x = Math.max(Math.min(e.x, hi), laneMinX(e.def, this.field.halfW, hi, e.z));
     }
     for (const e of boats) {
       e.vx = (e.x - (e.ox ?? e.x)) / dt;
@@ -2495,7 +2599,7 @@ export class World {
   /** geminin `dir` yönünde (−1 sol, +1 sağ) alan kenarına ya da sabit dekor şeridine kalan boşluğu, 0 (dayalı) .. 1 (>= BOAT_SEP_ROOM) */
   private boatRoom(e: Enemy, dir: number): number {
     const hi = laneMaxX(e.z, e.def, this.field.halfW, this.terrain);
-    let room = dir < 0 ? e.x - laneMinX(e.def, this.field.halfW, hi) : hi - e.x;
+    let room = dir < 0 ? e.x - laneMinX(e.def, this.field.halfW, hi, e.z) : hi - e.x;
     // ada (ya da kıyı çıkıntısı) da duvardır: gövde karaya değmeden kayabileceği mesafe (moveBoat'taki ada itişiyle aynı pay).
     // Sayılmazsa yol veren gemi adaya doğru itilir, ada geri iter: saniyede birkaç kez ileri geri titrer.
     const clear = e.def.hull ? hullHalfWid(e.def) + 1 : e.def.radius;
@@ -2777,7 +2881,7 @@ export class World {
     const ok = (x: number): boolean => [0, 7, 14, 21, 28].every((dz) => landDist(x, e.z + dz, this.terrain) <= -margin);
     if (ok(e.x)) return null;
     const hi = laneMaxX(e.z, e.def, this.field.halfW, this.terrain);
-    const lo = laneMinX(e.def, this.field.halfW, hi);
+    const lo = laneMinX(e.def, this.field.halfW, hi, e.z);
     for (let d = 0.5; d <= this.field.halfW * 2; d += 0.5) {
       // eşitlikte açık denize (sola) doğru
       if (e.x - d >= lo && ok(e.x - d)) return e.x - d;
@@ -2798,6 +2902,24 @@ export class World {
   }
 
   /** gemi `e`nin x'e yanal kayması canlı başka bir geminin gövde payına (yan + BOAT_HULL_PAD + 0,4) girer mi (z'de örtüşenlere bakılır) */
+  /** `x`'e giderken başka bir geminin gövde payına (boatBlockedAt ile aynı) girmeden varılabilen en yakın nokta */
+  private boatApproachLimit(e: Enemy, x: number): number {
+    const hl = hullHalfLen(e.def);
+    const hw = hullHalfWid(e.def);
+    let nx = x;
+    for (const o of this.enemies) {
+      if (o === e || o.def.behavior !== 'boat' || o.hp <= 0) continue;
+      if (Math.abs(o.z - e.z) >= hl + hullHalfLen(o.def) + BOAT_HULL_PAD + 0.4) continue;
+      const need = hw + hullHalfWid(o.def) + BOAT_HULL_PAD + 0.4;
+      const cur = Math.abs(e.x - o.x);
+      // yalnız yaklaşma sınırlanır; zaten paydaysa yerinde kalır
+      if (Math.abs(nx - o.x) >= need || Math.abs(nx - o.x) >= cur) continue;
+      const side = Math.sign(e.x - o.x) || 1;
+      nx = cur >= need ? o.x + side * need : e.x;
+    }
+    return nx;
+  }
+
   private boatBlockedAt(e: Enemy, x: number): boolean {
     const hl = hullHalfLen(e.def);
     const hw = hullHalfWid(e.def);
@@ -2871,7 +2993,7 @@ export class World {
       if (def.behavior === 'boat') {
         // kıyı şeridi ve adalar: hedef (ve yol) denizde kalır; aksi halde gemi karaya itilirken yön titrer
         const hi = laneMaxX(e.z, def, this.field.halfW, this.terrain);
-        const lo = laneMinX(def, this.field.halfW, hi);
+        const lo = laneMinX(def, this.field.halfW, hi, e.z);
         t = clamp(t, lo, hi);
         const hw = hullHalfWid(def);
         // kıyı ekranla birlikte kayar (gemi bekleme çizgisinde, harita akar): sonraki ~28 birimlik z payına da bakılır
@@ -3799,8 +3921,8 @@ export class World {
   }
 
   /** alana girmiş düşman yan kenardan taşarsa kenara yansır (dışarı çıkıp geri gelmez) */
-  private keepInField(e: Enemy): void {
-    const lim = this.field.halfW + EDGE_PAD;
+  private keepInField(e: Enemy, pad = EDGE_PAD): void {
+    const lim = this.field.halfW + pad;
     if (!e.entered) {
       if (Math.abs(e.x) <= lim) e.entered = true;
       return;
@@ -3990,7 +4112,7 @@ export class World {
         this.events.push({ type: 'deflect', x: b.x, y: b.y, z: b.z });
       } else if (hitsPlayerShape(b.x - p.x, b.z - p.z, this.stats.hit, ENEMY_BULLET_HIT_R)) {
         b.life = 0;
-        this.damagePlayer(b.dmg);
+        this.damagePlayer(b.dmg * (SHOT_DAMAGE_MUL[b.shot ?? 'shell'] ?? 1));
       }
     }
     this.enemyBullets = this.enemyBullets.filter((b) => b.life > 0);
@@ -4505,7 +4627,7 @@ export class World {
           } else if (pk.kind === 'overdrive') {
             p.overdriveTimer = OVERDRIVE_DURATION;
           } else if (pk.kind === 'heal') {
-            const healAmt = Math.max(1, Math.round(p.maxHp * 0.3));
+            const healAmt = Math.max(HP_SCALE, Math.round(p.maxHp * 0.3));
             p.hp = Math.min(p.maxHp, p.hp + healAmt);
           } else if (p.consumables[pk.kind] < this.caps[pk.kind]) {
             p.consumables[pk.kind]++;
@@ -4528,8 +4650,10 @@ export class World {
     this.pickups = kept;
   }
 
-  private damagePlayer(dmg: number): void {
+  /** `dmg`: ölçeksiz hasar (veri birimi, 1 = Bölüm 1'de bir mermi); HP_SCALE ve bölüm çarpanıyla can birimine çevrilir */
+  private damagePlayer(base: number): void {
     const p = this.player;
+    const dmg = base * HP_SCALE * chapterDamageMul(this.map.chapter);
     // hasar sonrası, fıçı tonosunda ve Ses Duvarı'nda dokunulmazlık
     // son boss düştükten sonra (kristal toplama ve ekran temizliği sürerken) kalan mermiler zarar vermez
     if (p.invuln > 0 || p.rollTimer > 0 || p.shieldTimer > 0 || (this.abilityId === 'ses_duvari' && p.abilityTimer > 0) || this.opts.god || this.bossClearedT > 0) return;

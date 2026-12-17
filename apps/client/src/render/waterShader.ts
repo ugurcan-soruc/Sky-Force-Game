@@ -78,7 +78,7 @@ const float SHORE_CALM = ${f(SEA_DECOR_REACH - 0.4)};
 // harita bölüm profili (z, kayma) ve adalar (x, z, r) — shared/sim/terrain.ts ile aynı hesap
 uniform vec2 prof[16];
 uniform float profN;
-uniform vec3 isl[8];
+uniform vec3 isl[16];
 uniform float islN;
 float coastShift(float z) {
   if (profN < 0.5) return 0.0;
@@ -108,7 +108,7 @@ float coastX(float z) {
 // işaretli kara uzaklığı: karada +, denizde - (ana kara ve adalar)
 float landDist(vec2 p) {
   float d = p.x - coastX(p.y);
-  for (int i = 0; i < 8; i++) {
+  for (int i = 0; i < 16; i++) {
     if (float(i) >= islN) break;
     vec3 c = isl[i];
     float dz = (p.y - c.y) * 0.75;

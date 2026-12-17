@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import { DEV_AVAILABLE, mountDevPanel } from './dev/dev';
 import { Controller } from './game/controller';
+import { bootStep } from './game/bootProgress';
 import { PERF_BOT, perf } from './perf/perf';
 import { Renderer } from './render/renderer';
 import { store } from './state';
@@ -10,6 +11,7 @@ import './ui/style.css';
 async function start(): Promise<void> {
   const stage = document.getElementById('stage')!;
   const canvas = document.getElementById('view') as HTMLCanvasElement;
+  perf.onMark(bootStep);
   perf.mark('bootStart');
   const renderer = new Renderer(canvas);
   perf.mark('bootRendererCtor');

@@ -18,7 +18,7 @@
     { "type": "chain", "value": 4 }
   ],
   "spawns": [
-    { "at": 12, "enemy": "swarm_drone", "pattern": "line", "count": 4, "x": 0, "width": 10 },
+    { "at": 12, "enemy": "jet", "pattern": "pair", "count": 2, "x": 0 },
     { "at": 34, "enemy": "swarm_drone", "pattern": "line", "count": 5, "x": 0, "width": 6 },
     { "at": 52, "enemy": "swarm_drone", "pattern": "snake", "count": 5, "x": -3 },
     { "at": 70, "enemy": "swarm_drone", "pattern": "v", "count": 6, "x": 0, "width": 10, "drop": "weapon" },
@@ -40,9 +40,9 @@
     { "at": 338, "enemy": "jet", "pattern": "pair", "count": 3, "x": 0 },
     { "at": 353, "enemy": "helicopter", "pattern": "line", "count": 3, "x": 0, "width": 14, "entry": "arc" },
     { "at": 369, "enemy": "swarm_drone", "pattern": "line", "count": 8, "x": 0, "width": 14 },
-    { "at": 416, "enemy": "swarm_drone", "pattern": "snake", "count": 4, "x": 3 },
-    { "at": 436, "enemy": "swarm_drone", "pattern": "line", "count": 4, "x": 0, "width": 10 },
-    { "at": 456, "enemy": "swarm_drone", "pattern": "line", "count": 4, "x": 0, "width": 10 },
+    { "at": 408, "enemy": "helicopter", "pattern": "pair", "count": 2, "width": 10, "entry": "arc", "x": 3 },
+    { "at": 428, "enemy": "helicopter", "pattern": "line", "count": 1, "entry": "arc", "x": -3 },
+    { "at": 448, "enemy": "jet", "pattern": "pair", "count": 3, "x": 0 },
     { "at": 468, "enemy": "patrol_boat", "pattern": "sea", "count": 3 },
     { "at": 473, "enemy": "radar", "pattern": "land", "count": 1, "x": 5 },
     { "at": 481, "enemy": "aa_gun", "pattern": "land", "count": 2, "x": 5, "width": 4 },

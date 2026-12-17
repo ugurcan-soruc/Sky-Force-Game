@@ -1,19 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  ENEMIES,
-  OVERDRIVE_DURATION,
-  SIM_DT,
-  World,
-  enemyById,
-  mapById,
-  weaponShotKind,
-  type Enemy,
-  type EnemyShotKind,
-  type InputFrame,
-  type MapDef,
-  type SpawnEvent,
-  type WorldEvent,
-} from '../src';
+import { SHOT_DAMAGE_MUL, HP_SCALE, ENEMIES, OVERDRIVE_DURATION, SIM_DT, World, enemyById, mapById, weaponShotKind, type Enemy, type EnemyShotKind, type InputFrame, type MapDef, type SpawnEvent, type WorldEvent } from '../src';
 
 const idle: InputFrame = { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
 const mapOf = (spawns: SpawnEvent[]): MapDef => ({ ...mapById('1-1'), length: 5000, spawns, tuning: { hp: 1, fireInterval: 1, bulletSpeed: 1, easeIn: 1, easeLen: 1 } });
@@ -97,7 +83,8 @@ describe('güç kaybı (hasar alınca)', () => {
   it('kaybedecek güç yoksa lostPower false; kalıcı hasar yükseltmesi etkilenmez', () => {
     const w = new World(mapOf([]), 'tb2', { upgrades: { damage: 2 } });
     const ev = hit(w);
-    expect(ev?.dmg).toBe(5);
+    // veri hasarı 5, can birimine HP_SCALE ve mermi türü (varsayılan top mermisi) çarpanıyla çevrilir
+    expect(ev?.dmg).toBeCloseTo(5 * HP_SCALE * SHOT_DAMAGE_MUL.shell!, 9);
     expect(ev?.lostPower).toBe(false);
     expect(w.baseCombat.damageMul).toBeCloseTo(1.5, 9);
   });
@@ -236,7 +223,7 @@ describe('overdrive süresi', () => {
 });
 
 describe('tek vuruşta 1 can barı & namlu ucu doğuşu', () => {
-  it('tüm düşman silahları ve temas hasarı 1 vurur; tek mermi oyuncudan tam 1 can düşürür', () => {
+  it('tüm düşman silahları ve temas hasarı veride 1; tek mermi Bölüm 1 de HP_SCALE x tür çarpanı can düşürür', () => {
     for (const def of ENEMIES) {
       if (def.fire) expect(def.fire.damage, def.id).toBe(1);
       if (def.contact !== undefined) expect(def.contact, `${def.id}.contact`).toBe(1);
@@ -246,7 +233,7 @@ describe('tek vuruşta 1 can barı & namlu ucu doğuşu', () => {
     const hp0 = w.player.hp;
     w.enemyBullets.push({ x: w.player.x, y: w.player.y, z: w.player.z, vx: 0, vz: 0, dmg: enemyById('patrol_boat').weapons![0]!.damage, life: 1 });
     w.step(idle);
-    expect(w.player.hp).toBe(hp0 - 1);
+    expect(w.player.hp).toBeCloseTo(hp0 - HP_SCALE * SHOT_DAMAGE_MUL.shell!, 9);
   });
 
   it('silah namlu ofseti (muzzle) olan düşman mermiyi namlu ucundan çıkarır, srcUid/srcWeapon ve enemyFire.uid taşır', () => {

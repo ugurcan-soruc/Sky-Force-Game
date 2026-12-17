@@ -23,13 +23,13 @@ export interface UpgradeDef {
 }
 
 export const UPGRADES: readonly UpgradeDef[] = [
-  { key: 'fireRate', category: 'weapon', name: 'Atış Hızı', desc: 'Roket atış aralığını her seviyede %10 kısaltır', costs: [250, 600, 1250, 2500] },
-  { key: 'damage', category: 'weapon', name: 'Roket Hasarı', desc: 'Roket hasarı her seviyede +%25', costs: [400, 1000, 2250] },
-  { key: 'wingGun', category: 'weapon', name: 'Kanat Topları', desc: 'İki kanat topu → atış hızı +%30 → hasar +%40 ve hafif yelpaze', costs: [450, 1100, 2400] },
-  { key: 'hull', category: 'hull', name: 'Gövde Zırhı', desc: 'Uçağın canı her seviyede +%20', costs: [300, 750, 1750] },
-  { key: 'munition', category: 'munition', name: 'Mühimmat Tipi', desc: 'MAM-C → Alan Hasarlı MAM-T → MAM-L güdümlü füze rampası (ana roketler alan hasarlı kalır, rampa aralıklarla kendiliğinden hedef bulan iki füze atar)', costs: [1500, 3000] },
-  { key: 'magnet', category: 'support', name: 'Öz Mıknatısı', desc: 'Kristal çekme menzili her seviyede +%25', costs: [200, 500, 1200] },
-  { key: 'abilityCd', category: 'ability', name: 'Yetenek Bekleme', desc: 'Yetenek bekleme süresi her seviyede %15 kısalır', costs: [500, 1250, 2500] },
+  { key: 'fireRate', category: 'weapon', name: 'Atış Hızı', desc: 'Roket atış hızını artırır', costs: [250, 600, 1250, 2500] },
+  { key: 'damage', category: 'weapon', name: 'Roket Hasarı', desc: 'Roket hasarını artırır', costs: [400, 1000, 2250] },
+  { key: 'wingGun', category: 'weapon', name: 'Kanat Topları', desc: 'Kanatlara iki top ekler; sonraki seviyeler topları güçlendirir', costs: [450, 1100, 2400] },
+  { key: 'hull', category: 'hull', name: 'Gövde Zırhı', desc: 'Gövde canını artırır', costs: [300, 750, 1750] },
+  { key: 'munition', category: 'munition', name: 'Mühimmat Tipi', desc: 'Roketlere alan hasarı verir; son seviye güdümlü füze rampası ekler', costs: [1500, 3000] },
+  { key: 'magnet', category: 'support', name: 'Öz Mıknatısı', desc: 'Kristal çekme menzilini artırır', costs: [200, 500, 1200] },
+  { key: 'abilityCd', category: 'ability', name: 'Yetenek Bekleme', desc: 'Yetenek bekleme süresini kısaltır', costs: [500, 1250, 2500] },
   { key: 'shield', category: 'consumable', name: 'Kalkan', desc: 'Kısa süre hasar almazsın, değen mermiler silinir', costs: [750, 1500, 3000] },
 ];
 
@@ -151,7 +151,8 @@ export function effectiveCombatStats(
   const munLv = lv('munition');
   const munition: MunitionKind = munLv === 0 ? 'mam_c' : munLv === 1 ? 'mam_t' : 'mam_l';
   return {
-    fireInterval: base.fireInterval * FIRE_RATE_STEP ** rateLv,
+    // uçağın kendi adımı varsa o (TB3 hızlı başladığı için daha yavaş artar)
+    fireInterval: base.fireInterval * (base.fireRateStep ?? FIRE_RATE_STEP) ** rateLv,
     rateBoostMax: rateBoostMax(rateLv),
     damageMul: 1 + DAMAGE_STEP * lv('damage'),
     munition,

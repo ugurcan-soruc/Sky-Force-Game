@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PartTagBook, bossBandName, bossBandSub, partPctText, partTagKey, slowMoScale, SLOWMO_MIN, SLOWMO_TIME } from '../src/ui/bossFx';
+import { PartTagBook, bossBandName, bossBandSub, partPctText, partTagKey, slowMoScale, SLOWMO_MIN, SLOWMO_TIME, PART_TAG_BREAK_LIFE, partBrokenText } from '../src/ui/bossFx';
 
 describe('bossFx', () => {
   it('yüzde metni yukarı yuvarlar ve sınırlar', () => {
@@ -45,7 +45,14 @@ describe('bossFx', () => {
     expect(b.tags.get(partTagKey(1, 'a'))).toMatchObject({ text: 'KOPTU', broken: true });
     b.hit(1, 'a', 0.0);
     expect(b.tags.get(partTagKey(1, 'a'))!.text).toBe('KOPTU');
-    expect(b.tick(1)).toEqual([partTagKey(1, 'a')]);
+    expect(b.tick(PART_TAG_BREAK_LIFE)).toEqual([partTagKey(1, 'a')]);
+  });
+
+  it('bilinen parça adıyla kopar: "SOL ROKET KAPSÜLÜ KOPTU"', () => {
+    const b = new PartTagBook();
+    b.destroyed(7, 'pod_l');
+    expect(b.tags.get(partTagKey(7, 'pod_l'))!.text).toBe('SOL ROKET KAPSÜLÜ KOPTU');
+    expect(partBrokenText('bilinmeyen')).toBe('KOPTU');
   });
 
   it('yavaş çekim eğrisi: dipte tutar, 1e döner, süre dışı 1', () => {

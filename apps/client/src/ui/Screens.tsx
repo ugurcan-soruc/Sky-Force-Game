@@ -246,14 +246,54 @@ export function Curtain() {
   return <div className={on ? 'curtain on' : 'curtain'} aria-hidden="true" />;
 }
 
-/** Açılış: logo, sonra menü */
+/** Açılış ekranının alt satırı: aşamaya göre */
+const BOOT_PHASES: readonly [number, string][] = [
+  [0.1, 'Filo bağlantısı kuruluyor'],
+  [0.5, 'Uçaklar hangara çekiliyor'],
+  [0.76, 'Kıyı haritası çiziliyor'],
+  [0.9, 'Arazi hazırlanıyor'],
+  [1.01, 'Kalkış izni bekleniyor'],
+];
+const BOOT_TIPS = [
+  'Öz kristalleri hangarda uçağını geliştirmeye harcanır.',
+  'Kalkan birkaç saniye boyunca her türlü hasarı durdurur.',
+  "Boss'ların taretleri ve parçaları tek tek kırılabilir.",
+  'Onarım bölgesine girince gövde onarılır.',
+];
+
+/** Açılış: logo, gerçek açılış adımlarıyla dolan yükleme çubuğu, ipucu; sonra menü */
 export function Boot() {
+  const p = useUi((s) => s.bootProgress);
+  const [tip, setTip] = useState(() => Math.floor(Math.random() * BOOT_TIPS.length));
+  // index.html'deki durağan ön açılış ekranı: bu ekran çizilince kalkar
+  useEffect(() => document.getElementById('preboot')?.remove(), []);
+  useEffect(() => {
+    const id = window.setInterval(() => setTip((t) => (t + 1) % BOOT_TIPS.length), 3500);
+    return () => window.clearInterval(id);
+  }, []);
+  const phase = BOOT_PHASES.find(([to]) => p < to)?.[1] ?? BOOT_PHASES[BOOT_PHASES.length - 1]![1];
   return (
-    <motion.div className="boot" initial={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.8 } }}>
-      <motion.div className="boot-mark" initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.8 }}>
+    <motion.div className="boot" initial={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.6 } }}>
+      <div className="boot-grid" aria-hidden="true" />
+      {/* motion dönüşümü CSS'teki rotate'i eziyordu (kare görünüyordu); durağan ön ekranla aynı başlar, sıçrama olmaz */}
+      <motion.div className="boot-mark" initial={false} style={{ rotate: 45 }}>
         <span />
       </motion.div>
-      <div className="label">Filo bağlantısı kuruluyor</div>
+      <div className="boot-title">GÖKPENÇE</div>
+      <div className="boot-load" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(p * 100)}>
+        <div className="boot-bar">
+          <div className="boot-fill" style={{ transform: `scaleX(${Math.max(0.02, p)})` }} />
+        </div>
+        <div className="boot-row">
+          <span className="label">{phase}</span>
+          <span className="boot-pct mono">%{Math.round(p * 100)}</span>
+        </div>
+      </div>
+      <AnimatePresence mode="wait">
+        <motion.div key={tip} className="boot-tip" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.35 }}>
+          <span className="boot-tip-k">İPUCU</span> {BOOT_TIPS[tip]}
+        </motion.div>
+      </AnimatePresence>
     </motion.div>
   );
 }

@@ -5,8 +5,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <meta name="theme-color" content="#05080d" />
     <title>Gökpençe</title>
+    <!-- JS gelmeden (dev'de yüzlerce modül, yapıda ~1,5 sn) boş ekran kalmasın: React açılış ekranının durağan kopyası.
+         Boot bileşeni takılınca kaldırılır. -->
+    <style>
+      #preboot { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+        background: radial-gradient(ellipse at 50% 38%, #0b1d33 0%, #050c16 55%, #03070d 100%); font-family: system-ui, sans-serif; }
+      #preboot .m { width: 64px; height: 64px; border: 2px solid #5ff2ff; transform: rotate(45deg); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 24px rgba(95, 242, 255, 0.6); }
+      #preboot .m i { width: 22px; height: 22px; background: #5ff2ff; animation: pb 1s ease-in-out infinite; }
+      #preboot .t { margin-top: 6px; font-size: 30px; font-weight: 700; letter-spacing: 0.32em; margin-right: -0.32em; color: #e9fbff; text-shadow: 0 0 18px rgba(95, 242, 255, 0.55); }
+      #preboot .b { width: min(78%, 340px); margin-top: 26px; height: 18px; box-sizing: border-box; border: 2px solid rgba(95, 242, 255, 0.75); border-radius: 10px; background: rgba(3, 12, 22, 0.85); padding: 2px; }
+      #preboot .b i { display: block; height: 100%; width: 3%; border-radius: 6px; background: linear-gradient(180deg, #a8fbff, #5ff2ff 45%, #1fb9d6); }
+      #preboot .l { width: min(78%, 340px); margin-top: -10px; font-size: 10px; letter-spacing: 0.2em; color: rgba(233, 251, 255, 0.6); text-transform: uppercase; }
+      @keyframes pb { 50% { opacity: 0.3; transform: scale(0.6); } }
+    </style>
   </head>
   <body>
+    <div id="preboot" aria-hidden="true"><div class="m"><i></i></div><div class="t">GÖKPENÇE</div><div class="b"><i></i></div><div class="l">Filo bağlantısı kuruluyor</div></div>
     <div id="game">
       <div id="stage">
         <canvas id="view"></canvas>

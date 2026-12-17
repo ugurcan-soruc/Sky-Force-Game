@@ -318,6 +318,8 @@ describe('tempo kuralları (tüm haritalar)', () => {
   /** bölümün sürüsü ve devriye botu (ilk %20 kuralı): Bölüm 1 swarm_drone/patrol_boat, Bölüm 2 dart_drone/torpedo_boat */
   const SWARM = ['swarm_drone', 'dart_drone'];
   const PATROL = ['patrol_boat', 'torpedo_boat'];
+  /** açılıştaki boşluk dolgusu: hızlı geçen jet çifti/üçlüsü (dron dolgusu oyuncuyu hiç zorlamıyordu) */
+  const OPENING_JET = ['jet', 'interceptor'];
   /** 1-1 PR #2'nin tanıtım haritası: erken gemi evresi ve kara evresi var; kendi kuralları map.test.ts'te */
   const ownTempo = (id: string) => id === '1-1';
   const holdOf = (id: string) => {
@@ -335,9 +337,10 @@ describe('tempo kuralları (tüm haritalar)', () => {
         for (const s of spawns) expect(s.at).toBeLessThan(m.length);
       });
 
-      it.skipIf(ownTempo(m.id))('ilk %20: yalnız sürü dronu (swarm_drone / dart_drone) ve en çok bir adet tekli devriye botu (patrol_boat / torpedo_boat)', () => {
+      it.skipIf(ownTempo(m.id))('ilk %20: yalnız sürü dronu, jet dolgusu (en çok üçlü) ve en çok bir adet tekli devriye botu (patrol_boat / torpedo_boat)', () => {
         const early = spawns.filter((s) => s.at < m.length * 0.2);
-        const boats = early.filter((s) => !SWARM.includes(s.enemy));
+        for (const s of early.filter((e) => OPENING_JET.includes(e.enemy))) expect(s.count, `${m.id} @${s.at}`).toBeLessThanOrEqual(3);
+        const boats = early.filter((s) => !SWARM.includes(s.enemy) && !OPENING_JET.includes(s.enemy));
         for (const s of boats) {
           expect(PATROL).toContain(s.enemy);
           expect(s.count).toBe(1);

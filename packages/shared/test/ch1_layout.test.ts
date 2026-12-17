@@ -70,7 +70,7 @@ function play(id: string): Run {
       if (e.def.layer !== 'ground') continue;
       let t = track.get(e.uid);
       if (!t) {
-        t = { id: e.def.id, delay: e.z - (w.scroll + w.field.spawnDz), z0: e.z, zLast: e.z, t0: w.time, tLast: w.time, speed: e.def.speed, dd: landDist(e.x, e.z, w.terrain), shore: groundShoreDist(e.def.radius) };
+        t = { id: e.def.id, delay: e.z - (w.scroll + w.field.spawnDz + (e.wakeAt !== undefined ? e.wakeAt - w.distance : 0)), z0: e.z, zLast: e.z, t0: w.time, tLast: w.time, speed: e.def.speed, dd: landDist(e.x, e.z, w.terrain), shore: groundShoreDist(e.def.radius) };
         track.set(e.uid, t);
         run.ground.push(t);
       }

@@ -289,8 +289,18 @@
   align-items: center;
   justify-content: center;
   gap: 18px;
-  background: #03070d;
+  background: radial-gradient(ellipse at 50% 38%, #0b1d33 0%, #050c16 55%, #03070d 100%);
   z-index: 10;
+  overflow: hidden;
+}
+/* ince taktik ızgara (durağan; ana iş parçacığı meşgulken de maliyetsiz) */
+.boot-grid {
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(rgba(95, 242, 255, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(95, 242, 255, 0.05) 1px, transparent 1px);
+  background-size: 28px 28px;
+  mask-image: radial-gradient(ellipse at 50% 45%, #000 20%, transparent 75%);
+  pointer-events: none;
 }
 .boot-mark {
   width: 64px;
@@ -307,6 +317,85 @@
   height: 22px;
   background: var(--cyan);
   animation: pulse 1s ease-in-out infinite;
+}
+.boot-title {
+  font-family: var(--f-head);
+  font-size: 30px;
+  letter-spacing: 0.32em;
+  margin-right: -0.32em;
+  color: #e9fbff;
+  text-shadow: 0 0 18px rgba(95, 242, 255, 0.55);
+  margin-top: 6px;
+}
+.boot-load {
+  width: min(78%, 340px);
+  margin-top: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+/* kalın çerçeveli çubuk; dolgu transform ile büyür (bileşimci çizer, takılmada da akar) */
+.boot-bar {
+  position: relative;
+  height: 18px;
+  border: 2px solid rgba(95, 242, 255, 0.75);
+  border-radius: 10px;
+  background: rgba(3, 12, 22, 0.85);
+  box-shadow: 0 0 14px rgba(95, 242, 255, 0.25), inset 0 2px 6px rgba(0, 0, 0, 0.6);
+  padding: 2px;
+  overflow: hidden;
+}
+.boot-fill {
+  position: relative;
+  height: 100%;
+  border-radius: 6px;
+  transform-origin: left center;
+  transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.3, 1);
+  background: linear-gradient(180deg, #a8fbff 0%, #5ff2ff 45%, #1fb9d6 100%);
+  box-shadow: 0 0 12px rgba(95, 242, 255, 0.8);
+  overflow: hidden;
+}
+/* kayan çapraz şeritler: genişlik sabit, yalnız transform anime olur */
+.boot-fill::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -40px;
+  width: calc(100% + 80px);
+  background: repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.28) 0 10px, transparent 10px 20px);
+  animation: boot-stripes 0.9s linear infinite;
+}
+@keyframes boot-stripes {
+  to { transform: translateX(22.07px); }
+}
+.boot-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.boot-pct {
+  font-family: var(--f-mono);
+  color: var(--cyan);
+  font-size: 14px;
+  letter-spacing: 0.06em;
+}
+.boot-tip {
+  position: absolute;
+  bottom: max(36px, 7%);
+  left: 10%;
+  right: 10%;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.45;
+  color: rgba(233, 251, 255, 0.72);
+}
+.boot-tip-k {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  color: var(--amber);
+  letter-spacing: 0.14em;
+  margin-right: 6px;
 }
 @keyframes pulse {
   50% { opacity: 0.3; transform: scale(0.6); }

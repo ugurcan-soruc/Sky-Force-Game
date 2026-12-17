@@ -166,7 +166,9 @@ describe('Bölüm 1 ve 2 haritaları', () => {
         new World(m, 'tb2'); // tema profili + arazi etkin olur
         const row: string[] = [];
         for (let z = 0; z <= m.length + 60; z += 5) {
-          expect(Math.abs(coastX(z)), `${id} z=${z}`).toBeLessThan(12.5);
+          // takımada (Bölüm 2): ana kıyı ekranın dışında, yalnız adalar görünür (Kıyı bölümüyle aynı sağ şerit kalmasın)
+          if (m.biome === 'islands') expect(coastX(z), `${id} z=${z}`).toBeGreaterThan(20);
+          else expect(Math.abs(coastX(z)), `${id} z=${z}`).toBeLessThan(12.5);
           if (z % 40 === 0) row.push(coastX(z).toFixed(0));
         }
         shapes.add(row.join(','));

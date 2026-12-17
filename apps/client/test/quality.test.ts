@@ -40,7 +40,7 @@ describe('katman ayar tablosu', () => {
     });
   });
   it('mid ve low', () => {
-    expect(TIER_SETTINGS.mid).toMatchObject({ canvasAntialias: false, hdr: false, samples: 1, bloom: { kernel: 16, scale: 0.25 }, outlines: true, dynamicResolution: true, startScale: 1.5, minScale: 0.9 });
+    expect(TIER_SETTINGS.mid).toMatchObject({ canvasAntialias: false, hdr: false, samples: 1, bloom: null, outlines: true, dynamicResolution: true, startScale: 1.5, minScale: 0.9 });
     expect(TIER_SETTINGS.low).toMatchObject({ canvasAntialias: false, hdr: false, samples: 1, bloom: null, outlines: false, dynamicResolution: true, startScale: 1.1, minScale: 0.8 });
   });
   it('ölçek aralığı: high sabit min(DPR,2); mid üst sınır DPR', () => {

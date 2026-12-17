@@ -1,28 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { refill } from './boss.helpers';
-import {
-  BOMB_DAMAGE,
-  BOMB_FALL,
-  ENEMIES,
-  FIELD,
-  HIT_INVULN,
-  ROCKET_SPLASH_DMG,
-  SES_DUVARI_BOSS_DAMAGE,
-  World,
-  botInput,
-  enemyById,
-  hullHalfLen,
-  hullHalfWid,
-  localToWorld,
-  mapById,
-  type Enemy,
-  type EnemyDef,
-  type InputFrame,
-  type MapDef,
-  type MapTuning,
-  type WorldEvent,
-  type WorldOptions,
-} from '../src';
+import { HP_SCALE, BOMB_DAMAGE, BOMB_FALL, ENEMIES, FIELD, HIT_INVULN, ROCKET_SPLASH_DMG, SES_DUVARI_BOSS_DAMAGE, World, botInput, enemyById, hullHalfLen, hullHalfWid, localToWorld, mapById, type Enemy, type EnemyDef, type InputFrame, type MapDef, type MapTuning, type WorldEvent, type WorldOptions } from '../src';
 
 /** boss parça sistemi (P1): veri, parça canı, çekirdek fazı, temas, alan hasarı, bot */
 const NEUTRAL: MapTuning = { hp: 1, fireInterval: 1, bulletSpeed: 1, easeIn: 1, easeLen: 1 };
@@ -344,7 +322,7 @@ describe('temas hasarı', () => {
 
   it('gunship gövdesine değen oyuncu def.contact kadar hasar alır; HIT_INVULN tekrarı keser', () => {
     const { w, e } = holdWorld('gunship', {});
-    expect(touch(w, e.x, e.z)).toBe(enemyById('gunship').contact);
+    expect(touch(w, e.x, e.z)).toBe(enemyById('gunship').contact! * HP_SCALE);
     expect(evs(w, 'playerHit')).toHaveLength(1);
     expect(w.player.invuln).toBeCloseTo(HIT_INVULN, 9);
     const hp = w.player.hp;
@@ -382,7 +360,7 @@ describe('temas hasarı', () => {
       def.parts![1]!.contact = 6;
       const { w, e } = holdWorld('gunship', {});
       const [x, z] = partPos(e, 1);
-      expect(touch(w, x, z)).toBe(6);
+      expect(touch(w, x, z)).toBe(6 * HP_SCALE);
       e.parts![1]!.alive = false;
       expect(touch(w, x, z)).toBe(0);
     } finally {

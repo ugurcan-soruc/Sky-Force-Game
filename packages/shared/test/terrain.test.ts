@@ -66,8 +66,9 @@ describe('arazi profili', () => {
         max = Math.max(max, c);
       }
       expect(min - SEA_DECOR_REACH - 0.5, `${map.id} en dar deniz`).toBeGreaterThan(lo + 4);
-      // su ağı (water.ts MESH_X_MAX = 14) kıyıyı kapsar
-      expect(max, `${map.id} en uzak kıyı`).toBeLessThan(14);
+      // su ağı (water.ts MESH_X_MAX = 14) kıyıyı kapsar; takımadada ana kıyı görünen alanın (x <= 14) tamamen dışında
+      if (map.biome === 'islands') expect(min, `${map.id} takımada kıyısı ekran dışında`).toBeGreaterThan(20);
+      else expect(max, `${map.id} en uzak kıyı`).toBeLessThan(14);
     }
   });
 

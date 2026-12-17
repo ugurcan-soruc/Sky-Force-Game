@@ -1,4 +1,4 @@
-import { PART_BROKEN_TEXT, PartTagBook } from './bossFx';
+import { PartTagBook } from './bossFx';
 
 interface Anchor {
   x: number;
@@ -69,11 +69,13 @@ export class PartTags {
       const t = this.book.tags.get(k);
       if (!t) continue;
       const s = project(a.x, a.y, a.z);
-      a.label.textContent = t.broken ? PART_BROKEN_TEXT : t.text;
-      a.bar.style.display = t.broken ? 'none' : '';
-      a.el.style.left = `${s.x}px`;
-      a.el.style.top = `${s.y}px`;
-      a.el.style.opacity = String(Math.max(0, Math.min(1, t.life / 0.25)));
+      // yalnız değişeni yaz; konum `translate` ile (left/top her karede sayfa düzenini yeniden hesaplatıyordu)
+      if (a.label.textContent !== t.text) a.label.textContent = t.text;
+      const disp = t.broken ? 'none' : '';
+      if (a.bar.style.display !== disp) a.bar.style.display = disp;
+      a.el.style.translate = `${s.x.toFixed(1)}px ${s.y.toFixed(1)}px`;
+      const op = String(Math.round(Math.max(0, Math.min(1, t.life / 0.25)) * 50) / 50);
+      if (a.el.style.opacity !== op) a.el.style.opacity = op;
     }
   }
 

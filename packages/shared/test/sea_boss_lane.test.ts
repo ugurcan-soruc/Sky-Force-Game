@@ -30,7 +30,7 @@ describe('deniz boss\'u şeridi', () => {
         for (let dz = hold; dz <= hold + 36; dz += 2) {
           const z = w.origin + g.at + dz;
           const hi = laneMaxX(z, def, w.field.halfW, w.terrain);
-          const span = hi - laneMinX(def, w.field.halfW, hi);
+          const span = hi - laneMinX(def, w.field.halfW, hi, z);
           minSpan = Math.min(minSpan, span);
         }
         checked++;

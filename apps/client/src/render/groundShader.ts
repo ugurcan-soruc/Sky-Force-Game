@@ -31,7 +31,7 @@ export const GROUND_EXPOSURE = 1.7;
 
 /** parça başına shader'a giden en çok kıyı kayması anahtarı ve ada sayısı (parça penceresi 48 birim; anahtar aralığı >= 30, ada aralığı >= 40) */
 export const MAX_COAST_KEYS = 6;
-export const MAX_ISLANDS = 4;
+export const MAX_ISLANDS = 12;
 
 /**
  * Renk paleti: sRGB hex (görsel olarak ayarlanır); shader'a doğrusal uzayda girer.

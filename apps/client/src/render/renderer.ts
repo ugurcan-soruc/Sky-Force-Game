@@ -233,6 +233,8 @@ interface KindInfo {
 const SEA_SCALE = 1.6;
 /** isabet "punch": süre (sn) ve ölçek artışı (hava / gemi / boss) */
 const PUNCH_T = 0.08;
+/** kopan boss parçası klonunun büyütmesi (okunurluk) */
+const DETACH_SCALE = 1.3;
 /** boss evre geçişi dokunulmazlık süresi (sim BOSS_PHASE_INVULN ile aynı, sn): kalkan sönme oranı için */
 const BOSS_INVULN_TOTAL = 1.8;
 const PUNCH_AIR = 0.07;
@@ -333,6 +335,20 @@ export class Renderer {
   private warmMap: unknown = null;
   /** ısınma sürerken kurulmuş, gizli tutulan kopyalar (havuza dönerse acquire onları geri verir, yeni kopya kurulmaz) */
   private warmHeld: EnemyView[] = [];
+  /** sürmekte olan önceden derleme sayısı (forceCompilationAsync) */
+  private warmCompiling = 0;
+  /**
+   * Isındırma bütçesi (ms/kare). 0: kare başına bir kopya (oyunda). Görev başı perdesi kapalıyken controller açar:
+   * kuyruk perde altında biter, giriş animasyonu sırasında model kurma/derleme takılması kalmaz.
+   */
+  warmBudgetMs = 0;
+  /** dinamik çözünürlük donuk (açılış/görev perdesi: controller her karede ayarlar) */
+  scaleHold = false;
+
+  /** Bu haritanın düşman ısındırması sürüyor mu (kuyruk ya da derleme) */
+  get warmPending(): boolean {
+    return this.warmQ.length > 0 || this.warmCompiling > 0;
+  }
   private sinking: Sinking[] = [];
   private detachedParts: DetachedPartView[] = [];
   /** bölüm paletinden türeyen boss öfke renkleri (setChapter) */
@@ -368,6 +384,8 @@ export class Renderer {
   /** hasar kızarması 1 → 0 (bkz. updateHurt) */
   private hurt = 0;
   private hurtDirty = false;
+  /** LDR'de son yazılan kızarma kademesi */
+  private hurtK = -1;
   private time = 0;
   /** menüde sahnenin kendi kaydırması */
   private showcaseZ = 0;
@@ -1095,7 +1113,8 @@ export class Renderer {
     this.anchorZ = this.showcaseZ;
     const t = this.time;
     // menüde uçak kıyı boyunca denizin üstünde süzülür (kara yakın plandan kalabalık görünür)
-    const tx = coastX(this.anchorZ + 2) - 7 + Math.sin(t * 0.5) * 2.5;
+    // kıyı ekran dışındaysa (takımada: ana kıyı x = 400) ekranın içinde kalır; yoksa uçak haritanın dışına uçuyordu
+    const tx = Math.min(coastX(this.anchorZ + 2) - 7, 3) + Math.sin(t * 0.5) * 2.5;
     const nx = this.playerPos.x + (tx - this.playerPos.x) * Math.min(1, dt * 0.8);
     this.playerVx = (nx - this.playerPos.x) / Math.max(dt, 1e-4);
     this.playerDz = 0;
@@ -1134,8 +1153,8 @@ export class Renderer {
         if (d && n > (this.pools.get(id)?.length ?? 0)) for (let i = 0; i < n; i++) this.warmQ.push(d);
       }
     }
-    const wd = this.warmQ.pop();
-    if (wd) {
+    const tW0 = performance.now();
+    for (let wd = this.warmQ.pop(); wd; wd = this.warmBudgetMs > 0 && performance.now() - tW0 < this.warmBudgetMs ? this.warmQ.pop() : undefined) {
       const tW = PERF_ON ? performance.now() : 0;
       const v = this.acquire(wd);
       v.model.root.setEnabled(false);
@@ -1294,6 +1313,16 @@ export class Renderer {
     this.fx.debris(pos, size * 0.5, 14);
     this.fx.ring(this.tmpV.set(pos.x, Math.max(0.12, pos.y - 0.4), pos.z), 3.4 + r * 2.4, WARM, 0.65);
     this.kick(0.28, 0.65);
+    // kırılma: kopuştan sonra montaj yerinde art arda çatırdayan küçük patlamalar ve kıvılcım yağmuru (neyin koptuğu okunsun)
+    const at = pos.clone();
+    for (let k = 1; k <= 3; k++) {
+      this.fx.later(0.12 * k, () => {
+        if (v && part) this.partPoint(v, part, at);
+        const j = this.tmpV.set(at.x + (Math.random() - 0.5) * r, at.y + 0.2, at.z + (Math.random() - 0.5) * r);
+        this.fx.explode(j, size * (0.55 - k * 0.08), { chain: false });
+        this.fx.hit(j, 10);
+      });
+    }
   }
 
   /** Boss evresi: 'core' = çekirdek açıldı (parlama + halka; çekirdek nabzı sync'te e.core'dan gelir). 'hold' için görsel yok. */
@@ -1377,6 +1406,8 @@ export class Renderer {
     const root = new TransformNode(`detached_${v.kind}_${p.id}_${Math.round(this.time * 100)}`, this.scene);
     root.position.copyFrom(pos);
     clonePartMeshesIntoDetached(this.scene, p, root, FLASH_WARM);
+    // kopan parça bir tık iri: tepeden bakan kamerada küçük taret/kapsül düşerken seçilsin
+    root.scaling.setAll(DETACH_SCALE);
     const seed = Math.round(Math.abs(p.lx * 37 + p.lz * 73 + this.time * 100));
     const state = createDetachedPart(pos, { x: v.x, y: v.y, z: v.z }, { vx: v.vx, vz: v.vz }, p.radius, seed);
     const smoke = this.fx.acquireTrail(false);
@@ -2448,7 +2479,13 @@ export class Renderer {
     for (const m of v.model.root.getChildMeshes(false)) {
       m.computeWorldMatrix(true);
       const mat = m.material;
-      if (mat) void mat.forceCompilationAsync(m).catch(() => undefined);
+      if (mat) {
+        this.warmCompiling++;
+        void mat
+          .forceCompilationAsync(m)
+          .catch(() => undefined)
+          .finally(() => this.warmCompiling--);
+      }
     }
   }
 
@@ -3009,7 +3046,14 @@ export class Renderer {
   private updateHurt(dt: number): void {
     if (this.hurt <= 0 && !this.hurtDirty) return;
     this.hurt = Math.max(0, this.hurt - dt / 0.45);
-    const k = this.hurt * this.hurt;
+    let k = this.hurt * this.hurt;
+    // LDR'de (orta/düşük kalite) görüntü ayarı malzemelerde uygulanır: her değişiklik ~380 malzemeyi kirletip yeniden
+    // denetletiyordu (emülatörde kare başına ~%5 CPU). Orada kızarma 6 kademeyle değişir; aynı kademede hiçbir şey yazılmaz.
+    if (!this.qs.hdr) {
+      k = Math.ceil(k * 6) / 6;
+      if (k === this.hurtK && this.hurt > 0) return;
+      this.hurtK = k;
+    }
     const ip = this.pipeline.imageProcessing;
     // çarpma kipinde renk tek başına silik kalıyor; ağırlık da artınca kenarlar belirgin kızarır
     ip.vignetteWeight = VIGNETTE_WEIGHT + (HURT_WEIGHT - VIGNETTE_WEIGHT) * k;
@@ -3035,14 +3079,25 @@ export class Renderer {
     const t = this.bolt;
     // çift vuruş: ani parlama + kısa aralıkla ikinci, daha zayıf parlama
     const f = Math.exp(-t / 0.06) + (t > 0.14 ? 0.7 * Math.exp(-(t - 0.14) / 0.1) : 0);
+    // LDR'de pozlama malzemelerde uygulanır: her karede değişince ~380 malzeme kirleniyordu. Orada şimşek ışık
+    // şiddetiyle verilir (ışık değerleri zaten her karede uniform olarak gider, malzemeyi kirletmez).
+    const hdr = this.qs.hdr;
     if (t > 0.9) {
       this.bolt = -1;
       this.boltClock = 0;
       this.nextBolt = 4 + Math.random() * 7;
-      ip.exposure = p.exposure;
+      if (hdr) ip.exposure = p.exposure;
+      else {
+        this.sunLight.intensity = p.sunIntensity;
+        this.hemiLight.intensity = p.hemiIntensity;
+      }
       return;
     }
-    ip.exposure = p.exposure * (1 + 1.1 * f);
+    if (hdr) ip.exposure = p.exposure * (1 + 1.1 * f);
+    else {
+      this.sunLight.intensity = p.sunIntensity * (1 + 1.1 * f);
+      this.hemiLight.intensity = p.hemiIntensity * (1 + 1.1 * f);
+    }
   }
 
   /** Harita değişince düşman görüntülerini temizle (arazi yalnız tema değiştiyse setTheme'de yeniden kurulur). */
@@ -3071,8 +3126,10 @@ export class Renderer {
   }
 
   render(): void {
-    // mid/low: önceki kare süresiyle dinamik çözünürlük; değişirse yeni ölçek uygulanır
-    if (this.governor) {
+    // mid/low: önceki kare süresiyle dinamik çözünürlük; değişirse yeni ölçek uygulanır.
+    // Yükleme ekranı/görev perdesi altında kare süreleri yükleme takılmalarıdır: ölçek oynatılmaz (her değişiklik
+    // tuvali ve hedef dokuları yeniden kurar, telefonda ~150 ms)
+    if (this.governor && !this.scaleHold) {
       const next = this.governor.update(this.engine.getDeltaTime());
       if (next !== null) {
         this.curScale = next;

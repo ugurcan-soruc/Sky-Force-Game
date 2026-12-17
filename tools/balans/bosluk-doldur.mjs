@@ -1,7 +1,9 @@
 // Boşluk doldurma: bot ölümsüz uçar; ekranda canlı düşman olmayan ve hiçbir şeyin öldürülmediği/yıkılmadığı
 // aralıkları ölçer (boss savaşı sayılmaz) ve SINIR saniyeden uzun her aralığa haritanın kendi hava dalgalarından kopya ekler.
-// Eklenen dalga bölümün hafif sürü dronudur (4'lü, güçlendirme düşürmez); desen/x komşu dalgalarla çakışmaz.
-// Ölçüm boşluk kalmayana kadar (en çok 4 tur) tekrarlanır. JSON dosyası yalnızca yeni satır eklenerek değişir.
+// Eklenen dalgalar bölümün kendi düşmanlarından: jet ve helikopter dönüşümlü (gemi dolgusu kapalı: gemi şeridi
+// testleri ve gemi yerleşimi dolgunun bilmediği kurallara bağlı; FILL[b].sea ile açılabilir)
+// (dron kullanılmaz: tek atışta ölüp oyuncuyu hiç zorlamıyordu). Haritaların desen/ağır atıcı kurallarına uyar.
+// Ölçüm boşluk kalmayana kadar (en çok 6 tur) tekrarlanır. JSON dosyası yalnızca yeni satır eklenerek değişir.
 // Kullanım: node tools/balans/bosluk-doldur.mjs [--maps 1-10] [--sinir 7] [--kuru]
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -10,7 +12,7 @@ import { createServer } from 'vite';
 const ROOT = resolve(import.meta.dirname, '../..');
 const vite = await createServer({ root: ROOT, configFile: false, logLevel: 'error', server: { middlewareMode: true }, appType: 'custom', optimizeDeps: { noDiscovery: true } });
 const S = await vite.ssrLoadModule('/packages/shared/src/index.ts');
-const { World, MAPS, ENEMIES, botInput, SCROLL_SPEED, screenEdgeDz } = S;
+const { World, MAPS, ENEMIES, botInput, SCROLL_SPEED, screenEdgeDz, laneMaxX, laneMinX, landDist, hullHalfWid } = S;
 
 const arg = (k, d) => {
   const i = process.argv.indexOf(k);
@@ -28,6 +30,11 @@ const def = (id) => ENEMIES[id] ?? ENEMIES.find?.((e) => e.id === id);
 const isAirWave = (s) => {
   const d = def(s.enemy);
   return d && d.layer === 'air' && !d.boss && s.pattern !== 'land' && s.pattern !== 'sea';
+};
+/** boss olmayan her düşman dalgası (dolgu, bunlara 6 birimden yakın konmaz) */
+const isWave = (s) => {
+  const d = def(s.enemy);
+  return d && !d.boss;
 };
 
 /** ekranda (görünür alanda) canlı bir düşman var mı */
@@ -61,36 +68,112 @@ function gapsOf(map) {
 
 /** ilk dalga en erken (harita kuralı: ilk doğuş >= 10) */
 const FIRST_AT = 12;
-/** dolgu dalgası: bölümün hafif sürü dronu */
-const SWARM = { 1: 'swarm_drone', 2: 'dart_drone' };
-/** v deseni ikişer aynı z'de girer; görevin ilk dronları tek tek girsin diye ilk dolgu line/snake olur */
-const PATTERNS = ['line', 'snake', 'v'];
+/**
+ * Dolgu dalgaları (bölüm başına): hızlı geçen jet ve helikopter/tiltrotor dönüşümlü; o z'de deniz şeridi varsa
+ * araya devriye botu girer. Kara birliği konmaz (kara doğumları haritanın açıklıklarına bağlı, dolgu bunları bilmez).
+ * Haritanın ilk %20'sinde yalnız jet (tempo: açılış hafif).
+ */
+const FILL = {
+  1: {
+    jet: [
+      { enemy: 'jet', pattern: 'pair', count: 2 },
+      { enemy: 'jet', pattern: 'pair', count: 3 },
+    ],
+    heli: [
+      { enemy: 'helicopter', pattern: 'line', count: 1, entry: 'arc' },
+      { enemy: 'helicopter', pattern: 'pair', count: 2, width: 10, entry: 'arc' },
+    ],
+    sea: [],
+  },
+  2: {
+    jet: [
+      { enemy: 'interceptor', pattern: 'pair', count: 2 },
+      { enemy: 'interceptor', pattern: 'line', count: 2 },
+      { enemy: 'interceptor', pattern: 'v', count: 3 },
+    ],
+    heli: [
+      { enemy: 'tiltrotor', pattern: 'pair', count: 2, width: 12, entry: 'arc' },
+      { enemy: 'tiltrotor', pattern: 'line', count: 1, entry: 'arc' },
+    ],
+    sea: [],
+  },
+};
 const XS = [-3, 0, 3];
+/** haritalar testindeki ağır atıcılar (maps.test.ts HEAVY ile aynı) */
+const HEAVY = ['corvette', 'gunboat', 'helicopter', 'tank', 'aa_gun', 'submarine', 'tiltrotor', 'rocket_truck', 'sam_site'];
+const AIR_IDS = ['swarm_drone', 'jet', 'helicopter', 'dart_drone', 'interceptor', 'tiltrotor'];
+
+/** doğuş z'sinde (at + spawnDz .. +20) gemi şeridi var mı */
+function seaAt(map, probe, at) {
+  const t = probe.terrain;
+  const hw = probe.field.halfW;
+  const boat = def(FILL[map.chapter]?.sea[0]?.enemy ?? 'patrol_boat');
+  if (!FILL[map.chapter]?.sea.length) return false;
+  for (let dz = 0; dz <= 20; dz += 5) {
+    const z = at + probe.field.spawnDz + dz;
+    const hi = laneMaxX(z, boat, hw, t);
+    const lo = laneMinX(boat, hw, hi, z);
+    const r = hullHalfWid(boat) + 1;
+    let ok = false;
+    for (let x = lo; x <= hi && !ok; x += 0.5) ok = landDist(x, z, t) <= -(r + 1);
+    if (hi - lo < 4 || !ok) return false;
+  }
+  return true;
+}
 
 /**
- * `at` noktasına dolgu dalgası: hafif sürü dronu, 4'lü. Desen ve x, komşu hava dalgalarıyla aynı desen üst üste
- * üç kez gelmeyecek ve hava grupları tek tarafa yığılmayacak şekilde seçilir.
+ * Harita kurallarının (maps.test.ts) ihlal sayısı: desen tekrarı, dalga başına ağır grup, 50 birimlik ağır pencere.
+ * Dolgu yeni ihlal eklememeli; haritada zaten olan (ör. kendi kuralları olan 1-1) sayılmaz.
  */
-function fillerAt(map, list, at) {
-  const enemy = SWARM[map.chapter] ?? 'swarm_drone';
-  const air = list.filter(isAirWave).sort((a, b) => a.at - b.at);
-  const before = air.filter((s) => s.at <= at).slice(-2);
-  const after = air.filter((s) => s.at > at).slice(0, 2);
-  const ok = (pat) => {
-    const seq = [...before.map((s) => s.pattern), pat, ...after.map((s) => s.pattern)];
-    for (let i = 2; i < seq.length; i++) if (seq[i] === seq[i - 1] && seq[i] === seq[i - 2]) return false;
-    return true;
-  };
-  const near = [...before, ...after].map((s) => s.pattern);
-  const pattern = PATTERNS.filter(ok).sort((a, b) => near.filter((p) => p === a).length - near.filter((p) => p === b).length)[0] ?? 'v';
-  const first = !air.some((s) => s.at < at);
-  const pat = first ? (ok('line') ? 'line' : 'snake') : pattern;
-  const lastX = before.at(-1)?.x ?? 0;
-  // geniş sıra ortadan gelir (kenardan taşmasın); tek sıra/V iki yana dağılır
-  const x = pat === 'line' ? 0 : XS.filter((v) => v !== lastX)[Math.round(at / STEP) % 2];
-  const sp = { at, enemy, pattern: pat, count: pat === 'v' ? 5 : 4, x };
-  if (pat === 'line') sp.width = 10;
-  return sp;
+function violations(list) {
+  const sp = [...list].sort((a, b) => a.at - b.at);
+  let v = 0;
+  for (let i = 2; i < sp.length; i++) {
+    const [a, b, c] = [sp[i - 2], sp[i - 1], sp[i]];
+    if (a.enemy === b.enemy && b.enemy === c.enemy && a.pattern === b.pattern && b.pattern === c.pattern) v++;
+  }
+  const air = sp.filter((s) => AIR_IDS.includes(s.enemy));
+  for (let i = 2; i < air.length; i++) if (air[i].pattern === air[i - 1].pattern && air[i].pattern === air[i - 2].pattern) v++;
+  const groups = [];
+  sp.forEach((s, i) => {
+    if (i === 0 || s.at - sp[i - 1].at >= 12) groups.push(0);
+    if (HEAVY.includes(s.enemy)) groups[groups.length - 1]++;
+  });
+  for (const g of groups) if (g > 2) v += g - 2;
+  const heavy = sp.filter((s) => HEAVY.includes(s.enemy));
+  const end = Math.max(0, ...sp.map((s) => s.at));
+  for (let a = 0; a <= end; a += 5) {
+    const n = heavy.filter((s) => s.at >= a && s.at < a + 50).reduce((n, s) => n + s.count, 0);
+    if (n > 6) v += n - 6;
+  }
+  return v;
+}
+
+/**
+ * `at` noktasına dolgu dalgası (k = haritadaki kaçıncı dolgu). Sıra: jet, helikopter, (deniz varsa) bot, jet...;
+ * seçilen kurala uymuyorsa sıradaki adaylar denenir. Hiçbiri uymazsa null.
+ */
+function fillerAt(map, probe, list, at, k) {
+  const set = FILL[map.chapter] ?? FILL[1];
+  const opening = at < map.length * 0.2;
+  const rot = (arr, n) => arr.map((_, i) => arr[(i + n) % arr.length]);
+  const jets = rot(set.jet, k);
+  const helis = rot(set.heli, k);
+  const sea = !opening && seaAt(map, probe, at) ? set.sea : [];
+  let order;
+  if (opening) order = jets;
+  else if (k % 3 === 1) order = [...helis, ...sea, ...jets];
+  else if (k % 3 === 2) order = [...sea, ...helis, ...jets];
+  else order = [...jets, ...helis, ...sea];
+  const lastX = list.filter((s) => AIR_IDS.includes(s.enemy) && s.at <= at).at(-1)?.x ?? 0;
+  const base = violations(list);
+  for (const pick of order) {
+    const sp = { at, ...pick };
+    // jet ortadan girer (kenardan giren jet ekranda 1,8 sn'den kısa kalıyordu); helikopter iki yana dağılır
+    if (pick.pattern !== 'sea') sp.x = def(pick.enemy).behavior === 'pass' ? 0 : XS.filter((v) => v !== lastX)[k % 2];
+    if (violations([...list, sp]) <= base) return sp;
+  }
+  return null;
 }
 
 /** Prettier biçiminde tek satır nesne: { "at": 34, "enemy": "x" } */
@@ -100,16 +183,18 @@ const report = [];
 for (const map of MAPS.filter((m) => !only || only.split(',').includes(m.id))) {
   const file = join(ROOT, 'data/maps', `${map.id}.json`);
   const added = [];
+  const probe = new World(map, 'tb2', { god: true });
   const bossAt = Math.min(...map.spawns.filter((s) => def(s.enemy)?.boss === 'final').map((s) => s.at));
-  for (let round = 0; round < 4; round++) {
+  for (let round = 0; round < 6; round++) {
     const gaps = gapsOf(map);
     if (!gaps.length) break;
     const fresh = [];
     for (const g of gaps) {
       for (let at = Math.max(FIRST_AT, Math.round(g.from - KILL_LAG + STEP * 0.6)); at + KILL_LAG < g.to - 4; at += STEP) {
         if (at > bossAt - 6) break;
-        if ([...map.spawns, ...fresh].some((s) => Math.abs(s.at - at) < 6 && isAirWave(s))) continue;
-        fresh.push(fillerAt(map, [...map.spawns, ...fresh], at));
+        if ([...map.spawns, ...fresh].some((s) => Math.abs(s.at - at) < 6 && isWave(s))) continue;
+        const sp = fillerAt(map, probe, [...map.spawns, ...fresh], at, added.length + fresh.length);
+        if (sp) fresh.push(sp);
       }
     }
     if (!fresh.length) break;

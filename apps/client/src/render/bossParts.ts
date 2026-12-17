@@ -13,8 +13,9 @@ import type { Trail } from './fx';
 
 /** düğüm, parça `at` noktasına radius x bu çarpan içindeyse parçaya aittir */
 export const PART_NODE_REACH = 1.25;
-export const DETACH_GRAVITY = 20;
-export const DETACH_MAX_AGE = 2.4;
+/** kopan parça yerçekimi: düşüş okunsun diye yumuşak (eskiden 20: parça bir anda ekrandan çıkıyordu) */
+export const DETACH_GRAVITY = 13;
+export const DETACH_MAX_AGE = 3.2;
 
 export interface PartView {
   id: string;
@@ -86,8 +87,9 @@ export function createDetachedPart(
   const baseAng = dist > 0.15 ? Math.atan2(dx, dz) : sideFallback * (Math.PI * 0.5);
   const jitter = ((s % 37) / 36 - 0.5) * 0.55;
   const ang = baseAng + jitter;
-  const outward = 4.2 + Math.min(3.5, radius * 1.4);
-  const up = 5.2 + Math.min(3.2, radius * 1.2) + (pos.y > 2 ? 1.4 : 0);
+  // dışa daha az, yukarı daha çok: parça boss'un yanında havalanıp görünür biçimde döne döne düşer
+  const outward = 2.6 + Math.min(2.6, radius * 1.0);
+  const up = 6.4 + Math.min(3.2, radius * 1.2) + (pos.y > 2 ? 1.4 : 0);
   const sign = s % 2 === 0 ? 1 : -1;
   return {
     x: pos.x,

@@ -8,7 +8,7 @@
   "tuning": {"hp": 1.4, "fireInterval": 0.58, "bulletSpeed": 1.25},
   "theme": {
     "sky": "overcast",
-    "coast": {"offset": 9, "amp": 0.3, "freq": 0.9, "phase": 4950},
+    "coast": {"offset": 400, "amp": 0.3, "freq": 0.9, "phase": 4950},
     "decor": {"village": 0.12, "trees": 0.45, "rocks": 2.3, "piers": 0.3}
   },
   "terrain": {
@@ -36,12 +36,7 @@
       {"at": 788, "shift": 2.1},
       {"at": 900, "shift": -0.5}
     ],
-    "islands": [
-      {"at": 190, "x": -11, "r": 6},
-      {"at": 348, "x": -8, "r": 9.5},
-      {"at": 500, "x": -10, "r": 12},
-      {"at": 760, "x": -10, "r": 12}
-    ]
+    "islands": [{"at":95,"x":-17,"r":12.5,"big":1},{"at":95,"x":17,"r":12.5,"big":1},{"at":178,"x":0,"r":15,"big":1},{"at":190,"x":-11,"r":6},{"at":214,"x":-17,"r":12.5,"big":1},{"at":214,"x":17,"r":12.5,"big":1},{"at":260,"x":18.5,"r":12.5,"big":1},{"at":306,"x":-18.5,"r":12.5,"big":1},{"at":348,"x":-8,"r":9.5},{"at":348,"x":-8.5,"r":11},{"at":352,"x":18.5,"r":12.5,"big":1},{"at":354,"x":-8.5,"r":7.5},{"at":398,"x":-18.5,"r":12.5,"big":1},{"at":444,"x":18.5,"r":12.5,"big":1},{"at":500,"x":-10,"r":12},{"at":536,"x":18.5,"r":12.5,"big":1},{"at":582,"x":-18.5,"r":12.5,"big":1},{"at":628,"x":18.5,"r":12.5,"big":1},{"at":674,"x":-18.5,"r":12.5,"big":1},{"at":715,"x":11,"r":10.5},{"at":720,"x":11,"r":7.5},{"at":760,"x":-10,"r":12},{"at":766,"x":17,"r":12.5,"big":1}]
   },
   "sections": [
     {"at": 0, "name": "Gri Sabah"},
@@ -143,7 +138,7 @@
     {"at": 760, "enemy": "sub_boss", "pattern": "sea", "count": 1}
   ],
   "missions": [
-    {"type": "killPct", "value": 0.7},
+    {"type":"killPct","value":1},
     {"type": "noDamage"},
     {"type": "destroyAll", "enemy": "submarine"},
     {"type": "structuresPct", "value": 0.5}

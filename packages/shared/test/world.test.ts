@@ -1,42 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { reapBosses } from './boss.helpers';
-import {
-  BULLET_RANGE,
-  PLAYER_EDGE,
-  PLAYER_EDGE_Z,
-  PLAYER_MAX_DZ,
-  PLAYER_MIN_DZ,
-  ALT_HIGH,
-  onScreen,
-  screenEdgeDz,
-  screenPoint,
-  screenHalfW,
-  BULLET_SPEED,
-  AIRCRAFT,
-  ENEMIES,
-  FIELD,
-  MAPS,
-  OVERDRIVE_DURATION,
-  ROCKET_SPLASH_DMG,
-  UPGRADES,
-  World,
-  aircraftById,
-  buyUpgrade,
-  upgradesUnlocked,
-  UPGRADES_UNLOCK_MAP,
-  coastX,
-  createProfile,
-  effectiveCombatStats,
-  enemyById,
-  mapById,
-  migrateProfile,
-  unlockAircraft,
-  unlockBlocker,
-  upgradeCost,
-  upgradeLevel,
-  type InputFrame,
-  type MapDef,
-} from '../src';
+import { HP_SCALE, BULLET_RANGE, PLAYER_EDGE, PLAYER_EDGE_Z, PLAYER_MAX_DZ, PLAYER_MIN_DZ, ALT_HIGH, onScreen, screenEdgeDz, screenPoint, screenHalfW, BULLET_SPEED, AIRCRAFT, ENEMIES, FIELD, MAPS, OVERDRIVE_DURATION, ROCKET_SPLASH_DMG, UPGRADES, World, aircraftById, buyUpgrade, upgradesUnlocked, UPGRADES_UNLOCK_MAP, coastX, createProfile, effectiveCombatStats, enemyById, mapById, migrateProfile, unlockAircraft, unlockBlocker, upgradeCost, upgradeLevel, type InputFrame, type MapDef } from '../src';
 
 const idle: InputFrame = { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
 
@@ -248,8 +212,8 @@ describe('hareket', () => {
           // kenardan çıkıp ayrılan (helikopter çıkışı) geri dönmemeli
           expect(left.has(e.uid)).toBe(false);
         } else if (entered.has(e.uid)) {
-          // yalnızca helikopterin bilinçli çıkışı alanı terk edebilir
-          expect(e.def.behavior).toBe('hover');
+          // yalnızca bilinçli çıkış alanı terk edebilir: helikopter ya da saldırı geçişini bitirip yandan kıvrılan jet
+          expect(e.def.behavior === 'hover' || (e.def.behavior === 'pass' && e.exitDir !== undefined), `${e.def.id}`).toBe(true);
           left.add(e.uid);
         }
       }
@@ -621,14 +585,14 @@ describe('oyun içi drop sistemi', () => {
   it('overdrive drop OVERDRIVE_DURATION sn güdümlü roket verir, heal drop gövdeyi orantılı yeniler ve maxHp ile sınırlanır', () => {
     const w = new World(mapById('1-1'), 'tb2');
     w.player.abilityCd = 0; // başlangıç şarjı atlanır
-    w.player.hp = 4;
+    w.player.hp = 40;
     w.pickups.push(
       { uid: 3, kind: 'overdrive', x: w.player.x, y: w.player.y, z: w.player.z },
       { uid: 4, kind: 'heal', x: w.player.x, y: w.player.y, z: w.player.z },
     );
     w.step(idle);
     expect(w.player.overdriveTimer).toBeCloseTo(OVERDRIVE_DURATION, 1);
-    expect(w.player.hp).toBe(4 + Math.max(1, Math.round(w.player.maxHp * 0.3)));
+    expect(w.player.hp).toBe(40 + Math.max(HP_SCALE, Math.round(w.player.maxHp * 0.3)));
 
     // full HP sınırını aşmaz
     w.pickups.push({ uid: 5, kind: 'heal', x: w.player.x, y: w.player.y, z: w.player.z });

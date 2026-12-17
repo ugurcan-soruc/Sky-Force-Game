@@ -5,7 +5,7 @@ import type { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
 import type { Scene } from '@babylonjs/core/scene';
-import { DEFAULT_TERRAIN_PROFILE, terrainIslands, terrainKeys, terrainVersion, type TerrainProfile } from '@gokpence/shared';
+import { DEFAULT_TERRAIN_PROFILE, ISLAND_STRETCH, terrainIslands, terrainKeys, terrainVersion, type TerrainProfile } from '@gokpence/shared';
 import { MAX_WAKES, WATER_FRAGMENT, WATER_TUNING, WATER_VERTEX } from './waterShader';
 
 /**
@@ -32,10 +32,11 @@ export interface WakeSource {
   fz: number;
 }
 
-// Mesh: deniz tarafını kapsar (x: -55..14). Varsayılan kıyı en çok ~6.2'ye, tema kıyıları (offset <= 6) ~12'ye
-// uzanır; kıyının ötesi shader'da atılır. ~1.15 x 1.125 birim hücre.
+// Mesh: deniz tarafını kapsar (x: -55..24). Varsayılan kıyı en çok ~6.2'ye, tema kıyıları (offset <= 6) ~12'ye
+// uzanır; kıyının ötesi shader'da atılır. Takımadada ana kıyı ekran dışında (x = 40): mesh ekranın sağ kenarını da
+// kapsamalı (14'te bitince ötesinde koyu zemin şeridi görünüyordu). ~1.15 x 1.125 birim hücre.
 const MESH_X_MIN = -55;
-const MESH_X_MAX = 14;
+const MESH_X_MAX = 24;
 const MESH_WIDTH = MESH_X_MAX - MESH_X_MIN;
 /** menü uzatma şeridinin genişliği (MESH_X_MIN'in soluna) */
 const WIDE_X_MIN_SPAN = 300;
@@ -79,6 +80,10 @@ const v3 = (c: readonly number[]) => ({ x: c[0]!, y: c[1]!, z: c[2]! });
 export class Water {
   readonly mesh: Mesh;
   private wide: Mesh;
+  /** menü vitrininde sağa uzatma şeridi (takımada: ana kıyı uzakta, deniz ekranın sağına da uzanır) */
+  private wideR: Mesh;
+  /** şu an shader'a verilen adaların imzası (değişince uniform yenilenir) */
+  private islKey = '';
   private mat: ShaderMaterial;
   private wakeA = new Array<number>(MAX_WAKES * 4).fill(0);
   private wakeB = new Array<number>(MAX_WAKES * 4).fill(0);
@@ -87,7 +92,7 @@ export class Water {
   constructor(scene: Scene, sunDir: Vector3) {
     this.mesh = MeshBuilder.CreateGround(
       'water',
-      { width: MESH_WIDTH, height: 180, subdivisionsX: 60, subdivisionsY: 160 },
+      { width: MESH_WIDTH, height: 180, subdivisionsX: Math.round(MESH_WIDTH / 1.15), subdivisionsY: 160 },
       scene,
     );
     this.mesh.position.x = (MESH_X_MIN + MESH_X_MAX) / 2;
@@ -122,6 +127,13 @@ export class Water {
     this.wide.alphaIndex = 1;
     this.wide.alwaysSelectAsActiveMesh = true;
     this.wide.setEnabled(false);
+    this.wideR = MeshBuilder.CreateGround('waterWideR', { width: WIDE_X_MIN_SPAN, height: 180, subdivisionsX: 8, subdivisionsY: 40 }, scene);
+    this.wideR.position.x = MESH_X_MAX + WIDE_X_MIN_SPAN / 2;
+    this.wideR.isPickable = false;
+    this.wideR.material = this.mat;
+    this.wideR.alphaIndex = 1;
+    this.wideR.alwaysSelectAsActiveMesh = true;
+    this.wideR.setEnabled(false);
     this.setLook(DAY_WATER_LOOK);
     this.setCoast(DEFAULT_TERRAIN_PROFILE);
   }
@@ -134,6 +146,7 @@ export class Water {
   /** Menü vitrininde deniz şeridini uzat (oyunda ve hangarda kapalı). */
   setWide(on: boolean): void {
     if (this.wide.isEnabled() !== on) this.wide.setEnabled(on);
+    if (this.wideR.isEnabled() !== on) this.wideR.setEnabled(on);
   }
 
   setSunDir(dir: Vector3): void {
@@ -185,15 +198,25 @@ export class Water {
     let start = 0;
     while (start + 1 < all.length && all[start + 1]!.z <= anchorZ - WATER_KEY_BACK) start++;
     start = Math.max(0, Math.min(start, all.length - 16));
-    if (this.terrainVer !== terrainVersion() || start !== this.profStart) {
+    // adalar: yalnız su ağının (anchorZ - 30 .. + 150) çevresindekiler; harita boyunca 8'den çok ada olabilir
+    const zc = anchorZ + 60;
+    let islKey = '';
+    const isl: { x: number; z: number; r: number }[] = [];
+    for (const i of terrainIslands()) {
+      if (isl.length >= 16) break;
+      if (Math.abs(i.z - zc) > 100 + (i.r + 4) / ISLAND_STRETCH) continue;
+      isl.push(i);
+      islKey += i.z + ',';
+    }
+    if (this.terrainVer !== terrainVersion() || start !== this.profStart || islKey !== this.islKey) {
       this.terrainVer = terrainVersion();
       this.profStart = start;
+      this.islKey = islKey;
       const keys = all.slice(start, start + 16);
-      const isl = terrainIslands().slice(0, 8);
       const prof: number[] = [];
       for (let i = 0; i < 16; i++) prof.push(keys[i]?.z ?? 0, keys[i]?.shift ?? 0);
       const il: number[] = [];
-      for (let i = 0; i < 8; i++) il.push(isl[i]?.x ?? 0, isl[i]?.z ?? 0, isl[i]?.r ?? 0);
+      for (let i = 0; i < 16; i++) il.push(isl[i]?.x ?? 0, isl[i]?.z ?? 0, isl[i]?.r ?? 0);
       this.mat.setArray2('prof', prof);
       this.mat.setFloat('profN', keys.length);
       this.mat.setArray3('isl', il);
@@ -201,6 +224,7 @@ export class Water {
     }
     this.mesh.position.z = anchorZ + 60;
     this.wide.position.z = anchorZ + 60;
+    this.wideR.position.z = anchorZ + 60;
     this.mat.setFloat('time', time);
     this.mat.setVector3('camPos', camPos);
     this.mat.setColor3('fogColor', fogColor);
