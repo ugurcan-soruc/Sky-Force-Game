@@ -27,6 +27,9 @@
     ],
     "islands": [
       { "at": 663, "x": -4, "r": 8 }
+    ],
+    "features": [
+      { "kind": "saltpans", "at": 260, "l": 140, "x": 8.4, "w": 7 }
     ]
   },
   "sections": [

@@ -43,7 +43,7 @@ let manifest: Record<string, ManifestEntry> = {};
 let decorManifest: Partial<Record<DecorKind, { file: string; light?: number; scale?: number; rotY?: number }[]>> = {};
 const containers = new Map<string, AssetContainer>();
 /** oyuncu uçağı modelleri (parlaması korunur) */
-const PLAYER_MODELS = new Set(['tb2', 'tb3', 'akinci', 'kizilelma']);
+const PLAYER_MODELS = new Set(['tb2', 'tb3', 'akinci', 'kizilelma', 'k2']);
 /** düşman GLB'lerinde güneş yansıması payı (PBR varsayılanı 1) */
 const ENEMY_SPECULAR = 0.3;
 
@@ -142,6 +142,38 @@ function mergeContainerSiblings(c: AssetContainer, scene: Scene): void {
     }
     c.meshes.push(merged);
   }
+}
+
+/**
+ * Manifest'teki bir GLB'yi (ör. 'k2': Kızılelma'nın kamikaze İHA'sı) manifest boyunda, burun +Z, tek bir
+ * çok malzemeli ağa birleştirir: mermi gibi binlerce kopyası ince örnekle (thin instance) çizilecek modeller için.
+ * Model yoksa null (çağıran yer tutucu ağı kullanır).
+ */
+export function buildMergedGlb(scene: Scene, name: string): Mesh | null {
+  const root = new TransformNode(`${name}_merge`, scene);
+  if (!instantiateGlb(name, root)) {
+    root.dispose();
+    return null;
+  }
+  const parts: Mesh[] = [];
+  for (const m of root.getChildMeshes(false)) {
+    if (!(m instanceof Mesh) || m.getTotalVertices() === 0) continue;
+    m.computeWorldMatrix(true);
+    parts.push(m);
+  }
+  let merged: Mesh | null = null;
+  try {
+    // dünya dönüşümü (ölçek, ortalama, rotY) köşelere işlenir; kök orijinde olduğu için sonuç model uzayında kalır
+    merged = parts.length ? Mesh.MergeMeshes(parts, false, true, undefined, false, true) : null;
+  } catch {
+    merged = null;
+  }
+  if (merged) {
+    merged.name = `${name}_birlesik`;
+    merged.parent = null;
+  }
+  root.dispose();
+  return merged;
 }
 
 /** GLB modeli varsa örnekler, boyutunu ve yönünü manifest kaydına göre ayarlar. */
@@ -1105,7 +1137,10 @@ export type DecorKind =
   | 'hangar'
   | 'baseWall'
   | 'baseTile'
-  | 'helipad';
+  | 'helipad'
+  // bozkır yer işaretleri (bkz. shared TerrainFeature: chimneys, caravanserai)
+  | 'chimney'
+  | 'caravanserai';
 /** Kodla çizilen yer tutucusu olan türler. Diğerleri yalnızca modeli eklenince haritada görünür. */
 /** Bu türe manifest'ten (kullanıcının eklediği) model var mı */
 export const hasCustomDecor = (kind: DecorKind): boolean => (decorManifest[kind]?.length ?? 0) > 0;
@@ -1143,6 +1178,8 @@ const DECOR_FIT: Record<DecorKind, { height?: number; length?: number }> = {
   baseWall: { length: 4 },
   baseTile: { length: 4 },
   helipad: { length: 4.4 },
+  chimney: { height: 3.6 },
+  caravanserai: { length: 11 },
 };
 
 const natureMats = new Map<number, StandardMaterial>();

@@ -12,6 +12,7 @@ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { ParticleSystem } from '@babylonjs/core/Particles/particleSystem';
 import type { Scene } from '@babylonjs/core/scene';
 import { ENEMY_BULLET_LIFE, type Bullet } from '@gokpence/shared';
+import { buildMergedGlb } from './models';
 import { DEFAULT_PALETTE, hexToRgb, shotHalo, type RGB } from './palette';
 import { radialTexture, type FxTextures } from './textures';
 
@@ -1113,11 +1114,15 @@ class PlayerBullets {
   private readonly glide: InstancedBullets;
   private readonly missile: InstancedBullets;
   private readonly wing: InstancedBullets;
+  /** Kızılelma'nın K2 kamikaze İHA'ları (GLB modeli yoksa füze ağıyla çizilir) */
+  private readonly k2: InstancedBullets | null;
 
   constructor(scene: Scene) {
     this.glide = new InstancedBullets(buildGlideMesh(scene));
     this.missile = new InstancedBullets(buildRocketMesh(scene));
     this.wing = new InstancedBullets(buildWingGunMesh(scene));
+    const k2 = buildMergedGlb(scene, 'k2');
+    this.k2 = k2 ? new InstancedBullets(k2) : null;
   }
 
   /** roket/füze konturu kalınlığı (dünya birimi); renderer ekranda sabit piksel tutmak için her karede verir */
@@ -1130,6 +1135,7 @@ class PlayerBullets {
     this.glide.begin();
     this.missile.begin();
     this.wing.begin();
+    this.k2?.begin();
     for (let i = 0; i < list.length; i++) {
       const b = list[i]!;
       if (b.style === 'glide') {
@@ -1147,6 +1153,8 @@ class PlayerBullets {
         this.glide.push(b, undefined, dy, GLIDE_PITCH * pk * (b.bay ? 1.4 : 1));
       } else if (b.wingGun) {
         this.wing.push(b);
+      } else if (b.k2 && this.k2) {
+        this.k2.push(b);
       } else {
         this.missile.push(b);
       }
@@ -1154,6 +1162,7 @@ class PlayerBullets {
     this.glide.end();
     this.missile.end();
     this.wing.end();
+    this.k2?.end();
   }
 }
 

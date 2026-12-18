@@ -3,7 +3,14 @@ import { useState } from 'react';
 import type { Volumes } from '../audio/sfx';
 import type { Controller } from '../game/controller';
 import type { FpsMode } from '../game/framePacer';
+import type { StoryPref } from '../game/storyPrefs';
 import './settings.css';
+
+/** Hikâye ayarları: her biri AÇIK / KAPALI seçimli bir satır */
+const STORY_ROWS: { key: StoryPref; label: string; on: string; off: string }[] = [
+  { key: 'story', label: 'HİKÂYE', on: 'Önsöz, ara anlatım, brifing ve görev raporu gösterilir', off: 'Hikâye sahneleri atlanır' },
+  { key: 'radio', label: 'TELSİZ', on: 'Görev içi telsiz konuşmaları açık', off: 'Görev içi telsiz konuşmaları kapalı' },
+];
 
 const ROWS: { key: keyof Volumes; label: string }[] = [
   { key: 'master', label: 'Ana ses' },
@@ -23,6 +30,7 @@ export function SettingsBody({ c }: { c: Controller }) {
     sfx: c.channelMuted('sfx'),
   }));
   const [fpsMode, setFpsMode] = useState<FpsMode>(() => c.fpsMode());
+  const [prefs, setPrefs] = useState<Record<StoryPref, boolean>>(() => ({ story: c.storyPref('story'), radio: c.storyPref('radio') }));
   const hz = c.detectedHz();
   const autoLocked60 = c.fpsAutoLocked60();
   const fpsOptions: { key: FpsMode; label: string }[] = [
@@ -102,6 +110,31 @@ export function SettingsBody({ c }: { c: Controller }) {
           ))}
         </div>
       </div>
+      {STORY_ROWS.map((r) => (
+        <div key={r.key} className="fps-setting">
+          <div className="fps-head">
+            <span className="fps-label">{r.label}</span>
+            <span className="fps-hint">{prefs[r.key] ? r.on : r.off}</span>
+          </div>
+          <div className="fps-seg two" role="radiogroup" aria-label={r.label}>
+            {[true, false].map((on) => (
+              <button
+                key={String(on)}
+                type="button"
+                role="radio"
+                aria-checked={prefs[r.key] === on}
+                className={`fps-opt mono${prefs[r.key] === on ? ' active' : ''}`}
+                onClick={() => {
+                  c.setStoryPref(r.key, on);
+                  setPrefs((o) => ({ ...o, [r.key]: on }));
+                }}
+              >
+                {on ? 'AÇIK' : 'KAPALI'}
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
     </div>
   );
 }

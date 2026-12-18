@@ -300,6 +300,13 @@
       "rotY": 0,
       "y": 0,
       "source": "walker_fortress_blender.glb"
+    },
+    "k2": {
+      "file": "k2.glb",
+      "size": 2,
+      "rotY": 0,
+      "y": 0,
+      "source": "k2_blender.glb"
     }
   },
   "decor": {
@@ -447,6 +454,50 @@
       {
         "file": "decor/wreck_1.glb",
         "source": "wreck_1_blender.glb"
+      }
+    ],
+    "hangar": [
+      {
+        "file": "decor/hangar_1.glb",
+        "source": "hangar_1_blender.glb"
+      }
+    ],
+    "baseWall": [
+      {
+        "file": "decor/baseWall_1.glb",
+        "source": "baseWall_1_blender.glb"
+      }
+    ],
+    "helipad": [
+      {
+        "file": "decor/helipad_1.glb",
+        "source": "helipad_1_blender.glb"
+      }
+    ],
+    "baseTile": [
+      {
+        "file": "decor/baseTile_1.glb",
+        "source": "baseTile_1_blender.glb"
+      }
+    ],
+    "chimney": [
+      {
+        "file": "decor/chimney_1.glb",
+        "source": "chimney_1_blender.glb"
+      },
+      {
+        "file": "decor/chimney_2.glb",
+        "source": "chimney_2_blender.glb"
+      },
+      {
+        "file": "decor/chimney_3.glb",
+        "source": "chimney_3_blender.glb"
+      }
+    ],
+    "caravanserai": [
+      {
+        "file": "decor/caravanserai_1.glb",
+        "source": "caravanserai_1_blender.glb"
       }
     ]
   }

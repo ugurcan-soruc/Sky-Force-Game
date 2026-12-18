@@ -85,6 +85,9 @@
     ],
     "bases": [
       { "at": 712, "x": 5, "w": 18, "l": 56, "side": -1, "hangars": 2 }
+    ],
+    "features": [
+      { "kind": "saltpans", "at": 180, "l": 78, "x": 8.9, "w": 7 }
     ]
   },
   "zones": [

@@ -73,6 +73,11 @@
         "side": -1,
         "hangars": 2
       }
+    ],
+    "features": [
+      { "kind": "river", "at": 0, "l": 600, "x": 3, "w": 4.5, "amp": 4, "ph": 0.9 },
+      { "kind": "chimneys", "at": 790, "l": 150, "x": -8, "w": 6 },
+      { "kind": "chimneys", "at": 800, "l": 140, "x": 8.5, "w": 5 }
     ]
   },
   "sections": [

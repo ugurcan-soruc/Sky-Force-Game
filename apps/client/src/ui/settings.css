@@ -122,6 +122,10 @@
   grid-template-columns: repeat(3, 1fr);
   gap: 6px;
 }
+/* hikâye / telsiz: iki seçenek (AÇIK / KAPALI) */
+.fps-seg.two {
+  grid-template-columns: repeat(2, 1fr);
+}
 .fps-opt {
   height: 36px;
   padding: 0 6px;

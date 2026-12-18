@@ -64,6 +64,14 @@
         "at": 1040,
         "shift": 0
       }
+    ],
+    "features": [
+      { "kind": "field", "at": 20, "l": 110, "x": -7, "w": 9 },
+      { "kind": "field", "at": 150, "l": 140, "x": 6.5, "w": 10 },
+      { "kind": "field", "at": 330, "l": 90, "x": -6.5, "w": 8 },
+      { "kind": "field", "at": 470, "l": 150, "x": 7, "w": 9 },
+      { "kind": "field", "at": 660, "l": 120, "x": -7, "w": 10 },
+      { "kind": "field", "at": 820, "l": 120, "x": 6, "w": 9 }
     ]
   },
   "sections": [

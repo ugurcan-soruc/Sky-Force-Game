@@ -105,7 +105,7 @@ import {
   PLAYER_VISUAL_SCALE,
   type FieldDef,
 } from './constants';
-import { coastHeight, coastX, ISLAND_STRETCH, landDist, resolveTerrainProfile, setTerrain, setTerrainProfile, SEA_DECOR_REACH, terrainIslands, type TerrainProfile } from './terrain';
+import { coastHeight, coastX, featureBlocksGround, ISLAND_STRETCH, landDist, resolveTerrainProfile, setTerrain, setTerrainProfile, SEA_DECOR_REACH, terrainIslands, type TerrainProfile } from './terrain';
 import { LandmarkMap, groundPairDist, groundShoreDist, groundStructRadius, type Clearing } from './landmarks';
 import { LAND_GAP, LAND_SEARCH_DZ, LAND_SEARCH_STEP, findSpotX, treeClearings, zoneSpotX } from './clearings';
 import { setVillageDensity } from './village';
@@ -2065,7 +2065,7 @@ export class World {
         for (let dz = 0; dz <= LAND_SEARCH_DZ && lx === null; dz += LAND_SEARCH_STEP) {
           z = zBase + dz;
           const zz = z;
-          lx = this.findSpot(want, (xx) => landDist(xx, zz, this.terrain) >= margin && !this.landmarks.blocked(xx, zz, sr) && !this.groundBlocked(null, def.radius, xx, zz), def.radius);
+          lx = this.findSpot(want, (xx) => landDist(xx, zz, this.terrain) >= margin && !featureBlocksGround(xx, zz, def.radius) && !this.landmarks.blocked(xx, zz, sr) && !this.groundBlocked(null, def.radius, xx, zz), def.radius);
         }
         if (lx === null) {
           // önceden yerleştirmede (başka birim yolu kapatıyor olabilir) asıl anda yeniden denenir; yoksa atlanır

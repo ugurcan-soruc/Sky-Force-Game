@@ -13,6 +13,8 @@ MODELS = (
     ('tb3', 'tb3'),
     ('akinci', 'akinci'),
     ('kizilelma', 'kizilelma'),
+    # Kızılelma özel yeteneği: K2 kamikaze İHA (dost mühimmat)
+    ('k2', 'k2'),
     ('swarm_drone', 'dusman_suru'),
     ('jet', 'dusman_jet'),
     ('helicopter', 'dusman_heli'),
@@ -74,6 +76,11 @@ MODELS = (
     ('pier_1', 'dekor_iskele:1'), ('pier_2', 'dekor_iskele:2'),
     ('fishingBoat_1', 'dekor_balikci:1'), ('fishingBoat_2', 'dekor_balikci:2'),
     ('wreck_1', 'dekor_enkaz:1'),
+    # düşman üssü yapıları (hangar, çevre duvarı, helikopter pisti, beton döşeme)
+    ('hangar_1', 'dekor_us:1'), ('baseWall_1', 'dekor_us:2'), ('helipad_1', 'dekor_us:3'), ('baseTile_1', 'dekor_us:4'),
+    # bozkır yer işaretleri: peri bacaları, kervansaray
+    ('chimney_1', 'dekor_peri:1'), ('chimney_2', 'dekor_peri:2'), ('chimney_3', 'dekor_peri:3'),
+    ('caravanserai_1', 'dekor_kervan:1'),
 )
 
 

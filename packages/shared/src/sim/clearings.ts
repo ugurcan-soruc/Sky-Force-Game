@@ -2,7 +2,7 @@ import { enemyById } from '../data';
 import type { EnemyDef, MapDef, SpawnEvent, ZoneEvent } from '../types';
 import { BOSS_CLEAR_TIMEOUT, SCROLL_SPEED, ZONE_RADIUS, type FieldDef } from './constants';
 import { groundPairDist, groundShoreDist, groundStructRadius, type Clearing, type LandmarkMap } from './landmarks';
-import { coastHeight, coastX, landDist, type TerrainProfile } from './terrain';
+import { coastHeight, coastX, featureBlocksGround, landDist, type TerrainProfile } from './terrain';
 
 /**
  * Ağaçsız alanlar (açıklıklar): kara birimleri ağaç taçlarından geçemediği için haritadaki güzergâh ve mevzi noktaları
@@ -124,7 +124,7 @@ function groundSpots(map: MapDef, origin: number, field: FieldDef, terrain: Terr
           field.halfW,
           def.radius,
           want,
-          (xx) => landDist(xx, z, terrain) >= margin && !base.hit(xx, z, sr) && !live.some((o) => (o.x - xx) ** 2 + (o.z - z) ** 2 < groundPairDist(def.radius, o.def.radius) ** 2),
+          (xx) => landDist(xx, z, terrain) >= margin && !featureBlocksGround(xx, z, def.radius) && !base.hit(xx, z, sr) && !live.some((o) => (o.x - xx) ** 2 + (o.z - z) ** 2 < groundPairDist(def.radius, o.def.radius) ** 2),
         );
         if (lx === null) continue;
         const spot = { def, x: lx, z, at: ev.at };

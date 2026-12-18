@@ -75,6 +75,10 @@
         "side": 1,
         "hangars": 2
       }
+    ],
+    "features": [
+      { "kind": "runway", "at": 20, "l": 300, "x": 6, "w": 7 },
+      { "kind": "runway", "at": 520, "l": 210, "x": -5, "w": 7 }
     ]
   },
   "sections": [

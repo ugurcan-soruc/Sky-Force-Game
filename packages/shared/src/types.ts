@@ -352,6 +352,34 @@ export interface MapTerrain {
    * karşı kenarda helikopter pisti, çevresinde duvar (render), girişi altta.
    */
   bases?: { at: number; x: number; w: number; l: number; side?: -1 | 1; hangars?: number }[];
+  /** Haritayı ayırt eden arazi öğeleri (zemine pişer; içine ev/ağaç girmez). Bkz. `TerrainFeature`. */
+  features?: TerrainFeature[];
+}
+
+/**
+ * Arazi öğesi türleri:
+ *  - river: `x` çevresinde `amp` genlikle kıvrılan, `w` genişliğinde nehir (`at`..`at+l` boyunca)
+ *  - salt: `x`, `at + l/2` merkezli, `w` × `l` boyutlu tuz düzlüğü (kenarı dalgalı elips)
+ *  - runway: `x` merkezli `w` genişliğinde, `l` uzunluğunda pist
+ *  - rail: `x` çevresinde hafif kıvrılan demiryolu (balast + raylar + traversler)
+ *  - field: `x`, `at` başlayan `w` × `l` boyutlu buğday tarlası (biçilmiş şeritli)
+ *  - chimneys: `w` × `l` alan içinde kümelenen peri bacaları (model)
+ *  - caravanserai: (`x`, `at`) noktasında kervansaray (model)
+ *  - saltpans: `w` × `l` alan içinde ızgara tuzla havuzları (kıyı tuzlası)
+ *  - bridge: `x` merkezli `w` boyunda (enine), `l` genişliğinde köprü tabliyesi (nehrin üstüne; listede nehirden sonra)
+ */
+export type TerrainFeatureKind = 'river' | 'salt' | 'runway' | 'rail' | 'field' | 'chimneys' | 'caravanserai' | 'saltpans' | 'bridge';
+
+export interface TerrainFeature {
+  kind: TerrainFeatureKind;
+  at: number;
+  l: number;
+  x: number;
+  w: number;
+  /** kıvrım genliği (river, rail) */
+  amp?: number;
+  /** kıvrım fazı (river, rail; varsayılan 0) */
+  ph?: number;
 }
 
 /** Bölüm başlığı: ekrana girerken adı (ve varsa ipucu) gösterilir. */

@@ -14,6 +14,7 @@ import { ShipOverlay, hpPercent } from '../ui/shipOverlay';
 import { field } from './layout';
 import { BOOT_SPAN, bootSpan } from './bootProgress';
 import { FramePacer, loadFpsMode, saveFpsMode, type FpsMode } from './framePacer';
+import { loadStoryPref, saveStoryPref, type StoryPref } from './storyPrefs';
 import { RadioDirector } from './radio';
 import { ui, type StoryItem, type StoryView, type UiState } from './uiStore';
 
@@ -31,8 +32,8 @@ const EXIT_EASE = 2.4;
 const TOAST_TIME = 2.8;
 /** sıradaki bildirim gelmeden önce en az bu kadar gösterilir */
 const TOAST_MIN = 1.6;
-/** ölçüm turu (?perf=1&bot=1): sabit sahne, her cihazda aynı */
-const PERF_MAP = '1-1';
+/** ölçüm turu (?perf=1&bot=1): sabit sahne, her cihazda aynı; `&map=3-5` ile başka harita ölçülebilir */
+const PERF_MAP = (typeof location !== 'undefined' && new URLSearchParams(location.search).get('map')) || '1-1';
 const PERF_AIRCRAFT = 'tb2';
 
 /** ready: intro bitti, dünya donuk; oyuncu gemiye dokununca (ya da hareket tuşuna basınca) playing başlar */
@@ -97,6 +98,8 @@ export class Controller {
   private fpsT = 0;
   private frames = 0;
   private pacer = new FramePacer(loadFpsMode());
+  /** Ayarlar: hikâye sahneleri ve görev içi telsiz açık mı */
+  private prefs: Record<StoryPref, boolean> = { story: loadStoryPref('story'), radio: loadStoryPref('radio') };
   private toastT = 0;
   private toastId = 0;
   /** ölçüm turu çalışıyor: bot girdisi, ölümsüz dünya, kayda/ödüle asla yazılmaz */
@@ -203,6 +206,21 @@ export class Controller {
   setFpsMode(mode: FpsMode): void {
     this.pacer.setMode(mode);
     saveFpsMode(mode);
+  }
+
+  /** Hikâye sahneleri / telsiz mesajları açık mı (Ayarlar) */
+  storyPref(p: StoryPref): boolean {
+    return this.prefs[p];
+  }
+
+  setStoryPref(p: StoryPref, on: boolean): void {
+    this.prefs[p] = on;
+    saveStoryPref(p, on);
+    // görev sürerken telsiz kapatılırsa ekrandaki satır da kalkar (sonraki görevde yönetmen hiç kurulmaz)
+    if (p === 'radio' && !on) {
+      this.radio = null;
+      if (this.radioOn) this.radioLine(null);
+    }
   }
 
   /** Ölçülen ekran yenileme hızı (Hz: 60, 90, 120, 144...) */
@@ -441,7 +459,7 @@ export class Controller {
     this.r.setClearings(this.world.clearings);
     const ac = aircraftById(id);
     const st = storyFor(mapId);
-    this.radio = st ? new RadioDirector(st, (line) => this.radioLine(line)) : null;
+    this.radio = st && this.prefs.radio ? new RadioDirector(st, (line) => this.radioLine(line)) : null;
     this.acc = 0;
     this.resetFeedback();
     this.timeScale = 1;
@@ -1195,7 +1213,7 @@ export class Controller {
   /** Görev öncesi: önsöz (oyunun başında bir kez), ara anlatım (haritada bir kez), brifing (her sefer) */
   private preMissionStory(mapId: string): StoryView[] {
     const st = storyFor(mapId);
-    if (!st) return [];
+    if (!st || !this.prefs.story) return [];
     const map = mapById(mapId);
     const out: StoryView[] = [];
     if (st.prologue?.length && this.firstTime('prologue')) out.push(this.view('cards', 'ÖNSÖZ', 'Gökpençe', st.prologue.map((text) => ({ text }))));
@@ -1207,7 +1225,7 @@ export class Controller {
   /** Görev sonu: kazanınca kapanış telsizi + rapor, kaybedince rapor */
   private reportStory(res: RunResult): StoryView[] {
     const st = storyFor(res.mapId);
-    if (!st) return [];
+    if (!st || !this.prefs.story) return [];
     const map = mapById(res.mapId);
     if (!res.cleared) return [this.view('dialog', `GÖREV RAPORU · ${map.id}`, map.name, st.lose.map(lineItem))];
     const clear = st.radio.find((c) => c.on === 'mapClear')?.lines ?? [];
@@ -1217,7 +1235,7 @@ export class Controller {
 
   private interludeOnce(mapId: string): StoryView | null {
     const st = storyFor(mapId);
-    if (!st?.interlude || !this.firstTime(`int:${mapId}`)) return null;
+    if (!st?.interlude || !this.prefs.story || !this.firstTime(`int:${mapId}`)) return null;
     return this.view('prose', 'ARA ANLATIM', st.interlude.title, proseItems(st.interlude.paragraphs));
   }
 

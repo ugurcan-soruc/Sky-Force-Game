@@ -8,6 +8,29 @@ import { MUSIC, type Playlist } from './bank';
 
 const FADE = 1.2;
 
+/** Android medya bildiriminin düğmeleri: Chrome'un kendiliğinden gösterdikleri boş işleyiciye bağlanır (basınca bir şey olmaz). */
+const LOCKED_ACTIONS = ['play', 'pause', 'stop', 'seekto'] as const;
+/** İşleyici bağlanınca Chrome bunları bildirime yeni düğme olarak ekliyordu: boş bırakılır ki görünmesinler. */
+const HIDDEN_ACTIONS = ['previoustrack', 'nexttrack', 'seekbackward', 'seekforward'] as const;
+
+/**
+ * Telefonda Chrome, <audio> çalarken bir medya bildirimi gösterir; düğmeleri müziği duraklatıp
+ * sarabiliyordu. Bildirim kalır ama düğmeleri etkisizdir: müzik oyunun elinde kalır.
+ */
+function lockMediaSession(): void {
+  const ms = typeof navigator !== 'undefined' ? navigator.mediaSession : undefined;
+  if (!ms) return;
+  const set = (a: string, h: MediaSessionActionHandler | null) => {
+    try {
+      ms.setActionHandler(a as MediaSessionAction, h);
+    } catch {
+      /* bu tarayıcı o eylemi tanımıyor */
+    }
+  };
+  for (const a of LOCKED_ACTIONS) set(a, () => {});
+  for (const a of HIDDEN_ACTIONS) set(a, null);
+}
+
 interface Deck {
   el: HTMLAudioElement;
   gain: GainNode;
@@ -131,7 +154,10 @@ export class Music {
       if (this.cur?.deck === deck) this.cur = null;
     });
     void el.play().then(
-      () => gain.gain.setTargetAtTime(this.duck, ctx.currentTime, FADE / 3),
+      () => {
+        lockMediaSession();
+        gain.gain.setTargetAtTime(this.duck, ctx.currentTime, FADE / 3);
+      },
       () => {
         // tarayıcı engelledi: bir sonraki jestte yeniden denenir
         if (this.cur?.deck === deck) this.cur = null;

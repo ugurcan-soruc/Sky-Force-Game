@@ -63,6 +63,11 @@
         "at": 1140,
         "shift": 0
       }
+    ],
+    "features": [
+      { "kind": "caravanserai", "at": 374, "l": 12, "x": -6.5, "w": 12 },
+      { "kind": "caravanserai", "at": 739, "l": 12, "x": 6.5, "w": 12 },
+      { "kind": "field", "at": 540, "l": 80, "x": 7, "w": 8 }
     ]
   },
   "sections": [

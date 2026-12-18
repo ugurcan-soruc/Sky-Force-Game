@@ -64,6 +64,13 @@
         "at": 1080,
         "shift": 0
       }
+    ],
+    "features": [
+      { "kind": "chimneys", "at": 150, "l": 200, "x": -8, "w": 7 },
+      { "kind": "chimneys", "at": 180, "l": 170, "x": 8.5, "w": 6 },
+      { "kind": "chimneys", "at": 380, "l": 140, "x": -8.5, "w": 6 },
+      { "kind": "chimneys", "at": 690, "l": 140, "x": 8, "w": 7 },
+      { "kind": "chimneys", "at": 700, "l": 130, "x": -8, "w": 6 }
     ]
   },
   "sections": [

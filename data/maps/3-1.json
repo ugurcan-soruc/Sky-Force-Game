@@ -58,6 +58,10 @@
         "at": 1020,
         "shift": 0
       }
+    ],
+    "features": [
+      { "kind": "rail", "at": 0, "l": 940, "x": 6.5, "w": 2.6, "amp": 2, "ph": 0.5 },
+      { "kind": "field", "at": 470, "l": 80, "x": -7, "w": 8 }
     ]
   },
   "sections": [

@@ -75,6 +75,9 @@
         "side": 1,
         "hangars": 2
       }
+    ],
+    "features": [
+      { "kind": "rail", "at": 0, "l": 600, "x": -7, "w": 2.6, "amp": 1.5, "ph": 0.2 }
     ]
   },
   "sections": [

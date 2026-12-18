@@ -57,6 +57,11 @@
         "at": 1200,
         "shift": 0
       }
+    ],
+    "features": [
+      { "kind": "river", "at": 0, "l": 1120, "x": 5, "w": 3, "amp": 3, "ph": 2.2 },
+      { "kind": "field", "at": 220, "l": 100, "x": -7, "w": 8 },
+      { "kind": "field", "at": 700, "l": 120, "x": -7, "w": 9 }
     ]
   },
   "sections": [

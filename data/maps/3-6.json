@@ -64,6 +64,11 @@
         "at": 1120,
         "shift": 0
       }
+    ],
+    "features": [
+      { "kind": "river", "at": 0, "l": 1040, "x": -1, "w": 5.5, "amp": 6, "ph": 1 },
+      { "kind": "river", "at": 725, "l": 100, "x": -1, "w": 15, "amp": 6, "ph": 1 },
+      { "kind": "bridge", "at": 388, "l": 3, "x": -0.2, "w": 12 }
     ]
   },
   "sections": [

@@ -13,7 +13,7 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
 import type { Scene } from '@babylonjs/core/scene';
-import { DECOR_BIG_SCALE, GROUND_BAKE_LEAN, Rng, SEA_DECOR_REACH, chunkLayout, inBase, isVillageAt, coastHeight, coastX, terrainBases, fbm, keepTwoThirds, landDist, resolveTerrainProfile, setTerrainProfile, terrainVersion, townAt, type Clearing, type DecorTheme, type TerrainProfile } from '@gokpence/shared';
+import { DECOR_BIG_SCALE, GROUND_BAKE_LEAN, Rng, SEA_DECOR_REACH, chunkLayout, featureAt, inBase, isVillageAt, coastHeight, coastX, terrainBases, fbm, keepTwoThirds, landDist, resolveTerrainProfile, setTerrainProfile, terrainVersion, townAt, type Clearing, type DecorTheme, type TerrainProfile } from '@gokpence/shared';
 import { PERF_ON, perf } from '../perf/perf';
 import { GroundAlbedo } from './groundTextures';
 import {
@@ -94,7 +94,7 @@ const MAIN_LAYER = 0x0fffffff;
 const FLAT_KINDS = new Set<DecorKind>(['baseTile', 'helipad']);
 /** düşman üssü parçaları (kodla çizilir, ışıksız köşe rengi) */
 const BASE_KINDS = new Set<DecorKind>(['hangar', 'baseWall', 'baseTile', 'helipad']);
-const DECOR_KINDS: DecorKind[] = ['cypress', 'olive', 'palm', 'house', 'houseDome', 'mosque', 'tower', 'rock', 'cliff', 'bush', 'pier', 'fishingBoat', 'wreck', 'hangar', 'baseWall', 'baseTile', 'helipad'];
+const DECOR_KINDS: DecorKind[] = ['cypress', 'olive', 'palm', 'house', 'houseDome', 'mosque', 'tower', 'rock', 'cliff', 'bush', 'pier', 'fishingBoat', 'wreck', 'hangar', 'baseWall', 'baseTile', 'helipad', 'chimney', 'caravanserai'];
 /** denizdekiler pişirilmez: su yüzeyi onları örterdi. Az ve hafif oldukları için gerçek 3B kalırlar. */
 const SEA_LIVE_KINDS = new Set<DecorKind>(['pier', 'fishingBoat']);
 /**
@@ -506,7 +506,9 @@ export class CoastTerrain {
           m.setEnabled(false);
           // zemine yatık türler (üs betonu, pist) gölge düşürmez: kendi üstüne gölge (acne) basıp kararıyordu
           if (FLAT_KINDS.has(k)) m.metadata = { ...(m.metadata ?? {}), flat: true };
-          if (BASE_KINDS.has(k)) m.material = this.baseMat;
+          // yalnız kodla çizilen yer tutucu (köşe rengi taşır); Blender GLB'si (dekor_us.py) evler gibi kendi malzemesini korur,
+          // köşe rengi olmadan bu ışıksız beyaz malzeme onu bembeyaz gösteriyordu
+          if (BASE_KINDS.has(k) && m.isVerticesDataPresent('color')) m.material = this.baseMat;
         }
         fp = Math.max(fp, this.variantRadius(variant));
       }
@@ -1272,7 +1274,7 @@ export class CoastTerrain {
         const h = coastHeight(jx, jz);
         const village = isVillage(jx, jz, d, h);
         // tarlalar ekin/nadas/sürülmüş toprak: çalı ve kaya yok; üs betonunda da yok
-        if (!occ.free(jx, jz, 0.5) || fieldTypeAt(jx, jz, 0.3) || inBase(jx, jz, 1.5)) continue;
+        if (!occ.free(jx, jz, 0.5) || fieldTypeAt(jx, jz, 0.3) || inBase(jx, jz, 1.5) || featureAt(jx, jz, 1)) continue;
         if (d > BEACH_W + 0.2) {
           if (village) {
             // köy içinde arada bir çalı (evler ayrı geçişte yerleşti)
