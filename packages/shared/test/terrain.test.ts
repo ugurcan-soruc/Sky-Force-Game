@@ -65,6 +65,11 @@ describe('arazi profili', () => {
         min = Math.min(min, c);
         max = Math.max(max, c);
       }
+      if (map.biome === 'steppe') {
+        // bozkır (Bölüm 3): deniz yok, kıyı ekranın çok solunda (saf kara)
+        expect(max, `${map.id} bozkır saf kara`).toBeLessThan(-20);
+        continue;
+      }
       expect(min - SEA_DECOR_REACH - 0.5, `${map.id} en dar deniz`).toBeGreaterThan(lo + 4);
       // su ağı (water.ts MESH_X_MAX = 14) kıyıyı kapsar; takımadada ana kıyı görünen alanın (x <= 14) tamamen dışında
       if (map.biome === 'islands') expect(min, `${map.id} takımada kıyısı ekran dışında`).toBeGreaterThan(20);

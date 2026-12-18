@@ -1,6 +1,9 @@
 // Zorluk ölçümü: 10 haritayı geliştirmesiz TB2 ile, ateş eden + kaçan botlarla (ölümlü) oynatır; hasar, en düşük can,
 // bitiş, öldürme/yapı oranı, süre ve boss başına sonuçları yazar.
 // Kullanım: node tools/balans/zorluk.mjs [--maps 1-1,2-3] [--bots insan,usta,acemi] [--shifts -3,0,3] [--up yok|iyi] [--json cikti.json]
+//   --yetenek hayir : bot özel yeteneği kullanmaz (eski ölçümlerle kıyas)
+//   --ac tb3 : uçak (tb2 varsayılan; tb3, akinci, kizilelma)
+//   --up tam : bütün geliştirmeler son seviye
 //   --up iyi : her haritaya, iyi oyuncunun (ilerleme raporu, docs/ILERLEME_RAPORU.md) o haritaya girerken sahip olduğu TB2
 //              geliştirmeleriyle girer (1-3 sonunda açılır). Varsayılan 'yok': geliştirmesiz.
 //   insan : klavye hızıyla, 0,15 sn'de bir karar veren, yalnız ~1,6 sn ilerisini gören kaçak bot (orta oyuncu)
@@ -47,7 +50,27 @@ const mapOrder = (id) => {
   const [c, m] = id.split('-').map(Number);
   return c * 100 + m;
 };
+/** uçak: --ac tb2|tb3|akinci|kizilelma (varsayılan tb2) */
+const AC = arg('ac', 'tb2');
+/** --yetenek evet: bot özel yeteneği hazır olunca ve işe yarayacağı anda kullanır (varsayılan evet) */
+const USE_ABILITY = arg('yetenek', 'evet') !== 'hayir';
+/**
+ * Yeteneğe basma kararı: hazırsa ve ekranda yeterince iş varsa. Elektronik Harp yakın mermi yoğunluğunda,
+ * saldırı yetenekleri (Kanat Eri, Hedef İşaretleme, K2) ekranda en az 3 düşman ya da bir boss varken.
+ */
+function wantsAbility(w) {
+  const p = w.player;
+  if (!USE_ABILITY || !p.alive || p.abilityCd > 0 || p.abilityTimer > 0) return false;
+  const sc = w.scroll;
+  const onScr = w.enemies.filter((e) => e.hp > 0 && onScreen(e.x, e.y, e.z - sc));
+  if (w.abilityId === 'elektronik_harp' || w.abilityId === 'fici_tonosu') {
+    const near = w.enemyBullets.filter((b) => Math.abs(b.x - p.x) < 6 && b.z - p.z > -2 && b.z - p.z < 12).length;
+    return near >= 5;
+  }
+  return onScr.length >= 3 || onScr.some((e) => e.def.boss);
+}
 function upgradesFor(mapId) {
+  if (UP_MODE === 'tam') return Object.fromEntries(S.UPGRADES.map((u) => [u.key, u.costs.length]));
   if (UP_MODE !== 'iyi') return undefined;
   const ups = {};
   for (const [id, add] of UP_STEPS) if (mapOrder(id) <= mapOrder(mapId)) Object.assign(ups, add);
@@ -176,7 +199,7 @@ function acemiInput(w, shift) {
 // ---- tek koşu ----
 
 function run(map, bot, shift) {
-  const w = new World(map, 'tb2', { upgrades: upgradesFor(map.id) });
+  const w = new World(map, AC, { upgrades: upgradesFor(map.id) });
   const p = w.player;
   const st = { f: 0 };
   let minHp = p.hp;
@@ -190,6 +213,7 @@ function run(map, bot, shift) {
   let f = 0;
   for (; f < 60 * 900 && !w.finished; f++) {
     const input = bot === 'usta' ? ustaInput(w, shift) : bot === 'insan' ? insanInput(w, st, shift) : acemiInput(w, shift);
+    if (wantsAbility(w)) input.ability = true;
     const prevBul = w.enemyBullets;
     const prevDmg = w.damageTaken;
     w.step(input);

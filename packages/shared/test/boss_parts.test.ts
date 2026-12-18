@@ -69,8 +69,11 @@ function deckSpot(e: Enemy): [number, number] {
 }
 
 describe('boss parça verisi', () => {
-  it('yedi boss da parçalı', () => {
-    expect(BOSSES.map((d) => d.id).sort()).toEqual(['bomber', 'bomber_heavy', 'destroyer', 'frigate', 'gunship', 'siege_tank', 'sub_boss']);
+  it('tüm bosslar parçalı', () => {
+    expect(BOSSES.map((d) => d.id).sort()).toEqual([
+      'ace_fighter', 'bomber', 'bomber_heavy', 'destroyer', 'frigate', 'gunship',
+      'harvester', 'heavy_lifter', 'howitzer_base', 'siege_tank', 'sub_boss', 'substation', 'walker_fortress',
+    ]);
     for (const d of BOSSES) expect(d.parts?.length, d.id).toBeGreaterThanOrEqual(3);
   });
 
@@ -102,8 +105,8 @@ describe('boss parça verisi', () => {
     });
   }
 
-  it('temas: yalnız gunship, bomber, bomber_heavy gövdesinde; sıradan düşmanda yok', () => {
-    expect(ENEMIES.filter((d) => d.contact !== undefined).map((d) => d.id).sort()).toEqual(['bomber', 'bomber_heavy', 'gunship']);
+  it('temas: yalnız hava boss gövdelerinde; sıradan düşmanda yok', () => {
+    expect(ENEMIES.filter((d) => d.contact !== undefined).map((d) => d.id).sort()).toEqual(['ace_fighter', 'bomber', 'bomber_heavy', 'gunship', 'heavy_lifter']);
     expect(ENEMIES.filter((d) => !d.boss).every((d) => d.parts === undefined && d.contact === undefined)).toBe(true);
   });
 });
@@ -322,7 +325,7 @@ describe('temas hasarı', () => {
 
   it('gunship gövdesine değen oyuncu def.contact kadar hasar alır; HIT_INVULN tekrarı keser', () => {
     const { w, e } = holdWorld('gunship', {});
-    expect(touch(w, e.x, e.z)).toBe(enemyById('gunship').contact! * HP_SCALE);
+    expect(touch(w, e.x, e.z)).toBeCloseTo(enemyById('gunship').contact! * HP_SCALE * w.tuning.damage, 9);
     expect(evs(w, 'playerHit')).toHaveLength(1);
     expect(w.player.invuln).toBeCloseTo(HIT_INVULN, 9);
     const hp = w.player.hp;
@@ -360,7 +363,7 @@ describe('temas hasarı', () => {
       def.parts![1]!.contact = 6;
       const { w, e } = holdWorld('gunship', {});
       const [x, z] = partPos(e, 1);
-      expect(touch(w, x, z)).toBe(6 * HP_SCALE);
+      expect(touch(w, x, z)).toBeCloseTo(6 * HP_SCALE * w.tuning.damage, 9);
       e.parts![1]!.alive = false;
       expect(touch(w, x, z)).toBe(0);
     } finally {

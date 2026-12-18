@@ -5,7 +5,7 @@
   "biome": "islands",
   "length": 920,
   "seed": 1210,
-  "tuning": {"hp": 1.46, "fireInterval": 0.54, "bulletSpeed": 1.27},
+  "tuning": {"hp": 1.46},
   "theme": {
     "sky": "dusk",
     "coast": {"offset": 400, "amp": 0.4, "freq": 0.8, "phase": 1330},

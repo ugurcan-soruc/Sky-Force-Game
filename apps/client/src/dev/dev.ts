@@ -1,4 +1,4 @@
-import { GAME_CAM } from '@gokpence/shared';
+import { GAME_CAM, UPGRADES, type UpgradeKey } from '@gokpence/shared';
 import { DECOR_DEFAULTS } from '../render/terrain';
 import { store } from '../state';
 
@@ -19,6 +19,10 @@ export interface DevFlags {
   oneShot: boolean;
   /** kilitli uçakları seçilebilir göster (kayıt değişmez) */
   unlockAll: boolean;
+  /** görevde hangar geliştirmeleri kayıt yerine aşağıdaki seviyelerle uygulanır (kayıt değişmez; görev başında) */
+  devUpgrades: boolean;
+  /** geliştirme başına seviye (0 = yok, en çok o geliştirmenin seviye sayısı) */
+  upLv: Partial<Record<UpgradeKey, number>>;
   speed: number;
   /** bulut yoğunluğu 0 = kapalı */
   clouds: number;
@@ -46,6 +50,8 @@ export const DEV_DEFAULT: DevFlags = {
   oneShot: false,
   // geliştirici sürümünde her uçak denenebilsin: varsayılan açık (kayda yazılmaz, DEV panelinden kapatılır)
   unlockAll: true,
+  devUpgrades: false,
+  upLv: {},
   speed: 1,
   clouds: 0.35,
   bloom: 0.6,
@@ -79,7 +85,7 @@ function loadFlags(): DevFlags {
 export const devFlags: DevFlags = loadFlags();
 /** Dinlenen olaylar: 'refresh' (ayar değişti), 'cmd' (detail: DevCommand) */
 export const devBus = new EventTarget();
-export type DevCommand = 'killAll' | 'finish' | 'inspector';
+export type DevCommand = 'killAll' | 'finish' | 'inspector' | 'pwWeapon' | 'pwOverdrive' | 'pwHeal' | 'pwShield';
 export const gameSpeed = () => (DEV_AVAILABLE ? devFlags.speed : 1);
 export const isUnlockAll = () => INTERNAL_BUILD && devFlags.unlockAll;
 const sendCmd = (c: DevCommand) => devBus.dispatchEvent(new CustomEvent<DevCommand>('cmd', { detail: c }));
@@ -102,7 +108,7 @@ const CSS = `
 #fps{position:fixed;top:6px;left:52px;z-index:9999;color:#9f9;font:bold 12px monospace;background:#0008;padding:3px 6px;border-radius:4px;pointer-events:none}
 `;
 
-type BoolKey = 'showFps' | 'god' | 'oneShot' | 'unlockAll' | 'decorBlob' | 'decorHybrid';
+type BoolKey = 'showFps' | 'god' | 'oneShot' | 'unlockAll' | 'devUpgrades' | 'decorBlob' | 'decorHybrid';
 type NumKey = 'speed' | 'clouds' | 'bloom' | 'camHeight' | 'camBack' | 'fov' | 'decorShadow' | 'decorScale' | 'decorGrass' | 'decorSand' | 'decorPebbles';
 
 export function mountDevPanel(): void {
@@ -166,6 +172,25 @@ export function mountDevPanel(): void {
     return l;
   }
 
+  function upSlider(label: string, key: UpgradeKey, max: number): HTMLLabelElement {
+    const l = document.createElement('label');
+    const i = document.createElement('input');
+    const v = document.createElement('span');
+    i.type = 'range';
+    i.min = '0';
+    i.max = String(max);
+    i.step = '1';
+    i.value = String(devFlags.upLv[key] ?? 0);
+    v.textContent = `${i.value}/${max}`;
+    i.oninput = () => {
+      devFlags.upLv[key] = Number(i.value);
+      v.textContent = `${i.value}/${max}`;
+      changed();
+    };
+    l.append(label, i, v);
+    return l;
+  }
+
   function head(t: string): HTMLHeadingElement {
     const h = document.createElement('h4');
     h.textContent = t;
@@ -180,6 +205,25 @@ export function mountDevPanel(): void {
       slider('Hız', 'speed', 0.25, 4, 0.25),
       button('Hepsini öldür', () => sendCmd('killAll')),
       button('Haritayı bitir', () => sendCmd('finish')),
+      head('Güçlendirme (görevde)'),
+      button('+1 roket', () => sendCmd('pwWeapon')),
+      button('Güdümlü', () => sendCmd('pwOverdrive')),
+      button('Kalkan', () => sendCmd('pwShield')),
+      button('Onarım', () => sendCmd('pwHeal')),
+      head('Geliştirmeler (sonraki görev, kayıt değişmez)'),
+      check('Bu seviyeleri kullan', 'devUpgrades'),
+      ...UPGRADES.map((u) => upSlider(u.name, u.key, u.costs.length)),
+      button('Hepsi en üst', () => {
+        for (const u of UPGRADES) devFlags.upLv[u.key] = u.costs.length;
+        devFlags.devUpgrades = true;
+        changed();
+        render();
+      }),
+      button('Hepsi sıfır', () => {
+        devFlags.upLv = {};
+        changed();
+        render();
+      }),
       head('Kilitler'),
       check('Tüm uçakları aç (görünüm)', 'unlockAll'),
       head('Görünüm'),
@@ -217,4 +261,9 @@ export function mountDevPanel(): void {
       }),
     );
   }
+}
+
+/** geliştirici seviyeleri açıksa görevde kayıt yerine kullanılacak geliştirmeler; kapalıysa undefined */
+export function devUpgradeLevels(): Partial<Record<UpgradeKey, number>> | undefined {
+  return DEV_AVAILABLE && devFlags.devUpgrades ? { ...devFlags.upLv } : undefined;
 }

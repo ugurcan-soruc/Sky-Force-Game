@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
 import type { Volumes } from '../audio/sfx';
 import type { Controller } from '../game/controller';
+import type { FpsMode } from '../game/framePacer';
 import './settings.css';
 
 const ROWS: { key: keyof Volumes; label: string }[] = [
@@ -21,6 +22,24 @@ export function SettingsBody({ c }: { c: Controller }) {
     music: c.channelMuted('music'),
     sfx: c.channelMuted('sfx'),
   }));
+  const [fpsMode, setFpsMode] = useState<FpsMode>(() => c.fpsMode());
+  const hz = c.detectedHz();
+  const autoLocked60 = c.fpsAutoLocked60();
+  const fpsOptions: { key: FpsMode; label: string }[] = [
+    { key: 'auto', label: 'OTO' },
+    { key: '60', label: '60 FPS' },
+    { key: 'max', label: hz > 60 ? `${hz} Hz` : 'MAX Hz' },
+  ];
+  const fpsHint =
+    fpsMode === '60'
+      ? 'Sabit 60 kare/sn (daha dengeli ve serin)'
+      : fpsMode === 'max'
+        ? `Ekran hızına kilitli (${hz} Hz)`
+        : autoLocked60
+          ? `Oynaklık algılandı · 60 FPS sabitlendi`
+          : hz > 60
+            ? `${hz} Hz · oynaksa 60 FPS'e sabitlenir`
+            : '60 Hz ekran · 60 FPS sabit';
   return (
     <div className="settings-body">
       {ROWS.map((r) => {
@@ -60,6 +79,29 @@ export function SettingsBody({ c }: { c: Controller }) {
           </div>
         );
       })}
+      <div className="fps-setting">
+        <div className="fps-head">
+          <span className="fps-label">KARE HIZI</span>
+          <span className="fps-hint">{fpsHint}</span>
+        </div>
+        <div className="fps-seg" role="radiogroup" aria-label="Kare hızı">
+          {fpsOptions.map((o) => (
+            <button
+              key={o.key}
+              type="button"
+              role="radio"
+              aria-checked={fpsMode === o.key}
+              className={`fps-opt mono${fpsMode === o.key ? ' active' : ''}`}
+              onClick={() => {
+                c.setFpsMode(o.key);
+                setFpsMode(o.key);
+              }}
+            >
+              {o.label}
+            </button>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

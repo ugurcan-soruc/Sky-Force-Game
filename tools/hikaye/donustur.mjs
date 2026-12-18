@@ -62,7 +62,20 @@ function sections(md) {
   return out;
 }
 
-const BOSS_WORDS = { muhrip: 'destroyer', fırkateyn: 'frigate', ağır: 'gunship', kuşatma: 'siege_tank', bombardıman: 'bomber', 'amiral bombardıman': 'bomber_heavy' };
+const BOSS_WORDS = {
+  muhrip: 'destroyer',
+  fırkateyn: 'frigate',
+  ağır: 'gunship',
+  kuşatma: 'siege_tank',
+  bombardıman: 'bomber',
+  'amiral bombardıman': 'bomber_heavy',
+  'yük helikopteri': 'heavy_lifter',
+  biçer: 'harvester',
+  'topçu bataryası': 'howitzer_base',
+  'trafo kalesi': 'substation',
+  kırlangıç: 'ace_fighter',
+  'yürüyen kale': 'walker_fortress',
+};
 
 /** Telsiz başlığından tetikleyiciyi çıkarır: ilk `...` kodu + boss için düşman/sıra */
 function parseTrigger(header, file) {
@@ -148,8 +161,8 @@ function convert(file) {
       const [, win = '', lose = ''] = s.body.split(/\*\*Kazanma\*\*|\*\*Kaybetme\*\*/);
       story.win = quoteLines(win).map((l) => storyLine(l, file));
       story.lose = quoteLines(lose).map((l) => storyLine(l, file));
-    } else if (t.startsWith('Ara anlatım:')) {
-      story.interlude = interlude(t.replace(/^Ara anlatım:\s*/, ''), s.body);
+    } else if (t.startsWith('Ara anlatım:') || t.startsWith('Ara anlatım (sonrası):')) {
+      story.interlude = interlude(t.replace(/^Ara anlatım(?: \(sonrası\))?:\s*/, ''), s.body);
     } else if (/kapanışı$/.test(t)) {
       story.interlude = interlude(t, s.body);
     }

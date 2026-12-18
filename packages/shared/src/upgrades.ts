@@ -77,8 +77,15 @@ export function buyUpgrade(p: Profile, aircraftId: string, key: UpgradeKey): boo
 }
 
 /** Atış Hızı seviyesi başına atış aralığı çarpanı; Roket Hasarı seviyesi başına hasar artışı */
-export const FIRE_RATE_STEP = 0.9;
-export const DAMAGE_STEP = 0.25;
+export const FIRE_RATE_STEP = 0.95;
+export const DAMAGE_STEP = 0.12;
+/**
+ * Gövde seviyesi başına can artışı; Yetenek Bekleme seviyesi başına bekleme çarpanı.
+ * Geliştirmeler bir uçağı ~2-2,5 kat güçlendirir: tam geliştirmeli uçak, geliştirmesiz bir üst uçağın biraz önünde kalır
+ * (uçak açmak geliştirmekten değerli olsun; eskiden ~5-6 kattı, zincir uçuk değerler istiyordu).
+ */
+export const HULL_STEP = 0.1;
+export const ABILITY_CD_STEP = 0.9;
 /**
  * Bölüm içi hızlanma: roket sayısı tavana (4) ulaştıktan sonra alınan her güçlendirme atış aralığını bu kadar kısaltır.
  * Kademe tavanı hangardaki Atış Hızı seviyesine bağlı: 1 + seviye/2 (Sv0-1: 1, Sv2-3: 2, Sv4: 3).
@@ -156,9 +163,9 @@ export function effectiveCombatStats(
     rateBoostMax: rateBoostMax(rateLv),
     damageMul: 1 + DAMAGE_STEP * lv('damage'),
     munition,
-    hpMul: 1 + 0.2 * lv('hull'),
+    hpMul: 1 + HULL_STEP * lv('hull'),
     magnetMul: 1 + 0.25 * lv('magnet'),
-    abilityCdMul: 0.85 ** lv('abilityCd'),
+    abilityCdMul: ABILITY_CD_STEP ** lv('abilityCd'),
     caps: consumableCaps(upgrades),
     wingGun: wingGunStats(lv('wingGun')),
   };

@@ -92,3 +92,54 @@
   border-radius: 0;
   transform: rotate(45deg);
 }
+.fps-setting {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(95, 242, 255, 0.2);
+  text-align: left;
+}
+.fps-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.fps-label {
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  color: var(--cyan);
+}
+.fps-hint {
+  font-size: 11px;
+  color: rgba(233, 247, 255, 0.65);
+  text-align: right;
+}
+.fps-seg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.fps-opt {
+  height: 36px;
+  padding: 0 6px;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: rgba(233, 247, 255, 0.72);
+  background: rgba(95, 242, 255, 0.06);
+  border: 1px solid rgba(95, 242, 255, 0.25);
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
+}
+.fps-opt:hover {
+  color: var(--ink);
+  background: rgba(95, 242, 255, 0.14);
+}
+.fps-opt.active {
+  color: #04121b;
+  font-weight: 700;
+  background: var(--cyan);
+  border-color: var(--cyan);
+}

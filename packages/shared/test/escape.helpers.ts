@@ -1,4 +1,4 @@
-import { expect } from 'vitest';
+import { expect, it } from 'vitest';
 import { ENEMY_BULLET_TOTAL_CAP, ESCAPE_MARGIN, MAPS, World, botInput, enemyById, type InputFrame, type MapDef } from '../src';
 
 /** kare başına en büyük yanal adım (birim): sürükleme sınırının altında, modelin kare başına adımının üstünde */
@@ -106,4 +106,24 @@ export function checkAllMaps(shifts: ReadonlyArray<number>): void {
   }
   console.info(rows.join(String.fromCharCode(10)));
   expect(failures).toEqual([]);
+}
+
+/**
+ * her harita ayrı test: harita sayısı arttıkça tek testin süre sınırı aşılmaz, düşen harita adıyla görünür.
+ * (tüm haritaları tek testte koşmak bölüm 3 ile ~150 sn'yi geçti; yük altında 300 sn sınırına takılıyordu)
+ */
+export function escapeCasesPerMap(shifts: ReadonlyArray<number>): void {
+  for (const map of MAPS) {
+    it(`${map.id}: isabet 0 ve paysız/gecikmesiz kapalı kare 0`, () => {
+      const rows: string[] = [];
+      const failures: string[] = [];
+      for (const shift of shifts) {
+        const r = runMap(map, shift);
+        rows.push(r.row);
+        failures.push(...r.failures);
+      }
+      console.info(rows.join(String.fromCharCode(10)));
+      expect(failures).toEqual([]);
+    }, 120000);
+  }
 }

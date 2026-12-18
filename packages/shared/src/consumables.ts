@@ -8,7 +8,7 @@ export const CONSUMABLE_NAMES: Record<ConsumableKind, string> = {
 };
 
 /** kalkan süresi (sn); 4 sn çok kısa geliyordu */
-export const SHIELD_DURATION = 8;
+export const SHIELD_DURATION = 5;
 /** düşman ölümünde sarf düşme olasılığı (dron sürülerinde çok sık düşüyordu: 0,06 → 0,02) */
 export const CONSUMABLE_DROP_CHANCE = 0.02;
 /** iki sarf düşüşü arası en az süre (sn) */

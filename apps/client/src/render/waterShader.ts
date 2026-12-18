@@ -357,19 +357,25 @@ void main() {
   vec2 grad = vec2(0.0);
   float dy = 0.0;
   waves3(p, t, disp, grad, dy);
+#ifndef WATER_FAST
   gw(p, normalize(vec2(-0.45, 0.89)), 2.6, 0.035 * lod2, 0.3, t, disp, grad, dy);
+#endif
   grad *= damp;
   dy *= damp;
   float crest = clamp(disp.y * damp / (0.41 * uWaterCfg.x), -1.0, 1.0);
 
   vec3 n1 = noised(p * 0.55 + vec2(0.18, 0.30) * t);
   vec3 n2 = noised(p * vec2(1.3, 1.7) + vec2(-0.45, 0.20) * t);
+#ifdef WATER_FAST
+  vec2 g = n1.yz * 0.30 + n2.yz * vec2(1.3, 1.7) * 0.32 * lod1;
+  float nf = vnoise(p * 2.5 + t * 0.05);
+#else
   vec3 n3 = noised(p * vec2(3.1, 2.7) + vec2(0.40, -0.75) * t);
   vec2 g = n1.yz * 0.275 + n2.yz * vec2(1.3, 1.7) * 0.3 * lod1 + n3.yz * vec2(3.1, 2.7) * 0.2 * lod2;
-  vec3 n = normalize(vec3(-grad.x - g.x * DETAIL, 1.0 - dy, -grad.y - g.y * DETAIL));
-
   // köpük/kenar kırıcı gürültü (dünyaya sabit, yavaş evrilir)
   float nf = vnoise(p * 2.3) * 0.6 + vnoise(p * 5.7 + t * 0.1) * 0.4;
+#endif
+  vec3 n = normalize(vec3(-grad.x - g.x * DETAIL, 1.0 - dy, -grad.y - g.y * DETAIL));
 
   // --- derinlik rengi: gri-yeşil sığ (kıyı) -> çelik-mavi -> koyu kurşuni lacivert ---
   float dd = max(d, 0.0);
@@ -385,7 +391,10 @@ void main() {
   body *= 0.80 + 0.40 * ndl;
   body += vec3(0.012, 0.022, 0.024) * max(crest, 0.0) * 0.8;   // tepelerde hafif saçılma
 
-  // yakıt/yağ lekeleri: kıyıya yakın yer yer koyu, yavaş kayan, kenarı yumuşak (gökyüzü yansıması üstüne biner)
+  // yakıt/yağ lekeleri ve kostik ağı: mobilde (WATER_FAST) piksel bütçesi için kapalı
+#ifdef WATER_FAST
+  float slick = 0.0;
+#else
   float slickN = vnoise(p * 0.16 + vec2(7.3, 2.9) + vec2(0.0, t * 0.02)) * 0.65 + vnoise(p * 0.5 + vec2(13.1, 5.7)) * 0.35;
   float slick = smoothstep(SLICK_THR, SLICK_THR + 0.10, slickN) * (1.0 - smoothstep(SLICK_REACH * 0.45, SLICK_REACH, d)) * smoothstep(0.8, 3.0, d);
   body = mix(body, body * 0.45 + vec3(0.010, 0.009, 0.008), slick * SLICK_AMT);
@@ -395,6 +404,7 @@ void main() {
   if (cm > 0.001) {
     body += vec3(0.30, 0.42, 0.40) * caustic(p, t) * cm * CAUSTIC * 0.35 * uSunCol.g * (1.0 - smoothstep(60.0, 120.0, dist)) * (1.0 - slick);
   }
+#endif
 
   // --- gökyüzü yansıması (Schlick) + güneş ---
   float ndv = clamp(dot(n, V), 0.0, 1.0);

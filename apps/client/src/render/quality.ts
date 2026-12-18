@@ -19,10 +19,12 @@ export interface TierSettings {
   outlines: boolean;
   /** dinamik çözünürlük (ResolutionGovernor) */
   dynamicResolution: boolean;
-  /** başlangıç ölçeği; null = üst sınır (min(DPR, 2)) */
+  /** başlangıç ölçeği; null = üst sınır (min(DPR, maxScale)) */
   startScale: number | null;
   /** alt ölçek sınırı; null = üst sınır (sabit) */
   minScale: number | null;
+  /** üst ölçek tavanı (mobilde 2.0'a tırmanıp dolgu hızını boğmasın) */
+  maxScale: number;
   /** güneş gölge haritası boyu (arazi pişirme + canlı dekor gölgesi) */
   shadowMapSize: number;
   /** gölge PCF süzme kalitesi */
@@ -36,29 +38,34 @@ export const MAX_SCALE_CAP = 2;
 
 export const TIER_SETTINGS: Readonly<Record<QualityTier, TierSettings>> = {
   high: {
-    canvasAntialias: true,
+    // işlem hattı zaten kendi hedefine çizer: tuval MSAA'sı boşa bellek/bant genişliği harcıyordu
+    canvasAntialias: false,
     hdr: true,
     samples: 2,
-    bloom: { kernel: 48, scale: 0.5 },
+    bloom: { kernel: 32, scale: 0.5 },
     outlines: true,
-    dynamicResolution: false,
+    // güçlü masaüstünde DPR tavanında sabit kalır; giriş seviyesi/tümleşik GPU'da (GT 1030 vb.) 60 FPS için yumuşak iner
+    dynamicResolution: true,
     startScale: null,
-    minScale: null,
+    minScale: 0.85,
+    maxScale: MAX_SCALE_CAP,
     shadowMapSize: 2048,
-    shadowQuality: 'high',
+    shadowQuality: 'medium',
     bakePx: 28,
   },
   mid: {
     canvasAntialias: false,
     hdr: false,
     samples: 1,
-    // HDR yokken (LDR) açık kum bloom eşiğini aşıp kıyıyı beyaza boyuyordu; bloom ayrıca kare süresinin büyük payı (emülatörde 33 → 48 kare/sn)
+    // HDR yokken (LDR) açık kum bloom eşiğini aşıp kıyıyı beyaza boyuyordu; bloom ayrıca kare süresinin büyük payı
     bloom: null,
-    outlines: true,
+    // mobilde düşman gövde konturu her düşmanı iki kez çizdiriyordu (draw call ×2); mermi konturları açık kalır
+    outlines: false,
     dynamicResolution: true,
-    startScale: 1.5,
-    minScale: 0.9,
-    // pişirme dokusu ~1344x1218 → 960x870: Mali'de parça başına 70-90 ms'lik takılmanın asıl kaynağı
+    startScale: 1.1,
+    minScale: 0.75,
+    maxScale: 1.35,
+    // pişirme dokusu ~1344x1218 → 960x870: mobilde parça başına takılmanın asıl kaynağı
     shadowMapSize: 1024,
     shadowQuality: 'medium',
     bakePx: 20,
@@ -70,8 +77,9 @@ export const TIER_SETTINGS: Readonly<Record<QualityTier, TierSettings>> = {
     bloom: null,
     outlines: false,
     dynamicResolution: true,
-    startScale: 1.1,
-    minScale: 0.8,
+    startScale: 0.95,
+    minScale: 0.7,
+    maxScale: 1.0,
     shadowMapSize: 1024,
     shadowQuality: 'low',
     bakePx: 16,
@@ -133,9 +141,9 @@ export interface ScaleRange {
   max: number;
 }
 
-/** katman ayarı + cihaz DPR'ından ölçek aralığı: üst sınır min(DPR, 2); başlangıç/alt sınır üst sınırı aşmaz */
+/** katman ayarı + cihaz DPR'ından ölçek aralığı: üst sınır min(DPR, s.maxScale); başlangıç/alt sınır üst sınırı aşmaz */
 export function scaleRange(s: TierSettings, dpr: number): ScaleRange {
-  const max = Math.min(dpr > 0 ? dpr : 1, MAX_SCALE_CAP);
+  const max = Math.min(dpr > 0 ? dpr : 1, s.maxScale);
   return {
     start: Math.min(s.startScale ?? max, max),
     min: Math.min(s.minScale ?? max, max),
@@ -180,7 +188,7 @@ const STEP = 0.1;
  * çizim çağrısı). Daha fazla düşmek kareyi hızlandırmaz, yalnız yeniden boyutlama takılması ekler: ölçek tutulur.
  * Telefonda (09:55 turu) ağır sahnede 8 sn'de 4 düşüş (2.0 → 1.05) ve ardından 7 yükseltme, her biri 40-65 ms takılma.
  */
-const DROP_GAIN = 0.92;
+const DROP_GAIN = 0.96;
 /** tutulan ölçekte yük bu oranda ağırlaşırsa (ortanca × 1.15) yeniden düşülebilir */
 const DROP_WORSE = 1.15;
 
@@ -213,6 +221,9 @@ export class ResolutionGovernor {
   private preProbe = 0;
   /** son sıradan düşüşü tetikleyen ortanca kare (ms); 0 = yok. İyi pencerede sıfırlanır */
   private dropMed = 0;
+  /** daha önce düşüş oldu mu ve o düşüşten sonra yeniden yükseltildi mi (testere salınımı tespiti) */
+  private hadDrop = false;
+  private climbedAfterDrop = false;
 
   constructor(range: ScaleRange) {
     this.lo = range.min;
@@ -263,6 +274,8 @@ export class ResolutionGovernor {
         // deneme tutmadı: denemeden önceki ölçeğe dön, sonraki deneme daha geç
         this.cooldown = this.backoff;
         this.backoff = Math.min(BACKOFF_MAX, this.backoff * 2);
+        this.hadDrop = true;
+        this.climbedAfterDrop = false;
         return this.apply(Math.max(this.lo, this.preProbe));
       }
       if (this.scaleNow <= this.lo) return null;
@@ -271,7 +284,11 @@ export class ResolutionGovernor {
       const next = Math.max(this.lo, snap(Math.min(this.scaleNow * DOWN, this.scaleNow - STEP)));
       const r = this.apply(next);
       if (r !== null) {
-        this.cooldown = Math.max(this.cooldown, DROP_HOLD);
+        // önceki düşüşten sonra yükselip yeniden düşüldüyse testere salınımını kes: bekleme katlanarak uzar (10 → 20 → 40 → 60 sn)
+        if (this.climbedAfterDrop) this.backoff = Math.min(BACKOFF_MAX, this.backoff * 2);
+        this.cooldown = Math.max(this.cooldown, this.hadDrop ? this.backoff : DROP_HOLD);
+        this.hadDrop = true;
+        this.climbedAfterDrop = false;
         this.dropMed = med;
       }
       return r;
@@ -293,6 +310,7 @@ export class ResolutionGovernor {
       if (r !== null) {
         this.sinceUp = 0;
         this.preProbe = before;
+        if (this.hadDrop) this.climbedAfterDrop = true;
       }
       return r;
     }

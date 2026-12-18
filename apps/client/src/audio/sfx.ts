@@ -108,6 +108,11 @@ class Sfx {
       this.music.sync();
     };
     for (const t of ['pointerdown', 'keydown', 'touchstart'] as const) window.addEventListener(t, unlock, true);
+    // sekme/uygulama arka plana alınınca bütün ses susar (telefonda Chrome alta alınınca çalmaya devam ediyordu)
+    const onVis = () => this.setBackground(document.hidden);
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('pagehide', () => this.setBackground(true));
+    window.addEventListener('pageshow', onVis);
     // arayüz düğmelerinin tıklama sesi (tek yerden; her düğmeye ayrı ayrı bağlamak gerekmez)
     window.addEventListener(
       'click',
@@ -119,7 +124,24 @@ class Sfx {
     );
   }
 
+  private background = false;
+
+  /** Arka planda müzik boşaltılır ve ses bağlamı askıya alınır; öne gelince ikisi de sürer. */
+  private setBackground(h: boolean): void {
+    if (h === this.background) return;
+    this.background = h;
+    this.music.setHidden(h);
+    const ctx = this.ctx;
+    if (!ctx) return;
+    if (h) {
+      if (ctx.state === 'running') void ctx.suspend();
+    } else if (ctx.state === 'suspended') {
+      void ctx.resume().then(() => this.music.sync());
+    }
+  }
+
   private ensure(): void {
+    if (this.background) return;
     if (!this.ctx) {
       const C: Ctor | undefined = window.AudioContext ?? (window as unknown as { webkitAudioContext?: Ctor }).webkitAudioContext;
       if (!C) return;

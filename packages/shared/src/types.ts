@@ -232,6 +232,8 @@ export interface EnemyDef {
   antiAir?: boolean;
   /** yapı: imha oranı ayrı sayılır (görev "yapıların %X'ini yık"), düşman imha oranına girmez */
   structure?: boolean;
+  /** yapı (ör. trafo): yok edilince `radius` birim içindeki yakın düşmanları (boss hariç) `time` sn susturur */
+  silences?: { radius: number; time: number };
 }
 
 /**
@@ -270,6 +272,8 @@ export interface MapTuning {
   fireInterval?: number;
   /** düşman mermi hızı çarpanı */
   bulletSpeed?: number;
+  /** düşman isabetinin hasar çarpanı (zorluk mermi sayısıyla değil, vurulunca alınan hasarla artar) */
+  damage?: number;
   /** harita başında atış aralığına ek çarpan; easeLen mesafede doğrusal olarak 1'e iner */
   easeIn?: number;
   /** easeIn'in söndüğü mesafe (birim) */
@@ -329,17 +333,25 @@ export interface DecorTheme {
   piers?: number;
 }
 
-/** Haritanın görünüm teması: kıyı biçimi (sim'i de etkiler), dekor yoğunluğu, gökyüzü. */
+/** Haritanın görünüm teması: kıyı biçimi (sim'i de etkiler), dekor yoğunluğu, gökyüzü, zemin renk tonu. */
 export interface MapTheme {
   coast?: CoastTheme;
   decor?: DecorTheme;
   sky?: SkyKind;
+  /** isteğe bağlı zemin tonu çarpanı [r, g, b, doygunluk] (ör. Tuz Gölü beyaz tuz düzlüğü, Kızılırmak kızıl toprak) */
+  groundGrade?: readonly [number, number, number, number];
 }
 
 /** Harita bölüm arazisi (bkz. sim/terrain.ts). `at`: harita başından mesafe (dünya z'si). */
 export interface MapTerrain {
   coast: { at: number; shift: number; town?: number }[];
   islands?: { at: number; x: number; r: number }[];
+  /**
+   * Düşman üsleri: `at` (kaydırma mesafesi) başlayıp `l` boyunca, `x` merkezli `w` genişliğinde beton alan.
+   * İçi düzleşir, ağaç/ev girmez; `side` kenarında (−1 sol, varsayılan) `hangars` kadar hangar (varsayılan sığdığı kadar),
+   * karşı kenarda helikopter pisti, çevresinde duvar (render), girişi altta.
+   */
+  bases?: { at: number; x: number; w: number; l: number; side?: -1 | 1; hangars?: number }[];
 }
 
 /** Bölüm başlığı: ekrana girerken adı (ve varsa ipucu) gösterilir. */

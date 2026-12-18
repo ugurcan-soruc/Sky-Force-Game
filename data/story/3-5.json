@@ -1,0 +1,165 @@
+{
+  "map": "3-5",
+  "briefing": [
+    {
+      "text": "*Alacakaranlıkta pist ışıklarının yerinde sarı Öz damarları yanıp sönüyor. Usta masadaki üs planının üstünde iki çizgi çekiyor.*"
+    },
+    {
+      "who": "kontrol",
+      "text": "Konya Hava Üssü'ne giriyoruz komutanım. Öz, emekli jetleri bu hangarlarda yeniden ayağa kaldırmış. Gökyüzünde çok sayıda eski avcı olacak."
+    },
+    {
+      "who": "usta",
+      "text": "Pist kuzey güney uzanır, doğu kanadında üç büyük hangar vardır. Kuleyi temizlemeden içeri girilmez."
+    }
+  ],
+  "radio": [
+    {
+      "on": "mapStart",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Pist ucundan üsse giriyoruz komutanım. Emekli avcılar kalkışa geçmiş, dikkatli olun."
+        },
+        {
+          "who": "koca",
+          "text": "Hazırız komutanım! Eski kuşlara yeni ders verelim!"
+        }
+      ]
+    },
+    {
+      "on": "section:Dış Çit",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Dış çit hattında uçaksavar ve topçular dizilmiş komutanım. Savunmayı yarıp hangarlara geçin."
+        }
+      ]
+    },
+    {
+      "on": "section:Hangarlar",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Hangar bölgesi altımızda komutanım! Beton alandaki direk ve trafoları yıkın."
+        },
+        {
+          "who": "caylak",
+          "text": "Usta, üçüncü hangarın kapısı açık... İçerisi boş!"
+        }
+      ]
+    },
+    {
+      "on": "section:Uçuş Hattı",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Uçuş hattından arka arkaya emekli avcılar kalkıyor komutanım! İkili geçişlerine dikkat edin."
+        }
+      ]
+    },
+    {
+      "on": "section:Kule",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Kule bölgesi temizleniyor komutanım. Veri bağı kayıt listesi ulaştı... On bir eski avcı kaldırılmış. On ikincinin park yeri boş: Kırlangıç."
+        },
+        {
+          "who": "ece",
+          "text": "Kırlangıç hangardan tek başına çıkmış komutanım. Listede kodu kırmızı işaretli."
+        }
+      ]
+    },
+    {
+      "on": "section:Onarım",
+      "lines": [
+        {
+          "who": "usta",
+          "text": "Konun çocuklar. Üssün üstünde büyük bir yük helikopteri dolaşıyor."
+        }
+      ]
+    },
+    {
+      "on": "bossAppear",
+      "enemy": "heavy_lifter",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Üssün ana yük helikopteri karşımızda komutanım! İkiz rotorları ve vinç silahı çok yoğun ateş açıyor."
+        }
+      ]
+    },
+    {
+      "on": "bossHalf",
+      "enemy": "heavy_lifter",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Yük helikopteri yarı hasarlı, alçalıp sert salvolara geçti."
+        }
+      ]
+    },
+    {
+      "on": "bossDown",
+      "enemy": "heavy_lifter",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Yük helikopteri pistin ucuna düştü komutanım! Konya Üssü bizim!"
+        }
+      ]
+    },
+    {
+      "on": "mapClear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Konya Üssü temizlendi komutanım. Kayıt defteri elimizde; Kırlangıç hariç üssün bütün avcıları düştü."
+        }
+      ]
+    },
+    {
+      "on": "lowHp",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Komutanım, çok avcı var, onarım noktasını unutmayın!"
+        }
+      ]
+    }
+  ],
+  "win": [
+    {
+      "who": "ece",
+      "text": "Kayıt defterine göre Kırlangıç'ın veri bağı diğerlerinden büyük. Öz onu lider düğüm gibi kullanıyor."
+    }
+  ],
+  "lose": [
+    {
+      "who": "kontrol",
+      "text": "Üssün hava savunması hâlâ ayakta komutanım. Tekrar düzen alıp girelim."
+    },
+    {
+      "who": "usta",
+      "text": "Avcıları dönüş anında yakalayın çocuklar. Yarın yine."
+    }
+  ],
+  "preInterlude": {
+    "title": "Eski pist",
+    "paragraphs": [
+      "Kamyonlar alacakaranlıkta düz bir beton yolun ucunda durdu. Usta haritaya bakmadan eliyle sağdaki eski nöbet kulübesini gösterdi: \"Ana pist buradan üç yüz metre içeride. Sol tarafta üç hangar, sağda eski yakıt tankları.\"",
+      "Kontrol şaşırmış gibi Usta'ya baktı ama bir şey demedi. Çaylak etrafa bakınırken eski bir tabelanın paslı harflerini okudu: \"Üçüncü Ana Jet Üssü... Usta, burası senin üssün mü?\"",
+      "Usta kapıyı açıp aşağı indi. \"Eski bir yer çaylak. Şimdi işi bitirelim.\""
+    ]
+  },
+  "interlude": {
+    "title": "Çay demliği",
+    "paragraphs": [
+      "Gece üçüncü hangarın önünde soba yandı. Koca, Ece ve Çaylak oturmuş, kimse ilk soruyu sormaya cesaret edemiyordu. Sonunda Çaylak dayanamadı: \"Usta, neden artık uçmuyorsun?\"",
+      "Usta demliği sobanın üstünden aldı, dört bardağa sırayla çay doldurdu. Bardakları dağıttı, kendi bardağını iki avucunun arasına aldı.",
+      "\"Gözüm artık ufku tek çizgi görmüyor çaylak,\" dedi sakin bir sesle. \"Bir de... o kokpite bir daha oturursam inemem.\" Başka bir şey söylemedi, kimse de üstelemedi."
+    ]
+  }
+}

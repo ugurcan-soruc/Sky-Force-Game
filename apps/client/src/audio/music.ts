@@ -21,6 +21,10 @@ export class Music {
   private pos: Record<Playlist, number> = { menu: 0, game: 0 };
   private duck = 1;
   private timer: ReturnType<typeof setTimeout> | null = null;
+  /** sayfa arka planda: müzik tamamen boşaltılır (ses ve Android medya bildirimi kalmasın) */
+  private hidden = false;
+  /** arka plana alınırken çalan parça ve saniyesi: geri gelince oradan sürer */
+  private resumeAt: { list: Playlist; url: string; t: number } | null = null;
 
   constructor(
     private ctx: () => AudioContext | null,
@@ -54,15 +58,39 @@ export class Music {
     if (ctx && this.cur) this.cur.deck.gain.gain.setTargetAtTime(k, ctx.currentTime, 0.15);
   }
 
+  /**
+   * Sayfa arka plana alındı / geri geldi. Gizlenince <audio> durdurulup kaynağı boşaltılır:
+   * yalnız duraklatmak Chrome'un medya bildirimini (ileri-geri düğmeleriyle) bırakır.
+   */
+  setHidden(h: boolean): void {
+    if (h === this.hidden) return;
+    this.hidden = h;
+    if (h) {
+      if (this.cur) {
+        const { list, deck } = this.cur;
+        if (deck.el.src) this.resumeAt = { list, url: deck.el.src, t: deck.el.currentTime };
+        this.unload(deck);
+        this.cur = null;
+      }
+      return;
+    }
+    this.sync();
+  }
+
   /** Ses bağlamı açılınca (ilk jest) bekleyen listeyi başlatır. */
   sync(): void {
     const ctx = this.ctx();
     const bus = this.bus();
-    if (!ctx || !bus || ctx.state !== 'running') return;
+    if (this.hidden || !ctx || !bus || ctx.state !== 'running') return;
     if (this.cur?.list === this.want && this.want) return;
     if (this.cur) this.fadeOut(this.cur.deck);
     this.cur = null;
-    if (this.want && MUSIC[this.want].length) this.start(this.want);
+    const r = this.resumeAt;
+    this.resumeAt = null;
+    if (this.want && MUSIC[this.want].length) {
+      if (r && r.list === this.want) this.start(this.want, r.url, r.t);
+      else this.start(this.want);
+    }
   }
 
   private nextUrl(list: Playlist): string {
@@ -82,10 +110,11 @@ export class Music {
     return this.order[list][this.pos[list]++]!;
   }
 
-  private start(list: Playlist): void {
+  private start(list: Playlist, url?: string, offset = 0): void {
     const ctx = this.ctx()!;
-    const el = new Audio(this.nextUrl(list));
+    const el = new Audio(url ?? this.nextUrl(list));
     el.preload = 'auto';
+    if (offset > 0) el.currentTime = offset;
     const gain = ctx.createGain();
     gain.gain.value = 0;
     ctx.createMediaElementSource(el).connect(gain);
@@ -115,11 +144,13 @@ export class Music {
     if (!ctx) return;
     d.gain.gain.cancelScheduledValues(ctx.currentTime);
     d.gain.gain.setTargetAtTime(0, ctx.currentTime, FADE / 4);
-    setTimeout(() => {
-      d.el.pause();
-      d.el.removeAttribute('src');
-      d.el.load();
-      d.gain.disconnect();
-    }, FADE * 1000 + 200);
+    setTimeout(() => this.unload(d), FADE * 1000 + 200);
+  }
+
+  private unload(d: Deck): void {
+    d.el.pause();
+    d.el.removeAttribute('src');
+    d.el.load();
+    d.gain.disconnect();
   }
 }

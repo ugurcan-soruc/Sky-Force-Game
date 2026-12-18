@@ -515,14 +515,14 @@ describe('veri: kalıp dağılımı ve sınırlar', () => {
   const has = (id: string, pattern: string, core?: boolean): boolean =>
     enemyById(id).weapons!.some((w) => isBase(w) && w.pattern === pattern && (core === undefined || (w.phase === 'core') === core));
 
-  it('dağılım: spiral gunship+frigate (çekirdek); homing sub_boss, destroyer, bomber_heavy; blast bomber, destroyer, bomber_heavy; beam siege_tank, bomber_heavy (çekirdek)', () => {
+  it('dağılım: spiral, homing, blast, beam (çekirdek/temel silah dağılımı)', () => {
     const where = (pattern: string) => BOSSES.filter((d) => has(d.id, pattern)).map((d) => d.id).sort();
-    expect(where('spiral')).toEqual(['frigate', 'gunship']);
+    expect(where('spiral')).toEqual(['frigate', 'gunship', 'heavy_lifter']);
     expect(where('homing')).toEqual(['bomber_heavy', 'destroyer', 'sub_boss']);
-    expect(where('blast')).toEqual(['bomber', 'bomber_heavy', 'destroyer']);
-    expect(where('beam')).toEqual(['bomber_heavy', 'siege_tank']);
-    for (const id of ['frigate', 'gunship']) expect(has(id, 'spiral', true), id).toBe(true);
-    for (const id of ['siege_tank', 'bomber_heavy']) expect(has(id, 'beam', true), id).toBe(true);
+    expect(where('blast')).toEqual(['ace_fighter', 'bomber', 'bomber_heavy', 'destroyer']);
+    expect(where('beam')).toEqual(['bomber_heavy', 'harvester', 'howitzer_base', 'siege_tank', 'substation', 'walker_fortress']);
+    for (const id of ['frigate', 'gunship', 'heavy_lifter']) expect(has(id, 'spiral', true), id).toBe(true);
+    for (const id of ['siege_tank', 'bomber_heavy', 'harvester', 'howitzer_base', 'substation', 'walker_fortress']) expect(has(id, 'beam', true), id).toBe(true);
   });
 
   it('yeni silahlar dizinin sonunda: mevcut silah indeksleri değişmedi (spiral/beam/blast, sub_boss homing; evre/parça kapılı kalıplar en sonda)', () => {

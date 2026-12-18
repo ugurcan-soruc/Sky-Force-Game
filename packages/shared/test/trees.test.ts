@@ -34,7 +34,7 @@ import {
 const idle: InputFrame = { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
 const BIG: ReadonlySet<LandmarkKind> = new Set<LandmarkKind>(['house', 'houseDome', 'mosque', 'tower']);
 /** yapı çakışma ızgarasındaki en küçük çarpan (cliff 0,6): ağaç taban noktası bu daireye girmez */
-const PLACE_K: Record<LandmarkKind, number> = { house: 1.15, houseDome: 1.15, mosque: 0.8, tower: 0.9, cliff: 0.6, wreck: 0.7 };
+const PLACE_K: Record<LandmarkKind, number> = { house: 1.15, houseDome: 1.15, mosque: 0.8, tower: 0.9, cliff: 0.6, wreck: 0.7, hangar: 1 };
 
 const themeOf = (map: MapDef, clearings?: readonly Clearing[]): LandmarkTheme => ({
   village: map.theme?.decor?.village ?? 1,

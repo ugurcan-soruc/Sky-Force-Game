@@ -5,6 +5,7 @@ import { CHAPTERS, MAPS, World, coastX, createProfile, enemyById, isMapUnlocked,
 const idle: InputFrame = { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
 const IDS = ['1-1', '1-2', '1-3', '1-4', '1-5', '1-6', '1-7', '1-8', '1-9', '1-10'];
 const CH2 = ['2-1', '2-2', '2-3', '2-4', '2-5', '2-6', '2-7', '2-8', '2-9', '2-10'];
+const CH3 = ['3-1', '3-2', '3-3', '3-4', '3-5', '3-6', '3-7', '3-8', '3-9', '3-10'];
 /** Bölüm 2'nin iki yarısı (2-1…2-5, 2-6…2-10): ad, gökyüzü ve final boss'u her yarıda benzersiz */
 const CH2_HALVES = [CH2.slice(0, 5), CH2.slice(5)];
 /** ilk yarı (1-1…1-5) ve ikinci yarı (1-6…1-10): ikinci yarı 1-5 sonrası bir nefeslikle yeniden tırmanır */
@@ -13,6 +14,8 @@ const SECOND = IDS.slice(5);
 /** 1-1 kendi kurallarıyla (map.test.ts) ayrı; kurgu kuralları 1-2 ve sonrasındaki tüm haritalara uygulanır */
 const KURGU = [...IDS.slice(1), ...CH2];
 const ALL = [...IDS, ...CH2];
+const ALL_MAPS = [...IDS, ...CH2, ...CH3];
+const CH3_ROSTER = ['spark_drone', 'old_fighter', 'crop_duster', 'apc', 'artillery', 'spaa', 'pylon', 'transformer'];
 const THREAT: Record<string, number> = {
   swarm_drone: 1, jet: 2, patrol_boat: 2, helicopter: 4, gunboat: 5, corvette: 9, frigate: 20, destroyer: 30, tank: 3, aa_gun: 3, bunker: 1, radar: 1, depot: 1,
   // Bölüm 2 kadrosu: karşılığının ağırlığı (denizaltı ve önleyici biraz yüksek) ve boss'lar
@@ -24,10 +27,11 @@ const CH2_ROSTER = ['dart_drone', 'interceptor', 'tiltrotor', 'torpedo_boat', 's
 const threat = (id: string) => mapById(id).spawns.reduce((s, e) => s + THREAT[e.enemy]! * e.count, 0);
 
 describe('Bölüm 1 ve 2 haritaları', () => {
-  it('MAPS 20 harita, sırayla 1-1 … 1-10, 2-1 … 2-10; chapters.json ile aynı sıra', () => {
-    expect(MAPS.map((m) => m.id)).toEqual(ALL);
+  it('MAPS 30 harita, sırayla 1-1 … 1-10, 2-1 … 2-10, 3-1 … 3-10; chapters.json ile aynı sıra', () => {
+    expect(MAPS.map((m) => m.id)).toEqual(ALL_MAPS);
     expect(CHAPTERS.find((c) => c.id === 1)!.maps).toEqual(IDS);
     expect(CHAPTERS.find((c) => c.id === 2)!.maps).toEqual(CH2);
+    expect(CHAPTERS.find((c) => c.id === 3)!.maps).toEqual(CH3);
     IDS.forEach((id, i) => {
       const m = mapById(id);
       expect(m.chapter).toBe(1);
@@ -449,6 +453,103 @@ describe('harita kilidi', () => {
     expect(isMapUnlocked(p, '1-1', [])).toBe(false);
     expect(JSON.stringify(p)).toBe(snapshot);
   });
+});
+
+describe('Bölüm 3 (Bozkır) haritaları', () => {
+  const BOSS_PLAN: Record<string, [string, number]> = {
+    '3-1': ['heavy_lifter', 1],
+    '3-2': ['harvester', 1],
+    '3-3': ['howitzer_base', 1],
+    '3-4': ['harvester', 2],
+    '3-5': ['heavy_lifter', 1],
+    '3-6': ['harvester', 1],
+    '3-7': ['heavy_lifter', 2],
+    '3-8': ['substation', 1],
+    '3-9': ['ace_fighter', 1],
+    '3-10': ['walker_fortress', 1],
+  };
+
+  it('kimlik, biyom steppe, saf kara, tohum 1301+i, uzunluk ve tuning artan; görevler geçerli', () => {
+    const t210 = resolveTuning(mapById('2-10'));
+    let prevLen = mapById('2-10').length;
+    let prevHp = t210.hp;
+    CH3.forEach((id, i) => {
+      const m = mapById(id);
+      expect(m.chapter, id).toBe(3);
+      expect(m.biome, id).toBe('steppe');
+      expect(m.seed, id).toBe(1301 + i);
+      expect(m.length, id).toBeGreaterThan(prevLen);
+      prevLen = m.length;
+      const t = resolveTuning(m);
+      expect(t.hp, id).toBeGreaterThan(prevHp);
+      prevHp = t.hp;
+      expect(validateMissions(m), id).toEqual([]);
+      expect(m.missions.find((x) => x.type === 'killPct')?.value, id).toBe(1);
+      // saf kara: deniz düşmanı yok, kıyı ekranın çok solunda
+      expect(m.spawns.some((s) => s.pattern === 'sea'), id).toBe(false);
+      new World(m, 'tb2');
+      expect(coastX(100), id).toBeLessThan(-20);
+      // Bölüm 3 kadrosu: Bölüm 1 ve 2 sıradan düşmanları yok
+      for (const s of m.spawns) {
+        expect(CH1_ROSTER, `${id} @${s.at}`).not.toContain(s.enemy);
+        expect(CH2_ROSTER, `${id} @${s.at}`).not.toContain(s.enemy);
+        if (!enemyById(s.enemy).boss) expect(CH3_ROSTER, `${id} @${s.at}`).toContain(s.enemy);
+      }
+      // boss planı ve son boss %85+
+      const bs = m.spawns.filter((s) => enemyById(s.enemy).boss);
+      expect(bs.length, id).toBe(1);
+      expect([bs[0]!.enemy, bs[0]!.count], id).toEqual(BOSS_PLAN[id]);
+      expect(bs[0]!.at, id).toBeGreaterThanOrEqual(0.85 * m.length);
+      // en az 2 onarım bölgesi, biri boss öncesi
+      const rep = (m.zones ?? []).filter((z) => z.type === 'repair');
+      expect(rep.length, id).toBeGreaterThanOrEqual(2);
+      expect(rep.some((z) => z.at < bs[0]!.at), id).toBe(true);
+    });
+    setTerrain(null);
+    setTerrainProfile(null);
+  });
+
+  it('trafo yıkılınca yakın hat direğini susturur (silences)', () => {
+    const m = {
+      ...mapById('3-1'),
+      length: 300,
+      zones: [],
+      spawns: [
+        { at: 10, enemy: 'transformer', pattern: 'land' as const, count: 1, x: 0 },
+        { at: 12, enemy: 'pylon', pattern: 'land' as const, count: 1, x: 4 },
+      ],
+    };
+    const w = new World(m, 'tb2', { god: true, oneShot: true });
+    for (let i = 0; i < 60 * 30; i++) {
+      w.step(idle);
+      const tr = w.enemies.find((e) => e.def.id === 'transformer');
+      const py = w.enemies.find((e) => e.def.id === 'pylon');
+      if (tr && py && tr.z - w.scroll < 20) {
+        w.player.x = tr.x;
+        w.player.z = tr.z - 5;
+      }
+      if (!tr && py) {
+        expect(py.silenced ?? 0).toBeGreaterThan(3);
+        break;
+      }
+    }
+  });
+
+  for (const id of CH3) {
+    it(`${id}: ölümsüz ve hareketsiz oyuncuyla tüm gruplar doğar ve harita tamamlanır`, () => {
+      const m = mapById(id);
+      const w = new World(m, 'tb2', { god: true });
+      for (let i = 0; i < 60 * 600 && !w.finished; i++) {
+        w.step(idle);
+        reapBosses(w);
+      }
+      expect(w.finished, id).toBe(true);
+      expect(w.result!.cleared, id).toBe(true);
+      const density = resolveTuning(m).density;
+      const total = m.spawns.reduce((n, s) => n + scaledCount(s, density), 0);
+      expect(w.spawned + w.structuresTotal, id).toBe(total);
+    });
+  }
 });
 
 describe('boss finali', () => {

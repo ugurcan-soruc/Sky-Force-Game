@@ -1,0 +1,151 @@
+{
+  "map": "3-4",
+  "briefing": [
+    {
+      "text": "*Akşam kızıllığı vadinin kaya duvarlarını turuncuya boyuyor. Kontrol vadi çıkışında iki kırmızı nokta gösteriyor.*"
+    },
+    {
+      "who": "kontrol",
+      "text": "Kapadokya vadisindeki köylüler yeraltı şehrine sığınmış komutanım. Vadinin çıkışını iki ağır biçer tutuyor; ikisini de indirmeden yol açılmayacak."
+    },
+    {
+      "who": "koca",
+      "text": "İki biçer birden mi? Daha iyi komutanım, iki kez yorulmayız!"
+    }
+  ],
+  "radio": [
+    {
+      "on": "mapStart",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Vadi ağzından giriyoruz komutanım. Kaya sırtlarında uçaksavar ve topçu mevzileri var."
+        },
+        {
+          "who": "koca",
+          "text": "Hazırız komutanım! Kaya bacalarının arasından süzülüp geçelim!"
+        }
+      ]
+    },
+    {
+      "on": "section:Bacalar",
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Komutanım, kayaların şekli acayip! Ama aralarında direk dikmişler, akşam ışığında bile parlıyor."
+        }
+      ]
+    },
+    {
+      "on": "section:Yeraltı Şehri",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Yeraltı şehrinin girişi altımızda komutanım. Çevredeki uçaksavarları susturun ki tahliye kolu rahatça çıkabilsin."
+        }
+      ]
+    },
+    {
+      "on": "section:Balon Tarlası",
+      "lines": [
+        {
+          "who": "ece",
+          "text": "Aşağıda sönmüş sıcak hava balonları yatıyor komutanım. Bir zamanlar burada her sabah gökyüzü dolarmış."
+        }
+      ]
+    },
+    {
+      "on": "section:Kaya Kiliseleri",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Usta, dünkü yalnız avcı hakkında Konya'dan eski bir filo listesi buldum. O kuyruk numarası senin eski taburuna çıkıyor."
+        }
+      ]
+    },
+    {
+      "on": "section:Onarım",
+      "lines": [
+        {
+          "who": "usta",
+          "text": "İnin çocuklar, ikiz biçerle yarım gövdeyle kapışılmaz."
+        }
+      ]
+    },
+    {
+      "on": "bossAppear",
+      "enemy": "harvester",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Vadi çıkışında iki biçer birden hattı kesmiş komutanım! Çapraz ateşten kaçıp birine odaklanın."
+        }
+      ]
+    },
+    {
+      "on": "bossHalf",
+      "enemy": "harvester",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Biçerlerden biri ağır hasarlı komutanım, tırpan ızgarası dağılıyor!"
+        }
+      ]
+    },
+    {
+      "on": "bossDown",
+      "enemy": "harvester",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "İki biçer de sustu komutanım! Vadi ağzı tamamen açıldı."
+        }
+      ]
+    },
+    {
+      "on": "mapClear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Peri Bacaları hattı temizlendi komutanım. Yeraltı şehrindeki aileler güvenli yola çıktı. Sıradaki durak Konya Üssü."
+        }
+      ]
+    },
+    {
+      "on": "lowHp",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Komutanım, gövde sıkıştı, onarım noktasını kaçırmayın!"
+        }
+      ]
+    },
+    {
+      "on": "noDamageBroken",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Bir sıyrıkla vadi geçilir komutanım, devam!"
+        }
+      ]
+    }
+  ],
+  "win": [
+    {
+      "who": "usta",
+      "text": "*haritadaki piste parmağını koyuyor* Üçüncü hangar hâlâ yerindeyse, aradığımız cevap orada."
+    }
+  ],
+  "lose": [
+    {
+      "who": "kontrol",
+      "text": "İkiz biçerler vadiyi hâlâ tutuyor komutanım. Onarımı yapıp yeniden deneyelim."
+    },
+    {
+      "who": "usta",
+      "text": "İkisini aynı anda yıpratmaya çalışmayın çocuklar; önce birini bitirin."
+    }
+  ]
+}

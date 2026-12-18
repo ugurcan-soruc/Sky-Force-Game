@@ -4,6 +4,8 @@ Taretler: taret_1 ön ikiz top, taret_2/3 ön köşe kulelerinde CIWS. Zemin z=0
 import math
 
 import lib
+from boss_ortak import make_part
+import gemi_ortak as G
 from gemi_ortak import blk, cyl, sph, eye, blob, ribbon, vein_path, begin, finish, gun_taret, ciws_taret
 from kara_ortak import mats, strut
 
@@ -35,18 +37,33 @@ def build(offset=(0, 0, 0)):
         cyl(f'kule{i}', (x, f), zb - 0.4, zt + 2.2, 1.35, 1.2, m['concrete'], n=8)
         if f < 0:
             cyl(f'kule_cati{i}', (x, f), zt + 2.2, zt + 3.8, 1.45, 0.15, m['body'], n=8)
-    # bacaklar: gövde köşesinden dışa diz, sonra yere ayak
+    # bacaklar: gövde köşesinden dışa diz, sonra yere ayak; ön bacaklar kopabilir parça (`parca_leg_fl`, `parca_leg_fr`)
     for i, (x, f) in enumerate(corners):
         sx, sf = (1 if x > 0 else -1), (1 if f > 0 else -1)
         hip = (x * 0.75, f * 0.75, zb - 0.6)
         knee = (x + sx * 2.6, f + sf * 2.2, zb + 1.2)
         foot = (x + sx * 3.4, f + sf * 3.0, 0.4)
-        strut(f'uyluk{i}', hip, knee, 1.1, m['body'])
-        strut(f'baldir{i}', knee, foot, 0.9, m['body2'])
-        sph(f'diz{i}', knee, 0.85, m['dark'], seg=10, rings=6)
-        cyl(f'ayak{i}', (foot[0], foot[1]), 0.0, 0.5, 1.4, 1.1, m['dark'], n=8)
-        ribbon(f'bacak_damar{i}', [(hip[0], hip[1], hip[2] + 0.55), (knee[0] * 0.98, knee[1] * 0.98, knee[2] + 0.7),
-                                   (foot[0] * 0.99, foot[1] * 0.99, 1.0)], 0.2, 0.08, m['vein'])
+        if sf > 0:
+            saved = G._parts
+            G._parts = []
+            try:
+                strut(f'uyluk{i}', hip, knee, 1.1, m['body'])
+                strut(f'baldir{i}', knee, foot, 0.9, m['body2'])
+                sph(f'diz{i}', knee, 0.85, m['dark'], seg=10, rings=6)
+                cyl(f'ayak{i}', (foot[0], foot[1]), 0.0, 0.5, 1.4, 1.1, m['dark'], n=8)
+                ribbon(f'bacak_damar{i}', [(hip[0], hip[1], hip[2] + 0.55), (knee[0] * 0.98, knee[1] * 0.98, knee[2] + 0.7),
+                                           (foot[0] * 0.99, foot[1] * 0.99, 1.0)], 0.2, 0.08, m['vein'])
+                lp = make_part('leg_fr' if sx > 0 else 'leg_fl', knee, G._parts)
+                lp.parent = G._rt
+            finally:
+                G._parts = saved
+        else:
+            strut(f'uyluk{i}', hip, knee, 1.1, m['body'])
+            strut(f'baldir{i}', knee, foot, 0.9, m['body2'])
+            sph(f'diz{i}', knee, 0.85, m['dark'], seg=10, rings=6)
+            cyl(f'ayak{i}', (foot[0], foot[1]), 0.0, 0.5, 1.4, 1.1, m['dark'], n=8)
+            ribbon(f'bacak_damar{i}', [(hip[0], hip[1], hip[2] + 0.55), (knee[0] * 0.98, knee[1] * 0.98, knee[2] + 0.7),
+                                       (foot[0] * 0.99, foot[1] * 0.99, 1.0)], 0.2, 0.08, m['vein'])
     # tepede tohum kapsülü + kafes
     tz = zt + 0.3
     sph('tohum', (0, -1.2, tz + 1.8), 1.9, m['seed'], seg=14, rings=9, scale=(1, 1, 1.15))

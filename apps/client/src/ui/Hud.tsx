@@ -18,11 +18,9 @@ function BossBar({ boss }: { boss: BossState }) {
   const flash = useRef<HTMLDivElement>(null);
   const prev = useRef(boss.frac);
   useEffect(() => {
-    // can düştüyse parlamayı yeniden başlat (CSS animasyonunu sıfırla)
-    if (boss.frac < prev.current && flash.current) {
-      flash.current.classList.remove('go');
-      void flash.current.offsetWidth;
-      flash.current.classList.add('go');
+    // can düştüyse parlamayı reflow'suz (Web Animations API) yeniden başlat
+    if (boss.frac < prev.current && flash.current?.animate) {
+      flash.current.animate([{ opacity: 0.85 }, { opacity: 0 }], { duration: 160, easing: 'ease-out' });
     }
     prev.current = boss.frac;
   }, [boss.frac]);
@@ -101,20 +99,26 @@ function BossBandView() {
 
 /** Görev içi Öz sayacı: kristal ikon + sayı; her artışta ikon/sayı kısa zıplar (CSS animasyonu yeniden başlatılır). */
 function OzCounter({ oz }: { oz: number }) {
-  const el = useRef<HTMLDivElement>(null);
+  const icon = useRef<HTMLSpanElement>(null);
+  const val = useRef<HTMLSpanElement>(null);
   const prev = useRef(oz);
   useEffect(() => {
-    if (oz > prev.current && el.current) {
-      el.current.classList.remove('bump');
-      void el.current.offsetWidth;
-      el.current.classList.add('bump');
+    if (oz > prev.current) {
+      icon.current?.animate?.(
+        [{ transform: 'rotate(45deg) scale(1)' }, { transform: 'rotate(45deg) scale(1.4)', offset: 0.35 }, { transform: 'rotate(45deg) scale(1)' }],
+        { duration: 220, easing: 'ease-out' },
+      );
+      val.current?.animate?.(
+        [{ transform: 'scale(1)' }, { transform: 'scale(1.35)', offset: 0.35 }, { transform: 'scale(1)' }],
+        { duration: 220, easing: 'ease-out' },
+      );
     }
     prev.current = oz;
   }, [oz]);
   return (
-    <div ref={el} className="oz-counter panel" aria-label="Öz">
-      <span className="oz-icon" />
-      <span className="oz-counter-val mono">{fmt.format(oz)}</span>
+    <div className="oz-counter panel" aria-label="Öz">
+      <span ref={icon} className="oz-icon" />
+      <span ref={val} className="oz-counter-val mono">{fmt.format(oz)}</span>
     </div>
   );
 }

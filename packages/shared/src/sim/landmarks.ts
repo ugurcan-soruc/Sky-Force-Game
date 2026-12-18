@@ -1,4 +1,4 @@
-import { coastHeight, coastX, fbm, landDist } from './terrain';
+import { coastHeight, coastX, fbm, landDist, terrainBases, type BaseArea } from './terrain';
 import { DECOR_EDGE_MARGIN, fieldTypeAt, orchardPoints, pathCircles } from './layout';
 import { BEACH_W, DECOR_BIG_SCALE, DECOR_CHUNK_L, DECOR_X_MAX, DECOR_X_MIN, houseSpots, isVillageAt, villageField } from './village';
 import { Rng } from '../rng';
@@ -12,7 +12,7 @@ import { Rng } from '../rng';
  * Deterministik: dekor parçası indeksi, harita teması (köy/ağaç/kaya yoğunluğu), açıklıklar ve arazi.
  */
 
-export type LandmarkKind = 'house' | 'houseDome' | 'mosque' | 'tower' | 'cliff' | 'wreck';
+export type LandmarkKind = 'house' | 'houseDome' | 'mosque' | 'tower' | 'cliff' | 'wreck' | 'hangar';
 
 /** Yerleşim çarpanları (harita teması `decor.village` ve `decor.rocks`; varsayılan 1). */
 export interface LandmarkTheme {
@@ -69,6 +69,7 @@ export const PLACE_FOOT: Readonly<Record<LandmarkKind, number>> = {
   tower: 1.31,
   cliff: 1.8,
   wreck: 0.75,
+  hangar: 4.2,
 };
 
 /**
@@ -86,6 +87,8 @@ export const SOLID_FOOT: Readonly<Record<LandmarkKind, number>> = {
   cliff: 2.15,
   // batık kıyıda/suda; kara birimi zaten kıyıdan uzak durur
   wreck: 0,
+  // üs hangarı 5 × 7 (render `buildDecorBase('hangar')`): yarı köşegen
+  hangar: 4.3,
 };
 
 /**
@@ -247,6 +250,14 @@ export interface ChunkLayout {
   trees: Tree[];
 }
 
+/** Üssün hangarları: `side` kenarı boyunca, girişten (alt kenar) 8 birim içeride başlayıp 11 birim arayla */
+export function baseHangars(b: BaseArea): { x: number; z: number }[] {
+  const out: { x: number; z: number }[] = [];
+  const x = b.x + b.side * (b.w / 2 - 3.4);
+  for (let z = b.z0 + 8; z < b.z1 - 5 && out.length < b.hangars; z += 11) out.push({ x, z });
+  return out;
+}
+
 function makeLandmark(kind: LandmarkKind, x: number, y: number, z: number, rotY: number, s: number, S: number): Landmark {
   const u = s * (BIG.has(kind) ? S : 1);
   const pad = (FACADE_PAD[kind] ?? 0) * u;
@@ -269,6 +280,15 @@ export function chunkLayout(index: number, mul: LandmarkTheme, S = DECOR_BIG_SCA
   };
   // Yol, patika ve meydan (zeminde ile aynı geometri) yapılara ve ağaçlara kapalı
   for (const [cx, cz, cr] of pathCircles(z0 - DECOR_EDGE_MARGIN, z0 + DECOR_CHUNK_L + DECOR_EDGE_MARGIN)) occ.add(cx, cz, cr);
+  // Düşman üsleri: alanın tamamı (duvar payıyla) başka yapıya ve ağaca kapalı; hangarlar üssün sol kenarında
+  for (const b of terrainBases()) {
+    if (b.z1 + 3 < z0 - DECOR_EDGE_MARGIN || b.z0 - 3 > z0 + DECOR_CHUNK_L + DECOR_EDGE_MARGIN) continue;
+    for (let z = b.z0 - 1; z <= b.z1 + 1; z += 2) for (let x = b.x - b.w / 2 - 1; x <= b.x + b.w / 2 + 1; x += 2) occ.add(x, z, 1.6);
+    for (const h of baseHangars(b)) {
+      if (h.z < z0 || h.z >= z0 + DECOR_CHUNK_L) continue;
+      put('hangar', h.x, coastHeight(h.x, h.z) - 0.02, h.z, 0, 1);
+    }
+  }
 
   // önce büyük yapılar: her köyde en fazla bir cami, arada bir kule/değirmen; kıyıda kayalık ve batık
   const rngBig = new Rng(4242 + index * 104729);

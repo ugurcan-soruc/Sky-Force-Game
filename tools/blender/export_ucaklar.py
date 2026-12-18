@@ -47,6 +47,18 @@ MODELS = (
     ('spore_relay', 'dusman_role'),
     ('hive_carrier', 'dusman_tasiyici'),
     ('walker_fortress', 'dusman_kale'),
+    # Bölüm 3 "Bozkır"
+    ('spark_drone', 'dusman_kivilcim'),
+    ('old_fighter', 'dusman_emekli_avci'),
+    ('crop_duster', 'dusman_ilaclama'),
+    ('spaa', 'dusman_zirhli_ucaksavar'),
+    ('pylon', 'dusman_direk'),
+    ('transformer', 'dusman_trafo'),
+    ('heavy_lifter', 'dusman_yuk_heli'),
+    ('harvester', 'dusman_bicer'),
+    ('howitzer_base', 'dusman_topcu_batarya'),
+    ('substation', 'dusman_trafo_kale'),
+    ('ace_fighter', 'dusman_kirlangic'),
     # zemin dekoru: 'betik:varyant' (betikte build(varyant); kök adı NAME_varyant)
     ('olive_1', 'dekor_zeytin:1'), ('olive_2', 'dekor_zeytin:2'), ('olive_3', 'dekor_zeytin:3'),
     ('cypress_1', 'dekor_servi:1'), ('cypress_2', 'dekor_servi:2'),

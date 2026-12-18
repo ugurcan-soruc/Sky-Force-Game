@@ -89,10 +89,11 @@ export class Water {
   private wakeB = new Array<number>(MAX_WAKES * 4).fill(0);
   private wakeCount = 0;
 
-  constructor(scene: Scene, sunDir: Vector3) {
+  constructor(scene: Scene, sunDir: Vector3, fast = false) {
+    // tepeden kamerada dalga ayrıntısı fragment normalinden gelir; mobilde (fast) 6-7 kat daha az köşe + hafif shader
     this.mesh = MeshBuilder.CreateGround(
       'water',
-      { width: MESH_WIDTH, height: 180, subdivisionsX: Math.round(MESH_WIDTH / 1.15), subdivisionsY: 160 },
+      { width: MESH_WIDTH, height: 180, subdivisionsX: fast ? 28 : 48, subdivisionsY: fast ? 56 : 96 },
       scene,
     );
     this.mesh.position.x = (MESH_X_MIN + MESH_X_MAX) / 2;
@@ -105,6 +106,7 @@ export class Water {
         'uCoast', 'uWaterCfg', 'uColShallow', 'uColMid', 'uColDeep', 'uSkyHorizon', 'uSkyZenith', 'uFoamCol', 'uSunCol',
         'prof', 'profN', 'isl', 'islN',
       ],
+      defines: fast ? ['#define WATER_FAST'] : [],
       needAlphaBlending: true,
     });
     this.mat.backFaceCulling = false;

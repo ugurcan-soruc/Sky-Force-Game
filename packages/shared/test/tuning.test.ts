@@ -25,7 +25,7 @@ const mapOf = (spawns: SpawnEvent[], tuning?: MapTuning, length = 5000): MapDef 
 const withId = (id: string, length = 480): MapDef => ({ ...mapById('1-1'), id, length, spawns: [], tuning: undefined });
 
 describe('resolveTuning', () => {
-  it('1-1 için varsayılan 1 e yakın: hp > 1, atış aralığı <= 1, mermi hızı > 1', () => {
+  it('1-1 için varsayılan 1 e yakın: hp > 1, atış aralığı 1, mermi hızı biraz yavaş, hasar 1', () => {
     // varsayılan formül (harita verisindeki açık tuning değil): 1-1 verisi artık açık tuning taşır (zorluk raporu)
     const t = resolveTuning({ ...mapById('1-1'), tuning: undefined });
     expect(t.hp).toBeCloseTo(1.02, 9);
@@ -33,7 +33,8 @@ describe('resolveTuning', () => {
     expect(t.hp).toBeGreaterThan(1);
     expect(t.fireInterval).toBeCloseTo(1.0, 9);
     expect(t.fireInterval).toBeLessThanOrEqual(1);
-    expect(t.bulletSpeed).toBeCloseTo(1.02, 9);
+    expect(t.bulletSpeed).toBeCloseTo(0.95, 9);
+    expect(t.damage).toBe(1);
     expect(t.easeIn).toBe(1.05);
     expect(t.easeLen).toBeCloseTo(0.25 * mapById('1-1').length, 9);
   });
@@ -45,13 +46,18 @@ describe('resolveTuning', () => {
       expect(ts[i]!.hp).toBeGreaterThan(ts[i - 1]!.hp);
       expect(ts[i]!.fireInterval).toBeLessThan(ts[i - 1]!.fireInterval);
       expect(ts[i]!.bulletSpeed).toBeGreaterThan(ts[i - 1]!.bulletSpeed);
+      expect(ts[i]!.damage).toBeGreaterThan(ts[i - 1]!.damage);
     }
+    // zorluk hasardan gelir: 2-1 x1,5, 3-1 x2; mermi sıklığı/hızı yalnız hafif artar
+    expect(resolveTuning(withId('2-1')).damage).toBeCloseTo(1.5, 9);
+    expect(resolveTuning(withId('3-1')).damage).toBeCloseTo(2, 9);
+    expect(resolveTuning(withId('3-10')).fireInterval).toBeGreaterThanOrEqual(0.85);
     const late = resolveTuning(withId('9-5'));
     expect(late.hp).toBe(1.6);
     expect(late.density).toBe(1.4);
     expect(late.unitHp).toBe(2);
-    expect(late.fireInterval).toBe(0.8);
-    expect(late.bulletSpeed).toBe(1.2);
+    expect(late.fireInterval).toBe(0.85);
+    expect(late.bulletSpeed).toBe(1.15);
   });
 
   it('map.tuning alanları varsayılanı ezer, verilmeyenler varsayılan kalır', () => {
@@ -59,7 +65,7 @@ describe('resolveTuning', () => {
     expect(t.hp).toBe(2);
     expect(t.easeLen).toBe(50);
     expect(t.fireInterval).toBeCloseTo(1.0, 9);
-    expect(t.bulletSpeed).toBeCloseTo(1.02, 9);
+    expect(t.bulletSpeed).toBeCloseTo(0.95, 9);
   });
 
   it('World kurucuda bir kez çözer (world.tuning)', () => {
@@ -314,12 +320,27 @@ describe('tempo kuralları (tüm haritalar)', () => {
     bomber: 30,
     bomber_heavy: 45,
     siege_tank: 20,
+    // Bölüm 3 (Bozkır)
+    spark_drone: 1,
+    old_fighter: 3,
+    crop_duster: 4,
+    apc: 3,
+    artillery: 4,
+    spaa: 3,
+    pylon: 2,
+    transformer: 2,
+    heavy_lifter: 20,
+    harvester: 22,
+    howitzer_base: 24,
+    substation: 32,
+    ace_fighter: 34,
+    walker_fortress: 45,
   };
-  /** bölümün sürüsü ve devriye botu (ilk %20 kuralı): Bölüm 1 swarm_drone/patrol_boat, Bölüm 2 dart_drone/torpedo_boat */
-  const SWARM = ['swarm_drone', 'dart_drone'];
+  /** bölümün sürüsü ve devriye botu (ilk %20 kuralı): Bölüm 1 swarm_drone/patrol_boat, Bölüm 2 dart_drone/torpedo_boat, Bölüm 3 spark_drone */
+  const SWARM = ['swarm_drone', 'dart_drone', 'spark_drone'];
   const PATROL = ['patrol_boat', 'torpedo_boat'];
   /** açılıştaki boşluk dolgusu: hızlı geçen jet çifti/üçlüsü (dron dolgusu oyuncuyu hiç zorlamıyordu) */
-  const OPENING_JET = ['jet', 'interceptor'];
+  const OPENING_JET = ['jet', 'interceptor', 'old_fighter'];
   /** 1-1 PR #2'nin tanıtım haritası: erken gemi evresi ve kara evresi var; kendi kuralları map.test.ts'te */
   const ownTempo = (id: string) => id === '1-1';
   const holdOf = (id: string) => {

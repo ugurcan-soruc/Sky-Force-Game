@@ -5,7 +5,7 @@
   "biome": "coast",
   "length": 1011,
   "seed": 1107,
-  "tuning": { "hp": 1.17, "fireInterval": 0.733, "bulletSpeed": 1.167 },
+  "tuning": { "hp": 1.17 },
   "theme": {
     "sky": "day",
     "decor": { "village": 2, "trees": 0.8, "piers": 2 },

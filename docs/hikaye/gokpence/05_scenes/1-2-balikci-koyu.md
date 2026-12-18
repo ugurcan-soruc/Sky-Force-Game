@@ -105,8 +105,8 @@ Durum: **telsiz satırlarını Claude yazdı, kullanıcının 1-1 üslubuyla; ku
 -Çaylak: Güdüm geldi! Komutanım, şimdi gösterin onlara!
 - `lowHp` · Koca öne geçip yükü paylaşmayı teklif ediyor (alternatif).
 -Koca: Komutanım, gövde zorlanıyor. Siz uçağı toparlayın, etrafı ben kollarım.
-- `abilityFirst` (alternatif) · Çaylak manevrayla gurur duyuyor.
--Çaylak: Fıçı tonosu! Söylemiştim, bu uçak dans eder!
+- `abilityFirst` (alternatif) · Çaylak taktığı karıştırıcıyla gurur duyuyor.
+-Çaylak: Karıştırıcı devrede! Söylemiştim, hiçbiri tetiğe basamıyor şimdi!
 - `noDamageBroken`: 1-1'deki satır.
 
 ## Görev sonu raporu

@@ -77,6 +77,60 @@ _Outline için referans eser kullanılmadı. Üslup referansları `refs/` altın
 - Internal: Usta o jeti vurma işini komutana bırakır; artık uçamadığını kabullenir.
 - Thematic: Usta'nın uğurlaması.
 
+_Harita dağılımı: **taslak, kullanıcı onayı bekliyor (2026-12-17).** Harita/düşman ayrıntısı `docs/BOLUM3_TASARIM.md`. Etiketsiz maddeler yukarıdaki b3 özetinden ve 2-10 kapanışından gelir; `[new]` öneri._
+
+Yay özeti `[new]`: kurulum 3-1..3-2 (yeni yer, Öz hatları izliyor) → tetik 3-3 (Usta uzakta eski bir jet görüyor, tanıyor) → orta nokta 3-5 (Konya Üssü: Usta'nın filosunun jetleri Öz'ün; Usta'nın kendi jetinin park yeri boş) → dip 3-7 (Usta gece kokpite oturuyor, göstergeleri okuyamıyor) → doruk 3-9 (Kırlangıç: Usta atışı komutana bırakır) → çözülüş 3-10 (Yürüyen Kale düşer; hatların enerjisinin kuzeyden, Karadeniz'in barajlarından geldiği anlaşılır).
+
+#### 3-1 Hat Boyu (`3-1-hat-boyu`)
+- External: Filo Ankara'nın güneyindeki eski bir tarım havaalanına yerleşir `[new]`. İlk uçuşta Öz'ün direkleri sardığı hat koridoru; yük helikopteri hattın üstüne yeni kablo çekiyordur `[new]`.
+- Internal: Kontrol yeni haritasına kratere uzanan çizgiyi yeniden çizer: bu kez çizgi bir elektrik hattının üstünden geçer. Usta bozkırı tanır; burada uçtuğunu ilk kez söyler `[new]`.
+- Thematic: Öz yolunu kendisi açmıyor; insanların çektiği hattı izliyor `[new]`.
+
+#### 3-2 Buğday Ovası (`3-2-bugday-ovasi`)
+- External: Konya Ovası. Çiftçiler silonun içine sığınmış; Öz biçerdöverleri sarmış `[new]`. Zırhlı kol tarlaları ezerek kratere iner.
+- Internal: Koca çiftçilere ekmek dağıtır; sofra bu kez hangarın dışına, tarlanın kenarına kurulur `[new]`.
+- Thematic: Öz hasadı da "onarıyor": biçmeyi bırakmıyor `[new]`.
+
+#### 3-3 Tuz Gölü (`3-3-tuz-golu`)
+- External: Beyaz düzlükte topçu bataryası üssü. Uzakta, göl üstünde alçaktan geçen tek bir eski avcı. **Tetik.** `[new]`
+- Internal: Usta telsizde ilk kez susar; görev sonunda "Bizim kuşlardan biri," der, başka bir şey demez `[new]`.
+- Thematic: Geçmiş gökyüzünde dolaşıyor.
+
+#### 3-4 Peri Bacaları (`3-4-peri-bacalari`)
+- External: Kapadokya. Köylüler yeraltı şehrine inmiş; Öz'ün iki biçeri vadinin ağzını tutuyor `[new]`. Kurtarma insanları bacaların arasından çıkarır.
+- Internal: Çaylak Pırpır'ı (2-x) ilk kez yeraltında, karanlıkta ışık taşımak için kullanır `[new]`. Usta, avcılar hakkında Kontrol'ün sorusunu geçiştirir.
+- Thematic: Saklanmak da bir dayanma biçimi `[new]`.
+
+#### 3-5 Konya Üssü (`3-5-konya-ussu`)
+- External: Usta'nın eski üssü bir düşman üssüne dönmüş. Uçuş hattında emekli avcılar, yük helikopteri hangarların üstünde. **Orta nokta:** sığınaklardaki kayıtlar, emekliye ayrılan jetlere takılan veri bağının Öz'e yol açtığını gösterir; Usta'nın jetinin park yeri boş `[new]`.
+- Internal: Usta "ben demiştim" demez; yalnızca boş park yerine bakar. Ekip Usta'nın neden hiç uçmadığını ilk kez sorar `[new]`.
+- Thematic: Haklı çıkmak kimseyi geri getirmiyor `[new]`.
+
+#### 3-6 Kızılırmak (`3-6-kizilirmak`)
+- External: Zırhlı kol Kızılırmak köprüsünden geçmek istiyor; köprü köylülerin tek yolu, yıkılmamalı `[new]`. Biçer köprünün başında.
+- Internal: Kontrol defterine yeni bir şey yazar: hatlar kratere değil, kuzeyden gelen bir enerjiye bağlanıyor (3-10'a ipucu) `[new]`.
+- Thematic: Bazı yollar korunmalı `[new]`.
+
+#### 3-7 Kervansaray (`3-7-kervansaray`)
+- External: Kum fırtınasında Sultanhanı kervansarayına sığınan bir kervan (kamyon şoförleri, bir aile); iki yük helikopteri `[new]`. Ara anlatım: kervansarayda gece.
+- Internal: **Dip.** Gece Usta hangarda TB2'nin yanındaki eski bir eğitim kokpitine oturur; göstergeleri okuyamaz. Çaylak onu görür, bir şey demez, yanına oturur `[new]`.
+- Thematic: Kabullenmek bir yenilgi değil `[new]`.
+
+#### 3-8 Trafo Merkezi (`3-8-trafo-merkezi`)
+- External: Gece. Hatların kavuştuğu trafo merkezi bir düşman üssü; Trafo Kalesi. Boss düşünce karanlıkta tek bir jet sesi geçer: Kırlangıç, kuyruk kodu Usta'nın `[new]`.
+- Internal: Usta kuyruk kodunu yüksek sesle okur. Ertesi gün ilk kez çayı başkasına (Çaylak'a) demletir `[new]`.
+- Thematic: Uğurlamaya hazırlık `[new]`.
+
+#### 3-9 Yüksek Gerilim (`3-9-yuksek-gerilim`)
+- External: Fırtınada kopuk teller, direk sırtı. Kırlangıç'la karşılaşma. **Doruk.** `[new]`
+- Internal: Usta telsizde jeti son kez anlatır (kaç yıl, hangi gökyüzü), sonra atışı komutana bırakır: "Uğurlayın onu çocuklar." Kırlangıç düşerken ekip sessizdir. Usta uçmayı bırakır `[notes]` (atışı komutana bırakır, uçmayı bırakır) `[new]` (sahne).
+- Thematic: Usta'nın uğurlaması `[notes]`.
+
+#### 3-10 Yürüyen Kale (`3-10-yuruyen-kale`)
+- External: Hattın son parçası. Yürüyen Kale kablo taşıyarak kratere yürüyor; topçu sırtı onu koruyor. Kale düşer `[new]`. Kapanış: Kontrol'ün defteri tamamlanır: hatların enerjisi kuzeyden, Karadeniz'in barajlarından geliyor. Öz'ü yavaşlatmanın yolu kaynağı kesmek. Yön Karadeniz `[implied]` (b4: baraj ve santral).
+- Internal: Usta sabah "Kanadınız kırılmasın" der; bu kez yerden, kendi isteğiyle `[new]`.
+- Thematic: Uğurlayan hafifler `[new]`.
+
 #### Bölge 4 Orman-Dağ (`b4-orman-dag`)
 - External: Karadeniz'de bir baraj geri alınır, santral kapatılır; bölgedeki makineler ilk kez gerçekten durur. Öz bunu ağır bir arıza sayar ve bütün ağını en yoğun olduğu yere, şehre çeker. (1. perde sonu)
 - Internal: Ekip yorulur. Çaylak isim taktığı bir dronu kaybeder ve ilk kez açıkça ağlar.

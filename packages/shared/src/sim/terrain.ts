@@ -63,12 +63,25 @@ export interface Island {
 }
 let keys: CoastKey[] = [];
 let islands: Island[] = [];
+/** Düşman üssü (dünya z'si): x merkez, w genişlik, z0..z1 */
+export interface BaseArea {
+  x: number;
+  w: number;
+  z0: number;
+  z1: number;
+  /** hangarların kenarı: −1 sol, 1 sağ */
+  side: -1 | 1;
+  /** en çok hangar sayısı */
+  hangars: number;
+}
+let bases: BaseArea[] = [];
 let version = 0;
 
 /** Harita arazisini kurar (`origin`: haritanın başladığı dünya z'si). `null` → varsayılan sahil. */
 export function setTerrain(t: MapTerrain | null | undefined, origin = 0): void {
   keys = (t?.coast ?? []).map((k) => ({ z: origin + k.at, shift: k.shift, town: k.town ?? 0 })).sort((a, b) => a.z - b.z);
   islands = (t?.islands ?? []).map((i) => ({ x: i.x, z: origin + i.at, r: i.r }));
+  bases = (t?.bases ?? []).map((b) => ({ x: b.x, w: b.w, z0: origin + b.at, z1: origin + b.at + b.l, side: b.side ?? -1, hangars: b.hangars ?? 99 }));
   version++;
 }
 /** Arazi her değiştiğinde artar (render pişmiş parçaları yeniden kurar). */
@@ -80,6 +93,29 @@ export function terrainKeys(): readonly CoastKey[] {
 }
 export function terrainIslands(): readonly Island[] {
   return islands;
+}
+export function terrainBases(): readonly BaseArea[] {
+  return bases;
+}
+/** Üssün düzleştirme kenarı (birim): üssün dışında bu mesafede tepeler yeniden yükselir */
+export const BASE_FLAT_EDGE = 4;
+/** (x, z) üs alanının içinde mi (pad: dışa doğru pay) */
+export function inBase(x: number, z: number, pad = 0): BaseArea | null {
+  for (const b of bases) {
+    if (z > b.z0 - pad && z < b.z1 + pad && Math.abs(x - b.x) < b.w / 2 + pad) return b;
+  }
+  return null;
+}
+/** Üs ağırlığı: içinde 1, kenardan BASE_FLAT_EDGE uzakta 0 (tepeler bu oranla düzleşir) */
+export function baseWeight(x: number, z: number): number {
+  let w = 0;
+  for (const b of bases) {
+    const dx = Math.max(0, Math.abs(x - b.x) - b.w / 2);
+    const dz = z < b.z0 ? b.z0 - z : z > b.z1 ? z - b.z1 : 0;
+    const d = Math.hypot(dx, dz);
+    if (d < BASE_FLAT_EDGE) w = Math.max(w, 1 - smooth(d / BASE_FLAT_EDGE));
+  }
+  return w;
 }
 
 function profileAt(z: number, f: (k: CoastKey) => number): number {
@@ -103,6 +139,8 @@ export function townAt(z: number): number {
 
 /** Adalar yatayda biraz uzun (z'de) görünür. (Su ve zemin shader'ları aynı değeri kullanır.) */
 export const ISLAND_STRETCH = 0.75;
+/** Üs zemininin yüksekliği (kumsal üstü) */
+export const BASE_FLAT_Y = 0.25;
 /** İşaretli kara uzaklığı: karada +, denizde −. Ana kara ve adaların birleşimi. */
 export function landDist(x: number, z: number, p: TerrainProfile = activeProfile): number {
   let d = x - coastX(z, p);
@@ -185,5 +223,7 @@ export function coastHeight(x: number, z: number, p: TerrainProfile = activeProf
   if (d < 0) return Math.max(-3, d * 0.35) - 0.4;
   const beach = Math.min(1, d / 2.5);
   const hills = fbm(x * 0.09, z * 0.09) * 6 * smooth(Math.min(1, Math.max(0, (d - 2) / 10)));
-  return beach * 0.35 + hills;
+  // düşman üssü: beton alan düz (tepeler kenara doğru yumuşakça iner)
+  const flat = bases.length ? baseWeight(x, z) : 0;
+  return beach * 0.35 + hills * (1 - flat) + BASE_FLAT_Y * flat * beach;
 }

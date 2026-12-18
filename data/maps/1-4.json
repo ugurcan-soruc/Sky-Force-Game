@@ -5,7 +5,7 @@
   "biome": "coast",
   "length": 881,
   "seed": 1104,
-  "tuning": { "hp": 1.12, "fireInterval": 0.82, "bulletSpeed": 1.09 },
+  "tuning": { "hp": 1.12 },
   "theme": {
     "sky": "storm",
     "coast": { "offset": 2.5, "amp": 1, "freq": 1.1538, "phase": 390.0 },

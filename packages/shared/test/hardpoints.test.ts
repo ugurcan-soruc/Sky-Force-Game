@@ -51,6 +51,8 @@ describe('roket istasyonları (hardpoint)', () => {
           const n = Math.min(stations.length, MAX_ROCKETS, ac.stats.barrels + Math.min(3, w.player.tempSalvo));
           expect(n).toBeLessThanOrEqual(4);
           const nMain = Math.min(n, ac.stats.barrels);
+          // tek sayıda roket (3'lü): yan roketler 4'lünün dış çifti hizasında, hepsi ekstra gibi yakınsar
+          const wideOdd = n % 2 === 1 && n > 1;
           let first: number[] | null = null;
           let shots = 0;
           for (let i = 0; i < 60 * 20 && shots < 25; i++) {
@@ -63,11 +65,11 @@ describe('roket istasyonları (hardpoint)', () => {
             if (first === null) first = [...ev.offs];
             expect(ev.offs).toEqual(first);
             // ana roketler en içteki istasyonlar; desen iki yana simetrik
-            expect(ev.offs.slice(0, nMain)).toEqual(stations.slice(0, nMain));
+            if (!wideOdd) expect(ev.offs.slice(0, nMain)).toEqual(stations.slice(0, nMain));
             const sorted = [...ev.offs].sort((a, b) => a - b);
             sorted.forEach((o, k) => expect(o).toBeCloseTo(-sorted[sorted.length - 1 - k]!, 9));
             // ekstra roket ana roketlerden ayrık: burundan (0) ya da en dış istasyondan en az EXTRA_ROCKET_GAP dışarıda
-            for (const o of ev.offs.slice(nMain)) {
+            for (const o of wideOdd ? ev.offs : ev.offs.slice(nMain)) {
               if (o !== 0) expect(Math.abs(o)).toBeGreaterThanOrEqual(outer + EXTRA_ROCKET_GAP - 1e-9);
             }
             // yeni mermiler olaydaki ofsetlerle aynı yerde doğar (bir kare ilerlemiş), içe yakınsar
@@ -76,7 +78,7 @@ describe('roket istasyonları (hardpoint)', () => {
             expect(fresh.length).toBe(n);
             fresh.forEach((b, k) => {
               const off = ev.offs[k]!;
-              const conv = ROCKET_CONVERGE * (k >= nMain ? EXTRA_ROCKET_CONVERGE_MUL : 1);
+              const conv = ROCKET_CONVERGE * (wideOdd || k >= nMain ? EXTRA_ROCKET_CONVERGE_MUL : 1);
               expect(b.x - w.player.x).toBeCloseTo(off, 1);
               expect(b.vx).toBeCloseTo(-off * conv + off * screenSpread(b.z - w.scroll, b.y) * (BULLET_SPEED - w.scrollSpeed), 2);
             });
