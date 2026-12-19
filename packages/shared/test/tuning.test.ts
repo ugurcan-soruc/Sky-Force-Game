@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ENEMY_BULLET_BUDGET,
+  ENEMY_BULLET_CAP,
   MAPS,
   SCROLL_SPEED,
   World,
@@ -25,15 +26,15 @@ const mapOf = (spawns: SpawnEvent[], tuning?: MapTuning, length = 5000): MapDef 
 const withId = (id: string, length = 480): MapDef => ({ ...mapById('1-1'), id, length, spawns: [], tuning: undefined });
 
 describe('resolveTuning', () => {
-  it('1-1 için varsayılan 1 e yakın: hp > 1, atış aralığı <= 1, mermi hızı > 1', () => {
+  it('1-1 için varsayılan kolay başlar: hp > 1, atış aralığı > 1, mermi hızı < 1', () => {
     // varsayılan formül (harita verisindeki açık tuning değil): 1-1 verisi artık açık tuning taşır (zorluk raporu)
     const t = resolveTuning({ ...mapById('1-1'), tuning: undefined });
     expect(t.hp).toBeCloseTo(1.02, 9);
     expect(t.density).toBe(1);
     expect(t.hp).toBeGreaterThan(1);
-    expect(t.fireInterval).toBeCloseTo(1.0, 9);
-    expect(t.fireInterval).toBeLessThanOrEqual(1);
-    expect(t.bulletSpeed).toBeCloseTo(1.02, 9);
+    expect(t.fireInterval).toBeCloseTo(1.25, 9);
+    expect(t.fireInterval).toBeGreaterThan(1);
+    expect(t.bulletSpeed).toBeCloseTo(0.9, 9);
     expect(t.easeIn).toBe(1.05);
     expect(t.easeLen).toBeCloseTo(0.25 * mapById('1-1').length, 9);
   });
@@ -50,16 +51,16 @@ describe('resolveTuning', () => {
     expect(late.hp).toBe(1.6);
     expect(late.density).toBe(1.4);
     expect(late.unitHp).toBe(2);
-    expect(late.fireInterval).toBe(0.8);
-    expect(late.bulletSpeed).toBe(1.2);
+    expect(late.fireInterval).toBe(0.55);
+    expect(late.bulletSpeed).toBe(1.3);
   });
 
   it('map.tuning alanları varsayılanı ezer, verilmeyenler varsayılan kalır', () => {
     const t = resolveTuning({ ...withId('1-1'), tuning: { hp: 2, easeLen: 50 } });
     expect(t.hp).toBe(2);
     expect(t.easeLen).toBe(50);
-    expect(t.fireInterval).toBeCloseTo(1.0, 9);
-    expect(t.bulletSpeed).toBeCloseTo(1.02, 9);
+    expect(t.fireInterval).toBeCloseTo(1.25, 9);
+    expect(t.bulletSpeed).toBeCloseTo(0.9, 9);
   });
 
   it('World kurucuda bir kez çözer (world.tuning)', () => {
@@ -194,13 +195,13 @@ describe('zorluk çarpanları dünyada', () => {
 
   describe('ekran mermi bütçesi (ENEMY_BULLET_BUDGET)', () => {
     /** ekran dışı kalmayan, zararsız sahte düşman mermilerini bütçe kadar tutar */
-    const topUp = (w: World) => {
-      while (w.enemyBullets.length < ENEMY_BULLET_BUDGET) w.enemyBullets.push({ x: 9, y: 0, z: w.scroll + 30, vx: 0, vz: w.scrollSpeed, dmg: 0, life: 3, shot: 'shell', y0: 0 });
+    const topUp = (w: World, n: number = ENEMY_BULLET_BUDGET) => {
+      while (w.enemyBullets.length < n) w.enemyBullets.push({ x: 9, y: 0, z: w.scroll + 30, vx: 0, vz: w.scrollSpeed, dmg: 0, life: 3, shot: 'shell', y0: 0 });
     };
-    const fires = (w: World, frames: number, full: boolean) => {
+    const fires = (w: World, frames: number, full: boolean, fill?: number) => {
       let n = 0;
       for (let f = 0; f < frames; f++) {
-        if (full) topUp(w);
+        if (full) topUp(w, fill);
         w.step(idle);
         n += w.events.filter((ev) => ev.type === 'enemyFire').length;
       }
@@ -215,8 +216,9 @@ describe('zorluk çarpanları dünyada', () => {
     });
 
     it('bütçe doluyken boss ateşe devam eder', () => {
+      // ekran tavanı (ENEMY_BULLET_CAP_BOSS) bütçeden düşük: boss, normal tavan (ENEMY_BULLET_CAP) doluyken kendi tavanına dek ateş eder
       const a = arena({ ...NEUTRAL }, { interval: 0.5 }, true);
-      expect(fires(a.w, 60 * 3, true)).toBeGreaterThanOrEqual(4);
+      expect(fires(a.w, 60 * 3, true, ENEMY_BULLET_CAP)).toBeGreaterThanOrEqual(4);
     });
 
     it('eski fire yolu (helikopter) da bütçeye uyar', () => {
@@ -235,9 +237,9 @@ describe('zorluk çarpanları dünyada', () => {
       expect(heliFires(true)).toBe(0);
     });
 
-    it('bütçe altında ateş serbest (sınır: BUDGET - 1 mermi)', () => {
+    it('bütçe altında ateş serbest (sınır: ekran tavanı - 1 mermi; tavan bütçeden düşük)', () => {
       const a = arena({ ...NEUTRAL }, { interval: 0.5 });
-      for (let i = 0; i < ENEMY_BULLET_BUDGET - 1; i++) a.w.enemyBullets.push({ x: 9, y: 0, z: a.w.scroll + 30, vx: 0, vz: a.w.scrollSpeed, dmg: 0, life: 3, shot: 'shell', y0: 0 });
+      for (let i = 0; i < ENEMY_BULLET_CAP - 1; i++) a.w.enemyBullets.push({ x: 9, y: 0, z: a.w.scroll + 30, vx: 0, vz: a.w.scrollSpeed, dmg: 0, life: 3, shot: 'shell', y0: 0 });
       expect(fires(a.w, 60, false)).toBeGreaterThanOrEqual(1);
     });
   });

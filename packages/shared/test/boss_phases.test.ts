@@ -3,6 +3,8 @@ import { dodge } from './escape.helpers';
 import { refill } from './boss.helpers';
 import {
   BOAT_YAW_CLAMP,
+  BOSS_PHASE_DROP_CHANCE,
+  PHASE_DROP_KINDS,
   BOAT_YAW_DOWN,
   ENEMIES,
   FIELD,
@@ -171,17 +173,40 @@ describe('boss verisi: evreler, zırh, hareket', () => {
 });
 
 // ---------------------------------------------------------------------------------------------------------------------
+describe('evre sonu düşüşü', () => {
+  const stageUp = (r: number[]) => {
+    const { w, e } = holdWorld('gunship');
+    let i = 0;
+    (w as unknown as { phaseRng: { next: () => number } }).phaseRng = { next: () => r[i++ % r.length]! };
+    const before = w.pickups.length;
+    strike(w, e, ...partPos(e, partIdx(e, 'cannon')), 1e4); // kanon yok olur, evre 1 sürer
+    strike(w, e, ...partPos(e, partIdx(e, 'pod_l')), 1e4); // evre 1 -> 2
+    expect(e.stage).toBe(2);
+    return w.pickups.slice(before);
+  };
+  it('zar BOSS_PHASE_DROP_CHANCE altındaysa evre bitince bir pickup düşer; tür 6 türe eşit bölünür, mıknatıs yok', () => {
+    expect(BOSS_PHASE_DROP_CHANCE).toBe(0.05);
+    expect(PHASE_DROP_KINDS).not.toContain('magnet');
+    expect(stageUp([0, 0]).map((p) => p.kind)).toEqual(['weapon']);
+    expect(stageUp([0.049, 0.99]).map((p) => p.kind)).toEqual(['slowmo']);
+    expect(stageUp([0.04, 3 / 6 + 0.01]).map((p) => p.kind)).toEqual(['power']);
+  });
+  it('zar BOSS_PHASE_DROP_CHANCE ve üstündeyse düşmez', () => {
+    expect(stageUp([0.05, 0])).toHaveLength(0);
+  });
+});
+
 describe('evre geçişi', () => {
-  it('can %66 sınırında hasar kesilir: evre 2, bossPhase(stage) bir kez, 1,8 sn dokunulmazlık (hasar işlemez); sonra hasar yeniden işler', () => {
+  it('can %75 sınırında hasar kesilir: evre 2, bossPhase(stage) bir kez, 1,8 sn dokunulmazlık (hasar işlemez); sonra hasar yeniden işler', () => {
     const { w, e } = holdWorld('gunship');
     const cannon = partIdx(e, 'cannon');
     const podL = partIdx(e, 'pod_l');
-    strike(w, e, ...partPos(e, cannon), 1e4); // kanon yok olur: hp 2/3'ün üstünde kalır
+    strike(w, e, ...partPos(e, cannon), 1e4); // kanon yok olur: hp %75'in üstünde kalır
     expect(e.stage).toBe(1);
-    expect(e.hp).toBeGreaterThan(e.maxHp * (2 / 3));
+    expect(e.hp).toBeGreaterThan(e.maxHp * 0.75);
     // pod_l'ye büyük vuruş: yalnız evre sınırına kadar işler, artan hasar silinir
     strike(w, e, ...partPos(e, podL), 1e4);
-    expect(e.hp).toBeCloseTo(e.maxHp * (2 / 3), 9);
+    expect(e.hp).toBeCloseTo(e.maxHp * 0.75, 9);
     expect(e.parts![podL]!.alive, 'sınırdaki parça yok olmadı').toBe(true);
     expect(e.stage).toBe(2);
     expect(e.phaseInvuln).toBeCloseTo(1.8, 9);
@@ -204,9 +229,9 @@ describe('evre geçişi', () => {
     expect(e.parts![podL]!.alive).toBe(false);
   });
 
-  it('can %33 sınırı: evre 3; geçiş sırasında boss ateş etmez ve atış sayaçları nefes payıyla ertelenir', () => {
+  it('can %45 sınırı: evre 3; geçiş sırasında boss ateş etmez ve atış sayaçları nefes payıyla ertelenir', () => {
     const { w, e } = holdWorld('bomber', 2);
-    const floor = e.maxHp / 3;
+    const floor = e.maxHp * 0.45;
     // evre 2 sınırına kadar çekirdekten götür (testte doğrudan): bir sonraki vuruş sınırı aşar
     e.hp = floor + 3;
     const part = partIdx(e, 'turret_top');

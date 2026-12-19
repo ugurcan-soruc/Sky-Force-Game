@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { ARMOR_BROKEN_TEXT, BOSS_STAGE_MARKS, shieldAlpha, stageMarkPercents, stageToastText, warnFrac, warnGlowScale } from '../src/ui/bossFx';
 
 describe('boss evre / uyarı yardımcıları', () => {
-  it('evre çentikleri %66.7 ve %33.3', () => {
+  it('evre çentikleri %75 ve %45', () => {
     expect(BOSS_STAGE_MARKS).toHaveLength(2);
-    expect(stageMarkPercents()).toEqual([66.7, 33.3]);
+    expect(stageMarkPercents()).toEqual([75, 45]);
   });
   it('evre toast metni', () => {
     expect(stageToastText(2)).toBe('EVRE 2');

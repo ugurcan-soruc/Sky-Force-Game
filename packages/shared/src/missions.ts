@@ -57,7 +57,7 @@ export function missionLabel(m: MissionDef): string {
     case 'noRepair':
       return 'Tamir noktası kullanmadan bitir';
     case 'noBomb':
-      return 'Hiç bomba kullanma';
+      return 'Hiç MAM kullanma';
     case 'chain':
       return `Zincir çarpanını ×${m.value}'e çıkar`;
   }

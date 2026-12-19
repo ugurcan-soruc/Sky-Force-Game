@@ -370,7 +370,7 @@ describe('kara boss: kaçış modeli kaydırma duruşunu doğru öngörür (isab
 });
 
 describe('boss olmayan helikopter ve tank davranışı değişmedi', () => {
-  it('helikopter: yaw tanımsız (silah ofseti ham), bekleme süresi sonrası ekrandan kaçmaz', () => {
+  it('helikopter: yaw tanımsız (silah ofseti ham), boss değil: jet gibi geçip ekrandan çıkar', () => {
     const w = new World({ ...mapById('2-1'), length: 5000, spawns: [{ at: 0, enemy: 'helicopter', pattern: 'line', count: 1, x: 0 }], tuning: NEUTRAL }, 'tb2', { god: true });
     for (let i = 0; i < 60 * 3; i++) w.step(idle);
     const h = w.enemies.find((e) => e.def.id === 'helicopter')!;
@@ -381,7 +381,7 @@ describe('boss olmayan helikopter ve tank davranışı değişmedi', () => {
       const hh = w.enemies.find((e) => e.def.id === 'helicopter');
       if (hh) hh.hp = hh.maxHp;
     }
-    expect(w.enemies.some((e) => e.def.id === 'helicopter')).toBe(true); // üste geri çekilir, kalır
+    expect(w.enemies.some((e) => e.def.id === 'helicopter')).toBe(false); // geçip yandan çıktı (boss bekleme davranışı yok)
   });
 });
 

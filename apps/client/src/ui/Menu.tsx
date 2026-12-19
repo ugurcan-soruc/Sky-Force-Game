@@ -39,7 +39,7 @@ export function Menu({ c }: { c: Controller }) {
         variants={{ hidden: { y: -60, opacity: 0 }, show: { y: 0, opacity: 1, transition: { delay: 0.2, duration: 0.6, ease: [0.16, 1, 0.3, 1] } }, exit: { y: -60, opacity: 0, transition: { duration: 0.35 } } }}
       >
         <div className="chip panel">
-          <span className="label">Pilot</span>
+          <span className="label">Operatör</span>
           <span className="chip-val">Sv {p.pilotLevel}</span>
         </div>
         <div className="chip panel">
@@ -166,7 +166,7 @@ function AircraftCard({ c, id, onPrev, onNext }: { c: Controller; id: string; on
             <div className="label">{ac.role}</div>
             <div className="ac-name">{ac.name}</div>
             <div className="ac-sub">
-              {devUnlocked ? <span className="dev-tag">GELİŞTİRİCİ · kayda yazılmaz</span> : unlocked ? <span>Yetenek: {ac.ability.name}</span> : <span className="locked">🔒 Pilot Sv {ac.unlock.pilotLevel} · {fmt.format(ac.unlock.cost)} Öz</span>}
+              {devUnlocked ? <span className="dev-tag">GELİŞTİRİCİ · kayda yazılmaz</span> : unlocked ? <span>Yetenek: {ac.ability.name}</span> : <span className="locked">🔒 Operatör Sv {ac.unlock.pilotLevel} · {fmt.format(ac.unlock.cost)} Öz</span>}
             </div>
           </motion.div>
         </AnimatePresence>

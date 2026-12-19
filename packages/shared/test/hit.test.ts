@@ -5,9 +5,16 @@ import {
   BULLET_SPEED,
   CAM_DZ,
   CAM_Y,
+  DMG_LEN_K,
+  DMG_SPAN_K,
   ENEMY_BULLET_HIT_R,
+  HIT_LEN_K,
+  HIT_SPAN_K,
+  PLAYER_VISUAL_SCALE,
   World,
+  enemyById,
   hitsPlayerShape,
+  shapeHalfWidth,
   inPlayerBulletField,
   mapById,
   munitionSpeedFactor,
@@ -50,9 +57,9 @@ describe('uçak vuruş şekli (düşman mermisi)', () => {
 
   for (const ac of AIRCRAFT) {
     const h = ac.stats.hit;
-    const tipX = (h.span / 2) * 0.9;
+    const tipX = (h.span / 2) * DMG_SPAN_K;
 
-    it(`${ac.id}: kanat ucundaki düşman mermisi isabet eder`, () => {
+    it(`${ac.id}: hasar çekirdeğinin kanat ucundaki düşman mermisi isabet eder`, () => {
       const w = new World(emptyMap(), ac.id);
       dropEnemyBullet(w, tipX - 0.05, h.wingZ);
       w.step(idle);
@@ -81,6 +88,33 @@ describe('uçak vuruş şekli (düşman mermisi)', () => {
       expect(hitsPlayerShape(0, (h.length / 2) * 0.9 - 0.05, h, ENEMY_BULLET_HIT_R)).toBe(true);
       expect(hitsPlayerShape(0, (h.length / 2) * 0.9 + ENEMY_BULLET_HIT_R + 0.1, h, ENEMY_BULLET_HIT_R)).toBe(false);
     });
+
+    it(`${ac.id}: hasar çekirdeği: görünen kanadın iç %70'i ve gövdenin tamamı vurulur, kanat uçları vurulmaz`, () => {
+      const hurt = (dx: number, dz: number) => {
+        const w = new World(emptyMap(), ac.id);
+        dropEnemyBullet(w, dx, dz);
+        w.step(idle);
+        return w.player.hp < w.player.maxHp;
+      };
+      // görünen kanat yarı açıklığı (çizim ölçeğiyle)
+      const vis = (h.span / 2) * PLAYER_VISUAL_SCALE;
+      expect(DMG_SPAN_K).toBeCloseTo(0.7 * PLAYER_VISUAL_SCALE, 9);
+      // kanat: görünen açıklığın %70'inin hemen içi vurur, dışı (uç bölgesi) boşa geçer
+      expect(hurt(vis * 0.7 - 0.05, h.wingZ)).toBe(true);
+      expect(hurt(vis * 0.7 + ENEMY_BULLET_HIT_R + 0.1, h.wingZ)).toBe(false);
+      expect(hurt(vis * 0.9, h.wingZ)).toBe(false);
+      // gövde: burun sınırının (length/2 x 0.9) hemen içi vurur
+      expect(DMG_LEN_K).toBe(0.9);
+      expect(hurt(0, (h.length / 2) * 0.9 - 0.05)).toBe(true);
+      expect(hitsPlayerShape(0, (h.length / 2) * 0.9 + ENEMY_BULLET_HIT_R + 0.1, h, ENEMY_BULLET_HIT_R, DMG_SPAN_K, DMG_LEN_K)).toBe(false);
+    });
+
+    it(`${ac.id}: kaçış modeli hasar çekirdeğinden küçük değil (shapeHalfWidth kanat hizasında span/2 x HIT_SPAN_K + r)`, () => {
+      expect(HIT_SPAN_K).toBeGreaterThanOrEqual(DMG_SPAN_K);
+      expect(HIT_LEN_K).toBeGreaterThanOrEqual(DMG_LEN_K);
+      expect(shapeHalfWidth(h.wingZ, h, ENEMY_BULLET_HIT_R)).toBeCloseTo((h.span / 2) * HIT_SPAN_K + ENEMY_BULLET_HIT_R, 9);
+      expect(hitsPlayerShape((h.span / 2) * HIT_SPAN_K - 0.1, h.wingZ, h, ENEMY_BULLET_HIT_R)).toBe(true);
+    });
   }
 
   it('jet gövdesi oyuncuya değse de hasar vermez ve düşman yok olmaz (yalnız mermi hasar verir)', () => {
@@ -96,6 +130,39 @@ describe('uçak vuruş şekli (düşman mermisi)', () => {
     (w as unknown as Internals).collide();
     expect(e.hp).toBeGreaterThan(0);
     expect(p.hp).toBe(p.maxHp);
+  });
+
+  describe('gemi teması hasar vermez (gemiler denizde); hava ve kara teması eskisi gibi', () => {
+    /** düşmanı oyuncunun tam üstüne koyup yalnız çarpışmayı çalıştırır; oyuncunun aldığı hasar */
+    const touch = (enemy: string, pattern: 'line' | 'sea', patch: object = {}) => {
+      const w = new World(emptyMap([{ at: 0, enemy, pattern, count: 1, x: 0 }]), 'tb2');
+      w.step(idle);
+      const e = w.enemies.find((q) => q.def.id === enemy)!;
+      const p = w.player;
+      e.def = { ...e.def, ...patch };
+      e.x = p.x;
+      e.z = p.z;
+      w.enemyBullets = [];
+      w.bullets = []; // oyuncu mermisi düşmanı temastan önce düşürmesin
+      p.invuln = 0;
+      p.hp = p.maxHp;
+      (w as unknown as Internals).collide();
+      return p.maxHp - p.hp;
+    };
+    it('hull\'lı (fırkateyn) ve hull\'sız (hücumbot) gemi, temas hasarı tanımlı olsa da hasar vermez', () => {
+      expect(enemyById('frigate').hull).toBeDefined();
+      expect(enemyById('gunboat').hull).toBeUndefined();
+      expect(touch('frigate', 'sea', { contact: 1 })).toBe(0);
+      expect(touch('gunboat', 'sea', { boss: enemyById('frigate').boss, contact: 1 })).toBe(0);
+    });
+    it('kontrol: hava boss teması (ağır helikopter) ve dron çarpması hasar verir; kara boss teması (contact tanımlıysa) vermeye devam eder, tank vermez', () => {
+      expect(enemyById('gunship').contact).toBeGreaterThan(0);
+      expect(touch('gunship', 'line')).toBeGreaterThan(0);
+      expect(touch('swarm_drone', 'line')).toBeGreaterThan(0);
+      // kara tanımları doğrudan konur (kara doğuşu kıyıya bağlı): yalnız def alanları çarpışmada kullanılır
+      expect(touch('gunboat', 'sea', { ...enemyById('siege_tank'), contact: 1 })).toBeGreaterThan(0);
+      expect(touch('gunboat', 'sea', enemyById('tank'))).toBe(0);
+    });
   });
 });
 

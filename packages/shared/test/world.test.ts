@@ -141,7 +141,7 @@ describe('hangar', () => {
   it('uçak yalnızca seviye ve Öz yetince açılır; Öz düşer, uçak seçilir', () => {
     const tb3 = AIRCRAFT[1]!;
     const p = createProfile('x', 0);
-    expect(unlockBlocker(p, tb3)).toMatch(/Pilot seviyesi/);
+    expect(unlockBlocker(p, tb3)).toMatch(/Operatör seviyesi/);
     p.pilotLevel = tb3.unlock.pilotLevel;
     p.oz = tb3.unlock.cost - 1;
     expect(unlockBlocker(p, tb3)).toMatch(/Öz eksik/);
@@ -289,37 +289,39 @@ describe('düşman davranışı', () => {
     spawns: [{ at: 5, enemy, pattern, count: 1, x: 0 }],
   });
 
-  it('helikopter oyuncunun önünde asılı kalır, sonra üste geri çekilir ama ekrandan kaçmaz', () => {
+  it('helikopter oyuncunun önündeki hatta iner, en az 3 sn ekranda kalır, sonra yandan çıkar (oyuncunun üstünden geçmez)', () => {
     const F = FIELD;
     const w = new World(only('helicopter'), 'tb2', { god: true });
-    let hoverSteps = 0;
+    let seenT = 0;
     let firstRel = 0;
-    let lastRel = 0;
+    let minRel = Infinity;
     let arrived = false;
-    let offAfterArrive = 0;
+    let lastX = 0;
+    let spawned = false;
     for (let i = 0; i < 60 * 40; i++) {
       w.step(idle);
       const h = w.enemies.find((e) => e.def.id === 'helicopter');
       if (!h) continue;
+      spawned = true;
       // yalnızca hareketi ölç: oyuncunun otomatik ateşi düşürmesin
       h.hp = 1e9;
       const rel = h.z - w.scroll;
-      if (rel > F.maxDz && rel < F.maxDz + 12) hoverSteps++;
-      if (!arrived && onScreen(h.x, h.y, rel)) {
+      if (onScreen(h.x, h.y, rel)) {
+        seenT += 1 / 60;
+        if (!arrived) firstRel = rel;
         arrived = true;
-        firstRel = rel;
       }
-      if (arrived && !onScreen(h.x, h.y, rel)) offAfterArrive++;
-      lastRel = rel;
+      minRel = Math.min(minRel, rel);
+      lastX = h.x;
     }
-    // ~7 sn bekleme (geliş hariç en az 4 sn)
-    expect(hoverSteps).toBeGreaterThan(60 * 4);
-    // 40 sn sonra hâlâ sahada ve ekranda: kaçmadı
-    expect(w.enemies.some((e) => e.def.id === 'helicopter')).toBe(true);
-    expect(offAfterArrive).toBe(0);
-    // bekleme hattından üste doğru geri çekildi
-    expect(lastRel).toBeGreaterThan(F.maxDz + 7 + 1);
+    expect(spawned).toBe(true);
     expect(firstRel).toBeGreaterThan(0);
+    expect(seenT).toBeGreaterThanOrEqual(3);
+    // oyuncu bölgesinin önünde kalır (aşağıdan değil yandan çıkar)
+    expect(minRel).toBeGreaterThan(F.maxDz);
+    // 40 sn içinde sahadan çıktı; son görüldüğü yer alan kenarının dışı
+    expect(w.enemies.some((e) => e.def.id === 'helicopter')).toBe(false);
+    expect(Math.abs(lastX)).toBeGreaterThan(F.halfW);
   });
 
   it('korvet tek atışta 3 mermilik yelpaze atar', () => {

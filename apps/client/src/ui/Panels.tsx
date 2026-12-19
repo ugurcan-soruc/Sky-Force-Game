@@ -81,7 +81,7 @@ export function Hangar({ c }: { c: Controller }) {
   const upOpen = c.upgradesOpen();
   const open = (v: boolean) => ui.set({ hangarSheet: v });
   return (
-    <Shell c={c} title="HANGAR" kicker={`Pilot Sv ${store.profile.pilotLevel}`} className="sp-hangar" overlay={<HangarTour c={c} />}>
+    <Shell c={c} title="HANGAR" kicker={`Operatör Sv ${store.profile.pilotLevel}`} className="sp-hangar" overlay={<HangarTour c={c} />}>
       <div className="hg-bay">
         <button className="hg-arrow left" aria-label="Önceki uçak" onClick={() => c.hangarStep(-1)}>
           <HgArrowIcon />
@@ -98,7 +98,7 @@ export function Hangar({ c }: { c: Controller }) {
           <div className="hg-hint label">{upOpen ? 'Geliştirmek için uçağa dokun' : 'Geliştirmeler Doktor Ece katılınca açılır'}</div>
         ) : (
           <div className="hg-lockline">
-            🔒 KİLİTLİ · Pilot Sv {ac.unlock.pilotLevel} · {fmt.format(ac.unlock.cost)} Öz
+            🔒 KİLİTLİ · Operatör Sv {ac.unlock.pilotLevel} · {fmt.format(ac.unlock.cost)} Öz
           </div>
         )}
         <div className="hg-dots">
@@ -184,7 +184,7 @@ export function Hangar({ c }: { c: Controller }) {
               ) : (
                 <>
                   <div className="hg-note">
-                    Açılış: Pilot Sv {ac.unlock.pilotLevel} · {fmt.format(ac.unlock.cost)} Öz
+                    Açılış: Operatör Sv {ac.unlock.pilotLevel} · {fmt.format(ac.unlock.cost)} Öz
                     {c.isUnlocked(ac.id) && <span className="dev-tag"> · geliştirici modunda uçulabilir</span>}
                   </div>
                   <button className="btn primary" disabled={blocker !== null} onClick={() => c.unlockAircraft(ac.id)}>

@@ -89,6 +89,10 @@ export const PICKUP_STYLE: Record<PickupKind, { hex: string; rgb: [number, numbe
   overdrive: { hex: '#3cf0ff', rgb: [0.24, 0.94, 1], label: 'GÜDÜM' },
   heal: { hex: '#4cf06c', rgb: [0.3, 0.94, 0.42], label: 'ONARIM +30' },
   shield: { hex: '#5aa8ff', rgb: [0.35, 0.66, 1], label: 'KALKAN' },
+  power: { hex: '#ff3b3b', rgb: [1, 0.23, 0.23], label: 'GÜÇLÜ MERMİ' },
+  pierce: { hex: '#b46bff', rgb: [0.71, 0.42, 1], label: 'DELİCİ' },
+  magnet: { hex: '#ffd23c', rgb: [1, 0.82, 0.24], label: 'MIKNATIS' },
+  slowmo: { hex: '#ff8fd0', rgb: [1, 0.56, 0.82], label: 'YAVAŞ ZAMAN' },
 };
 
 function pill(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
@@ -197,6 +201,65 @@ export function pickupBadgeTexture(scene: Scene, kind: PickupKind): Texture {
     ctx.lineTo(-22, 84);
     ctx.lineTo(38, -16);
     ctx.lineTo(6, -16);
+    ctx.closePath();
+    ctx.fill();
+  } else if (kind === 'power') {
+    // kalın mermi + "x1,5"
+    ctx.beginPath();
+    ctx.moveTo(-58, 70);
+    ctx.lineTo(-58, -30);
+    ctx.quadraticCurveTo(-58, -82, -26, -88);
+    ctx.quadraticCurveTo(6, -82, 6, -30);
+    ctx.lineTo(6, 70);
+    ctx.closePath();
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = st.hex;
+    ctx.fillRect(-58, 40, 64, 12);
+    ctx.font = 'bold 52px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 10;
+    ctx.strokeStyle = 'rgba(7,12,22,0.95)';
+    ctx.strokeText('x1,5', 44, 30);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText('x1,5', 44, 30);
+  } else if (kind === 'pierce') {
+    // iki levhayı delip geçen ok
+    ctx.fillRect(-60, -6, 120, 14);
+    ctx.fillRect(-60, 38, 120, 14);
+    ctx.fillRect(-9, -50, 18, 136);
+    ctx.beginPath();
+    ctx.moveTo(0, -90);
+    ctx.lineTo(34, -44);
+    ctx.lineTo(-34, -44);
+    ctx.closePath();
+    ctx.fill();
+  } else if (kind === 'magnet') {
+    // at nalı mıknatıs (uçları renkli)
+    ctx.lineWidth = 34;
+    ctx.strokeStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(0, 10, 50, 0, Math.PI);
+    ctx.stroke();
+    ctx.fillRect(-67, -60, 34, 70);
+    ctx.fillRect(33, -60, 34, 70);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = st.hex;
+    ctx.fillRect(-67, -84, 34, 26);
+    ctx.fillRect(33, -84, 34, 26);
+  } else if (kind === 'slowmo') {
+    // kum saati
+    ctx.fillRect(-56, -86, 112, 14);
+    ctx.fillRect(-56, 72, 112, 14);
+    ctx.beginPath();
+    ctx.moveTo(-46, -72);
+    ctx.lineTo(46, -72);
+    ctx.lineTo(6, 0);
+    ctx.lineTo(46, 72);
+    ctx.lineTo(-46, 72);
+    ctx.lineTo(-6, 0);
     ctx.closePath();
     ctx.fill();
   } else if (kind === 'shield') {
@@ -329,6 +392,10 @@ export function createFxTextures(scene: Scene): FxTextures {
       overdrive: pickupBadgeTexture(scene, 'overdrive'),
       heal: pickupBadgeTexture(scene, 'heal'),
       shield: pickupBadgeTexture(scene, 'shield'),
+      power: pickupBadgeTexture(scene, 'power'),
+      pierce: pickupBadgeTexture(scene, 'pierce'),
+      magnet: pickupBadgeTexture(scene, 'magnet'),
+      slowmo: pickupBadgeTexture(scene, 'slowmo'),
     },
     pickupRing: pickupRingTexture(scene),
     pickupGlow: radialTexture(scene, 'tx_pk_glow', [

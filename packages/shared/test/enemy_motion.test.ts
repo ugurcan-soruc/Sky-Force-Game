@@ -301,6 +301,45 @@ describe('helikopter: yer değiştirerek ateş eder', () => {
   });
 });
 
+describe('helikopter ve eğik rotorlu: jet gibi geçer (ekranda en az 3 sn, sonra çıkar)', () => {
+  for (const id of ['helicopter', 'tiltrotor']) {
+    for (const entry of [undefined, 'arc'] as const) {
+      it(`${id}${entry ? ' (arc)' : ''}: hasar almadan bırakılınca ekrana girer, >= 3 sn görünür kalır, yandan çıkıp <= 15 sn içinde silinir`, () => {
+        const w = world({ enemy: id, pattern: 'line', count: 1, x: entry ? -2 : 0, ...(entry ? { entry, side: -1 as const } : {}) });
+        w.step(idle);
+        const uid = w.enemies.find((q) => q.def.id === id)!.uid;
+        let seen = 0;
+        let gone = -1;
+        for (let i = 0; i < 60 * 20; i++) {
+          w.step(idle);
+          const h = w.enemies.find((q) => q.uid === uid);
+          if (!h) {
+            gone = i * DT;
+            break;
+          }
+          expect(h.hp).toBe(h.maxHp); // oyuncu ateş etmiyor: hasar almadı
+          if (onScreen(h.x, h.y, h.z - w.scroll)) seen += DT;
+        }
+        expect(seen).toBeGreaterThanOrEqual(3);
+        expect(gone).toBeGreaterThan(0);
+        expect(gone).toBeLessThanOrEqual(15);
+      });
+    }
+  }
+
+  it('boss ağır helikopter (gunship) geçip çıkmaz, bekler', () => {
+    const w = world({ enemy: 'gunship', pattern: 'line', count: 1, x: 0 });
+    for (let i = 0; i < 60 * 30; i++) {
+      w.step(idle);
+      const g = w.enemies.find((q) => q.def.id === 'gunship');
+      if (g) g.hp = g.maxHp;
+    }
+    const g = w.enemies.find((q) => q.def.id === 'gunship');
+    expect(g).toBeDefined();
+    expect(onScreen(g!.x, g!.y, g!.z - w.scroll)).toBe(true);
+  });
+});
+
 describe('botların dalgalı rotası', () => {
   it('devriye botu ve torpido botu zikzak çizer (x aralığı >= 1,5), pruva sınırlı yatar; korvet ve hücumbot da dalgalanır', () => {
     for (const id of ['patrol_boat', 'torpedo_boat', 'corvette', 'gunboat']) {

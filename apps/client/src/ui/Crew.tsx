@@ -11,9 +11,9 @@ const CREW: { id: Speaker; call: string; name: string; role: string; text: strin
   { id: 'kontrol', call: 'Kontrol', name: 'Sevda Yazıcı', role: 'Hat ve harekât', text: 'Eski hava trafik kontrolörü. Ekranlara artık güvenmiyor; her şeyi kurşun kalemle bir deftere de yazıyor. Sesi hiç yükselmez, hangarda en geç yatan ve en erken kalkan odur.' },
   { id: 'koca', call: 'Koca', name: 'Rıza', role: 'Silah ve sensör operatörü', text: 'Yıllarca donanmada çarkçıbaşı olarak çalıştı. Yemeği herkese o pişirir, kavgaları o ayırır, en zor işi o ister. Kendi derdini hiç masaya koymaz.' },
   { id: 'caylak', call: 'Çaylak', name: 'Damla Yıldız', role: 'Teknisyen', text: 'On dokuz yaşında, tulumu ona büyük gelen teknisyen. Dronların en dar yerine bir tek onun eli girer. Tamir ettiği her drona bir isim takar.' },
-  { id: 'usta', call: 'Usta', name: 'Nurettin', role: 'Akıl hocası', text: 'Yetmişine yaklaşmış eski bir savaş pilotu. Gözleri artık uçmasına izin vermiyor ama hangarda herkes ona danışır. Çay demlemeden konuşmaya başlamaz.' },
+  { id: 'usta', call: 'Usta', name: 'Nurettin', role: 'Akıl hocası', text: 'Yetmişine yaklaşmış eski bir İHA operatörü. Gözleri artık ekranları eskisi gibi okumasına izin vermiyor ama hangarda herkes ona danışır. Çay demlemeden konuşmaya başlamaz.' },
   { id: 'ece', call: 'Doktor', name: 'Ece Tuna', role: 'Bilim', text: "Öz'ü ilk bulan araştırmacı. Hangarın kristal dolabının başında durur; Öz'den bir canlıdan söz eder gibi \"o\" diye bahseder." },
-  { id: 'kurtarma', call: 'Kurtarma', name: 'Ayla Şen', role: 'Kurtarma helikopteri pilotu', text: 'Beyaz-kırmızı helikopterin neşeli pilotu. Kimin bindiğini, kaç kişi olduğunu hep söyler; kendinden de üçüncü kişi diye söz eder: "Kurtarma, iş başında!"' },
+  { id: 'kurtarma', call: 'Kurtarma', name: 'Ayla Şen', role: 'Kurtarma helikopteri operatörü', text: 'Beyaz-kırmızı helikopterin neşeli operatörü. Kimin bindiğini, kaç kişi olduğunu hep söyler; kendinden de üçüncü kişi diye söz eder: "Kurtarma, iş başında!"' },
   { id: 'deniz', call: 'Tanık', name: 'Deniz Yıldız', role: "Fener Burnu'ndan", text: 'Fener bekçisi dedesinin yanında kalan on yaşında bir kız. Her gece fenerin ışığını yakar; dedesi "biri bakıyorsa ışığı görsün" der.' },
 ];
 

@@ -134,7 +134,7 @@ function goalLabel(id: string): string {
     case 'noRepair':
       return 'TAMİRSİZ';
     case 'noBomb':
-      return 'BOMBASIZ';
+      return "MAM'SIZ";
     case 'chain':
       return 'ZİNCİR';
     default:
@@ -171,6 +171,7 @@ export function Hud({ c }: { c: Controller }) {
   const outro = useUi((s) => s.screen === 'outro');
   return (
     <motion.div className={`hud${hasBoss ? ' has-boss' : ''}${outro ? ' outro' : ''}`} initial="hidden" animate="show" exit="exit">
+      <SlowTint />
       <motion.div
         className="hud-top"
         variants={{
@@ -320,6 +321,37 @@ function HullPanel() {
           </span>
         </div>
       )}
+      <BuffBar k="powerFrac" label="GÜÇLÜ MERMİ" tone="power" />
+      <BuffBar k="pierceFrac" label="DELİCİ" tone="pierce" />
+      <BuffBar k="magnetFrac" label="MIKNATIS" tone="magnet" />
+      <BuffBar k="slowFrac" label="YAVAŞ ZAMAN" tone="slowmo" />
+    </div>
+  );
+}
+
+/** zaman yavaşlatma etkinken hafif renk tonu (tek statik katman; olaya tıklamayı engellemez) */
+function SlowTint() {
+  const on = useUi((s) => s.hud.slowFrac > 0);
+  return on ? <div className="slowmo-tint" /> : null;
+}
+
+/** süreli güçlendirme göstergesi (GÜDÜMLÜ çubuğu gibi): yalnız etkinken görünür, kalan süreyle kısalır */
+function BuffBar({ k, label, tone }: { k: 'powerFrac' | 'pierceFrac' | 'magnetFrac' | 'slowFrac'; label: string; tone: string }) {
+  const on = useUi((s) => s.hud[k] > 0);
+  const el = useRef<HTMLSpanElement>(null);
+  useUiDom(
+    (s) => q(s.hud[k]),
+    (v) => {
+      if (el.current) el.current.style.transform = `scaleX(${v})`;
+    },
+  );
+  if (!on) return null;
+  return (
+    <div className={`overdrive-bar buff-${tone}`}>
+      <span className="label">{label}</span>
+      <span className="overdrive-track">
+        <span ref={el} style={{ transform: `scaleX(${q(ui.get().hud[k])})` }} />
+      </span>
     </div>
   );
 }
@@ -359,26 +391,30 @@ function AbilityButton({ c }: { c: Controller }) {
 function BombButton({ c }: { c: Controller }) {
   const cooling = useUi((s) => s.hud.bombCd > 0);
   const fill = useRef<HTMLSpanElement>(null);
+  const level = useRef<HTMLSpanElement>(null);
   useUiDom(
     (s) => q(s.hud.bombCd),
     (v) => {
       if (fill.current) fill.current.style.transform = `scaleY(${1 - v})`;
+      // dolum çizgisi: dolan sıvının üst kenarı (ölçeklenmeden, kalınlığı sabit)
+      if (level.current) level.current.style.bottom = `${(1 - v) * 100}%`;
     },
   );
   return (
     <button
-      className={`act bomb interactive ${cooling ? "cooling" : ""}`}
+      className={`act bomb interactive ${cooling ? "cooling" : "ready"}`}
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => {
         e.currentTarget.blur();
         c.dropBomb();
       }}
-      aria-label="Bomba"
+      aria-label="MAM"
     >
       <span ref={fill} className="act-fill" />
+      <span ref={level} className="act-level" />
       <span className="act-icon">●</span>
       <small>
-        BOMBA<span className="kbd-hint"> · B</span>
+        MAM<span className="kbd-hint"> · B</span>
       </small>
     </button>
   );

@@ -1,22 +1,29 @@
 import { describe, expect, it } from 'vitest';
-import { AIRCRAFT, RANDOM_DROP_OVERDRIVE_SHARE, RANDOM_DROP_WEAPON_SHARE, Rng, World, mapById, randomPickupKind, type InputFrame, type MapDef, type WorldEvent } from '../src';
+import { AIRCRAFT, DROP_TABLE_BIG, DROP_TABLE_BOSS, DROP_TABLE_SMALL, Rng, World, dropChance, mapById, randomPickupKind, type InputFrame, type MapDef, type WorldEvent } from '../src';
 
 const idle: InputFrame = { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
 const emptyMap = (): MapDef => ({ ...mapById('1-1'), length: 5000, spawns: [] });
 type FireEv = Extract<WorldEvent, { type: 'fire' }>;
 
 describe('rastgele pickup türü payları', () => {
-  it('weapon ~%25, overdrive ~%15, heal ~%60 (deterministik rng)', () => {
-    const rng = new Rng(12345);
-    const n = 200000;
-    const c = { weapon: 0, overdrive: 0, heal: 0 } as Record<string, number>;
-    for (let i = 0; i < n; i++) c[randomPickupKind(rng.next())]!++;
-    expect(RANDOM_DROP_WEAPON_SHARE).toBe(0.25);
-    expect(c.weapon! / n).toBeGreaterThan(0.24);
-    expect(c.weapon! / n).toBeLessThan(0.26);
-    expect(c.overdrive! / n).toBeCloseTo(RANDOM_DROP_OVERDRIVE_SHARE, 2);
-    expect(c.heal! / n).toBeCloseTo(0.6, 2);
+  it('tablolar: küçük 2/1,5/3,5 + yeni türler 1, büyük 9/5,5/10 + 3, boss 3,4/3/72 + 2 (yüzde)', () => {
+    expect(DROP_TABLE_SMALL).toEqual({ weapon: 0.02, overdrive: 0.015, heal: 0.035, power: 0.01, pierce: 0.01, magnet: 0.01, slowmo: 0.01 });
+    expect(DROP_TABLE_BIG).toEqual({ weapon: 0.09, overdrive: 0.055, heal: 0.1, power: 0.03, pierce: 0.03, magnet: 0.03, slowmo: 0.03 });
+    expect(DROP_TABLE_BOSS).toEqual({ weapon: 0.034, overdrive: 0.03, heal: 0.72, power: 0.02, pierce: 0.02, magnet: 0.02, slowmo: 0.02 });
   });
+
+  for (const [name, t] of [['küçük', DROP_TABLE_SMALL], ['büyük', DROP_TABLE_BIG], ['boss', DROP_TABLE_BOSS]] as const) {
+    it(`${name}: tür payları tablo oranında (deterministik rng)`, () => {
+      const rng = new Rng(12345);
+      const n = 200000;
+      const kinds = ['weapon', 'overdrive', 'heal', 'power', 'pierce', 'magnet', 'slowmo'] as const;
+      const c: Record<string, number> = {};
+      for (const k of kinds) c[k] = 0;
+      for (let i = 0; i < n; i++) c[randomPickupKind(rng.next(), t)]!++;
+      const total = dropChance(t);
+      for (const k of kinds) expect(c[k]! / n).toBeCloseTo(t[k] / total, 2);
+    });
+  }
 });
 
 describe('tek tip roket', () => {

@@ -235,6 +235,37 @@ export function WorldMap({ c, tier, canFly }: { c: Controller; tier: Tier; canFl
     el.scrollTop = Math.max(0, current.y * scale - el.clientHeight * 0.55);
   }, [current]);
 
+  // fareyle sürükleyerek kaydırma (dokunmatikte tarayıcı zaten kaydırır); 5 px'ten uzun sürükleme ardından gelen tıklamayı yutar
+  const drag = useRef<{ y: number; top: number; moved: boolean } | null>(null);
+  const eatClick = useRef(false);
+  const onDragDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    drag.current = { y: e.clientY, top: e.currentTarget.scrollTop, moved: false };
+  };
+  const onDragMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (!d) return;
+    const dy = e.clientY - d.y;
+    if (!d.moved && Math.abs(dy) < 5) return;
+    if (!d.moved) {
+      d.moved = true;
+      e.currentTarget.setPointerCapture(e.pointerId);
+    }
+    e.currentTarget.scrollTop = d.top - dy;
+  };
+  const onDragUp = () => {
+    if (drag.current?.moved) {
+      eatClick.current = true;
+      setTimeout(() => (eatClick.current = false), 0);
+    }
+    drag.current = null;
+  };
+  const onDragClick = (e: React.MouseEvent) => {
+    if (!eatClick.current) return;
+    e.stopPropagation();
+    e.preventDefault();
+  };
+
   // uçağın yönü: seçili görevden sonrakine (yoksa öncekinden ona)
   const i = nodes.indexOf(selNode);
   const nxt = nodes[i + 1] ?? selNode;
@@ -267,7 +298,15 @@ export function WorldMap({ c, tier, canFly }: { c: Controller; tier: Tier; canFl
   return (
     <div className="wm">
       <div className="wm-frame">
-        <div className="wm-scroll" ref={scroller}>
+        <div
+          className="wm-scroll"
+          ref={scroller}
+          onPointerDown={onDragDown}
+          onPointerMove={onDragMove}
+          onPointerUp={onDragUp}
+          onPointerCancel={onDragUp}
+          onClickCapture={onDragClick}
+        >
           <svg ref={svgRef} className="wm-svg" viewBox={`0 0 ${W} ${height}`} width="100%" preserveAspectRatio="xMidYMin meet" role="img" aria-label="Sefer haritası">
             <defs>
               <radialGradient id="wmSea" cx="50%" cy="50%" r="75%">

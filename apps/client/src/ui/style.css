@@ -128,8 +128,28 @@ body {
 .floater.pk-weapon,
 .floater.pk-overdrive,
 .floater.pk-heal,
+.floater.pk-power,
+.floater.pk-pierce,
+.floater.pk-magnet,
+.floater.pk-slowmo,
 .floater.lost {
   font-size: clamp(21px, 5.5cqw, 32px);
+}
+.floater.pk-power {
+  color: #ffd6d6;
+  text-shadow: 0 0 10px rgba(255, 59, 59, 1), 0 2px 2px #000;
+}
+.floater.pk-pierce {
+  color: #eedcff;
+  text-shadow: 0 0 10px rgba(180, 107, 255, 1), 0 2px 2px #000;
+}
+.floater.pk-magnet {
+  color: #fff3c4;
+  text-shadow: 0 0 10px rgba(255, 210, 60, 1), 0 2px 2px #000;
+}
+.floater.pk-slowmo {
+  color: #ffe0f2;
+  text-shadow: 0 0 10px rgba(255, 143, 208, 1), 0 2px 2px #000;
 }
 .floater.pk-weapon {
   color: #ffe3b0;

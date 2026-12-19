@@ -122,8 +122,8 @@ export class PartTagBook {
 
 // ---------------------------------------------------------------- evre / uyarı / zırh (saf yardımcılar)
 
-/** Evre eşikleri: toplam canın 2/3'ü ve 1/3'ü (sim BOSS_STAGE_AT ile aynı) */
-export const BOSS_STAGE_MARKS: readonly number[] = [2 / 3, 1 / 3];
+/** Evre eşikleri: toplam canın %75'i ve %45'i (sim BOSS_STAGE_AT ile aynı) */
+export const BOSS_STAGE_MARKS: readonly number[] = [0.75, 0.45];
 
 /** Can çubuğundaki evre çentiklerinin soldan konumu (% olarak, 0..100) */
 export function stageMarkPercents(): number[] {

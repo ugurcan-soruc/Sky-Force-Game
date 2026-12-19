@@ -50,6 +50,11 @@ export interface HudState {
   abilityLocked: boolean;
   abilityActive: boolean;
   overdriveFrac: number;
+  /** süreli güçlendirmelerin kalan oranı (0 = kapalı): güçlü mermi, delici, mıknatıs, yavaş zaman */
+  powerFrac: number;
+  pierceFrac: number;
+  magnetFrac: number;
+  slowFrac: number;
   /** sarf sayaçları (kalkan) */
   /** bomba bekleme oranı (0 = hazır, 1 = yeni atıldı) */
   bombCd: number;
@@ -148,6 +153,10 @@ let state: UiState = {
     abilityLocked: false,
     abilityActive: false,
     overdriveFrac: 0,
+    powerFrac: 0,
+    pierceFrac: 0,
+    magnetFrac: 0,
+    slowFrac: 0,
   },
   boss: null,
   bossBand: null,

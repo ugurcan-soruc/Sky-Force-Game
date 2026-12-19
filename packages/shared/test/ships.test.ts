@@ -337,17 +337,18 @@ describe('silah desenleri', () => {
   });
 
   it('ring: shots mermi 360 dereceye eşit dağılır ve her salvoda halka döner', () => {
-    const { w, collect } = arena([gun({ pattern: 'ring', shots: 12, interval: 1, speed: 3.6 })]);
+    // iki salvo ekran tavanına (ENEMY_BULLET_CAP) sığsın diye 5'li halka
+    const { w, collect } = arena([gun({ pattern: 'ring', shots: 5, interval: 1, speed: 3.6 })]);
     const evs = collect(130);
     expect(evs.length).toBe(2);
-    expect(evs[0]!.bullets).toBe(12);
-    expect(evs[1]!.bullets).toBe(12);
-    const a1 = w.enemyBullets.slice(0, 12).map(angleOf);
-    const a2 = w.enemyBullets.slice(12, 24).map(angleOf);
-    for (let k = 1; k < 12; k++) expect(wrap(a1[k]! - a1[k - 1]!)).toBeCloseTo((Math.PI * 2) / 12, 5);
+    expect(evs[0]!.bullets).toBe(5);
+    expect(evs[1]!.bullets).toBe(5);
+    const a1 = w.enemyBullets.slice(0, 5).map(angleOf);
+    const a2 = w.enemyBullets.slice(5, 10).map(angleOf);
+    for (let k = 1; k < 5; k++) expect(wrap(a1[k]! - a1[k - 1]!)).toBeCloseTo((Math.PI * 2) / 5, 5);
     const rot = wrap(a2[0]! - a1[0]!);
     expect(Math.abs(rot)).toBeGreaterThan(0.05);
-    for (let k = 1; k < 12; k++) expect(wrap(a2[k]! - a1[k]!)).toBeCloseTo(rot, 5);
+    for (let k = 1; k < 5; k++) expect(wrap(a2[k]! - a1[k]!)).toBeCloseTo(rot, 5);
   });
 
   it('burst: seri mermileri burstGap arayla, yön seri başında kilitli; seriler interval arayla', () => {

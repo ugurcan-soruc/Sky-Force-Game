@@ -150,7 +150,7 @@ export function Result({ c }: { c: Controller }) {
               {rw.medalOz > 0 && <small className="label">madalya +{rw.medalOz}</small>}
             </div>
             <div>
-              <span className="label">Pilot Tecrübesi</span>
+              <span className="label">Operatör Tecrübesi</span>
               <span className="mono">+{rw.xp}</span>
             </div>
             <div>

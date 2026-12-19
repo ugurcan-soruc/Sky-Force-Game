@@ -38,7 +38,7 @@ export function createProfile(id: string, now: number): Profile {
   return {
     version: PROFILE_VERSION,
     id,
-    name: 'Pilot',
+    name: 'Operatör',
     createdAt: now,
     oz: 0,
     pilotLevel: 1,
@@ -116,7 +116,7 @@ export function migrateProfile(raw: unknown, id: string, now: number): Profile {
 /** Uçak açma koşulu (pilot seviyesi + Öz). Açılamıyorsa nedenini döner, açılabiliyorsa null. */
 export function unlockBlocker(p: Profile, ac: { id: string; unlock: { pilotLevel: number; cost: number } }): string | null {
   if (p.unlocked.includes(ac.id)) return 'Zaten açık';
-  if (p.pilotLevel < ac.unlock.pilotLevel) return `Pilot seviyesi ${ac.unlock.pilotLevel} gerekli`;
+  if (p.pilotLevel < ac.unlock.pilotLevel) return `Operatör seviyesi ${ac.unlock.pilotLevel} gerekli`;
   if (p.oz < ac.unlock.cost) return `${ac.unlock.cost - p.oz} Öz eksik`;
   return null;
 }

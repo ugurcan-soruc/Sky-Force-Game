@@ -25,8 +25,15 @@
   overscroll-behavior: contain;
   touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(95, 242, 255, 0.5) transparent;
+  /* çubuk gizli: tekerlek, sürükleme ve dokunmayla kayar */
+  scrollbar-width: none;
+  cursor: grab;
+}
+.wm-scroll::-webkit-scrollbar {
+  display: none;
+}
+.wm-scroll:active {
+  cursor: grabbing;
 }
 .wm-svg {
   display: block;

@@ -160,6 +160,7 @@ describe('spiral', () => {
     let second: Bullet | undefined;
     for (let i = 0; i < 60 * 8 && !second; i++) {
       const before = w.fireStats.salvos;
+      w.enemyBullets.length = 0; // ekran tavanı (ENEMY_BULLET_CAP): saha boşalmadan 12'li ikinci salvo sığmaz
       step();
       if (w.fireStats.salvos > before) second = w.enemyBullets[w.enemyBullets.length - arms];
     }
@@ -171,9 +172,10 @@ describe('spiral', () => {
   });
 
   it('kabul edilmeyen salvo (kaçış kapalı) ne mermi ne rezerv bırakır', () => {
-    const { w, step } = arena([gun({ pattern: 'spiral', arms: 4, shots: 4, turn: 0.3, burstGap: 0.1, speed: 3.6, interval: 3, delay: 0.1 })], { escape: true });
+    // sıra (6) + salvo (4) ekran tavanına (ENEMY_BULLET_CAP) sığar; erteleyen yalnız kaçış denetimidir
+    const { w, step } = arena([gun({ pattern: 'spiral', arms: 2, shots: 2, turn: 0.3, burstGap: 0.1, speed: 3.6, interval: 3, delay: 0.1 })], { escape: true });
     // ekranı baştan başa kapatan, oyuncuya yaklaşan mermi sırası: model zaten kapalı, hiçbir yeni salvo kabul edilemez (sıra 20 karede değmez)
-    for (let x = -14; x <= 14; x += 2) w.enemyBullets.push({ x, y: 0, z: w.player.z + 6, vx: 0, vz: SCROLL_SPEED - 3, dmg: 1, life: 4 });
+    for (let x = -12; x <= 12; x += 4.8) w.enemyBullets.push({ x, y: 0, z: w.player.z + 6, vx: 0, vz: SCROLL_SPEED - 3, dmg: 1, life: 4 });
     expect(w.escapeOpen()).toBe(false);
     for (let i = 0; i < 20; i++) step();
     expect(w.fireStats.salvos).toBe(0);
@@ -467,7 +469,7 @@ describe('gerçek boss: ışın süresince süzülme donar', () => {
   });
 });
 
-describe('dodge botu: kalıplı bossa 20 sn isabet 0', () => {
+describe('dodge botu: kalıplı bossa 30 sn isabet 0', () => {
   /** [boss, çekirdek fazı, beklenen tehlike türü ya da füze] */
   const CASES: ReadonlyArray<readonly [string, boolean, 'beam' | 'blast' | 'homing' | 'spiral']> = [
     ['bomber_heavy', true, 'beam'],
@@ -490,7 +492,7 @@ describe('dodge botu: kalıplı bossa 20 sn isabet 0', () => {
       let fired = 0;
       let hits = 0;
       let closed = 0;
-      for (let f = 0; f < 60 * 20; f++) {
+      for (let f = 0; f < 60 * 30; f++) { // ekran tavanında büyük salvo sahanın boşalmasını bekler: pencere 20 -> 30 sn
         keepAlive(e, core);
         p.hp = p.maxHp;
         p.invuln = 0;

@@ -311,8 +311,16 @@ export function setEnemyLightGain(g: number): void {
 
 /** düşman kontur kalınlığı (dünya birimi; ~2-3 piksel), rengi ve konturlanacak en küçük ağ boyu */
 export const ENEMY_OUTLINE_WIDTH = 0.06;
-const ENEMY_OUTLINE_COLOR = new Color3(0.015, 0.02, 0.035);
+const ENEMY_OUTLINE_DARK: RGB = [0.015, 0.02, 0.035];
+/** tüm düşman ağları bu nesneyi paylaşır: yerinde değişince konturlar hemen yeni rengi alır */
+const ENEMY_OUTLINE_COLOR = new Color3(...ENEMY_OUTLINE_DARK);
 const ENEMY_OUTLINE_MIN = 0.5;
+
+/** gökyüzü temasına göre kontur rengi (loş gökte açık kontur koyu zeminde siluet verir; yoksa varsayılan koyu) */
+export function setEnemyOutlineColor(c: readonly [number, number, number] | undefined): void {
+  const [r, g, b] = c ?? ENEMY_OUTLINE_DARK;
+  ENEMY_OUTLINE_COLOR.set(r, g, b);
+}
 
 /**
  * Düşman ağlarına ince koyu kontur (OutlineRenderer): açık kum/kasaba üstünde açık gri gövde zeminden ayrılır.

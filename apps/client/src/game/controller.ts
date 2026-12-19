@@ -1,4 +1,4 @@
-import { AIRCRAFT, CHAPTERS, CONSUMABLE_KINDS, CONSUMABLE_NAMES, SHIELD_DURATION, BOMB_COOLDOWN, MAPS, OVERDRIVE_DURATION, SIM_DT, World, aircraftById, applyRunRewards, SCORING, botInput, buyUpgrade as purchaseUpgrade, enemyById, isMapUnlocked, isTierUnlocked, mapById, markCleared, setTerrain, storyFor, unlockAircraft, unlockBlocker, upgradesUnlocked, HANGAR_TUTORIAL, type ConsumableKind, type PickupKind, type RunResult, type StoryLine, type Tier, type UpgradeKey, type WorldEvent } from '@gokpence/shared';
+import { AIRCRAFT, CHAPTERS, CONSUMABLE_KINDS, CONSUMABLE_NAMES, SHIELD_DURATION, BOMB_COOLDOWN, MAPS, OVERDRIVE_DURATION, PIERCE_DURATION, POWER_DURATION, MAGNET_DURATION, SLOWMO_DURATION, SIM_DT, World, aircraftById, applyRunRewards, SCORING, botInput, buyUpgrade as purchaseUpgrade, enemyById, isMapUnlocked, isTierUnlocked, mapById, markCleared, setTerrain, storyFor, unlockAircraft, unlockBlocker, upgradesUnlocked, HANGAR_TUTORIAL, type ConsumableKind, type PickupKind, type RunResult, type StoryLine, type Tier, type UpgradeKey, type WorldEvent } from '@gokpence/shared';
 import { sfx, type BoomSize, type Volumes } from '../audio/sfx';
 import { RESULT_MUSIC_DELAY } from '../audio/tuning';
 import { DEV_AVAILABLE, devBus, devFlags, gameSpeed, isUnlockAll, type DevCommand } from '../dev/dev';
@@ -281,7 +281,7 @@ export class Controller {
     ui.set({ hangarTour: i + 1 < HANGAR_TOUR.length ? i + 1 : null });
   }
 
-  /** Uçak açma koşulu: pilot seviyesi ve Öz. Neden açılamadığını döner (null = açılabilir). */
+  /** Uçak açma koşulu: operatör seviyesi ve Öz. Neden açılamadığını döner (null = açılabilir). */
   unlockBlocker(id: string): string | null {
     return unlockBlocker(store.profile, aircraftById(id));
   }
@@ -733,7 +733,7 @@ export class Controller {
     this.setPhase('playing');
     this.acc = 0;
     ui.set({ screen: 'game', banner: null });
-    this.toast(`BOŞLUK: ${aircraftById(this.world.aircraftId ?? ui.get().aircraft).ability.name.toLocaleLowerCase('tr')} · Q: kalkan · B: bomba`);
+    this.toast(`BOŞLUK: ${aircraftById(this.world.aircraftId ?? ui.get().aircraft).ability.name.toLocaleLowerCase('tr')} · Q: kalkan · B: MAM`);
     this.radio?.trigger('mapStart');
     if (PERF_ON) perf.playing();
   }
@@ -825,6 +825,11 @@ export class Controller {
         if (w.player.alive) w.player.z += 6 * SIM_DT * (1 + this.phaseT * 3);
         w.player.rollTimer = Math.max(0, w.player.rollTimer - SIM_DT);
         w.player.overdriveTimer = Math.max(0, w.player.overdriveTimer - SIM_DT);
+        // süreli güçlendirme çubukları da outro'da donmasın
+        w.player.powerTimer = Math.max(0, w.player.powerTimer - SIM_DT);
+        w.player.pierceTimer = Math.max(0, w.player.pierceTimer - SIM_DT);
+        w.player.magnetTimer = Math.max(0, w.player.magnetTimer - SIM_DT);
+        w.player.slowTimer = Math.max(0, w.player.slowTimer - SIM_DT);
         w.events.length = 0;
       }
       this.handleEvents(w);
@@ -902,6 +907,10 @@ export class Controller {
       abilityLocked: p.abilityLocked && p.abilityCd > 0,
       abilityActive: p.rollTimer > 0 || p.abilityTimer > 0,
       overdriveFrac: Math.max(0, Math.min(1, p.overdriveTimer / OVERDRIVE_DURATION)),
+      powerFrac: Math.max(0, Math.min(1, p.powerTimer / POWER_DURATION)),
+      pierceFrac: Math.max(0, Math.min(1, p.pierceTimer / PIERCE_DURATION)),
+      magnetFrac: Math.max(0, Math.min(1, p.magnetTimer / MAGNET_DURATION)),
+      slowFrac: Math.max(0, Math.min(1, p.slowTimer / SLOWMO_DURATION)),
       bombCd: p.bombCd / BOMB_COOLDOWN,
       consumables: {
         shield: { count: p.consumables.shield, cap: w.caps.shield, active: Math.max(0, Math.min(1, p.shieldTimer / SHIELD_DURATION)) },
@@ -999,8 +1008,8 @@ export class Controller {
         break;
       }
       case 'pickup':
-        // sfx.pickup yalnız weapon/overdrive/heal bilir; kalkan (sarf) kutusu güç artışı sesini kullanır
-        sfx.pickup(ev.kind === 'shield' ? 'overdrive' : ev.kind, this.pan(ev.x));
+        // sfx.pickup yalnız weapon/overdrive/heal bilir; kalkan (sarf) kutusu ve süreli güçlendirmeler güç artışı sesini kullanır
+        sfx.pickup(ev.kind === 'weapon' || ev.kind === 'heal' ? ev.kind : 'overdrive', this.pan(ev.x));
         if (ev.kind === 'heal' && w.player.hp / w.player.maxHp > LOW_HP_FRAC) this.lowHpOn = false;
         break;
       case 'deflect':
@@ -1060,6 +1069,7 @@ export class Controller {
       this.r.addShake(1);
       p.alive = false;
       p.overdriveTimer = 0;
+      p.powerTimer = p.pierceTimer = p.magnetTimer = p.slowTimer = 0;
     }
     ui.set({
       screen: 'outro',

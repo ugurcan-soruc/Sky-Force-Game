@@ -170,10 +170,23 @@ export const BULLET_RANGE =
 export const PLAYER_RADIUS = 0.75;
 /** düşman mermisinin isabet payı (oyuncu vuruş dikdörtgenine eklenir) */
 export const ENEMY_BULLET_HIT_R = 0.15;
+/**
+ * Oyuncu uçağı oyun kamerasında bu ölçekle çizilir (render). Ganimet toplama (mıknatıs çemberi, silüet)
+ * ekranda görünen boyla hesaplanır; mermi isabet şekli ölçeksiz kalır.
+ */
+export const PLAYER_VISUAL_SCALE = 1.35;
 /** oyuncu gövdesinin yarı eni; kanat yarı eni span/2 x HIT_SPAN_K, gövde yarı boyu length/2 x HIT_LEN_K */
 export const HIT_BODY_HALF_W = 0.3;
-export const HIT_SPAN_K = 0.9;
-export const HIT_LEN_K = 0.9;
+/**
+ * Hasar çekirdeği: gerçek isabet kanat yarı eni span/2 x DMG_SPAN_K, gövde yarı boyu length/2 x DMG_LEN_K ile sayılır.
+ * Kanat: ekranda görünen yarı açıklığın (span/2 x PLAYER_VISUAL_SCALE) iç %70'i vurulur, kanat uçları vurulmaz.
+ * Gövde: boyun tamamı vurulur.
+ */
+export const DMG_SPAN_K = 0.7 * PLAYER_VISUAL_SCALE;
+export const DMG_LEN_K = 0.9;
+/** kaçış garantisinin şekli hasar çekirdeğinden küçük olamaz (küçükse kaçılabilir sanılan mermi vururdu) */
+export const HIT_SPAN_K = Math.max(0.9, DMG_SPAN_K);
+export const HIT_LEN_K = Math.max(0.9, DMG_LEN_K);
 /** oyuncu mermisinin ilk hız rampası: 'glide' bırakılır (0.22 sn, %45'ten), 'missile' ateşlenir (0.10 sn, %60'tan) */
 export const GLIDE_RAMP_T = 0.22;
 export const GLIDE_RAMP_FROM = 0.45;
@@ -194,6 +207,14 @@ export const BOMB_FALL = 0.8;
 export const BOMB_LEAD = 10;
 export const BOMB_RADIUS = 3.4;
 export const BOMB_DAMAGE = 14;
+/**
+ * MAM (oyuncunun akıllı mühimmatı; içte "bomb"): bırakma anında varsayılan iniş noktasına (BOMB_LEAD önü) bu yarıçap içindeki
+ * en yakın kara/deniz düşmanına lazer kilidi atar; düşüş boyunca hedefi MAM_TRACK hızıyla (1/sn, üstel) izler.
+ * Kanat pilonları uçağın ekseninden ±MAM_PYLON_X yanda (sol/sağ dönüşümlü bırakılır).
+ */
+export const MAM_LOCK_RADIUS = 8;
+export const MAM_TRACK = 10;
+export const MAM_PYLON_X = 0.9;
 /** bölge yarıçapı (birim) */
 export const ZONE_RADIUS = 3.2;
 /**
@@ -201,11 +222,6 @@ export const ZONE_RADIUS = 3.2;
  * tamir noktası: saniyede yenilenen can (azami canın oranı; boştan doluya ~3 sn)
  */
 export const REPAIR_RATE = 0.35;
-/**
- * Oyuncu uçağı oyun kamerasında bu ölçekle çizilir (render). Ganimet toplama (mıknatıs çemberi, silüet)
- * ekranda görünen boyla hesaplanır; mermi isabet şekli ölçeksiz kalır.
- */
-export const PLAYER_VISUAL_SCALE = 1.35;
 /** TB2 fıçı tonosu süresi, bekleme süresi (sn) ve mermi savuşturma yarıçapı */
 export const BARREL_ROLL_DURATION = 0.65;
 export const BARREL_ROLL_COOLDOWN = 6;
@@ -258,6 +274,17 @@ export const ROCKET_SPLASH_DMG = 0.6;
 export const ROCKET_HOMING_TURN = 3.4;
 /** overdrive pickup süresi (sn) */
 export const OVERDRIVE_DURATION = 8;
+/** Güçlendirilmiş mermi pickup süresi (sn): bu sürede atılan roketlerin hasarı x POWER_DMG_MUL */
+export const POWER_DURATION = 8;
+export const POWER_DMG_MUL = 1.5;
+/** Delici roket pickup süresi (sn): bu sürede atılan roket her düşmana bir kez, en çok PIERCE_MAX_HITS düşmana vurur */
+export const PIERCE_DURATION = 8;
+export const PIERCE_MAX_HITS = 3;
+/** Öz mıknatısı pickup süresi (sn): ekrandaki tüm Öz kristalleri ve drop'lar uçağa çekilir */
+export const MAGNET_DURATION = 8;
+/** Zaman yavaşlatma pickup süresi (sn): düşman mermilerinin ekrana göre hızı x SLOWMO_SPEED_MUL (yavaşlayan mermi yavaş kalır) */
+export const SLOWMO_DURATION = 4;
+export const SLOWMO_SPEED_MUL = 0.5;
 
 /**
  * ekran mermi bütçesi: ekrandaki düşman mermisi (boss dahil) bu sayıya ulaşınca boss olmayan düşmanlar ateşi erteler
@@ -266,6 +293,18 @@ export const OVERDRIVE_DURATION = 8;
 export const ENEMY_BULLET_BUDGET = 20;
 /** boss dahil toplam düşman mermisi üst sınırı: aşacak salvo (bekleyen seri mermileri dahil) ertelenir */
 export const ENEMY_BULLET_TOTAL_CAP = 40;
+/**
+ * ekran tavanı (insan oyuncu için): sahadaki düşman mermisi + bekleyen seri mermileri + yeni salvo bu sayıyı aşacaksa salvo
+ * bütün olarak ertelenir (bölünmez). Canlı boss (ara boss dahil) yokken ENEMY_BULLET_CAP, varken ENEMY_BULLET_CAP_BOSS.
+ * Tavandan büyük salvo yalnız sahada düşman mermisi yokken atılır (yoksa silah hiç ateş edemezdi).
+ */
+export const ENEMY_BULLET_CAP = 10;
+export const ENEMY_BULLET_CAP_BOSS = 16;
+/**
+ * tavanda bekleyen salvolar geliş sırasıyla atılır; bu süre (sn) yeniden denemeyen bekleyen sıradan düşer
+ * (boss salvo arası payını ve en uzun volley.off süresini aşar; ölen/ekrandan çıkan düşman hemen düşer)
+ */
+export const ENEMY_BULLET_CAP_WAIT = 4;
 
 /** Boss'un iki farklı silah salvosu arasındaki asgari bekleme (sn; evre 1/2/3): aynı karede duvar oluşmasını önler. */
 export const BOSS_SALVO_GAP: readonly [number, number, number] = [0.48, 0.38, 0.28];
@@ -300,12 +339,14 @@ export const BOSS_CLEAR_TIMEOUT = 20;
 // ---- kaçış garantisi (World.escapeOpen): oyuncunun yanal kaçabileceği yol her salvodan sonra açık kalır ----
 // Model sim'in kendisidir: kare kare (SIM_DT), isabet her karede hitsPlayerShape ile; ufuk bilinen her merminin (rezerve seri dahil)
 // ömrünün sonudur. Ayrıklaştırma payı yoktur (zaman ve x ızgarası yok); aşağıdaki pay yalnız oyuncu hassasiyeti içindir.
+// Değerler kusursuz oyuncuya değil fareyle oynayan gerçek oyuncuya göredir: salvoyu görüp karar vermesi (~0,4 sn), tam hızla
+// değil rahat bir hızla kayması ve imleç hassasiyeti kadar pay. Boşluk bunlara yetmiyorsa salvo ertelenir (mermi azalır).
 /** tepki gecikmesi (sn): salvo kabulünde bu süre boyunca oyuncu yerinde sayılır */
-export const ESCAPE_REACT = 0.24;
+export const ESCAPE_REACT = 0.4;
 /** kaçış hızı: oyuncunun yanal klavye hızının oranı */
-export const ESCAPE_SPEED_MUL = 0.76;
+export const ESCAPE_SPEED_MUL = 0.6;
 /** isabet şekline eklenen güvenlik payı (birim) */
-export const ESCAPE_MARGIN = 0.34;
+export const ESCAPE_MARGIN = 0.6;
 /**
  * pay, şimdiki kareden itibaren bu sürede (sn) 0'dan ESCAPE_MARGIN'e doğrusal büyür: şimdiki konum kesin bilinir, belirsizlik
  * zamanla artar. Pay zamanla azalmadığı için kare ilerledikçe aynı yolun istenen payı küçülür (yol geçerli kalır) ve

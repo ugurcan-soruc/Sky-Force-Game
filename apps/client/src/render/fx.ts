@@ -84,6 +84,24 @@ function buildRocketMesh(scene: Scene): Mesh {
   return merged;
 }
 
+/** Güçlendirilmiş mermi: roketi saran kalın, toplamalı kırmızı ışıma (+z'ye bakar, boy 1,5); tek ek çizim çağrısı */
+function buildPowerGlowMesh(scene: Scene): Mesh {
+  const m = MeshBuilder.CreateCylinder('pPowerGlow', { diameterTop: 0.3, diameterBottom: 0.46, height: 1.5, tessellation: 8 }, scene);
+  m.rotation.x = Math.PI / 2;
+  m.position.z = -0.1;
+  m.bakeCurrentTransformIntoVertices();
+  const mat = new StandardMaterial('pPowerGlowMat', scene);
+  mat.diffuseColor = Color3.Black();
+  mat.specularColor = Color3.Black();
+  mat.emissiveColor = new Color3(1, 0.22, 0.18);
+  mat.disableLighting = true;
+  mat.backFaceCulling = false;
+  mat.alpha = 0.6;
+  mat.alphaMode = Constants.ALPHA_ADD;
+  m.material = mat;
+  return m;
+}
+
 /** Kanat topu mermisi: küçük, ince, soluk mavi-gri kurşun (ana mermiden ayırt edilsin). +z'ye bakar, boy ~0.42. */
 function buildWingGunMesh(scene: Scene): Mesh {
   const body = MeshBuilder.CreateCylinder('wgBody', { diameter: 0.05, height: 0.42, tessellation: 6 }, scene);
@@ -104,7 +122,7 @@ function buildWingGunMesh(scene: Scene): Mesh {
  * Süzülme bombası (MAM-L/C/T): motorsuz, lazer güdümlü. Gri gövde, pembe-mor arayıcı burun, ortada 4 dar kanat
  * (artı biçimli), kuyrukta küçük kanatçıklar. Alev YOK. +z'ye bakar, boy ~0.95.
  */
-function buildGlideMesh(scene: Scene): Mesh {
+export function buildGlideMesh(scene: Scene): Mesh {
   const parts: Mesh[] = [];
   const body = MeshBuilder.CreateCylinder('gBody', { diameter: 0.24, height: 0.8, tessellation: 8 }, scene);
   body.rotation.x = Math.PI / 2;
@@ -1113,11 +1131,14 @@ class PlayerBullets {
   private readonly glide: InstancedBullets;
   private readonly missile: InstancedBullets;
   private readonly wing: InstancedBullets;
+  /** güçlendirilmiş mermi ışıması (roketle aynı konum/yön) */
+  private readonly power: InstancedBullets;
 
   constructor(scene: Scene) {
     this.glide = new InstancedBullets(buildGlideMesh(scene));
     this.missile = new InstancedBullets(buildRocketMesh(scene));
     this.wing = new InstancedBullets(buildWingGunMesh(scene));
+    this.power = new InstancedBullets(buildPowerGlowMesh(scene));
   }
 
   /** roket/füze konturu kalınlığı (dünya birimi); renderer ekranda sabit piksel tutmak için her karede verir */
@@ -1130,6 +1151,7 @@ class PlayerBullets {
     this.glide.begin();
     this.missile.begin();
     this.wing.begin();
+    this.power.begin();
     for (let i = 0; i < list.length; i++) {
       const b = list[i]!;
       if (b.style === 'glide') {
@@ -1145,15 +1167,18 @@ class PlayerBullets {
         }
         const pk = Math.max(0, 1 - a / GLIDE_PITCH_T);
         this.glide.push(b, undefined, dy, GLIDE_PITCH * pk * (b.bay ? 1.4 : 1));
+        if (b.power) this.power.push(b, undefined, dy, GLIDE_PITCH * pk * (b.bay ? 1.4 : 1));
       } else if (b.wingGun) {
         this.wing.push(b);
       } else {
         this.missile.push(b);
+        if (b.power) this.power.push(b);
       }
     }
     this.glide.end();
     this.missile.end();
     this.wing.end();
+    this.power.end();
   }
 }
 

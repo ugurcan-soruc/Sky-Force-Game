@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ENEMY_BULLET_TOTAL_CAP,
+  ENEMY_BULLET_CAP_BOSS,
   ESCAPE_MARGIN,
   ESCAPE_REACT,
   World,
@@ -10,6 +10,7 @@ import {
   type EnemyDef,
   type InputFrame,
   type MapDef,
+  type SpawnEvent,
   type WeaponDef,
 } from '../src';
 import { checkAllMaps, dodge, SHIFTS } from './escape.helpers';
@@ -79,7 +80,7 @@ describe('kaçış garantisi (World.escapeOpen)', () => {
     const r = run(60 * 20, (ww) => dodge(ww, 0), 0);
     expect(r.hits).toBe(0);
     expect(r.closed).toBe(0);
-    expect(w.fireStats.salvos).toBeGreaterThan(10);
+    expect(w.fireStats.salvos).toBeGreaterThan(3); // ekran tavanı (ENEMY_BULLET_CAP): sahada aynı anda tek 9'lu fan
   });
 
   it('escapeOpen: oyuncunun hattını kaplayan sıkı mermi sırası kapalı, boşluklu sıra açık', () => {
@@ -119,7 +120,7 @@ describe('kaçış garantisi (World.escapeOpen)', () => {
     expect(count([2, 0])).toEqual({ bullets: 2, deduped: 0 }); // 2 birim yanda: ayrı mermi
   });
 
-  it('toplam üst sınır (boss dahil): sınırı aşacak salvo ertelenir, sığan salvo atılır', () => {
+  it('ekran tavanı (boss varken ENEMY_BULLET_CAP_BOSS): tavanı aşacak salvo ertelenir, sığan salvo atılır', () => {
     const run = (fake: number) => {
       const w = new World(emptyMap(), 'tb2', { god: true, noEscapeCheck: true });
       const weapons: WeaponDef[] = [{ at: [0, 0], interval: 9, speed: 8, damage: 5, pattern: 'fan', shots: 8, spread: 0.1, delay: 0.1 }];
@@ -136,13 +137,13 @@ describe('kaçış garantisi (World.escapeOpen)', () => {
       }
       return { n: w.enemyBullets.length, salvos: w.fireStats.salvos, capDefers: w.fireStats.deferredCap };
     };
-    const fits = run(ENEMY_BULLET_TOTAL_CAP - 8);
+    const fits = run(ENEMY_BULLET_CAP_BOSS - 8);
     expect(fits.salvos).toBe(1);
-    expect(fits.n).toBe(ENEMY_BULLET_TOTAL_CAP);
-    const over = run(ENEMY_BULLET_TOTAL_CAP - 7);
+    expect(fits.n).toBe(ENEMY_BULLET_CAP_BOSS);
+    const over = run(ENEMY_BULLET_CAP_BOSS - 7);
     expect(over.salvos).toBe(0);
     expect(over.capDefers).toBeGreaterThan(0);
-    expect(over.n).toBe(ENEMY_BULLET_TOTAL_CAP - 7);
+    expect(over.n).toBe(ENEMY_BULLET_CAP_BOSS - 7);
   });
 
   it('seri: kabulde rezerve edilen her mermi, gemi hareket edip dönse de, rezerve adımında birebir aynı konum/hızla atılır', () => {
@@ -199,6 +200,67 @@ describe('kaçış garantisi (World.escapeOpen)', () => {
     const at = (dx: number) => [{ x: p.x + dx, y: 0, z: p.z + hit.wingZ, vx: 0, vz: w.scrollSpeed - 1, dmg: 1, life: 3 }];
     expect(w.escapeOpen(at(edge + 0.1), undefined, 0, ESCAPE_MARGIN)).toBe(true);
     expect(w.escapeOpen(at(edge - 0.1), undefined, 0, 0)).toBe(false); // şimdiki karede isabet
+  });
+
+  it('kamikaze dron (snake dokuması ve oyuncuya dönüş dahil) kaçış modelinde: kaçan bot çarpılmaz, paysız/gecikmesiz kaçış hep açık', () => {
+    // Bölüm 2 dron grupları (2-1/2-6/2-10'da usta botu dronlara çarpıp ölüyordu): model dronu görmezse bot yerinde kalıp çarpılır;
+    // ekran kenarında (x 7,5) dönen dron oyuncuyu köşeye sıkıştırır (dönüş kaçışı kapatıyorsa ertelenmeli)
+    const spawns: SpawnEvent[] = [
+      { at: 10, enemy: 'dart_drone', pattern: 'snake', count: 5, x: 3, width: 12 },
+      { at: 40, enemy: 'dart_drone', pattern: 'line', count: 5, x: 0, width: 12 },
+      { at: 70, enemy: 'dart_drone', pattern: 'v', count: 5, x: -2, width: 12 },
+      { at: 100, enemy: 'dart_drone', pattern: 'stagger', count: 5, x: -3, width: 12 },
+      { at: 130, enemy: 'dart_drone', pattern: 'snake', count: 5, x: -4, width: 12 },
+    ];
+    for (const want of [0, 7.5]) {
+      const w = new World({ ...emptyMap(), spawns }, 'tb2');
+      const p = w.player;
+      let rams = 0;
+      let closed = 0;
+      for (let f = 0; f < 60 * 45; f++) {
+        p.hp = p.maxHp;
+        p.invuln = 0;
+        // dronlar vurularak düşmesin: hepsi oyuncuya ulaşır
+        for (const e of w.enemies) if (e.def.behavior === 'swarm' && e.hp > 0) e.hp = 1e9;
+        w.step(dodge(w, want));
+        if (w.events.some((ev) => ev.type === 'playerHit')) rams++;
+        if (!w.escapeOpen([], undefined, 0, 0)) closed++;
+      }
+      expect(w.spawned).toBe(25);
+      expect({ want, rams, closed }).toEqual({ want, rams: 0, closed: 0 });
+    }
+  });
+
+  it('alana henüz girmemiş snake dronunun dokuması kaçış modelinde: girdiği karenin ardından başlayan dokuma öngörülür', () => {
+    // 2-7 t=133: yayını yeni bitiren snake dronu (entered henüz false) model düz sayıyordu; alana girdiği karenin ardından başlayan
+    // sinüs dokuması kabul edilmiş kaçış yolunu kapattı (paysız/gecikmesiz kapalı, ardından isabet). Dron oyuncunun 3 birim
+    // önünde doğar (rel <= 3: oyuncuya dönmez, yörünge yalnız düz + dokuma); yerinde duran oyuncu için model (tepki süresi
+    // ufku aşar: hiç kıpırdamaz) isabeti sim'le aynı öngörmeli
+    const def = enemyById('dart_drone');
+    const got: string[] = [];
+    const want: string[] = [];
+    for (const dx of [1, 2, 3, 3.5, 4, 5, -1, -2, -3, -4, -5]) {
+      const w = new World(emptyMap(), 'tb2');
+      w.step(idle);
+      const p = w.player;
+      const e: Enemy = {
+        uid: 900, def, aim: Math.PI, x: p.x + dx, y: 0, z: p.z + 3, hp: 1e9, maxHp: 1e9, t: 0, baseX: p.x + dx, phase: dx > 0 ? Math.PI : 0,
+        vx: 0, vz: 0, hx: 0, hz: -1, fireCd: 0, pattern: 'snake', hitFlash: 1, entered: false,
+      };
+      w.enemies.push(e);
+      const open = w.escapeOpen([], p.x, 99, 0);
+      let hit = false;
+      for (let f = 0; f < 120 && !hit; f++) {
+        p.hp = p.maxHp;
+        p.invuln = 0;
+        e.hp = 1e9;
+        w.step(idle);
+        hit = w.events.some((ev) => ev.type === 'playerHit');
+      }
+      got.push(`${dx}:${open ? 'açık' : 'kapalı'}`);
+      want.push(`${dx}:${hit ? 'kapalı' : 'açık'}`);
+    }
+    expect(got).toEqual(want);
   });
 
   it('tüm haritalar, hedef kayması 0: hasar yok, paysız/gecikmesiz kaçış hep açık, mermi üst sınırın altında; mermi/erteleme raporu', () => {

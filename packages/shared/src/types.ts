@@ -243,8 +243,11 @@ export type SpawnPattern = 'line' | 'v' | 'snake' | 'pair' | 'stagger' | 'sea' |
 /** giriş biçimi: arc = ekran kenarından yay (bezier) çizerek, drop = düz yukarıdan (varsayılan) */
 export type SpawnEntry = 'arc' | 'drop';
 
-/** drop türleri: silah/overdrive/onarım + sarf malzemeleri (kalkan; kapasiteyi aşmadan +1) */
-export type PickupKind = 'weapon' | 'overdrive' | 'heal' | ConsumableKind;
+/**
+ * drop türleri: silah/overdrive/onarım, süreli güçlendirmeler (power = güçlendirilmiş mermi, pierce = delici roket,
+ * magnet = Öz mıknatısı, slowmo = zaman yavaşlatma) + sarf malzemeleri (kalkan; kapasiteyi aşmadan +1)
+ */
+export type PickupKind = 'weapon' | 'overdrive' | 'heal' | 'power' | 'pierce' | 'magnet' | 'slowmo' | ConsumableKind;
 
 export interface SpawnEvent {
   /** kaydırma mesafesi (birim) */
@@ -278,6 +281,8 @@ export interface MapTuning {
   density?: number;
   /** sıradan düşmanların (boss ve yapı değil: uçak, helikopter, gemi, kara aracı) `hp` üstüne ek can çarpanı */
   unitHp?: number;
+  /** boss saldırganlığı 0..1 (dinlenme, ateş temposu, manevra sıklığı, atılma/takip, erken desen); can ve uyarı sürelerine dokunmaz */
+  bossAggro?: number;
 }
 
 /** Bekleme bölgesi: üstünde durulunca çalışır. 'repair': tamir. */

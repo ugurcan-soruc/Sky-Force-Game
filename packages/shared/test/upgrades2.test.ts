@@ -16,7 +16,9 @@ describe('MAM-L güdümlü füze rampası', () => {
     const secs = SEEKER_INTERVAL * 4 + 0.1;
     for (let i = 0; i < 60 * secs; i++) {
       w.step(idle);
+      // sabit hedef: helikopter 3 sn sonra yandan çıkar, burada yerinde tutulur
       w.enemies[0]!.z = w.scroll + 30;
+      w.enemies[0]!.x = 6;
       for (const b of w.bullets) {
         if (seen.has(b)) continue;
         seen.add(b);

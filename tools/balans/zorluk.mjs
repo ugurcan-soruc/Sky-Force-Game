@@ -130,8 +130,10 @@ function insanInput(w, st, shift) {
     }
     const arr = [];
     for (const b of w.enemyBullets) {
-      if (b.life <= 0 || b.vz >= -0.01) continue;
-      const t = (b.z - p.z) / -b.vz;
+      // oyuncu da kaydırmayla ileri gider: yaklaşma hızı scrollSpeed - vz (yavaş/duran mermi de yaklaşır)
+      const close = w.scrollSpeed - b.vz;
+      if (b.life <= 0 || close <= 0.01) continue;
+      const t = (b.z - p.z) / close;
       if (t < 0.05 || t > 1.6) continue;
       arr.push([t, b.x + b.vx * t, b.dmg]);
     }
@@ -187,12 +189,28 @@ function run(map, bot, shift) {
   const dmgAt = {};
   const seenGround = new Set();
   const late = []; // kara birimlerinin geç doğuşu: istenen yere göre z kayması > 6
+  // normal / boss aşaması: sahada canlı boss (def.boss, ara boss dahil) varken alınan hasar boss hasarıdır, gerisi normal
+  let normalDmg = 0;
+  let bossDmg = 0;
+  const nHits = []; // normal aşama hasarı: [zaman, harita ilerlemesi (w.distance, spawn `at` birimi), hasar]
+  const normalAt = {}; // 50 birimlik ilerleme dilimi -> normal hasar
   let f = 0;
   for (; f < 60 * 900 && !w.finished; f++) {
     const input = bot === 'usta' ? ustaInput(w, shift) : bot === 'insan' ? insanInput(w, st, shift) : acemiInput(w, shift);
     const prevBul = w.enemyBullets;
     const prevDmg = w.damageTaken;
+    const bossOn = w.enemies.some((e) => e.def.boss && e.hp > 0);
     w.step(input);
+    const dd = w.damageTaken - prevDmg;
+    if (dd > 0) {
+      if (bossOn) bossDmg += dd;
+      else {
+        normalDmg += dd;
+        nHits.push([w.time, w.distance, dd]);
+        const k = Math.floor(w.distance / 50) * 50;
+        normalAt[k] = (normalAt[k] ?? 0) + dd;
+      }
+    }
     if (p.hp < minHp) minHp = p.hp;
     for (const b of w.enemyBullets) {
       if (src.has(b)) continue;
@@ -257,12 +275,23 @@ function run(map, bot, shift) {
   });
   const bossFired = {};
   for (const [id, [fired, def]] of Object.entries(fs.byEnemy)) if (enemyById(id).boss) bossFired[id] = [fired, def];
+  // normal aşamada en kötü 20 sn pencere (kayan pencere; konum = pencerenin ilk ve son isabetindeki ilerleme)
+  let worst20 = { dmg: 0, from: null, to: null };
+  for (let i = 0, s = 0, sum = 0; i < nHits.length; i++) {
+    sum += nHits[i][2];
+    while (nHits[i][0] - nHits[s][0] >= 20) sum -= nHits[s++][2];
+    if (sum > worst20.dmg) worst20 = { dmg: sum, from: Math.round(nHits[s][1]), to: Math.round(nHits[i][1]) };
+  }
   return {
     finished: !!res?.cleared,
     died: !p.alive,
     diedAt: !p.alive ? w.distance / map.length : null,
     time: w.time,
     damage: w.damageTaken,
+    normalDmg,
+    bossDmg,
+    worst20,
+    normalAt,
     minHp: minHp / p.maxHp,
     repair: w.repairUsed,
     killPct: w.spawned ? w.kills / w.spawned : 0,
@@ -318,6 +347,22 @@ for (const bot of BOTS) {
   }
 }
 console.log(out.join('\n'));
+
+// normal / boss aşaması hasarı ve normal hasarın konuma (harita ilerlemesi, spawn `at` birimi) göre dağılımı
+for (const bot of BOTS) {
+  console.log(`\n### Normal / boss hasarı (${bot}, koşu başına ort.; konum = harita ilerlemesi)\n`);
+  console.log('| Harita | Normal | Boss | Toplam | En kötü 20 sn normal (hasar @ konum, koşu başına) | En çok hasar alınan 50\'lik dilimler (normal) |');
+  console.log('|---|---|---|---|---|---|');
+  for (const id of MAP_IDS) {
+    const rs = all[bot][id];
+    const w20 = rs.map((r) => (r.worst20.from === null ? '-' : `${r.worst20.from}-${r.worst20.to}`)).join(', ');
+    const keys = [...new Set(rs.flatMap((r) => Object.keys(r.normalAt)))];
+    const top = keys.map((k) => [k, mean(rs.map((r) => r.normalAt[k] ?? 0))]).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    console.log(
+      `| ${id} | ${mean(rs.map((r) => r.normalDmg)).toFixed(0)} | ${mean(rs.map((r) => r.bossDmg)).toFixed(0)} | ${mean(rs.map((r) => r.damage)).toFixed(0)} | ${mean(rs.map((r) => r.worst20.dmg)).toFixed(0)} @ ${w20} | ${top.map(([k, v]) => `${k}-${+k + 50}: ${v.toFixed(0)}`).join(', ') || '-'} |`,
+    );
+  }
+}
 
 // görev ulaşılabilirliği (usta/insan): her görev kaç koşuda tuttu
 for (const bot of BOTS) {

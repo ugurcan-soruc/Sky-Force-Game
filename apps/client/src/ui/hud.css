@@ -535,6 +535,63 @@
 .act.bomb.cooling .act-icon {
   opacity: 0.4;
 }
+/* bomba dolumu: dolarken belirgin amber sıvı + parlak üst kenar; dolunca bir kez parlar, sonra hafif nabız */
+.act.bomb.cooling .act-fill {
+  background: linear-gradient(0deg, rgba(255, 181, 71, 0.55), rgba(255, 181, 71, 0.22));
+}
+.act-level {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  margin-bottom: -1px;
+  background: #ffd48a;
+  box-shadow: 0 0 8px rgba(255, 181, 71, 0.95);
+  opacity: 0;
+  pointer-events: none;
+}
+.act.bomb.cooling .act-level {
+  opacity: 1;
+}
+.act.bomb.ready {
+  border-color: var(--amber);
+  animation: bomb-ready 0.5s ease-out, bomb-glow 1.8s ease-in-out 0.5s infinite;
+}
+.act.bomb.ready .act-fill {
+  background: linear-gradient(0deg, rgba(255, 181, 71, 0.34), rgba(255, 181, 71, 0.1));
+}
+@keyframes bomb-ready {
+  0% {
+    transform: scale(1);
+    box-shadow: inset 0 0 0 rgba(255, 181, 71, 0);
+    filter: brightness(1);
+  }
+  35% {
+    transform: scale(1.08);
+    box-shadow: inset 0 0 22px rgba(255, 181, 71, 0.95);
+    filter: brightness(1.6);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: inset 0 0 10px rgba(255, 181, 71, 0.45);
+    filter: brightness(1);
+  }
+}
+@keyframes bomb-glow {
+  0%,
+  100% {
+    box-shadow: inset 0 0 6px rgba(255, 181, 71, 0.35);
+  }
+  50% {
+    box-shadow: inset 0 0 14px rgba(255, 181, 71, 0.7);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .act.bomb.ready {
+    animation: none;
+    box-shadow: inset 0 0 10px rgba(255, 181, 71, 0.45);
+  }
+}
 .act.sarf {
   --sarf: var(--cyan);
   width: 58px;
@@ -827,6 +884,18 @@
   background: var(--cyan);
   box-shadow: 0 0 8px var(--cyan);
   transform-origin: left;
+}
+/* süreli güçlendirme çubukları: rozet renkleri (render/textures.ts PICKUP_STYLE) */
+.buff-power .overdrive-track > span { background: #ff3b3b; box-shadow: 0 0 8px #ff3b3b; }
+.buff-pierce .overdrive-track > span { background: #b46bff; box-shadow: 0 0 8px #b46bff; }
+.buff-magnet .overdrive-track > span { background: #ffd23c; box-shadow: 0 0 8px #ffd23c; }
+.buff-slowmo .overdrive-track > span { background: #ff8fd0; box-shadow: 0 0 8px #ff8fd0; }
+/* zaman yavaşlatma: kenarlarda hafif pembe-mor ton (statik; animasyon yok, mobilde ucuz) */
+.slowmo-tint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(160, 120, 255, 0.06) 45%, rgba(255, 110, 200, 0.22) 100%);
 }
 @keyframes blink {
   50% { opacity: 0.4; }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SHOT_DAMAGE_MUL, HP_SCALE, ENEMIES, OVERDRIVE_DURATION, SIM_DT, World, enemyById, mapById, weaponShotKind, type Enemy, type EnemyShotKind, type InputFrame, type MapDef, type SpawnEvent, type WorldEvent } from '../src';
+import { SHOT_DAMAGE_MUL, HP_SCALE, ENEMIES, OVERDRIVE_DURATION, SIM_DT, DROP_COOLDOWN, WEAPON_DROP_COOLDOWN, World, enemyById, mapById, weaponShotKind, type Enemy, type EnemyShotKind, type InputFrame, type MapDef, type SpawnEvent, type WorldEvent } from '../src';
 
 const idle: InputFrame = { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
 const mapOf = (spawns: SpawnEvent[]): MapDef => ({ ...mapById('1-1'), length: 5000, spawns, tuning: { hp: 1, fireInterval: 1, bulletSpeed: 1, easeIn: 1, easeLen: 1 } });
@@ -114,26 +114,26 @@ describe('rastgele düşürme', () => {
     return w;
   };
 
-  it('şans: skor >= 400 için %50, diğerleri %8', () => {
+  it('şans: skor >= 400 için %36.5, diğerleri %11', () => {
     const a = mk(1);
-    seq(a, [0.55, 0.1]);
+    seq(a, [0.366, 0.1]);
     kill(a, a.enemies[0]!);
-    expect(a.pickups.length).toBe(0); // 0.55 >= 0.50
+    expect(a.pickups.length).toBe(0); // 0.366 >= 0.365
     const b = mk(1);
-    seq(b, [0.49, 0.1]);
+    seq(b, [0.364, 0.1]);
     kill(b, b.enemies[0]!);
     expect(b.pickups.length).toBe(1);
     const d = new World(mapOf([{ at: 0, enemy: 'swarm_drone', pattern: 'line', count: 2, x: 0, width: 6 }]), 'tb2', { god: true });
     d.step(idle);
-    seq(d, [0.09, 0.1]);
+    seq(d, [0.111, 0.1]);
     kill(d, d.enemies[0]!);
-    expect(d.pickups.length).toBe(0); // 0.09 >= 0.08
-    seq(d, [0.07, 0.1]);
+    expect(d.pickups.length).toBe(0); // 0.111 >= 0.11
+    seq(d, [0.109, 0.1]);
     kill(d, d.enemies[1]!);
     expect(d.pickups.length).toBe(1);
   });
 
-  it('dağılım (PR #2): weapon 0.25, overdrive 0.15, heal 0.60', () => {
+  it('dağılım (büyük düşman): weapon 9/36.5, overdrive 5.5/36.5, heal 10/36.5, power/pierce/magnet/slowmo 3/36.5', () => {
     const kindFor = (r: number) => {
       const w = mk(1);
       seq(w, [0, r]);
@@ -144,10 +144,18 @@ describe('rastgele düşürme', () => {
     expect(kindFor(0.25)).toBe('overdrive');
     expect(kindFor(0.39)).toBe('overdrive');
     expect(kindFor(0.4)).toBe('heal');
-    expect(kindFor(0.99)).toBe('heal');
+    expect(kindFor(0.67)).toBe('heal');
+    expect(kindFor(0.68)).toBe('power');
+    expect(kindFor(0.75)).toBe('power');
+    expect(kindFor(0.76)).toBe('pierce');
+    expect(kindFor(0.83)).toBe('pierce');
+    expect(kindFor(0.84)).toBe('magnet');
+    expect(kindFor(0.91)).toBe('magnet');
+    expect(kindFor(0.92)).toBe('slowmo');
+    expect(kindFor(0.99)).toBe('slowmo');
   });
 
-  it('rastgele düşürmeler arası en az 6 sn (World.time)', () => {
+  it('rastgele düşürmeler arası en az DROP_COOLDOWN sn (World.time)', () => {
     const w = mk(3);
     seq(w, [0, 0.1]); // her zar başarılı, weapon
     const [a, b, c] = w.enemies as [Enemy, Enemy, Enemy];
@@ -155,21 +163,50 @@ describe('rastgele düşürme', () => {
     expect(w.pickups.length).toBe(1);
     kill(w, b); // bekleme sürüyor
     expect(w.pickups.length).toBe(1);
-    for (let i = 0; i < 60 * 5.5; i++) w.step(idle);
-    kill(w, c); // 5.5 sn < 6: hâlâ bekleme içinde
-    expect(w.pickups.length).toBe(1);
+    for (let i = 0; i < 60 * (DROP_COOLDOWN - 0.5); i++) w.step(idle);
+    const before = w.pickups.length; // ilk paket bu arada ömrünü doldurup kaybolmuş olabilir
+    kill(w, c); // bekleme dolmadı
+    expect(w.pickups.length).toBe(before);
   });
 
   it('bekleme dolunca ikinci düşürme gelir', () => {
     const w = mk(2);
-    seq(w, [0, 0.1]);
+    seq(w, [0, 0.3]); // güdümlü (0.25-0.39): hem zar başarılı hem roket beklemesine takılmaz
     const [a, b] = w.enemies as [Enemy, Enemy];
     kill(w, a);
     expect(w.pickups.length).toBe(1);
-    for (let i = 0; i < 60 * 6.1; i++) w.step(idle);
+    for (let i = 0; i < 60 * (DROP_COOLDOWN + 0.1); i++) w.step(idle);
     const pickupsBefore = w.pickups.length;
+    seq(w, [0, 0.3]); // seq son değerde kalır: zarı yeniden kur
     kill(w, b);
     expect(w.pickups.length).toBe(pickupsBefore + 1);
+  });
+
+  it(`roket arası en az WEAPON_DROP_COOLDOWN sn: garantili roketten sonra rastgele zar roket çıkarsa düşmez`, () => {
+    const w = new World(
+      mapOf([
+        { at: 0, enemy: 'swarm_drone', pattern: 'line', count: 1, x: 0, drop: 'weapon' },
+        { at: 0, enemy: 'helicopter', pattern: 'line', count: 3, x: 0, width: 12 },
+      ]),
+      'tb2',
+      { god: true },
+    );
+    w.step(idle);
+    const drone = w.enemies.find((e) => e.def.id === 'swarm_drone')!;
+    const [h1, h2, h3] = w.enemies.filter((e) => e.def.id === 'helicopter') as [Enemy, Enemy, Enemy];
+    kill(w, drone); // garantili roket
+    expect(w.pickups.map((p) => p.kind)).toEqual(['weapon']);
+    seq(w, [0, 0.1]); // zar başarılı, tür roket
+    kill(w, h1);
+    expect(w.pickups.length).toBe(1); // roket beklemesi sürüyor
+    seq(w, [0, 0.3]); // tür güdümlü: roket beklemesi engellemez
+    kill(w, h2);
+    expect(w.pickups.map((p) => p.kind)).toEqual(['weapon', 'overdrive']);
+    for (let i = 0; i < 60 * (Math.max(WEAPON_DROP_COOLDOWN, DROP_COOLDOWN) + 0.5); i++) w.step(idle);
+    w.pickups.length = 0;
+    seq(w, [0, 0.1]);
+    kill(w, h3);
+    expect(w.pickups.map((p) => p.kind)).toEqual(['weapon']);
   });
 
   it('garantili drop bekleme süresinden muaf ve süreyi başlatmaz', () => {
@@ -204,7 +241,7 @@ describe('rastgele düşürme', () => {
       { god: true },
     );
     w.step(idle);
-    seq(w, [0, 0.1]);
+    seq(w, [0, 0.3]); // rastgele tür güdümlü: roket beklemesi (WEAPON_DROP_COOLDOWN) ayrı test edilir
     kill(w, w.enemies.find((e) => e.def.id === 'swarm_drone')!);
     expect(w.pickups.length).toBe(1);
     kill(w, w.enemies.find((e) => e.def.id === 'helicopter')!);

@@ -34,14 +34,14 @@ import { paletteForChapter, hexToRgb, shotHalo } from './palette';
 import { Clouds } from './clouds';
 import { buildPartViews, createDetachedPart, isSplitPartNode, partRingColor, stepDetachedPart, type DetachedPartState, type PartView } from './bossParts';
 import { buildBossCoreRing, clonePartMeshesIntoDetached, decoratePartViews } from './bossPartVisuals';
-import { Fx, type EnemyShotCtx, type Trail } from './fx';
+import { Fx, buildGlideMesh, type EnemyShotCtx, type Trail } from './fx';
 import { HazardFx } from './hazards';
 import { BossCues } from './bossCues';
 import { entryHeading } from './entryHeading';
 import { ConsumableFx } from './consumables';
 import { WarAmbience } from './warAmbience';
 import { BattleBackdrop } from './battleBackdrop';
-import { PROP_MAX_STEP, PROP_RATE, applyEnemyPalette, buildAircraft, buildEnemy, glbHullBeam, infection, loadModelManifest, makeAfterburner, outlineEnemyMeshes, setEnemyLightGain, type AircraftModel, type EnemyModel } from './models';
+import { PROP_MAX_STEP, PROP_RATE, applyEnemyPalette, buildAircraft, buildEnemy, glbHullBeam, infection, loadModelManifest, makeAfterburner, outlineEnemyMeshes, setEnemyLightGain, setEnemyOutlineColor, type AircraftModel, type EnemyModel } from './models';
 import { OzCrystals } from './oz';
 import { WARM_WINDOW_AIR, WARM_WINDOW_SLOW, warmCounts, warmOrder } from './warm';
 import { ResolutionGovernor, TIER_SETTINGS, qualityTier, scaleRange, type QualityTier, type TierSettings } from './quality';
@@ -56,6 +56,8 @@ const FOG = Color3.FromHexString('#a9c8da');
 /** oyuncu roket (yeşil), bomba (altın sarısı) ve düşman mühimmatı (hale rengi) konturu: ekranda CSS pikseli */
 const SHOT_OUTLINE_PX = 2;
 const BOMB_OUTLINE_COLOR = new Color3(1, 0.78, 0.16);
+/** MAM yön hesabı için geçici vektör */
+const MAM_TMP = new Vector3();
 let FOG_DENSITY = 0.0055;
 
 type CamMode = 'menu' | 'game' | 'hangar';
@@ -372,6 +374,10 @@ export class Renderer {
   private zoneViews = new Map<number, ZoneView>();
   private bombViews = new Map<number, Mesh>();
   private bombPool: Mesh[] = [];
+  /** MAM (oyuncunun akıllı mühimmatı): süzülme bombası modeli havuzu, ince duman izi ve hedefteki lazer işaretçisi */
+  private mamPool: Mesh[] = [];
+  private mamTrails = new Map<number, Trail>();
+  private mamLaser: Mesh | null = null;
   /** oyuncu roket/bomba ve düşman mühimmatı konturu kalınlığı (dünya birimi): ekranda SHOT_OUTLINE_PX kalsın diye kameradan hesaplanır */
   private shotOutlineW = 0.12;
 
@@ -1281,7 +1287,13 @@ export class Renderer {
           this.fx.ring(
             new Vector3(ev.x, ev.y, ev.z),
             2.2,
-            ev.kind === 'heal' ? new Color3(0.3, 1, 0.5) : ev.kind === 'overdrive' ? new Color3(0.37, 0.95, 1) : new Color3(1, 0.65, 0.2),
+            ev.kind === 'heal'
+              ? new Color3(0.3, 1, 0.5)
+              : ev.kind === 'overdrive'
+                ? new Color3(0.37, 0.95, 1)
+                : ev.kind === 'weapon' || ev.kind === 'shield'
+                  ? new Color3(1, 0.65, 0.2)
+                  : Color3.FromArray(PICKUP_STYLE[ev.kind].rgb),
           );
           break;
       }
@@ -2580,27 +2592,93 @@ export class Renderer {
 
   private syncBombs(list: readonly Bomb[]): void {
     const seen = new Set<number>();
+    let laserOn = false;
     for (const b of list) {
       seen.add(b.id);
+      const mam = !b.carpet;
       let m = this.bombViews.get(b.id);
       if (!m) {
-        m = this.bombPool.pop() ?? this.makeBombMesh();
+        m = (mam ? this.mamPool.pop() ?? this.makeMamMesh() : this.bombPool.pop() ?? this.makeBombMesh());
         m.setEnabled(true);
         this.bombViews.set(b.id, m);
       }
-      // bırakıldığı yerden hedefe hafif yay çizerek düşer
+      // bırakıldığı yerden (MAM: kanat pilonu) hedefe hafif yay çizerek iner
       const k = Math.min(1, b.t / BOMB_FALL);
       const gy = Math.max(0, coastHeight(b.x, b.z));
-      m.position.set(b.x0 + (b.x - b.x0) * k, b.y0 + (gy - b.y0) * k * k + Math.sin(k * Math.PI) * 0.6, b.z0 + (b.z - b.z0) * k);
-      m.rotation.x = 0.4 + k * 1.1;
+      const at = (kk: number, out: Vector3) =>
+        out.set(b.x0 + (b.x - b.x0) * kk, b.y0 + (gy - b.y0) * kk * kk + Math.sin(kk * Math.PI) * 0.6, b.z0 + (b.z - b.z0) * kk);
+      at(k, m.position);
+      if (!mam) {
+        m.rotation.x = 0.4 + k * 1.1;
+        continue;
+      }
+      // süzülme bombası burnu gidiş yönüne (hedefe) dönük
+      const k0 = Math.min(k, 0.95);
+      const p0 = at(k0, MAM_TMP);
+      const x0 = p0.x;
+      const y0 = p0.y;
+      const z0 = p0.z;
+      const p1 = at(k0 + 0.05, MAM_TMP);
+      const dx = p1.x - x0;
+      const dy = p1.y - y0;
+      const dz = p1.z - z0;
+      m.rotation.y = Math.atan2(dx, dz);
+      m.rotation.x = Math.atan2(-dy, Math.hypot(dx, dz));
+      // ince duman izi (havuz doluysa izsiz)
+      let tr = this.mamTrails.get(b.id);
+      if (!tr) {
+        const got = this.fx.acquireTrail(false);
+        if (got) this.mamTrails.set(b.id, (tr = got));
+      }
+      if (tr) this.fx.setTrail(tr, m.position, 50, 0.22);
+      // lazer işaretçisi: hedeflenen yer noktası (tek ağ; aynı anda tek MAM havada)
+      if (!laserOn) {
+        laserOn = true;
+        const laser = (this.mamLaser ??= this.makeMamLaser());
+        laser.setEnabled(true);
+        laser.position.set(b.x, gy + 0.06, b.z);
+        const s = 1 + 0.25 * Math.sin(b.t * 30);
+        laser.scaling.set(s, s, s);
+      }
     }
+    if (!laserOn) this.mamLaser?.setEnabled(false);
     for (const [id, m] of this.bombViews) {
       if (!seen.has(id)) {
         m.setEnabled(false);
-        this.bombPool.push(m);
+        (m.name === 'mam' ? this.mamPool : this.bombPool).push(m);
         this.bombViews.delete(id);
+        const tr = this.mamTrails.get(id);
+        if (tr) {
+          this.fx.releaseTrail(tr);
+          this.mamTrails.delete(id);
+        }
       }
     }
+  }
+
+  /** MAM: süzülme bombası modeli (fx ile aynı), altın sarısı kontur */
+  private makeMamMesh(): Mesh {
+    const m = buildGlideMesh(this.scene);
+    m.name = 'mam';
+    m.isPickable = false;
+    m.outlineColor = BOMB_OUTLINE_COLOR;
+    m.outlineWidth = this.shotOutlineW;
+    return m;
+  }
+
+  /** MAM lazer işaretçisi: yerde küçük, parlak pembe nokta (toplamalı) */
+  private makeMamLaser(): Mesh {
+    const m = MeshBuilder.CreateDisc('mamLaser', { radius: 0.32, tessellation: 12 }, this.scene);
+    m.rotation.x = Math.PI / 2;
+    const mat = new StandardMaterial('mamLaserMat', this.scene);
+    mat.diffuseColor = Color3.Black();
+    mat.emissiveColor = new Color3(1, 0.25, 0.55);
+    mat.disableLighting = true;
+    mat.alphaMode = Constants.ALPHA_ADD;
+    mat.alpha = 0.9;
+    m.material = mat;
+    m.isPickable = false;
+    return m;
   }
 
   private makeBombMesh(): Mesh {
@@ -2635,6 +2713,7 @@ export class Renderer {
     this.fx.enemyBullets.setOutlineWidth(w);
     for (const m of this.bombViews.values()) m.outlineWidth = w;
     for (const m of this.bombPool) m.outlineWidth = w;
+    for (const m of this.mamPool) m.outlineWidth = w;
   }
 
   /** lift > 0: kara birimi (tank, bina, radar); gövde yüksekliği kadar güneş yönünde kayan yer gölgesi (gemide gölge yok) */
@@ -2860,7 +2939,7 @@ export class Renderer {
   private initPickups(): void {
     const s = this.scene;
     const mats = {} as typeof this.pickupMats;
-    for (const kind of ['weapon', 'overdrive', 'heal', 'shield'] as PickupKind[]) {
+    for (const kind of ['weapon', 'overdrive', 'heal', 'shield', 'power', 'pierce', 'magnet', 'slowmo'] as PickupKind[]) {
       const [r, g, b] = PICKUP_STYLE[kind].rgb;
       const mk = (name: string, tex: Texture, color: Color3, add: boolean): StandardMaterial => {
         const m = new StandardMaterial(`pk_${name}_${kind}`, s);
@@ -2977,6 +3056,7 @@ export class Renderer {
     this.water.setSunDir(dir);
     this.clouds.setTint(p.cloudTint);
     setEnemyLightGain(p.enemyGain);
+    setEnemyOutlineColor(p.enemyOutline);
     this.setRain(p.rain);
     this.bolt = -1;
     this.boltClock = 0;

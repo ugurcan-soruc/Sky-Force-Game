@@ -1,9 +1,9 @@
 [
-  { "id": "swarm_drone", "name": "Sürü dronu", "layer": "air", "hp": 0.5, "radius": 0.7, "speed": 7.5, "score": 50, "behavior": "swarm", "fire": null },
-  { "id": "jet", "name": "Avcı jet", "layer": "air", "hp": 4, "radius": 1.4, "speed": 10.5, "score": 150, "behavior": "pass", "fire": { "interval": 1.6, "speed": 8.5, "damage": 1, "shot": "missile", "muzzle": 1.5 } },
-  { "id": "helicopter", "name": "Saldırı helikopteri", "layer": "air", "hp": 12, "radius": 1.3, "speed": 3, "score": 400, "behavior": "hover", "fire": { "interval": 3.04, "speed": 7, "damage": 1, "shots": 3, "spread": 0.28, "shot": "missile" } },
+  { "id": "swarm_drone", "name": "Sürü dronu", "layer": "air", "hp": 0.33, "radius": 0.7, "speed": 7.5, "score": 50, "behavior": "swarm", "fire": null },
+  { "id": "jet", "name": "Avcı jet", "layer": "air", "hp": 4.6, "radius": 1.4, "speed": 10.5, "score": 150, "behavior": "pass", "fire": { "interval": 1.6, "speed": 8.5, "damage": 1, "shot": "missile", "muzzle": 1.5 } },
+  { "id": "helicopter", "name": "Saldırı helikopteri", "layer": "air", "hp": 8, "radius": 1.3, "speed": 3, "score": 400, "behavior": "hover", "fire": { "interval": 3.04, "speed": 7, "damage": 1, "shots": 3, "spread": 0.28, "shot": "missile" } },
   {
-    "id": "patrol_boat", "name": "Devriye botu", "layer": "sea", "hp": 9, "radius": 2.1, "speed": 3.2, "score": 300, "behavior": "boat",
+    "id": "patrol_boat", "name": "Devriye botu", "layer": "sea", "hp": 6, "radius": 2.1, "speed": 3.2, "score": 300, "behavior": "boat",
     "weave": 3.4,
     "fire": null,
     "weapons": [
@@ -11,7 +11,7 @@
     ]
   },
   {
-    "id": "gunboat", "name": "Hücumbotu", "layer": "sea", "hp": 30, "radius": 2.8, "speed": 1.5, "score": 1000, "behavior": "boat",
+    "id": "gunboat", "name": "Hücumbotu", "layer": "sea", "hp": 20, "radius": 2.8, "speed": 1.5, "score": 1000, "behavior": "boat",
     "weave": 2.4,
     "fire": null,
     "weapons": [
@@ -19,7 +19,7 @@
     ]
   },
   {
-    "id": "corvette", "name": "Korvet", "layer": "sea", "hp": 40, "radius": 3.4, "speed": 1.2, "score": 3000, "behavior": "boat",
+    "id": "corvette", "name": "Korvet", "layer": "sea", "hp": 27, "radius": 3.4, "speed": 1.2, "score": 3000, "behavior": "boat",
     "weave": 2.6,
     "fire": null,
     "weapons": [
@@ -211,17 +211,17 @@
       { "parts": ["tubes_l", "tubes_r", "sail"], "at": [0, 0.8], "interval": 4.8, "speed": 6, "damage": 1, "pattern": "fan", "shots": 5, "spread": 0.44, "delay": 2, "down": 2, "muzzle": 0.9 }
     ]
   },
-  { "id": "dart_drone", "name": "Ok dronu", "layer": "air", "hp": 0.8, "radius": 0.7, "speed": 8.5, "score": 60, "behavior": "swarm", "fire": null },
-  { "id": "interceptor", "name": "Önleyici jet", "layer": "air", "hp": 5, "radius": 1.4, "speed": 11.5, "score": 180, "behavior": "pass", "fire": { "interval": 1.76, "speed": 8.6, "damage": 1, "shots": 2, "spread": 0.2, "shot": "missile", "muzzle": 1.5 } },
+  { "id": "dart_drone", "name": "Ok dronu", "layer": "air", "hp": 0.53, "radius": 0.7, "speed": 8.5, "score": 60, "behavior": "swarm", "fire": null },
+  { "id": "interceptor", "name": "Önleyici jet", "layer": "air", "hp": 3.3, "radius": 1.4, "speed": 11.5, "score": 180, "behavior": "pass", "fire": { "interval": 1.76, "speed": 8.6, "damage": 1, "shots": 2, "spread": 0.2, "shot": "missile", "muzzle": 1.5 } },
   {
-    "id": "tiltrotor", "name": "Eğik rotorlu", "layer": "air", "hp": 14, "radius": 1.4, "speed": 3, "score": 450, "behavior": "hover",
+    "id": "tiltrotor", "name": "Eğik rotorlu", "layer": "air", "hp": 9.3, "radius": 1.4, "speed": 3, "score": 450, "behavior": "hover",
     "fire": null,
     "weapons": [
       { "at": [0, -1.47], "interval": 3.4, "speed": 9, "damage": 1, "pattern": "burst", "burst": 3, "burstGap": 0.1, "muzzle": 0.9 }
     ]
   },
   {
-    "id": "torpedo_boat", "name": "Torpidobot", "layer": "sea", "hp": 8, "radius": 2, "speed": 3.6, "score": 320, "behavior": "boat",
+    "id": "torpedo_boat", "name": "Torpidobot", "layer": "sea", "hp": 5.3, "radius": 2, "speed": 3.6, "score": 320, "behavior": "boat",
     "weave": 3.4,
     "fire": null,
     "weapons": [
@@ -229,18 +229,18 @@
     ]
   },
   {
-    "id": "submarine", "name": "Denizaltı", "layer": "sea", "hp": 34, "radius": 2.9, "speed": 1.3, "score": 1100, "behavior": "boat",
+    "id": "submarine", "name": "Denizaltı", "layer": "sea", "hp": 23, "radius": 2.9, "speed": 1.3, "score": 1100, "behavior": "boat",
     "weave": 1.6,
     "fire": null,
     "weapons": [
       { "at": [0, 0.6], "interval": 4, "speed": 4.2, "damage": 1, "pattern": "ring", "shots": 8 }
     ]
   },
-  {"id": "rocket_truck", "name": "Roketatar", "layer": "ground", "hp": 9, "radius": 1.3, "speed": 1.0, "score": 350, "behavior": "ground", "fire": {"interval": 2.56, "speed": 7.5, "damage": 1, "shots": 2, "spread": 0.2, "shot": "missile", "muzzle": 1.0}},
-  {"id": "sam_site", "name": "HSS bataryası", "layer": "ground", "hp": 9, "radius": 1.1, "speed": 0, "score": 450, "behavior": "static", "fire": {"interval": 2.24, "speed": 8.4, "damage": 1, "shots": 2, "spread": 0.12, "muzzle": 1.0}, "antiAir": true},
-  {"id": "tank", "name": "Tank", "layer": "ground", "hp": 10, "radius": 1.3, "speed": 0.9, "score": 300, "behavior": "ground", "fire": {"interval": 2.4, "speed": 7, "damage": 1, "muzzle": 1.9}},
-  {"id": "aa_gun", "name": "Uçaksavar", "layer": "ground", "hp": 8, "radius": 1.1, "speed": 0, "score": 400, "behavior": "static", "fire": {"interval": 2.08, "speed": 8.2, "damage": 1, "shots": 2, "spread": 0.12, "muzzle": 1.3}, "antiAir": true},
-  {"id": "bunker", "name": "Sığınak", "layer": "ground", "hp": 16, "radius": 1.6, "speed": 0, "score": 500, "behavior": "static", "fire": null, "structure": true},
-  {"id": "radar", "name": "Radar", "layer": "ground", "hp": 10, "radius": 1.3, "speed": 0, "score": 800, "behavior": "static", "fire": null, "structure": true},
-  {"id": "depot", "name": "Yakıt deposu", "layer": "ground", "hp": 6, "radius": 1.4, "speed": 0, "score": 250, "behavior": "static", "fire": null, "structure": true}
+  {"id": "rocket_truck", "name": "Roketatar", "layer": "ground", "hp": 6, "radius": 1.3, "speed": 1.0, "score": 350, "behavior": "ground", "fire": {"interval": 2.56, "speed": 7.5, "damage": 1, "shots": 2, "spread": 0.2, "shot": "missile", "muzzle": 1.0}},
+  {"id": "sam_site", "name": "HSS bataryası", "layer": "ground", "hp": 6, "radius": 1.1, "speed": 0, "score": 450, "behavior": "static", "fire": {"interval": 2.24, "speed": 8.4, "damage": 1, "shots": 2, "spread": 0.12, "muzzle": 1.0}, "antiAir": true},
+  {"id": "tank", "name": "Tank", "layer": "ground", "hp": 6.7, "radius": 1.3, "speed": 0.9, "score": 300, "behavior": "ground", "fire": {"interval": 2.4, "speed": 7, "damage": 1, "muzzle": 1.9}},
+  {"id": "aa_gun", "name": "Uçaksavar", "layer": "ground", "hp": 5.3, "radius": 1.1, "speed": 0, "score": 400, "behavior": "static", "fire": {"interval": 2.08, "speed": 8.2, "damage": 1, "shots": 2, "spread": 0.12, "muzzle": 1.3}, "antiAir": true},
+  {"id": "bunker", "name": "Sığınak", "layer": "ground", "hp": 11, "radius": 1.6, "speed": 0, "score": 500, "behavior": "static", "fire": null, "structure": true},
+  {"id": "radar", "name": "Radar", "layer": "ground", "hp": 6.7, "radius": 1.3, "speed": 0, "score": 800, "behavior": "static", "fire": null, "structure": true},
+  {"id": "depot", "name": "Yakıt deposu", "layer": "ground", "hp": 4, "radius": 1.4, "speed": 0, "score": 250, "behavior": "static", "fire": null, "structure": true}
 ]
