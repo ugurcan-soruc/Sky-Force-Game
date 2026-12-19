@@ -301,14 +301,15 @@ describe('helikopter: yer değiştirerek ateş eder', () => {
   });
 });
 
-describe('helikopter ve eğik rotorlu: jet gibi geçer (ekranda en az 3 sn, sonra çıkar)', () => {
+describe('helikopter ve eğik rotorlu: jet gibi geçer (ekranda en az 5 sn, sonra çıkar)', () => {
   for (const id of ['helicopter', 'tiltrotor']) {
     for (const entry of [undefined, 'arc'] as const) {
-      it(`${id}${entry ? ' (arc)' : ''}: hasar almadan bırakılınca ekrana girer, >= 3 sn görünür kalır, yandan çıkıp <= 15 sn içinde silinir`, () => {
+      it(`${id}${entry ? ' (arc)' : ''}: hasar almadan bırakılınca ekrana girer, >= 5 sn görünür kalır, yandan çıkıp <= 15 sn içinde silinir`, () => {
         const w = world({ enemy: id, pattern: 'line', count: 1, x: entry ? -2 : 0, ...(entry ? { entry, side: -1 as const } : {}) });
         w.step(idle);
         const uid = w.enemies.find((q) => q.def.id === id)!.uid;
         let seen = 0;
+        let seenAtExit = -1;
         let gone = -1;
         for (let i = 0; i < 60 * 20; i++) {
           w.step(idle);
@@ -319,8 +320,11 @@ describe('helikopter ve eğik rotorlu: jet gibi geçer (ekranda en az 3 sn, sonr
           }
           expect(h.hp).toBe(h.maxHp); // oyuncu ateş etmiyor: hasar almadı
           if (onScreen(h.x, h.y, h.z - w.scroll)) seen += DT;
+          // yandan çıkışa ancak ekranda >= 5 sn durduktan sonra başlar (çıkış uçuşu sayılmaz)
+          if (h.exitDir !== undefined && seenAtExit < 0) seenAtExit = seen;
         }
-        expect(seen).toBeGreaterThanOrEqual(3);
+        expect(seenAtExit).toBeGreaterThanOrEqual(5 - DT);
+        expect(seen).toBeGreaterThanOrEqual(5);
         expect(gone).toBeGreaterThan(0);
         expect(gone).toBeLessThanOrEqual(15);
       });

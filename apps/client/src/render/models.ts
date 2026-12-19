@@ -322,6 +322,17 @@ export function setEnemyOutlineColor(c: readonly [number, number, number] | unde
   ENEMY_OUTLINE_COLOR.set(r, g, b);
 }
 
+/** konturlu düşman ağları → 1 / dünya ölçeği (kalınlık sonradan değişince ağlar güncellensin) */
+const outlinedEnemy = new Map<Mesh, number>();
+let enemyOutlineW = ENEMY_OUTLINE_WIDTH;
+
+/** düşman kontur kalınlığı (dünya birimi): konturlu tüm ağlara ve sonra konturlanacaklara uygulanır */
+export function setEnemyOutlineWidth(w: number): void {
+  if (Math.abs(w - enemyOutlineW) < enemyOutlineW * 0.02) return;
+  enemyOutlineW = w;
+  for (const [m, inv] of outlinedEnemy) m.outlineWidth = w * inv;
+}
+
 /**
  * Düşman ağlarına ince koyu kontur (OutlineRenderer): açık kum/kasaba üstünde açık gri gövde zeminden ayrılır.
  * Genişlik yerel uzayda uygulandığı için ağın dünya ölçeğine bölünür. Küçük parçalar, saydam (pervane bulanıklığı) ve
@@ -338,9 +349,11 @@ export function outlineEnemyMeshes(meshes: readonly AbstractMesh[]): void {
     if (Math.max(ext.x, ext.y, ext.z) * 2 < ENEMY_OUTLINE_MIN) continue;
     const sc = Math.hypot(wm.m[0]!, wm.m[1]!, wm.m[2]!);
     if (!(sc > 1e-4)) continue;
-    m.outlineWidth = ENEMY_OUTLINE_WIDTH / sc;
+    m.outlineWidth = enemyOutlineW / sc;
     m.outlineColor = ENEMY_OUTLINE_COLOR;
     m.renderOutline = true;
+    outlinedEnemy.set(m, 1 / sc);
+    m.onDisposeObservable.addOnce(() => outlinedEnemy.delete(m));
   }
 }
 

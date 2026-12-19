@@ -5,12 +5,14 @@ import {
   BOMB_FALL,
   BOMB_LEAD,
   BOMB_RADIUS,
+  MAM_DROP,
   MAM_PYLON_X,
   SCROLL_SPEED,
   World,
   mapById,
   type InputFrame,
   type MapDef,
+  type WorldEvent,
 } from '../src';
 
 const idle: InputFrame = { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
@@ -102,5 +104,82 @@ describe('MAM (akıllı mühimmat)', () => {
       steps(w, Math.ceil(BOMB_COOLDOWN * 60) + 1);
     }
     expect(sides).toEqual([-1, 1, -1]);
+  });
+
+  it('pilondan ayrıldıktan sonra ateşlenip ileri hızlanır', () => {
+    const w = new World(testMap({}), 'tb2', { god: true });
+    steps(w, 5);
+    w.step({ ...idle, bomb: true });
+    const b = w.bombs[0]!;
+    expect(Math.abs(b.pz! - b.z0)).toBeLessThan(0.2);
+    steps(w, Math.ceil(MAM_DROP * 60));
+    const vz0 = b.vz!;
+    const pz0 = b.pz!;
+    steps(w, 10);
+    expect(w.bombs[0]).toBe(b);
+    expect(b.vz!).toBeGreaterThan(vz0 + 5);
+    expect(b.pz! - pz0).toBeGreaterThan(SCROLL_SPEED * (10 / 60) * 2);
+  });
+
+  it('kilitsiz MAM varsayılan noktaya BOMB_FALL içinde iner', () => {
+    const w = new World(testMap({}), 'tb2', { god: true });
+    steps(w, 5);
+    w.step({ ...idle, bomb: true });
+    const b = w.bombs[0]!;
+    const { x, z } = b;
+    let hit: WorldEvent | undefined;
+    let n = 0;
+    while (!hit && n < 120) {
+      w.step(idle);
+      n++;
+      hit = w.events.find((e) => e.type === 'bombHit');
+    }
+    expect(hit).toBeDefined();
+    expect((n + 1) / 60).toBeLessThanOrEqual(BOMB_FALL + 1e-9);
+    if (hit?.type !== 'bombHit') return;
+    expect(hit.x).toBeCloseTo(x, 5);
+    expect(hit.z).toBeCloseTo(z, 5);
+    expect(w.bombs).toEqual([]);
+  });
+
+  it('hareket eden kilitli hedefi güdümle izleyip vurur', () => {
+    const map = testMap({ spawns: [{ at: 1, enemy: 'depot', pattern: 'land', count: 1, x: 6 }] });
+    const w = new World(map, 'tb2', { god: true });
+    const d = approach(w, -5);
+    w.step({ ...idle, bomb: true });
+    expect(w.bombs[0]!.targetUid).toBe(d.uid);
+    // hedef hem yana hem ileri kayar; füze ona döner ve tam üstüne çarpar
+    let hit: WorldEvent | undefined;
+    for (let i = 0; i < 120 && !hit; i++) {
+      d.x += 0.12;
+      d.z += 0.06;
+      w.step(idle);
+      hit = w.events.find((e) => e.type === 'bombHit');
+    }
+    expect(hit?.type).toBe('bombHit');
+    if (hit?.type !== 'bombHit') return;
+    expect(Math.hypot(hit.x - d.x, hit.z - d.z)).toBeLessThan(1);
+    expect(w.structuresDestroyed).toBe(1);
+  });
+
+  it('hava hedefini vurmaz', () => {
+    const map = testMap({ spawns: [{ at: 0, enemy: 'helicopter', pattern: 'line', count: 1, x: 0 }] });
+    const w = new World(map, 'tb2', { god: true });
+    steps(w, 30);
+    const h = w.enemies.find((e) => e.def.id === 'helicopter')!;
+    w.player.x = h.x;
+    w.step({ ...idle, bomb: true });
+    const b = w.bombs[0]!;
+    expect(b.targetUid).toBeUndefined();
+    const hp = h.hp;
+    for (let i = 0; i < 120 && w.bombs.length > 0; i++) {
+      // helikopter füzenin hedef noktasının tam üstünde tutulur; uçağın mermileri silinir (yalnız MAM etkisi ölçülsün)
+      h.x = b.x;
+      h.z = b.z;
+      w.bullets = [];
+      w.step(idle);
+    }
+    expect(w.bombs).toEqual([]);
+    expect(h.hp).toBe(hp);
   });
 });

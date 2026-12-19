@@ -22,7 +22,7 @@ export interface SkyPreset {
   exposure: number;
   /** düşman gövdelerinin doğrudan ışık kazancı: loş gökyüzünde (kapalı/fırtına/alacakaranlık) düşman zeminden ayrışsın */
   enemyGain: number;
-  /** düşman kontur rengi (doğrusal RGB); yoksa varsayılan koyu kontur. Koyu zemin/denizde açık kontur siluet verir */
+  /** karanlık tema düşman kontur rengi (doğrusal RGB; kırmızı, varsayılandan 1 piksel ince); yoksa varsayılan koyu kontur */
   enemyOutline?: readonly [number, number, number];
   water: WaterLook;
   /** bulut yoğunluk çarpanı (geliştirici bayrağıyla çarpılır) ve rengi */
@@ -101,7 +101,7 @@ export const SKY_PRESETS: Record<SkyKind, SkyPreset> = {
     fogDensity: 0.0068,
     exposure: 1.02,
     enemyGain: 1.7,
-    enemyOutline: [0.5, 0.42, 0.36],
+    enemyOutline: [0.85, 0.03, 0.03],
     water: {
       shallow: [0.36, 0.3, 0.56],
       mid: [0.15, 0.12, 0.38],
@@ -166,7 +166,7 @@ export const SKY_PRESETS: Record<SkyKind, SkyPreset> = {
     fogDensity: 0.0115,
     exposure: 1.0,
     enemyGain: 1.8,
-    enemyOutline: [0.42, 0.47, 0.52],
+    enemyOutline: [0.85, 0.03, 0.03],
     water: {
       shallow: [0.1, 0.3, 0.3],
       mid: [0.04, 0.19, 0.22],

@@ -24,7 +24,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { ParticleSystem } from '@babylonjs/core/Particles/particleSystem';
 import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline';
 import { Scene } from '@babylonjs/core/scene';
-import { ALT_HIGH, BEAM_PLANE_Y, BARREL_ROLL_DURATION, PLAYER_VISUAL_SCALE, BOMB_FALL, LAND_CLEARANCE, aircraftById, VIEW_CENTER_DZ, SCROLL_SPEED, VIEW_ZOOM, ZONE_RADIUS, coastHeight, coastX, landDist, type Bomb, type Bullet, type Enemy, type EnemyDef, type Pickup, type PickupKind, type World, type WorldEvent, type Zone } from '@gokpence/shared';
+import { ALT_HIGH, BEAM_PLANE_Y, BARREL_ROLL_DURATION, PLAYER_VISUAL_SCALE, BOMB_FALL, MAM_DROP,LAND_CLEARANCE, aircraftById, VIEW_CENTER_DZ, SCROLL_SPEED, VIEW_ZOOM, ZONE_RADIUS, coastHeight, coastX, landDist, type Bomb, type Bullet, type Enemy, type EnemyDef, type Pickup, type PickupKind, type World, type WorldEvent, type Zone } from '@gokpence/shared';
 import { devFlags } from '../dev/dev';
 import { VISIBLE_WIDTH } from '../game/layout';
 import { CHAPTERS, ENEMIES, resolveTerrainProfile, type Clearing, type MapTheme } from '@gokpence/shared';
@@ -41,7 +41,7 @@ import { entryHeading } from './entryHeading';
 import { ConsumableFx } from './consumables';
 import { WarAmbience } from './warAmbience';
 import { BattleBackdrop } from './battleBackdrop';
-import { PROP_MAX_STEP, PROP_RATE, applyEnemyPalette, buildAircraft, buildEnemy, glbHullBeam, infection, loadModelManifest, makeAfterburner, outlineEnemyMeshes, setEnemyLightGain, setEnemyOutlineColor, type AircraftModel, type EnemyModel } from './models';
+import { ENEMY_OUTLINE_WIDTH, PROP_MAX_STEP, PROP_RATE, applyEnemyPalette, buildAircraft, buildEnemy, glbHullBeam, infection, loadModelManifest, makeAfterburner, outlineEnemyMeshes, setEnemyLightGain, setEnemyOutlineColor, setEnemyOutlineWidth, type AircraftModel, type EnemyModel } from './models';
 import { OzCrystals } from './oz';
 import { WARM_WINDOW_AIR, WARM_WINDOW_SLOW, warmCounts, warmOrder } from './warm';
 import { ResolutionGovernor, TIER_SETTINGS, qualityTier, scaleRange, type QualityTier, type TierSettings } from './quality';
@@ -374,9 +374,10 @@ export class Renderer {
   private zoneViews = new Map<number, ZoneView>();
   private bombViews = new Map<number, Mesh>();
   private bombPool: Mesh[] = [];
-  /** MAM (oyuncunun akıllı mühimmatı): süzülme bombası modeli havuzu, ince duman izi ve hedefteki lazer işaretçisi */
+  /** MAM (oyuncunun güdümlü füzesi): model havuzu, duman izi, egzoz alevi ve hedefteki lazer işaretçisi */
   private mamPool: Mesh[] = [];
   private mamTrails = new Map<number, Trail>();
+  private mamFlames = new Map<number, Trail>();
   private mamLaser: Mesh | null = null;
   /** oyuncu roket/bomba ve düşman mühimmatı konturu kalınlığı (dünya birimi): ekranda SHOT_OUTLINE_PX kalsın diye kameradan hesaplanır */
   private shotOutlineW = 0.12;
@@ -2602,35 +2603,38 @@ export class Renderer {
         m.setEnabled(true);
         this.bombViews.set(b.id, m);
       }
-      // bırakıldığı yerden (MAM: kanat pilonu) hedefe hafif yay çizerek iner
-      const k = Math.min(1, b.t / BOMB_FALL);
       const gy = Math.max(0, coastHeight(b.x, b.z));
-      const at = (kk: number, out: Vector3) =>
-        out.set(b.x0 + (b.x - b.x0) * kk, b.y0 + (gy - b.y0) * kk * kk + Math.sin(kk * Math.PI) * 0.6, b.z0 + (b.z - b.z0) * kk);
-      at(k, m.position);
       if (!mam) {
+        // halı bombası: bırakıldığı yerden hedefe hafif yay çizerek iner
+        const k = Math.min(1, b.t / BOMB_FALL);
+        m.position.set(b.x0 + (b.x - b.x0) * k, b.y0 + (gy - b.y0) * k * k + Math.sin(k * Math.PI) * 0.6, b.z0 + (b.z - b.z0) * k);
         m.rotation.x = 0.4 + k * 1.1;
         continue;
       }
-      // süzülme bombası burnu gidiş yönüne (hedefe) dönük
-      const k0 = Math.min(k, 0.95);
-      const p0 = at(k0, MAM_TMP);
-      const x0 = p0.x;
-      const y0 = p0.y;
-      const z0 = p0.z;
-      const p1 = at(k0 + 0.05, MAM_TMP);
-      const dx = p1.x - x0;
-      const dy = p1.y - y0;
-      const dz = p1.z - z0;
-      m.rotation.y = Math.atan2(dx, dz);
-      m.rotation.x = Math.atan2(-dy, Math.hypot(dx, dz));
-      // ince duman izi (havuz doluysa izsiz)
-      let tr = this.mamTrails.get(b.id);
-      if (!tr) {
-        const got = this.fx.acquireTrail(false);
-        if (got) this.mamTrails.set(b.id, (tr = got));
+      // MAM füzesi: sim konumu, burnu hız yönüne dönük
+      m.position.set(b.px!, b.py!, b.pz!);
+      m.rotation.y = Math.atan2(b.vx!, b.vz!);
+      m.rotation.x = Math.atan2(-b.vy!, Math.hypot(b.vx!, b.vz!));
+      // pilondan düşerken izsiz/alevsiz; ateşlenince parlak egzoz alevi + belirgin duman izi (havuz doluysa izsiz)
+      const lit = b.t > MAM_DROP;
+      m.getChildMeshes(true, (n) => n.name === 'mamFlame')[0]?.setEnabled(lit);
+      if (lit) {
+        let tr = this.mamTrails.get(b.id);
+        if (!tr) {
+          const got = this.fx.acquireTrail(false);
+          if (got) this.mamTrails.set(b.id, (tr = got));
+        }
+        let fl = this.mamFlames.get(b.id);
+        if (!fl) {
+          const got = this.fx.acquireTrail(true);
+          if (got) this.mamFlames.set(b.id, (fl = got));
+        }
+        // egzoz noktası: gövdenin kuyruğu (hız yönünün tersi)
+        const sp = Math.hypot(b.vx!, b.vy!, b.vz!) || 1;
+        const tail = MAM_TMP.set(b.px! - (b.vx! / sp) * 0.6, b.py! - (b.vy! / sp) * 0.6, b.pz! - (b.vz! / sp) * 0.6);
+        if (tr) this.fx.setTrail(tr, tail, 90, 0.45);
+        if (fl) this.fx.setTrail(fl, tail, 60, 0.3);
       }
-      if (tr) this.fx.setTrail(tr, m.position, 50, 0.22);
       // lazer işaretçisi: hedeflenen yer noktası (tek ağ; aynı anda tek MAM havada)
       if (!laserOn) {
         laserOn = true;
@@ -2652,17 +2656,34 @@ export class Renderer {
           this.fx.releaseTrail(tr);
           this.mamTrails.delete(id);
         }
+        const fl = this.mamFlames.get(id);
+        if (fl) {
+          this.fx.releaseTrail(fl);
+          this.mamFlames.delete(id);
+        }
       }
     }
   }
 
-  /** MAM: süzülme bombası modeli (fx ile aynı), altın sarısı kontur */
+  /** MAM: mevcut MAM modeli (fx ile aynı), altın sarısı kontur; kuyrukta ateşlenince yanan toplamalı egzoz alevi */
   private makeMamMesh(): Mesh {
     const m = buildGlideMesh(this.scene);
     m.name = 'mam';
     m.isPickable = false;
     m.outlineColor = BOMB_OUTLINE_COLOR;
     m.outlineWidth = this.shotOutlineW;
+    const flame = MeshBuilder.CreateCylinder('mamFlame', { diameterTop: 0.2, diameterBottom: 0, height: 0.7, tessellation: 8 }, this.scene);
+    flame.rotation.x = Math.PI / 2;
+    flame.position.z = -0.8;
+    const mat = new StandardMaterial('mamFlameMat', this.scene);
+    mat.diffuseColor = Color3.Black();
+    mat.emissiveColor = new Color3(1, 0.62, 0.15);
+    mat.disableLighting = true;
+    mat.alphaMode = Constants.ALPHA_ADD;
+    flame.material = mat;
+    flame.isPickable = false;
+    flame.parent = m;
+    flame.setEnabled(false);
     return m;
   }
 
@@ -2706,6 +2727,8 @@ export class Renderer {
     const b = this.project(p.x + 1, p.y, p.z);
     const pxPerUnit = Math.hypot(b.x - a.x, b.y - a.y);
     if (!(pxPerUnit > 1)) return;
+    // karanlık tema (temaya özel kontur rengi): düşman konturu ekranda 1 piksel ince (en az 1 piksel)
+    setEnemyOutlineWidth(this.sky.enemyOutline ? Math.max(ENEMY_OUTLINE_WIDTH * pxPerUnit - 1, 1) / pxPerUnit : ENEMY_OUTLINE_WIDTH);
     const w = SHOT_OUTLINE_PX / pxPerUnit;
     if (Math.abs(w - this.shotOutlineW) < this.shotOutlineW * 0.02) return;
     this.shotOutlineW = w;

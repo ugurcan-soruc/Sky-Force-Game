@@ -26,7 +26,11 @@ import {
   BOMB_RADIUS,
   MAM_LOCK_RADIUS,
   MAM_PYLON_X,
-  MAM_TRACK,
+  MAM_DROP,
+  MAM_ACCEL,
+  MAM_SPEED,
+  MAM_TURN,
+  MAM_LIFE,
   BARREL_ROLL_DEFLECT_R,
   BARREL_ROLL_DIST,
   BARREL_ROLL_DURATION,
@@ -140,7 +144,7 @@ const JET_MAX_HX = 0.5;
 const JET_SPAWN_MAX_X = 19;
 /** helikopter (boss olmayan): oyuncu bölgesinin bu kadar önündeki hatta iner (birim); ekranda en az HELI_MIN_SEEN sn kalınca yandan çıkar */
 const HELI_HOVER_DZ = 7;
-const HELI_MIN_SEEN = 3;
+const HELI_MIN_SEEN = 5;
 /** helikopter: bu kadar sn'de bir yer değiştirir (yanal hedef); yanal ivme sınırı (birim/sn²) ve en büyük yanal hız çarpanı (x speed) */
 const HELI_RELOC = 2.6;
 const HELI_ACCEL = 5;
@@ -230,6 +234,15 @@ export const ENEMY_BULLET_LIFE = 12;
  * (uçaksavar arkadan, tank/jet/hücumbotu burun dibinden) ~0,3-0,5 sn'de değiyordu; kaçış kabulü bunu yolu açık sayar ama insan tepkisine yetmez.
  */
 export const ENEMY_FIRE_MIN_DIST = 9;
+/**
+ * Boss olmayan düşmanın 2'li/3'lü çoklu atışı (fire.shots ve fan deseni) namludaki tek noktadan değil, nişana dik yönde komşuları
+ * arası bu kadar (birim) aralıkla yan yana çıkar: mermiler ilk anlarda birleşik gelip kaçılmaz olmasın. Boss'lar değişmez.
+ */
+export const ENEMY_MULTI_GAP = 0.8;
+/** n'li çoklu atışın k. mermisinin nişana dik yanal çıkış ofseti (açısı büyüyen mermi o yana); boss'ta ve 2-3 dışında 0 */
+function multiLat(def: EnemyDef, n: number, k: number): number {
+  return def.boss === undefined && n >= 2 && n <= 3 ? (k / (n - 1) - 0.5) * (n - 1) * ENEMY_MULTI_GAP : 0;
+}
 /** bu ofsete (gövde yarı eni + pay) kadar içteki istasyon gövde içi yuvadır */
 const BAY_MAX_OFF = HIT_BODY_HALF_W + 0.05;
 /** rastgele pickup düşürmeleri arası en az süre (sn; World.time); garantili `drop` grupları muaf. 6 sn'de sürekli bir şey düşüyordu */
@@ -285,7 +298,7 @@ export function randomPickupKind(r: number, t: DropTable): PickupKind {
   }
   return 'slowmo';
 }
-/** roketin istasyondan hafif içe yakınsama katsayısı (vx = -ofset x bu) */
+/** roketin istasyondan hafif içe yakınsama katsayısı (vx = -ofset x bu; ana ve salvo ekstrası aynı) */
 export const ROCKET_CONVERGE = 0.4;
 /**
  * Salvo (+1 roket) ekstraları en dış istasyonun bu kadar dışından atılır; her ek çift bir adım daha dışarı.
@@ -294,8 +307,11 @@ export const ROCKET_CONVERGE = 0.4;
 export const EXTRA_ROCKET_GAP = 0.7;
 /** bir atıştaki en çok roket (ana + salvo ekstrası), bütün uçaklarda aynı */
 export const MAX_ROCKETS = 4;
-/** ekstra roketin içe yakınsaması (ROCKET_CONVERGE x bu): ana roketlerle kesişmeden ayrık kolda gider */
-export const EXTRA_ROCKET_CONVERGE_MUL = 0.25;
+/**
+ * 3'lü atışta (ekstra burundan, ofset 0) ana roketler burundan en az bu kadar yanda çıkar: iç istasyonlar yakın (TB2 0.60,
+ * Kızılelma 0.30) olduğundan üç roket dip dibe çıkıp hep birlikte aynı düşmana isabet ediyordu. 2'li/4'lü atış değişmez.
+ */
+export const NOSE_SALVO_GAP = 1.0;
 
 /**
  * Bir atıştaki ekstra (salvo) roket ofsetleri, her atışta aynı ve iki yana simetrik: tek sayıda ekstrada biri
@@ -839,8 +855,10 @@ export interface Bullet {
   power?: true;
   /** yalnız oyuncu roketi: delici roket etkinken atıldı; vurduğu düşmanların uid'leri (her düşmana bir kez, PIERCE_MAX_HITS'te silinir) */
   pierce?: number[];
-  /** yalnız düşman mermisi: zaman yavaşlatmasıyla yavaşladı (ekrana göre hızı x SLOWMO_SPEED_MUL; süre bitince de yavaş kalır) */
+  /** yalnız düşman mermisi: zaman yavaşlatmasıyla yavaşladı (ekrana göre hızı x SLOWMO_SPEED_MUL; süre bitince eski hızına döner) */
   slow?: true;
+  /** yalnız yavaşlamış düşman mermisi: yavaşlamadan önceki ekrana göre hızı (vx, vz - kaydırma); süre bitince geri yüklenir */
+  slowFrom?: [number, number];
  /** yalnız düşman mermisi: çıkış (namlu) yüksekliği; render ilk anlarda bundan `y`ye yükseltir */
   y0?: number;
   /** yalnız düşman mermisi: ateşleyen düşman uid'i ve silah indeksi (render: gerçek namlu ucu hizası) */
@@ -915,10 +933,17 @@ export interface Bomb {
   t: number;
   /** Akıncı halı bombardımanı bombası: daha yüksek hasar, hava hedeflerini de vurur, bombsUsed'a sayılmaz */
   carpet?: boolean;
-  /** MAM: lazer kilidi atılan düşmanın uid'si (yoksa sabit noktaya iner; hedef ölürse son noktada kalır) */
+  /** MAM: lazer kilidi atılan düşmanın uid'si (yoksa sabit noktaya gider; hedef ölürse son noktaya gider) */
   targetUid?: number;
   /** MAM: bırakıldığı kanat pilonu (-1 sol, 1 sağ) */
   side?: number;
+  /** MAM füzesinin anlık konumu ve hızı (x/z yukarıda hedef noktası); halı bombasında yok */
+  px?: number;
+  py?: number;
+  pz?: number;
+  vx?: number;
+  vy?: number;
+  vz?: number;
 }
 
 /** sarf pickup'larının kimlik tabanı (ortak uid sayacından çekilmez) */
@@ -1480,6 +1505,7 @@ export class World {
     p.powerTimer = Math.max(0, p.powerTimer - dt);
     p.pierceTimer = Math.max(0, p.pierceTimer - dt);
     p.magnetTimer = Math.max(0, p.magnetTimer - dt);
+    if (p.slowTimer > 0 && p.slowTimer - dt <= 0) this.unslowAll();
     p.slowTimer = Math.max(0, p.slowTimer - dt);
     p.abilityCd = Math.max(0, p.abilityCd - dt);
     if (p.abilityCd <= 0) p.abilityLocked = false;
@@ -1661,6 +1687,8 @@ export class World {
     const hp = this.stats.hardpoints;
     const outer = hp[hp.length - 1]!;
     const extras = extraRocketOffsets(outer, n - nMain);
+    // burun roketi varsa (3'lü) ana roketler burundan en az NOSE_SALVO_GAP açılır
+    const nose = extras.includes(0);
     const offs: number[] = [];
     const styles: PlayerMunitionStyle[] = [];
     // tek tip roket: iç/dış istasyon ve ekstra salvo roketleri aynı stil (uçağın en dış istasyon kaydı)
@@ -1669,7 +1697,8 @@ export class World {
     const persp = (x: number, y: number, z: number) => x * screenSpread(z - this.scroll, y) * (BULLET_SPEED - this.scrollSpeed);
     for (let i = 0; i < n; i++) {
       const extra = i >= nMain;
-      const off = extra ? extras[i - nMain]! : stations[i]!;
+      const st = stations[i]!;
+      const off = extra ? extras[i - nMain]! : nose ? Math.sign(st) * Math.max(Math.abs(st), NOSE_SALVO_GAP) : st;
       const style = rocketStyle;
       offs.push(off);
       styles.push(style);
@@ -1677,7 +1706,8 @@ export class World {
         x: p.x + off,
         y: p.y - 0.3,
         z: p.z + this.stats.hardpointZ,
-        vx: -off * ROCKET_CONVERGE * (extra ? EXTRA_ROCKET_CONVERGE_MUL : 1) + persp(p.x + off, p.y - 0.3, p.z + this.stats.hardpointZ),
+        // ana ve ekstra roketler aynı oranda yakınsar: dizi eşit aralıkla daralır, roketler birbirini geçmez
+        vx: -off * ROCKET_CONVERGE + persp(p.x + off, p.y - 0.3, p.z + this.stats.hardpointZ),
         vz: BULLET_SPEED,
         dmg: this.stats.bulletDamage * this.baseCombat.damageMul * (p.powerTimer > 0 ? POWER_DMG_MUL : 1),
         life: BULLET_RANGE / BULLET_SPEED,
@@ -1813,9 +1843,10 @@ export class World {
     const side = this.mamSide;
     this.mamSide = -side;
     const id = this.uid++;
+    const x0 = p.x + side * MAM_PYLON_X;
     this.bombs.push({
       id,
-      x0: p.x + side * MAM_PYLON_X,
+      x0,
       y0: p.y,
       z0: p.z,
       x: target ? target.x : ax,
@@ -1823,24 +1854,93 @@ export class World {
       t: 0,
       targetUid: target?.uid,
       side,
+      // pilondan uçağın ileri hızıyla, hafif aşağı ayrılır
+      px: x0,
+      py: p.y,
+      pz: p.z,
+      vx: 0,
+      vy: -1,
+      vz: SCROLL_SPEED,
     });
     this.events.push({ type: 'bombDrop', id });
   }
 
   private updateBombs(dt: number): void {
+    const keep: Bomb[] = [];
     for (const b of this.bombs) {
       b.t += dt;
       if (b.targetUid !== undefined) {
-        // lazer güdümü: hedef yaşadıkça iniş noktası onu yumuşak izler; hedef ölürse son noktaya iner
+        // lazer güdümü: hedef yaşadıkça hedef noktası onu izler; hedef ölürse son noktaya gidilir
         const e = this.enemies.find((en) => en.uid === b.targetUid);
         if (!e || e.hp <= 0) b.targetUid = undefined;
         else {
-          const k = Math.min(1, MAM_TRACK * dt);
-          b.x += (e.x - b.x) * k;
-          b.z += (e.z - b.z) * k;
+          b.x = e.x;
+          b.z = e.z;
         }
       }
-      if (b.t < BOMB_FALL) continue;
+      if (b.vz === undefined) {
+        // halı bombası: BOMB_FALL sonunda sabit noktaya düşer
+        if (b.t < BOMB_FALL) {
+          keep.push(b);
+          continue;
+        }
+      } else {
+        // MAM füzesi: önce pilondan serbest düşüş, sonra motorla hızlanıp burnunu sınırlı hızla hedefe döndürür
+        const gy = Math.max(0, coastHeight(b.x, b.z, this.terrain));
+        let vx = b.vx!;
+        let vy = b.vy!;
+        let vz = b.vz;
+        let arrived = false;
+        if (b.t <= MAM_DROP) vy -= 12 * dt;
+        else {
+          const sp = Math.hypot(vx, vy, vz);
+          const dx = b.x - b.px!;
+          const dy = gy - b.py!;
+          const dz = b.z - b.pz!;
+          const dl = Math.hypot(dx, dy, dz) || 1;
+          const ux = vx / sp;
+          const uy = vy / sp;
+          const uz = vz / sp;
+          const tx = dx / dl;
+          const ty = dy / dl;
+          const tz = dz / dl;
+          // küresel ara değer: yön en çok MAM_TURN·dt radyan döner
+          const a = Math.acos(Math.max(-1, Math.min(1, ux * tx + uy * ty + uz * tz)));
+          const th = MAM_TURN * dt;
+          let nx = tx;
+          let ny = ty;
+          let nz = tz;
+          if (a > th && Math.sin(a) > 1e-6) {
+            const s0 = Math.sin(a - th) / Math.sin(a);
+            const s1 = Math.sin(th) / Math.sin(a);
+            nx = ux * s0 + tx * s1;
+            ny = uy * s0 + ty * s1;
+            nz = uz * s0 + tz * s1;
+          }
+          const ns = Math.min(MAM_SPEED, sp + MAM_ACCEL * dt);
+          vx = nx * ns;
+          vy = ny * ns;
+          vz = nz * ns;
+          // bu adımda hedef noktasına varıyorsa tam oraya çarpar (hızlıyken içinden geçip gitmesin)
+          arrived = dl <= ns * dt;
+        }
+        b.vx = vx;
+        b.vy = vy;
+        b.vz = vz;
+        const px = arrived ? b.x : b.px! + vx * dt;
+        const py = arrived ? gy : b.py! + vy * dt;
+        const pz = arrived ? b.z : b.pz! + vz * dt;
+        b.px = px;
+        b.py = py;
+        b.pz = pz;
+        if (!arrived && py > Math.max(0, coastHeight(px, pz, this.terrain)) && b.t < MAM_LIFE) {
+          keep.push(b);
+          continue;
+        }
+        // patlama füzenin olduğu yerde (yere erken değdiyse ya da ömrü dolduysa orada)
+        b.x = px;
+        b.z = pz;
+      }
       const y = Math.max(0, coastHeight(b.x, b.z, this.terrain));
       this.events.push({ type: 'bombHit', x: b.x, y, z: b.z });
       const bombDmg = b.carpet ? BOMB_DAMAGE * HALI_DAMAGE_MUL : BOMB_DAMAGE;
@@ -1864,7 +1964,7 @@ export class World {
         this.applyDamage(e, part, bombDmg);
       }
     }
-    this.bombs = this.bombs.filter((b) => b.t < BOMB_FALL);
+    this.bombs = keep;
   }
 
   // ---- düşmanlar ----
@@ -2607,7 +2707,8 @@ export class World {
             buf.length = 0;
             for (let k = 0; k < n; k++) {
               const a = base + (n === 1 ? 0 : (k / (n - 1) - 0.5) * spread * (n - 1));
-              buf.push({ x: ox, y: tgt.y, z: oz, vx: Math.sin(a) * s, vz: Math.cos(a) * s + this.scrollSpeed * 0.5, dmg: fire.damage, life: ENEMY_BULLET_LIFE, shot: fire.shot ?? 'shell', y0: muzzleY(e), pat: n > 1 ? 'fan' : 'aimed', srcUid: e.uid, srcWeapon: 0 });
+              const lat = multiLat(e.def, n, k);
+              buf.push({ x: ox + Math.cos(base) * lat, y: tgt.y, z: oz - Math.sin(base) * lat, vx: Math.sin(a) * s, vz: Math.cos(a) * s + this.scrollSpeed * 0.5, dmg: fire.damage, life: ENEMY_BULLET_LIFE, shot: fire.shot ?? 'shell', y0: muzzleY(e), pat: n > 1 ? 'fan' : 'aimed', srcUid: e.uid, srcWeapon: 0 });
             }
             // zaman yavaşlatmasında yeni mermi yavaş doğar (kabul denetimi gerçek hızı görür)
             if (this.player.slowTimer > 0) for (const sh of buf) this.slowVel(sh);
@@ -2773,6 +2874,21 @@ export class World {
       const dev = clamp(Math.atan2(vxEff, this.boatRefSpeed(e)), -BOAT_YAW_CLAMP, BOAT_YAW_CLAMP) + (e.mvYaw ?? 0);
       const yaw = e.yaw ?? BOAT_YAW_DOWN;
       e.yaw = yaw + (BOAT_YAW_DOWN - dev - yaw) * Math.min(1, dt * BOAT_YAW_RATE);
+      // dönük gövde (render e.yaw ile döndürür) yandaki gemiye girmesin: kutular eksen hizalı ayrışır, dönüşte burun/kıç yana taşar.
+      // z'de çevrel yarıçaplar içindeki her komşuyla yanal boşluğun yarısı bu geminin: hw cos a + hl sin a <= hw + boşluk/2
+      // (iki gemi de yarısını kullanır, toplam boşluğu aşmaz); boşluk yoksa (z'de ayrık) pruva düz kalır
+      const hw = hullHalfWid(e.def);
+      const hl = hullHalfLen(e.def);
+      const r = Math.hypot(hw, hl);
+      let room = Infinity;
+      for (const o of live) {
+        if (o === e || Math.abs(o.z - e.z) >= r + Math.hypot(hullHalfWid(o.def), hullHalfLen(o.def))) continue;
+        room = Math.min(room, Math.max(0, (Math.abs(o.x - e.x) - hw - hullHalfWid(o.def)) / 2));
+      }
+      if (room < Infinity) {
+        const lim = Math.asin(Math.min(1, (hw + room) / r)) - Math.atan2(hw, hl);
+        e.yaw = clamp(e.yaw, BOAT_YAW_DOWN - lim, BOAT_YAW_DOWN + lim);
+      }
     }
   }
 
@@ -3373,7 +3489,10 @@ export class World {
           }
           case 'fan': {
             const spread = w.spread ?? 0.3;
-            for (let k = 0; k < n; k++) buf.push(this.makeShot(e, wx, wz, aim + (n === 1 ? 0 : (k / (n - 1) - 0.5) * spread * (n - 1)), w));
+            for (let k = 0; k < n; k++) {
+              const lat = multiLat(e.def, n, k);
+              buf.push(this.makeShot(e, wx + Math.cos(aim) * lat, wz - Math.sin(aim) * lat, aim + (n === 1 ? 0 : (k / (n - 1) - 0.5) * spread * (n - 1)), w));
+            }
             break;
           }
           case 'ring': {
@@ -3537,19 +3656,36 @@ export class World {
     return shot;
   }
 
-  /** düşman mermisinin ekrana göre hızını (vx, vz - kaydırma) SLOWMO_SPEED_MUL ile çarpar ve `slow` işaretler */
+  /** düşman mermisinin ekrana göre hızını (vx, vz - kaydırma) saklar, SLOWMO_SPEED_MUL ile çarpar ve `slow` işaretler */
   private slowVel(b: Bullet): void {
     const ss = this.scrollSpeed;
+    b.slowFrom = [b.vx, b.vz - ss];
     b.vx *= SLOWMO_SPEED_MUL;
     b.vz = ss + (b.vz - ss) * SLOWMO_SPEED_MUL;
     b.slow = true;
   }
 
   /**
+   * Zaman yavaşlatma bitişi: yavaşlamış tüm düşman mermileri (ekrandaki ve rezerve) ekrana göre yavaşlama öncesi hızına anında
+   * döner (kaydırma hızı o arada değiştiyse de ekrana göre hız aynı). Kaçış denetimi yok: dönüş her zaman uygulanır.
+   */
+  private unslowAll(): void {
+    const ss = this.scrollSpeed;
+    const fast = (b: Bullet): void => {
+      if (!b.slowFrom) return;
+      b.vx = b.slowFrom[0];
+      b.vz = ss + b.slowFrom[1];
+      delete b.slow;
+      delete b.slowFrom;
+    };
+    for (const b of this.enemyBullets) fast(b);
+    for (const r of this.reservedShots) fast(r.bullet);
+  }
+
+  /**
    * Zaman yavaşlatma başlangıcı: ekrandaki ve rezerve düşman mermileri yavaşlar. Hız değişimi kaçış modelinin öngördüğü yolları
    * değiştirir; bu yüzden (steerMissiles'taki gibi) aday hızlar kaçış denetiminden geçerse uygulanır, geçmezse mevcut mermiler eski
-   * hızında kalır (yeni mermiler yine yavaş doğar). Süre bitince yavaşlayan mermiler hızlanmaz, yavaş kalır: hızlanma kabul edilmiş
-   * kaçış yolunu kapatabilirdi; yavaş mermi ise model tarafından aynen (sabit hızla) öngörülür.
+   * hızında kalır (yeni mermiler yine yavaş doğar). Süre bitince yavaşlayan mermiler eski hızına döner (bkz. unslowAll).
    */
   private slowExisting(): void {
     const all: Bullet[] = [];
@@ -3571,6 +3707,7 @@ export class World {
       b.vx = old[i]![0]!;
       b.vz = old[i]![1]!;
       delete b.slow;
+      delete b.slowFrom;
     };
     for (const b of all) this.slowVel(b);
     if (ok()) return;
@@ -3728,6 +3865,8 @@ export class World {
       if (!this.opts.noEscapeCheck && !this.escapeAccepts([cand], [], b)) continue;
       b.vx = cand.vx;
       b.vz = cand.vz;
+      // süre bitince yeni yönün yavaşlamamış hızına döner
+      if (cand.slowFrom) b.slowFrom = cand.slowFrom;
       h.ang = ang;
     }
   }

@@ -289,7 +289,7 @@ describe('düşman davranışı', () => {
     spawns: [{ at: 5, enemy, pattern, count: 1, x: 0 }],
   });
 
-  it('helikopter oyuncunun önündeki hatta iner, en az 3 sn ekranda kalır, sonra yandan çıkar (oyuncunun üstünden geçmez)', () => {
+  it('helikopter oyuncunun önündeki hatta iner, en az 5 sn ekranda kalır, sonra yandan çıkar (oyuncunun üstünden geçmez)', () => {
     const F = FIELD;
     const w = new World(only('helicopter'), 'tb2', { god: true });
     let seenT = 0;
@@ -316,7 +316,7 @@ describe('düşman davranışı', () => {
     }
     expect(spawned).toBe(true);
     expect(firstRel).toBeGreaterThan(0);
-    expect(seenT).toBeGreaterThanOrEqual(3);
+    expect(seenT).toBeGreaterThanOrEqual(5);
     // oyuncu bölgesinin önünde kalır (aşağıdan değil yandan çıkar)
     expect(minRel).toBeGreaterThan(F.maxDz);
     // 40 sn içinde sahadan çıktı; son görüldüğü yer alan kenarının dışı

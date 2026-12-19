@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   AIRCRAFT,
   BULLET_SPEED,
-  EXTRA_ROCKET_CONVERGE_MUL,
   EXTRA_ROCKET_GAP,
   MAX_ROCKETS,
+  NOSE_SALVO_GAP,
   ROCKET_CONVERGE,
   World,
   extraRocketOffsets,
@@ -62,8 +62,9 @@ describe('roket istasyonları (hardpoint)', () => {
             // her atış aynı desen: aralık bir dar bir geniş, taraf bir sağ bir sol değişmez
             if (first === null) first = [...ev.offs];
             expect(ev.offs).toEqual(first);
-            // ana roketler en içteki istasyonlar; desen iki yana simetrik
-            expect(ev.offs.slice(0, nMain)).toEqual(stations.slice(0, nMain));
+            // ana roketler en içteki istasyonlar (3'lüde burun roketinden en az NOSE_SALVO_GAP açılır); desen iki yana simetrik
+            const nose = n - nMain === 1;
+            expect(ev.offs.slice(0, nMain)).toEqual(stations.slice(0, nMain).map((s) => (nose ? Math.sign(s) * Math.max(Math.abs(s), NOSE_SALVO_GAP) : s)));
             const sorted = [...ev.offs].sort((a, b) => a - b);
             sorted.forEach((o, k) => expect(o).toBeCloseTo(-sorted[sorted.length - 1 - k]!, 9));
             // ekstra roket ana roketlerden ayrık: burundan (0) ya da en dış istasyondan en az EXTRA_ROCKET_GAP dışarıda
@@ -71,12 +72,12 @@ describe('roket istasyonları (hardpoint)', () => {
               if (o !== 0) expect(Math.abs(o)).toBeGreaterThanOrEqual(outer + EXTRA_ROCKET_GAP - 1e-9);
             }
             // yeni mermiler olaydaki ofsetlerle aynı yerde doğar (bir kare ilerlemiş), içe yakınsar
-            // (ekstralar daha az) ve ekranda dimdik gitmek için perspektif payı kadar dışa açılır (oyuncu x = 0)
+            // (ana ve ekstra aynı oranda: dizi eşit daralır) ve ekranda dimdik gitmek için perspektif payı kadar dışa açılır (oyuncu x = 0)
             const fresh = w.bullets.slice(-n);
             expect(fresh.length).toBe(n);
             fresh.forEach((b, k) => {
               const off = ev.offs[k]!;
-              const conv = ROCKET_CONVERGE * (k >= nMain ? EXTRA_ROCKET_CONVERGE_MUL : 1);
+              const conv = ROCKET_CONVERGE;
               expect(b.x - w.player.x).toBeCloseTo(off, 1);
               expect(b.vx).toBeCloseTo(-off * conv + off * screenSpread(b.z - w.scroll, b.y) * (BULLET_SPEED - w.scrollSpeed), 2);
             });
@@ -97,6 +98,28 @@ describe('roket istasyonları (hardpoint)', () => {
     expect(three[1]).toBeCloseTo(-three[2]!, 9);
     expect(extraRocketOffsets(0.82, 4)[3]).toBeCloseTo(0.82 + 2 * EXTRA_ROCKET_GAP, 9);
   });
+
+  for (const ac of AIRCRAFT) {
+    it(`${ac.id}: 3'lü roket çıkışta dip dibe değil: komşu roketler arası x aralığı >= NOSE_SALVO_GAP (>= 1) ve en iç istasyondan geniş`, () => {
+      const w = new World(emptyMap(), ac.id, { god: true });
+      w.player.tempSalvo = 3 - ac.stats.barrels;
+      let shots = 0;
+      for (let i = 0; i < 60 * 3; i++) {
+        w.step(idle);
+        const ev = w.events.find((e): e is FireEv => e.type === 'fire');
+        if (!ev) continue;
+        shots++;
+        expect(ev.offs.length).toBe(3);
+        const xs = [...ev.offs].sort((a, b) => a - b);
+        for (let k = 1; k < 3; k++) {
+          expect(xs[k]! - xs[k - 1]!).toBeGreaterThanOrEqual(NOSE_SALVO_GAP - 1e-9);
+          expect(NOSE_SALVO_GAP).toBeGreaterThanOrEqual(1);
+          expect(xs[k]! - xs[k - 1]!).toBeGreaterThan(ac.stats.hardpoints[0]! + 0.2);
+        }
+      }
+      expect(shots).toBeGreaterThan(3);
+    });
+  }
 
   it('mermi y ve z: kanat altı (y - 0.3) ve hardpointZ ofsetiyle doğar', () => {
     for (const ac of AIRCRAFT) {

@@ -39,6 +39,8 @@ export interface MapRun {
  *  - closedStrict: tepki gecikmesiz VE paysız kapalı. Model sim'in kare kare isabetiyle aynı olduğundan bu, model hızıyla
  *    isabetin kaçınılmaz olduğu durumdur; kabul her salvodan sonra paylı bir yol bıraktığı için 0 olmalıdır (eşik yok).
  *  - closedAccept: tepki gecikmesiz, kabul payıyla kapalı; bilgi amaçlı.
+ * Zaman yavaşlatma bitince yavaş mermiler kaçış denetimsiz, anında eski hızına döner (kullanıcı isteği): bu hızlanma kaçış
+ * yolunu kapatabilir, o yüzden bitişten sonraki 1 sn isabet/kapalı kare sayılmaz.
  */
 export function runMap(map: MapDef, shift: number): MapRun {
   const w = new World(map, 'tb2');
@@ -53,18 +55,22 @@ export function runMap(map: MapDef, shift: number): MapRun {
   const tag = `${map.id}/kayma=${shift}`;
   // üst sınır: siege hp x20 stresi oyuncu hasarı düşünce ~650 sn sürer; 2-10'un ikiz fırkateyn + muhribi kaydırılmış
   // nişanla (kayma -3) 900 sn'yi aşabiliyor (kaydırmasız ~750 sn). Test kaçışı ölçer, bitirme süresini değil.
+  let slowEnd = -Infinity;
   for (; f < 60 * 1200 && !w.finished; f++) {
     const b = botInput(w);
     p.hp = p.maxHp;
     p.invuln = 0;
+    const was = p.slowTimer;
     w.step(dodge(w, p.x + b.axisX * 4 + shift));
+    if (was > 0 && p.slowTimer === 0) slowEnd = f;
+    const n = w.enemyBullets.length;
+    if (n > maxBullets) maxBullets = n;
+    if (f - slowEnd <= 60) continue;
     // kamikaze dron çarpması da sayılır: dron kaçış modelindedir (dönüşü kaçışı kapatıyorsa ertelenir)
     if (w.events.some((ev) => ev.type === 'playerHit')) {
       if (hits === 0) failures.push(`${tag}: ilk isabet t=${w.time.toFixed(2)}`);
       hits++;
     }
-    const n = w.enemyBullets.length;
-    if (n > maxBullets) maxBullets = n;
     if (f % 3 === 0) {
       checks++;
       if (!w.escapeOpen([], undefined, 0, 0)) {
