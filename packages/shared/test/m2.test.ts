@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   SCROLL_SPEED,
+  REPAIR_RATE,
   ALT_HIGH,
   CAM_Y,
   BOMB_FALL,
-  BOMB_LEAD,
+  MAM_LEAD,
   MAPS,
   SCORING,
   World,
@@ -62,7 +63,7 @@ describe('bomba', () => {
     steps(w, 20);
     const d = w.enemies.find((e) => e.def.id === 'depot')!;
     // depo bombanın düşeceği yerde olsun
-    for (let i = 0; i < 60 * 12 && d.z - w.player.z > BOMB_LEAD + SCROLL_SPEED * BOMB_FALL; i++) {
+    for (let i = 0; i < 60 * 12 && d.z - w.player.z > MAM_LEAD + SCROLL_SPEED * BOMB_FALL; i++) {
       w.player.x = d.x;
       w.step(idle);
     }
@@ -99,21 +100,23 @@ describe('bekleme bölgeleri', () => {
     expect(w.repairUsed).toBe(true);
   });
 
-  it('bölgede beklerken harita durur, iş bitince yeniden akar', () => {
+  it('bölgede harita durmaz: bölge haritayla akar, oyuncu içindeyken can dolar', () => {
     const map = testMap({ zones: [{ at: 1, type: 'repair' }] });
     const w = new World(map, 'tb2');
     steps(w, lead(w));
     w.player.hp = 1;
-    hover(w, 'repair', 60);
-    // durdu: bölge ekranda yerinde kalır, oyuncu orada bekleyebilir
+    const zn = w.zones.find((z) => z.type === 'repair')!;
     const s0 = w.scroll;
-    hover(w, 'repair', 30);
-    expect(w.scrollSpeed).toBe(0);
-    expect(w.scroll - s0).toBeLessThan(0.01);
-    // can dolunca yeniden akar (boştan doluya ~3 sn)
-    hover(w, 'repair', 4 * 60);
-    expect(w.player.hp).toBe(w.player.maxHp);
-    expect(w.scrollSpeed).toBeCloseTo(SCROLL_SPEED, 5);
+    const z0 = zn.z;
+    for (let i = 0; i < 60; i++) {
+      hover(w, 'repair', 1);
+      expect(zn.active).toBe(true);
+      expect(w.scrollSpeed).toBe(SCROLL_SPEED);
+    }
+    // bir saniyede harita tam hızla ilerledi; bölge dünyada yerinde (ekranda aşağı akar)
+    expect(w.scroll - s0).toBeCloseTo(SCROLL_SPEED, 6);
+    expect(zn.z).toBe(z0);
+    expect(w.player.hp).toBeCloseTo(1 + REPAIR_RATE * w.player.maxHp, 6);
   });
 });
 

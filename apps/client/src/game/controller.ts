@@ -1,4 +1,4 @@
-import { AIRCRAFT, CHAPTERS, CONSUMABLE_KINDS, CONSUMABLE_NAMES, SHIELD_DURATION, BOMB_COOLDOWN, MAPS, OVERDRIVE_DURATION, PIERCE_DURATION, POWER_DURATION, MAGNET_DURATION, SLOWMO_DURATION, SIM_DT, World, aircraftById, applyRunRewards, SCORING, botInput, buyUpgrade as purchaseUpgrade, enemyById, isMapUnlocked, isTierUnlocked, mapById, markCleared, setTerrain, storyFor, unlockAircraft, unlockBlocker, upgradesUnlocked, HANGAR_TUTORIAL, type ConsumableKind, type PickupKind, type RunResult, type StoryLine, type Tier, type UpgradeKey, type WorldEvent } from '@gokpence/shared';
+import { AIRCRAFT, CHAPTERS, CONSUMABLE_KINDS, CONSUMABLE_NAMES, SHIELD_DURATION, BOMB_COOLDOWN, MAPS, OVERDRIVE_DURATION, PIERCE_DURATION, POWER_DURATION, MAGNET_DURATION, SIM_DT, World, aircraftById, applyRunRewards, SCORING, botInput, buyUpgrade as purchaseUpgrade, enemyById, isMapUnlocked, isTierUnlocked, mapById, markCleared, setTerrain, storyFor, unlockAircraft, unlockBlocker, upgradesUnlocked, HANGAR_TUTORIAL, type ConsumableKind, type PickupKind, type RunResult, type StoryLine, type Tier, type UpgradeKey, type WorldEvent } from '@gokpence/shared';
 import { sfx, type BoomSize, type Volumes } from '../audio/sfx';
 import { RESULT_MUSIC_DELAY } from '../audio/tuning';
 import { DEV_AVAILABLE, devBus, devFlags, gameSpeed, isUnlockAll, type DevCommand } from '../dev/dev';
@@ -733,7 +733,7 @@ export class Controller {
     this.setPhase('playing');
     this.acc = 0;
     ui.set({ screen: 'game', banner: null });
-    this.toast(`BOŞLUK: ${aircraftById(this.world.aircraftId ?? ui.get().aircraft).ability.name.toLocaleLowerCase('tr')} · Q: kalkan · B: MAM`);
+    this.toast(`BOŞLUK: ${aircraftById(this.world.aircraftId ?? ui.get().aircraft).ability.name.toLocaleLowerCase('tr')} · V: MAM · B: kalkan`);
     this.radio?.trigger('mapStart');
     if (PERF_ON) perf.playing();
   }
@@ -829,7 +829,6 @@ export class Controller {
         w.player.powerTimer = Math.max(0, w.player.powerTimer - SIM_DT);
         w.player.pierceTimer = Math.max(0, w.player.pierceTimer - SIM_DT);
         w.player.magnetTimer = Math.max(0, w.player.magnetTimer - SIM_DT);
-        w.player.slowTimer = Math.max(0, w.player.slowTimer - SIM_DT);
         w.events.length = 0;
       }
       this.handleEvents(w);
@@ -910,7 +909,6 @@ export class Controller {
       powerFrac: Math.max(0, Math.min(1, p.powerTimer / POWER_DURATION)),
       pierceFrac: Math.max(0, Math.min(1, p.pierceTimer / PIERCE_DURATION)),
       magnetFrac: Math.max(0, Math.min(1, p.magnetTimer / MAGNET_DURATION)),
-      slowFrac: Math.max(0, Math.min(1, p.slowTimer / SLOWMO_DURATION)),
       bombCd: p.bombCd / BOMB_COOLDOWN,
       consumables: {
         shield: { count: p.consumables.shield, cap: w.caps.shield, active: Math.max(0, Math.min(1, p.shieldTimer / SHIELD_DURATION)) },
@@ -1069,7 +1067,7 @@ export class Controller {
       this.r.addShake(1);
       p.alive = false;
       p.overdriveTimer = 0;
-      p.powerTimer = p.pierceTimer = p.magnetTimer = p.slowTimer = 0;
+      p.powerTimer = p.pierceTimer = p.magnetTimer = 0;
     }
     ui.set({
       screen: 'outro',

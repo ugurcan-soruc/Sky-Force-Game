@@ -109,4 +109,24 @@ describe('boss girişi', () => {
     w.step(idle);
     expect(b.hp).toBe(b.maxHp);
   });
+
+  it('girişte güçlendirme ve kalkan süreleri azalmaz; giriş bitince akar', () => {
+    const w = new World(introMap(1), 'tb2', { god: true });
+    w.step(idle);
+    expect(w.bossIntro()).toBe(true);
+    const p = w.player;
+    p.overdriveTimer = 5;
+    p.powerTimer = 5;
+    p.pierceTimer = 5;
+    p.magnetTimer = 5;
+    p.shieldTimer = 5;
+    let n = 0;
+    while (w.bossIntro() && n++ < 60 * 30) w.step(idle);
+    expect(w.bossIntro()).toBe(false);
+    expect(n).toBeGreaterThan(60);
+    // girişin son karesi dahil hiç azalmadı (en çok giriş bittiği tek kare kadar)
+    for (const t of [p.overdriveTimer, p.powerTimer, p.pierceTimer, p.magnetTimer, p.shieldTimer]) expect(t).toBeGreaterThanOrEqual(5 - DT - 1e-9);
+    run(w, 1);
+    for (const t of [p.overdriveTimer, p.powerTimer, p.pierceTimer, p.magnetTimer, p.shieldTimer]) expect(t).toBeLessThan(4.1);
+  });
 });

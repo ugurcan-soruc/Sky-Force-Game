@@ -114,45 +114,43 @@ describe('rastgele düşürme', () => {
     return w;
   };
 
-  it('şans: skor >= 400 için %36.5, diğerleri %11', () => {
+  it('şans: skor >= 400 için %33.5, diğerleri %10', () => {
     const a = mk(1);
-    seq(a, [0.366, 0.1]);
+    seq(a, [0.336, 0.1]);
     kill(a, a.enemies[0]!);
-    expect(a.pickups.length).toBe(0); // 0.366 >= 0.365
+    expect(a.pickups.length).toBe(0); // 0.336 >= 0.335
     const b = mk(1);
-    seq(b, [0.364, 0.1]);
+    seq(b, [0.334, 0.1]);
     kill(b, b.enemies[0]!);
     expect(b.pickups.length).toBe(1);
     const d = new World(mapOf([{ at: 0, enemy: 'swarm_drone', pattern: 'line', count: 2, x: 0, width: 6 }]), 'tb2', { god: true });
     d.step(idle);
-    seq(d, [0.111, 0.1]);
+    seq(d, [0.101, 0.1]);
     kill(d, d.enemies[0]!);
-    expect(d.pickups.length).toBe(0); // 0.111 >= 0.11
-    seq(d, [0.109, 0.1]);
+    expect(d.pickups.length).toBe(0); // 0.101 >= 0.1
+    seq(d, [0.099, 0.1]);
     kill(d, d.enemies[1]!);
     expect(d.pickups.length).toBe(1);
   });
 
-  it('dağılım (büyük düşman): weapon 9/36.5, overdrive 5.5/36.5, heal 10/36.5, power/pierce/magnet/slowmo 3/36.5', () => {
+  it('dağılım (büyük düşman): weapon 9/33.5, overdrive 5.5/33.5, heal 10/33.5, power/pierce/magnet 3/33.5', () => {
     const kindFor = (r: number) => {
       const w = mk(1);
       seq(w, [0, r]);
       kill(w, w.enemies[0]!);
       return w.pickups[0]!.kind;
     };
-    expect(kindFor(0.24)).toBe('weapon');
-    expect(kindFor(0.25)).toBe('overdrive');
-    expect(kindFor(0.39)).toBe('overdrive');
-    expect(kindFor(0.4)).toBe('heal');
-    expect(kindFor(0.67)).toBe('heal');
-    expect(kindFor(0.68)).toBe('power');
-    expect(kindFor(0.75)).toBe('power');
-    expect(kindFor(0.76)).toBe('pierce');
+    expect(kindFor(0.26)).toBe('weapon');
+    expect(kindFor(0.27)).toBe('overdrive');
+    expect(kindFor(0.43)).toBe('overdrive');
+    expect(kindFor(0.44)).toBe('heal');
+    expect(kindFor(0.73)).toBe('heal');
+    expect(kindFor(0.74)).toBe('power');
+    expect(kindFor(0.82)).toBe('power');
     expect(kindFor(0.83)).toBe('pierce');
-    expect(kindFor(0.84)).toBe('magnet');
-    expect(kindFor(0.91)).toBe('magnet');
-    expect(kindFor(0.92)).toBe('slowmo');
-    expect(kindFor(0.99)).toBe('slowmo');
+    expect(kindFor(0.91)).toBe('pierce');
+    expect(kindFor(0.92)).toBe('magnet');
+    expect(kindFor(0.99)).toBe('magnet');
   });
 
   it('rastgele düşürmeler arası en az DROP_COOLDOWN sn (World.time)', () => {

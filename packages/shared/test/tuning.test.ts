@@ -75,7 +75,8 @@ describe('zorluk çarpanları dünyada', () => {
     const w = new World(mapOf([{ at: 0, enemy: 'helicopter', pattern: 'line', count: 1, x: 0 }], { ...NEUTRAL, hp: 0.5 }), 'tb2', { god: true });
     w.step(idle);
     const e = w.enemies[0]!;
-    expect(e.maxHp).toBeCloseTo(enemyById('helicopter').hp * 0.5, 9);
+    // hpCut ölçeklenmiş candan sonra düz düşülür (negatif = ek can)
+    expect(e.maxHp).toBeCloseTo(enemyById('helicopter').hp * 0.5 - (enemyById('helicopter').hpCut ?? 0), 9);
     expect(e.hp).toBeCloseTo(e.maxHp, 9);
   });
 

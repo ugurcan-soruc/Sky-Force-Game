@@ -13,7 +13,9 @@ import type { Scene } from '@babylonjs/core/scene';
  */
 
 const SHIELD_BLINK_AT = 1;
-const SHIELD_RADIUS = 1.9;
+/** kalkan elipsoidinin uçak gövdesinin (kanat ucu, burun, kuyruk) dışına taşma payı ve dikey yarıçapı (birim) */
+const SHIELD_PAD = 0.45;
+const SHIELD_HALF_H = 1;
 /** Kalkan görünürlüğü 0..1: bitmeye SHIELD_BLINK_AT sn kala yanıp söner; timer<=0 -> 0. */
 export function shieldAlpha(timer: number, time: number): number {
   if (timer <= 0) return 0;
@@ -60,8 +62,8 @@ export class ConsumableFx {
   }
 
   /** Her kare: kalkan sim durumundan sürülür. (px, py, pz) oyuncu, time = renderer saati. */
-  sync(alive: boolean, px: number, py: number, pz: number, shieldTimer: number, time: number): void {
-    this.syncShield(alive, px, py, pz, shieldTimer, time);
+  sync(alive: boolean, px: number, py: number, pz: number, shieldTimer: number, time: number, halfSpan: number, halfLen: number): void {
+    this.syncShield(alive, px, py, pz, shieldTimer, time, halfSpan, halfLen);
   }
 
   /** Menü / oyun dışı: hepsini gizler. */
@@ -75,7 +77,8 @@ export class ConsumableFx {
     this.shieldRoot.dispose();
   }
 
-  private syncShield(alive: boolean, x: number, y: number, z: number, timer: number, time: number): void {
+  /** halfSpan / halfLen: uçağın ekranda görünen yarı kanat açıklığı ve yarı boyu (birim); kalkan bütün gövdeyi sarar */
+  private syncShield(alive: boolean, x: number, y: number, z: number, timer: number, time: number, halfSpan: number, halfLen: number): void {
     const a = alive ? shieldAlpha(timer, time) : 0;
     if (a <= 0) {
       this.shieldRoot.setEnabled(false);
@@ -84,9 +87,8 @@ export class ConsumableFx {
     this.shieldRoot.setEnabled(true);
     this.shieldRoot.position.set(x, y, z);
     const pulse = 1 + 0.04 * Math.sin(time * 6);
-    const r = SHIELD_RADIUS * pulse;
-    this.shieldRoot.scaling.set(r, r * 0.8, r);
-    this.shieldRoot.rotation.y = time * 0.8;
+    // elipsoid uçağın eksenlerine oturur (dönmez: dönseydi kanat uçları kalkan dışına çıkardı)
+    this.shieldRoot.scaling.set((halfSpan + SHIELD_PAD) * pulse, SHIELD_HALF_H * pulse, (halfLen + SHIELD_PAD) * pulse);
     this.shieldMat.alpha = 0.55 * a;
   }
 }

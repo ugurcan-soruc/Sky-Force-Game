@@ -3,7 +3,7 @@ import {
   BOMB_COOLDOWN,
   BOMB_DAMAGE,
   BOMB_FALL,
-  BOMB_LEAD,
+  MAM_LEAD,
   BOMB_RADIUS,
   MAM_DROP,
   MAM_PYLON_X,
@@ -29,7 +29,7 @@ function steps(w: World, n: number, input: InputFrame = idle) {
 function approach(w: World, off: number) {
   steps(w, 20);
   const d = w.enemies.find((e) => e.def.id === 'depot')!;
-  for (let i = 0; i < 60 * 12 && d.z - w.player.z > BOMB_LEAD + SCROLL_SPEED * BOMB_FALL; i++) {
+  for (let i = 0; i < 60 * 12 && d.z - w.player.z > MAM_LEAD + SCROLL_SPEED * BOMB_FALL; i++) {
     w.player.x = d.x + off;
     w.step(idle);
   }
@@ -87,7 +87,7 @@ describe('MAM (akıllı mühimmat)', () => {
     const b = w.bombs[0]!;
     expect(b.targetUid).toBeUndefined();
     expect(b.x).toBeCloseTo(w.player.x, 5);
-    expect(b.z - b.z0).toBeCloseTo(BOMB_LEAD, 5);
+    expect(b.z - b.z0).toBeCloseTo(MAM_LEAD, 5);
     expect(Math.abs(b.z0 - z)).toBeLessThan(1);
     expect(Math.abs(b.x - x)).toBeLessThan(1);
   });

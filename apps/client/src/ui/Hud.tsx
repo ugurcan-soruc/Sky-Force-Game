@@ -171,7 +171,6 @@ export function Hud({ c }: { c: Controller }) {
   const outro = useUi((s) => s.screen === 'outro');
   return (
     <motion.div className={`hud${hasBoss ? ' has-boss' : ''}${outro ? ' outro' : ''}`} initial="hidden" animate="show" exit="exit">
-      <SlowTint />
       <motion.div
         className="hud-top"
         variants={{
@@ -324,19 +323,12 @@ function HullPanel() {
       <BuffBar k="powerFrac" label="GÜÇLÜ MERMİ" tone="power" />
       <BuffBar k="pierceFrac" label="DELİCİ" tone="pierce" />
       <BuffBar k="magnetFrac" label="MIKNATIS" tone="magnet" />
-      <BuffBar k="slowFrac" label="YAVAŞ ZAMAN" tone="slowmo" />
     </div>
   );
 }
 
-/** zaman yavaşlatma etkinken hafif renk tonu (tek statik katman; olaya tıklamayı engellemez) */
-function SlowTint() {
-  const on = useUi((s) => s.hud.slowFrac > 0);
-  return on ? <div className="slowmo-tint" /> : null;
-}
-
 /** süreli güçlendirme göstergesi (GÜDÜMLÜ çubuğu gibi): yalnız etkinken görünür, kalan süreyle kısalır */
-function BuffBar({ k, label, tone }: { k: 'powerFrac' | 'pierceFrac' | 'magnetFrac' | 'slowFrac'; label: string; tone: string }) {
+function BuffBar({ k, label, tone }: { k: 'powerFrac' | 'pierceFrac' | 'magnetFrac'; label: string; tone: string }) {
   const on = useUi((s) => s.hud[k] > 0);
   const el = useRef<HTMLSpanElement>(null);
   useUiDom(
@@ -413,15 +405,14 @@ function BombButton({ c }: { c: Controller }) {
       <span ref={fill} className="act-fill" />
       <span ref={level} className="act-level" />
       <span className="act-icon">●</span>
-      <small>
-        MAM<span className="kbd-hint"> · B</span>
-      </small>
+      <small>MAM</small>
+      <span className="sarf-key kbd-hint">V</span>
     </button>
   );
 }
 
 /** sarf düğmesi kısayolu */
-const CONSUMABLE_KEY: Record<ConsumableKind, string> = { shield: "Q" };
+const CONSUMABLE_KEY: Record<ConsumableKind, string> = { shield: "B" };
 const RING_R = 17;
 const RING_C = 2 * Math.PI * RING_R;
 

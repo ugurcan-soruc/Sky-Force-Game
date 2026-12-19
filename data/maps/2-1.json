@@ -8,6 +8,7 @@
   "tuning": { "hp": 1.19 },
   "theme": {
     "sky": "morning",
+    "mist": true,
     "coast": { "offset": 400, "amp": 0.4, "freq": 1, "phase": 600 },
     "decor": { "village": 0.4, "trees": 0.75, "rocks": 1.4, "piers": 0.55 }
   },

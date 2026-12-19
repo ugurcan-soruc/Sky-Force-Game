@@ -274,36 +274,34 @@ describe('kara boss: kaydırma duruşu ve kara kuralları', () => {
     expect(w.scrollSpeed).toBe(SCROLL_SPEED);
   });
 
-  it('tamir bölgesi (holding) ile birlikte doğru çalışır: ikisinden biri tutuyorsa hız 0, ikisi de bırakınca döner', () => {
+  it('tamir bölgesi kaydırmayı tutmaz: boss beklemesinde hız 0, boss ölünce oyuncu bölgede onarılırken de hız döner', () => {
     const w = holdWorld(id, 5000, 180);
-    expect(w.holding).toBe(false);
     expect(w.scrollSpeed).toBe(0);
-    // oyuncu hasarlı ve tamir bölgesinin içinde: bölge de kaydırmayı tutar
+    // oyuncu hasarlı ve tamir bölgesinin içinde (bölge her karede oyuncunun altına konur)
     const p = w.player;
-    w.zones.push({ id: 9001, type: 'repair', x: p.x, y: 0, z: p.z, active: false });
-    for (let i = 0; i < 60; i++) {
+    const zn = { id: 9001, type: 'repair' as const, x: p.x, y: 0, z: p.z, active: false };
+    w.zones.push(zn);
+    const under = () => {
+      zn.x = p.x;
+      zn.z = p.z;
       p.hp = p.maxHp * 0.5;
+    };
+    for (let i = 0; i < 60; i++) {
+      under();
       w.step(idle);
       for (const e of w.enemies) e.hp = e.maxHp;
     }
-    expect(w.holding).toBe(true);
-    // harita BOSS_CLEAR_DELAY sonra biter: hız/tutma sınaması sürsün diye bitişi erteleyen uzak bir doğum eklenir
+    expect(zn.active).toBe(true);
+    expect(w.scrollSpeed).toBe(0); // boss tutuyor
+    // harita BOSS_CLEAR_DELAY sonra biter: hız sınaması sürsün diye bitişi erteleyen uzak bir doğum eklenir
     w.map.spawns.push({ ...w.map.spawns[0]!, at: 1e6 });
-    w.devKillAll(); // boss öldü: yalnız bölge tutar
-    let killedAt = -1;
+    w.devKillAll();
     for (let i = 0; i < 60 * 3; i++) {
-      p.hp = p.maxHp * 0.5;
+      under();
       w.step(idle);
-      if (killedAt < 0 && w.kills > 0) killedAt = i;
-      if (killedAt >= 0) {
-        expect(w.holding).toBe(true);
-        expect(w.scrollSpeed).toBe(0); // boss bıraktı, bölge tutuyor
-      }
+      expect(zn.active).toBe(true);
     }
-    expect(killedAt).toBeGreaterThanOrEqual(0);
-    w.zones = [];
-    for (let i = 0; i < 60; i++) w.step(idle);
-    expect(w.holding).toBe(false);
+    expect(w.kills).toBeGreaterThan(0);
     expect(w.scrollSpeed).toBe(SCROLL_SPEED);
   });
 

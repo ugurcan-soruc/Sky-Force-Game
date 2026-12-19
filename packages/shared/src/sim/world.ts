@@ -24,6 +24,7 @@ import {
   BOMB_FALL,
   BOMB_LEAD,
   BOMB_RADIUS,
+  MAM_LEAD,
   MAM_LOCK_RADIUS,
   MAM_PYLON_X,
   MAM_DROP,
@@ -95,8 +96,6 @@ import {
   PIERCE_DURATION,
   PIERCE_MAX_HITS,
   MAGNET_DURATION,
-  SLOWMO_DURATION,
-  SLOWMO_SPEED_MUL,
   REPAIR_RATE,
   ROCKET_HOMING_TURN,
   ROCKET_SPLASH_DMG,
@@ -257,16 +256,15 @@ export interface DropTable {
   power: number;
   pierce: number;
   magnet: number;
-  slowmo: number;
 }
-/** skor < 400 düşmanlar: roket %2, güdümlü %1,5, onarım %3,5; güçlü mermi/delici/mıknatıs/yavaş zaman %1'er */
-export const DROP_TABLE_SMALL: DropTable = { weapon: 0.02, overdrive: 0.015, heal: 0.035, power: 0.01, pierce: 0.01, magnet: 0.01, slowmo: 0.01 };
-/** skor >= 400 düşmanlar: roket %9, güdümlü %5,5, onarım %10; güçlü mermi/delici/mıknatıs/yavaş zaman %3'er */
-export const DROP_TABLE_BIG: DropTable = { weapon: 0.09, overdrive: 0.055, heal: 0.1, power: 0.03, pierce: 0.03, magnet: 0.03, slowmo: 0.03 };
-/** boss'lar: roket %3,4, güdümlü %3, onarım %72; güçlü mermi/delici/mıknatıs/yavaş zaman %2'şer; DROP_COOLDOWN'dan muaf */
-export const DROP_TABLE_BOSS: DropTable = { weapon: 0.034, overdrive: 0.03, heal: 0.72, power: 0.02, pierce: 0.02, magnet: 0.02, slowmo: 0.02 };
+/** skor < 400 düşmanlar: roket %2, güdümlü %1,5, onarım %3,5; güçlü mermi/delici/mıknatıs %1'er */
+export const DROP_TABLE_SMALL: DropTable = { weapon: 0.02, overdrive: 0.015, heal: 0.035, power: 0.01, pierce: 0.01, magnet: 0.01 };
+/** skor >= 400 düşmanlar: roket %9, güdümlü %5,5, onarım %10; güçlü mermi/delici/mıknatıs %3'er */
+export const DROP_TABLE_BIG: DropTable = { weapon: 0.09, overdrive: 0.055, heal: 0.1, power: 0.03, pierce: 0.03, magnet: 0.03 };
+/** boss'lar: roket %3,4, güdümlü %3, onarım %72; güçlü mermi/delici/mıknatıs %2'şer; DROP_COOLDOWN'dan muaf */
+export const DROP_TABLE_BOSS: DropTable = { weapon: 0.034, overdrive: 0.03, heal: 0.72, power: 0.02, pierce: 0.02, magnet: 0.02 };
 /** tablo türlerinin seçim sırası (randomPickupKind) */
-const DROP_KINDS = ['weapon', 'overdrive', 'heal', 'power', 'pierce', 'magnet', 'slowmo'] as const;
+const DROP_KINDS = ['weapon', 'overdrive', 'heal', 'power', 'pierce', 'magnet'] as const;
 /** tablonun toplam düşürme olasılığı */
 export function dropChance(t: DropTable): number {
   let s = 0;
@@ -296,7 +294,7 @@ export function randomPickupKind(r: number, t: DropTable): PickupKind {
     if (x < t[k]) return k;
     x -= t[k];
   }
-  return 'slowmo';
+  return 'magnet';
 }
 /** roketin istasyondan hafif içe yakınsama katsayısı (vx = -ofset x bu; ana ve salvo ekstrası aynı) */
 export const ROCKET_CONVERGE = 0.4;
@@ -609,6 +607,11 @@ function stripUndefined(t: MapTuning | undefined): MapTuning {
 }
 /** tankın dönüş hızı (rad/sn): gövde gittiği yöne yumuşakça döner */
 const GROUND_TURN = 3;
+/** tank gövdesinin hedef yönü ancak bu kadar yol (birim) alınınca güncellenir: kenarda diagonal/düz adım değişimi gövdeyi sallamaz */
+const GROUND_HEAD_BASE = 0.3;
+/** tank geri adım evresinin yolu (birim; geri + yana kayma) ve birim başına en çok geri adım sayısı */
+const GROUND_BACK_DIST = 1.5;
+const GROUND_BACK_TRIES = 3;
 /** mıknatısa yakalanan kristalin uçağa uçuş hızı (birim/sn, kaydırma hızına eklenir) */
 const MAGNET_PULL_SPEED = 20;
 /** drop'ların (silah, overdrive, onarım) en az çekilme yarıçapı */
@@ -659,11 +662,10 @@ export interface PlayerState {
   tempSalvo: number;
   tempRateBoost: number;
   overdriveTimer: number;
-  /** süreli güçlendirmelerin kalan süresi (sn; 0 = kapalı): güçlendirilmiş mermi, delici roket, Öz mıknatısı, zaman yavaşlatma */
+  /** süreli güçlendirmelerin kalan süresi (sn; 0 = kapalı): güçlendirilmiş mermi, delici roket, Öz mıknatısı */
   powerTimer: number;
   pierceTimer: number;
   magnetTimer: number;
-  slowTimer: number;
   /** MAM-L güdümlü füze rampasının bir sonraki atışına kalan süre */
   seekerCd: number;
   alive: boolean;
@@ -719,6 +721,13 @@ export interface Enemy {
   volleyT?: number;
   /** tank: köy/kıyı kenarında yana kayma yönü (-1 sol, 1 sağ, 0 serbest) */
   slide?: number;
+  /** tank gövde yönü: hedef yönün son güncellendiği konum (hax, haz) ve hedef açı (hta, atan2(x, z)) */
+  hax?: number;
+  haz?: number;
+  hta?: number;
+  /** tank: önü ve iki yanı kapalıyken geri adım evresinde kalan yol (birim; geri + yana kayma bundan düşer) ve kullanılan geri adım sayısı */
+  back?: number;
+  backs?: number;
   /** gemi pruva açısı (radyan; pruva = (sin yaw, cos yaw): 0 = +z, PI = −z yani ekranın altı/oyuncu); boat ve boss'lar (hover/ground dahil) taşır: boss'ta ~PI (hover'da hafif yatış), boss olmayan hover/ground'da tanımsız */
   yaw?: number;
   /** gemi: karenin başındaki konum (sert ayrışma geri dönüş noktası; yalnız boat) */
@@ -855,10 +864,6 @@ export interface Bullet {
   power?: true;
   /** yalnız oyuncu roketi: delici roket etkinken atıldı; vurduğu düşmanların uid'leri (her düşmana bir kez, PIERCE_MAX_HITS'te silinir) */
   pierce?: number[];
-  /** yalnız düşman mermisi: zaman yavaşlatmasıyla yavaşladı (ekrana göre hızı x SLOWMO_SPEED_MUL; süre bitince eski hızına döner) */
-  slow?: true;
-  /** yalnız yavaşlamış düşman mermisi: yavaşlamadan önceki ekrana göre hızı (vx, vz - kaydırma); süre bitince geri yüklenir */
-  slowFrom?: [number, number];
  /** yalnız düşman mermisi: çıkış (namlu) yüksekliği; render ilk anlarda bundan `y`ye yükseltir */
   y0?: number;
   /** yalnız düşman mermisi: ateşleyen düşman uid'i ve silah indeksi (render: gerçek namlu ucu hizası) */
@@ -953,7 +958,7 @@ export const PHASE_DROP_UID_BASE = 3_000_000;
 /** boss evresi bitince (sonraki evre ya da çekirdek fazı) bir pickup düşme olasılığı; PHASE_DROP_KINDS'e eşit bölünür */
 export const BOSS_PHASE_DROP_CHANCE = 0.05;
 /** evre düşüşü türleri: mıknatıs yok (boss savaşında Öz düşmez) */
-export const PHASE_DROP_KINDS: readonly PickupKind[] = ['weapon', 'overdrive', 'heal', 'power', 'pierce', 'slowmo'];
+export const PHASE_DROP_KINDS: readonly PickupKind[] = ['weapon', 'overdrive', 'heal', 'power', 'pierce'];
 
 export interface Zone {
   id: number;
@@ -1201,12 +1206,10 @@ export class World {
   private readonly planned = { byEnemy: {} as Record<string, number>, structures: 0, enemies: 0 };
   repairUsed = false;
   /**
-   * Anlık kaydırma hızı. Oyuncu bir tamir bölgesinde beklerken harita durur,
-   * iş bitince yeniden hızlanır. Ekranla birlikte giden her şey (oyuncu, dronlar, gemiler) bunu kullanır.
+   * Anlık kaydırma hızı. Boss beklemesinde harita durur, boss ölünce yeniden hızlanır.
+   * Ekranla birlikte giden her şey (oyuncu, dronlar, gemiler) bunu kullanır.
    */
   scrollSpeed = SCROLL_SPEED;
-  /** oyuncu bu karede bir bölgede bekliyor (harita durur) */
-  holding = false;
   /** bomba kullanım sayısı (halı bombaları sayılmaz) */
   bombsUsed = 0;
   /** görev başı sarf kapasiteleri (effectiveCombatStats.caps) */
@@ -1375,7 +1378,6 @@ export class World {
       powerTimer: 0,
       pierceTimer: 0,
       magnetTimer: 0,
-      slowTimer: 0,
       alive: true,
       consumables: { ...this.baseCombat.caps },
       bombCd: 0,
@@ -1399,7 +1401,7 @@ export class World {
     this.time += dt;
     this.stepNo++;
     this.pruneHazards();
-    const wantSpeed = this.scrollTargetSpeed(this.holding || this.bossHoldsScroll());
+    const wantSpeed = this.scrollTargetSpeed(this.bossHoldsScroll());
     this.scrollSpeed += clamp(wantSpeed - this.scrollSpeed, -SCROLL_ACCEL * dt, SCROLL_ACCEL * dt);
     this.scroll += this.scrollSpeed * dt;
     this.spawnDue(dt);
@@ -1501,12 +1503,12 @@ export class World {
     const p = this.player;
     p.rollTimer = Math.max(0, p.rollTimer - dt);
     p.abilityTimer = Math.max(0, p.abilityTimer - dt);
-    p.overdriveTimer = Math.max(0, p.overdriveTimer - dt);
-    p.powerTimer = Math.max(0, p.powerTimer - dt);
-    p.pierceTimer = Math.max(0, p.pierceTimer - dt);
-    p.magnetTimer = Math.max(0, p.magnetTimer - dt);
-    if (p.slowTimer > 0 && p.slowTimer - dt <= 0) this.unslowAll();
-    p.slowTimer = Math.max(0, p.slowTimer - dt);
+    // boss giriş animasyonunda güçlendirme süreleri işlemez (oyuncu zaten ateş edemez)
+    const bt = this.introOn ? 0 : dt;
+    p.overdriveTimer = Math.max(0, p.overdriveTimer - bt);
+    p.powerTimer = Math.max(0, p.powerTimer - bt);
+    p.pierceTimer = Math.max(0, p.pierceTimer - bt);
+    p.magnetTimer = Math.max(0, p.magnetTimer - bt);
     p.abilityCd = Math.max(0, p.abilityCd - dt);
     if (p.abilityCd <= 0) p.abilityLocked = false;
     if (!input.ability || !p.alive || p.abilityCd > 0 || p.rollTimer > 0 || p.abilityTimer > 0) return;
@@ -1773,7 +1775,7 @@ export class World {
   private useConsumables(input: InputFrame, dt: number): void {
     const p = this.player;
     if (p.shieldTimer > 0) {
-      p.shieldTimer = Math.max(0, p.shieldTimer - dt);
+      p.shieldTimer = Math.max(0, p.shieldTimer - (this.introOn ? 0 : dt));
       if (p.shieldTimer <= 0) this.events.push({ type: 'shield', on: false });
     }
     if (!p.alive) return;
@@ -1826,7 +1828,7 @@ export class World {
     // MAM sıradaki kanat pilonundan bırakılır; varsayılan iniş noktası uçağın biraz önü (harita akarken ekranda oyuncunun
     // önündeki hedefe denk gelir). Bu noktaya MAM_LOCK_RADIUS içindeki en yakın kara/deniz düşmanına lazer kilidi atılır.
     const ax = p.x;
-    const az = p.z + BOMB_LEAD;
+    const az = p.z + MAM_LEAD;
     let target: Enemy | undefined;
     let best = MAM_LOCK_RADIUS * MAM_LOCK_RADIUS;
     for (const e of this.enemies) {
@@ -2207,7 +2209,7 @@ export class World {
         x,
         y,
         z,
-        hp: def.hp * this.tuning.hp * this.unitHp(def),
+        hp: this.spawnHp(def),
         t: 0,
         baseX: x,
         phase: ev.pattern === 'snake' && def.behavior === 'swarm' ? i * 0.75 + this.rng.next() * 0 : i * 0.55 + this.rng.next() * 6,
@@ -2224,7 +2226,7 @@ export class World {
         hitFlash: 1,
         entered: false,
         wakeAt: lead > 0 ? ev.at : undefined,
-        maxHp: def.hp * this.tuning.hp * this.unitHp(def),
+        maxHp: this.spawnHp(def),
         weapons: def.weapons?.map((w) => ({
           cd: (w.delay ?? w.interval * (0.3 + 0.6 * this.rng.next())) * fm,
           burstLeft: 0,
@@ -2619,8 +2621,21 @@ export class World {
           let mx = 0;
           let mz = 0;
           // yanal salınım engele sokacaksa düz ilerle
-          const fx = free(nx, nz) ? nx : free(e.x, nz) ? e.x : null;
-          if (fx !== null) {
+          const fx = e.back ? null : free(nx, nz) ? nx : free(e.x, nz) ? e.x : null;
+          if (e.back) {
+            // geri adım evresi: önce yana kay (yalnız tutulan yön: iki yan arasında git-gel olmasın), kapalıysa geri (+z) çekil;
+            // ikisi de kapalıysa ya da yol bitince evre biter. İleri denenmez: çekilince önü hemen açılır, ileri dönüp aynı yere takılmasın
+            const s = (e.slide ? [e.slide] : [1, -1]).find((d) => free(e.x + d * step, e.z));
+            if (s !== undefined) {
+              mx = s * step;
+              e.x += mx;
+              e.slide = s;
+            } else if (free(e.x, e.z + step)) {
+              mz = step;
+              e.vz = e.def.speed;
+            } else e.back = 0;
+            e.back = Math.max(0, e.back - step);
+          } else if (fx !== null) {
             mx = fx - e.x;
             mz = -step;
             e.vz = -e.def.speed;
@@ -2645,11 +2660,30 @@ export class World {
                 break;
               }
             }
+            // önü ve iki yanı kapalı: sınırlı sayıda geri adım evresi başlar (sonraki karelerde işlenir)
+            if (mx === 0 && mz === 0 && (e.backs ?? 0) < GROUND_BACK_TRIES) {
+              e.back = GROUND_BACK_DIST;
+              e.backs = (e.backs ?? 0) + 1;
+            }
           }
           if (mx !== 0 || mz !== 0) {
-            // gövde yönü (hx, hz): gittiği yöne yumuşakça döner
+            // gövde yönü (hx, hz): kare başı adım yönü kenarda diagonal/düz arasında gidip gelir; hedef yön ancak
+            // ~GROUND_HEAD_BASE yol alınınca güncellenir. Geri çekilirken (+z) gövde dönmez: hedef yer değiştirmenin tersidir
+            const hzNow = e.z + e.vz * dt;
+            if (e.hax === undefined || e.haz === undefined || e.hta === undefined) {
+              e.hax = e.x;
+              e.haz = hzNow;
+              e.hta = Math.atan2(e.hx, e.hz);
+            }
+            const ddx = e.x - e.hax;
+            const ddz = hzNow - e.haz;
+            if (ddx * ddx + ddz * ddz >= GROUND_HEAD_BASE * GROUND_HEAD_BASE) {
+              e.hta = ddz > 0 ? Math.atan2(-ddx, -ddz) : Math.atan2(ddx, ddz);
+              e.hax = e.x;
+              e.haz = hzNow;
+            }
             const cur = Math.atan2(e.hx, e.hz);
-            let d = Math.atan2(mx, mz) - cur;
+            let d = e.hta - cur;
             while (d > Math.PI) d -= Math.PI * 2;
             while (d < -Math.PI) d += Math.PI * 2;
             const a = cur + clamp(d, -GROUND_TURN * dt, GROUND_TURN * dt);
@@ -2710,8 +2744,6 @@ export class World {
               const lat = multiLat(e.def, n, k);
               buf.push({ x: ox + Math.cos(base) * lat, y: tgt.y, z: oz - Math.sin(base) * lat, vx: Math.sin(a) * s, vz: Math.cos(a) * s + this.scrollSpeed * 0.5, dmg: fire.damage, life: ENEMY_BULLET_LIFE, shot: fire.shot ?? 'shell', y0: muzzleY(e), pat: n > 1 ? 'fan' : 'aimed', srcUid: e.uid, srcWeapon: 0 });
             }
-            // zaman yavaşlatmasında yeni mermi yavaş doğar (kabul denetimi gerçek hızı görür)
-            if (this.player.slowTimer > 0) for (const sh of buf) this.slowVel(sh);
             this.dedupeShots(buf);
             if (!this.opts.noEscapeCheck && !this.escapeAccepts(buf)) {
               this.fireStats.deferredEscape++;
@@ -2906,6 +2938,12 @@ export class World {
         break;
       }
     }
+    // bekleyen boss: kıyı kaçışı (shoreSafeX) eşiği de duvardır. Sayılmazsa ayrışma boss'u eşiğe iter, kıyı kaçışı geri çeker:
+    // ikiz fırkateyn kıyı ile ikizi arasında her karede yön değiştiriyordu. Eşiğe kalan pay kadar kayar, kalanı ikizi üstlenir.
+    if (e.def.boss && e.bossState === 'hold') {
+      const s0 = this.shoreSlack(e, e.x);
+      if (this.shoreSlack(e, e.x + dir * 0.1) < s0) room = Math.min(room, Math.max(0, s0));
+    }
     return clamp(room / BOAT_SEP_ROOM, 0, 1);
   }
 
@@ -2999,7 +3037,13 @@ export class World {
     e.yaw = Math.atan2(e.hx, e.hz) - (e.mvYaw ?? 0);
   }
 
-  /** harita kaydırmasının hedef hızı: tutulmuşsa (tamir bölgesi / kara boss'u beklemesi) 0, değilse SCROLL_SPEED (step ve kaçış taraması aynı kuralı kullanır) */
+  /** düşmanın doğum canı: taban can x harita/kademe çarpanı x birim çarpanı, eksi sabit hpCut (en az ölçeklenmiş canın %10'u) */
+  private spawnHp(def: EnemyDef): number {
+    const hp = def.hp * this.tuning.hp * this.unitHp(def);
+    return Math.max(hp * 0.1, hp - (def.hpCut ?? 0));
+  }
+
+  /** harita kaydırmasının hedef hızı: tutulmuşsa (boss beklemesi) 0, değilse SCROLL_SPEED (step ve kaçış taraması aynı kuralı kullanır) */
   private scrollTargetSpeed(held: boolean): number {
     return held ? 0 : SCROLL_SPEED;
   }
@@ -3651,72 +3695,7 @@ export class World {
       pat: w.pattern,
       srcUid: e.uid,
     };
-    // zaman yavaşlatmasında yeni mermi yavaş doğar (kabul denetimi gerçek hızı görür)
-    if (this.player.slowTimer > 0) this.slowVel(shot);
     return shot;
-  }
-
-  /** düşman mermisinin ekrana göre hızını (vx, vz - kaydırma) saklar, SLOWMO_SPEED_MUL ile çarpar ve `slow` işaretler */
-  private slowVel(b: Bullet): void {
-    const ss = this.scrollSpeed;
-    b.slowFrom = [b.vx, b.vz - ss];
-    b.vx *= SLOWMO_SPEED_MUL;
-    b.vz = ss + (b.vz - ss) * SLOWMO_SPEED_MUL;
-    b.slow = true;
-  }
-
-  /**
-   * Zaman yavaşlatma bitişi: yavaşlamış tüm düşman mermileri (ekrandaki ve rezerve) ekrana göre yavaşlama öncesi hızına anında
-   * döner (kaydırma hızı o arada değiştiyse de ekrana göre hız aynı). Kaçış denetimi yok: dönüş her zaman uygulanır.
-   */
-  private unslowAll(): void {
-    const ss = this.scrollSpeed;
-    const fast = (b: Bullet): void => {
-      if (!b.slowFrom) return;
-      b.vx = b.slowFrom[0];
-      b.vz = ss + b.slowFrom[1];
-      delete b.slow;
-      delete b.slowFrom;
-    };
-    for (const b of this.enemyBullets) fast(b);
-    for (const r of this.reservedShots) fast(r.bullet);
-  }
-
-  /**
-   * Zaman yavaşlatma başlangıcı: ekrandaki ve rezerve düşman mermileri yavaşlar. Hız değişimi kaçış modelinin öngördüğü yolları
-   * değiştirir; bu yüzden (steerMissiles'taki gibi) aday hızlar kaçış denetiminden geçerse uygulanır, geçmezse mevcut mermiler eski
-   * hızında kalır (yeni mermiler yine yavaş doğar). Süre bitince yavaşlayan mermiler eski hızına döner (bkz. unslowAll).
-   */
-  private slowExisting(): void {
-    const all: Bullet[] = [];
-    for (const b of this.enemyBullets) if (!b.slow) all.push(b);
-    for (const r of this.reservedShots) if (!r.bullet.slow) all.push(r.bullet);
-    if (all.length === 0) return;
-    // denetim düzeyi: değişimden önce açık olan en sıkı kaçış (kabul koşulu > tepkisiz paylı > paysız); değişim o düzeyi
-    // kapatmıyorsa uygulanır. Kabul koşulu o an zaten tutmuyorsa (ör. tepki süresi sığmıyor) bile var olan yol korunur.
-    let ok = (): boolean => true;
-    if (!this.opts.noEscapeCheck) {
-      const levels: ReadonlyArray<readonly [number, number]> = [[ESCAPE_REACT, ESCAPE_MARGIN], [0, ESCAPE_MARGIN], [0, 0]];
-      const lv = levels.find(([r, m]) => this.escapeScan([], undefined, r, m) >= 0);
-      if (!lv) return;
-      ok = () => this.escapeScan([], undefined, lv[0], lv[1]) >= 0;
-    }
-    const old = all.map((b) => [b.vx, b.vz]);
-    const undo = (i: number): void => {
-      const b = all[i]!;
-      b.vx = old[i]![0]!;
-      b.vz = old[i]![1]!;
-      delete b.slow;
-      delete b.slowFrom;
-    };
-    for (const b of all) this.slowVel(b);
-    if (ok()) return;
-    // toplu yavaşlama reddedildi: mermi mermi dene (her değişim ayrı denetlenir, reddedilen eski hızında kalır)
-    all.forEach((_, i) => undo(i));
-    all.forEach((b, i) => {
-      this.slowVel(b);
-      if (!ok()) undo(i);
-    });
   }
 
   /** bekleyen (rezerve) seri mermileri */
@@ -3860,13 +3839,9 @@ export class World {
       if (d === 0) continue;
       const ang = h.ang + d;
       const cand: Bullet = { ...b, vx: Math.sin(ang) * h.speed, vz: Math.cos(ang) * h.speed + this.scrollSpeed * 0.5 };
-      // yavaşlamış füze yeni yönünde de yavaş kalır
-      if (b.slow) this.slowVel(cand);
       if (!this.opts.noEscapeCheck && !this.escapeAccepts([cand], [], b)) continue;
       b.vx = cand.vx;
       b.vz = cand.vz;
-      // süre bitince yeni yönün yavaşlamamış hızına döner
-      if (cand.slowFrom) b.slowFrom = cand.slowFrom;
       h.ang = ang;
     }
   }
@@ -4009,7 +3984,7 @@ export class World {
    * ESCAPE_SPEED_MUL oranı x SIM_DT kadar genişler (ilk `react` sn yerinde), ekran kenarına kırpılır, o karede bir mermiye
    * (payı karenin zamanıyla 0'dan `margin`e ESCAPE_MARGIN_RAMP'te büyüyen) değen noktalar çıkarılır. Ufuk: bilinen her
    * merminin (mevcut + rezerve seri + `extra`) ömrünün sonu; küme o güne dek boşalmazsa açık (ufuk sonrası tehdit yoktur).
-   * Kaydırma hızı SCROLL_SPEED'e SCROLL_ACCEL ile yaklaşır sayılır (bekleme bölgesine giriş öngörülmez). Oyuncu ölüyse true.
+   * Kaydırma hızı SCROLL_SPEED'e SCROLL_ACCEL ile yaklaşır sayılır. Oyuncu ölüyse true.
    */
   escapeOpen(extra: ReadonlyArray<PendingBullet> = [], fromX?: number, react: number = ESCAPE_REACT, margin: number = ESCAPE_MARGIN): boolean {
     return this.escapeScan(extra, fromX, react, margin) >= 0;
@@ -4291,7 +4266,7 @@ export class World {
     const weaveStep = SWARM_WEAVE_W * dt;
 
     // oyuncunun kare başına z'si (step'teki kaydırma hızı güncellemesiyle aynı kural: scrollTargetSpeed; boss beklemesi (kara/deniz/hava)
-    // boss ölene kadar sürer: ölüm öngörülemediğinden tarama boyunca durmuş varsayılır, tamir bölgesi yok sayılır)
+    // boss ölene kadar sürer: ölüm öngörülemediğinden tarama boyunca durmuş varsayılır)
     const pzs = this.escPz;
     const held = this.bossHoldsScroll();
     let ss = ss0;
@@ -4518,7 +4493,7 @@ export class World {
   private updateZones(dt: number): void {
     const p = this.player;
     const minZ = this.scroll + this.field.despawnDz;
-    this.holding = false;
+    // tamir bölgesi haritayla akar (kaydırmayı durdurmaz): oyuncu içindeyken can dolar
     for (const zn of this.zones) {
       const inside = p.alive && (p.x - zn.x) ** 2 + (p.z - zn.z) ** 2 < ZONE_RADIUS * ZONE_RADIUS;
       zn.active = false;
@@ -4526,7 +4501,6 @@ export class World {
         p.hp = Math.min(p.maxHp, p.hp + REPAIR_RATE * p.maxHp * dt);
         this.repairUsed = true;
         zn.active = true;
-        this.holding = true;
       }
     }
     this.zones = this.zones.filter((zn) => zn.z > minZ);
@@ -5157,9 +5131,6 @@ export class World {
             p.pierceTimer = PIERCE_DURATION;
           } else if (pk.kind === 'magnet') {
             p.magnetTimer = MAGNET_DURATION;
-          } else if (pk.kind === 'slowmo') {
-            p.slowTimer = SLOWMO_DURATION;
-            this.slowExisting();
           } else if (p.consumables[pk.kind] < this.caps[pk.kind]) {
             p.consumables[pk.kind]++;
           } else {

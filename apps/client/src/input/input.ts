@@ -35,7 +35,7 @@ export interface InputHooks {
 }
 
 /**
- * Girdi: göreli takip (dokunmatik ve fare) + klavye (WASD/oklar, Boşluk, Q = kalkan, Esc).
+ * Girdi: göreli takip (dokunmatik ve fare) + klavye (WASD/oklar, Boşluk, V = MAM, B = kalkan, Esc).
  * - Dokunuş anında parmak-gemi ekran ofseti alınır; hedef = parmak + ofset (dünya koordinatına çevrilmiş). Gemi dokunuşla
  *   yerinden sıçramaz, parmak ne kadar giderse o kadar gider. Parmak gemiye TOUCH_OFFSET_PX'ten yakın ya da önündeyse ofsetin
  *   dikey payı TOUCH_SETTLE_MS içinde yumuşakça TOUCH_OFFSET_PX'e açılır: parmak geminin arkasında kalır.
@@ -126,7 +126,7 @@ export class Input {
     window.addEventListener('keydown', (e) => {
       this.keys.add(e.code);
       if (!this.enabled || e.repeat) return;
-      // başlama kapısı: hareket tuşu görevi başlatır; Boşluk/Q kapı açılana dek yok sayılır
+      // başlama kapısı: hareket tuşu görevi başlatır; Boşluk/B/V kapı açılana dek yok sayılır
       if (this.gate) {
         if (MOVE_KEYS.includes(e.code)) this.start();
         return;
@@ -136,8 +136,8 @@ export class Input {
         this.triggerAbility();
         e.preventDefault();
       }
-      if (e.code === 'KeyQ') this.consumablePending.add('shield');
-      if (e.code === 'KeyB' || e.code === 'KeyE' || e.code === 'Enter') this.bombPending = true;
+      if (e.code === 'KeyB') this.consumablePending.add('shield');
+      if (e.code === 'KeyV' || e.code === 'Enter') this.bombPending = true;
     });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
     window.addEventListener('blur', () => this.keys.clear());

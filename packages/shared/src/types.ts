@@ -179,6 +179,11 @@ export interface EnemyDef {
   name: string;
   layer: Layer;
   hp: number;
+  /**
+   * harita/kademe çarpanlarıyla ölçeklenmiş candan düşülen sabit can: TB2'nin geliştirmesiz roketiyle (1,02) her haritada ve kademede
+   * aynı sayıda daha az isabet (ör. 3,06 = 3 isabet); negatifse o kadar fazla isabet (ör. -2,04 = +2 isabet). Yoksa 0.
+   */
+  hpCut?: number;
   radius: number;
   /**
    * gemi: gövde (isabet) kutusu, yarı boy (z) ve yarı en (x), oyun birimi. Verilmezse radius'tan türer
@@ -245,9 +250,9 @@ export type SpawnEntry = 'arc' | 'drop';
 
 /**
  * drop türleri: silah/overdrive/onarım, süreli güçlendirmeler (power = güçlendirilmiş mermi, pierce = delici roket,
- * magnet = Öz mıknatısı, slowmo = zaman yavaşlatma) + sarf malzemeleri (kalkan; kapasiteyi aşmadan +1)
+ * magnet = Öz mıknatısı) + sarf malzemeleri (kalkan; kapasiteyi aşmadan +1)
  */
-export type PickupKind = 'weapon' | 'overdrive' | 'heal' | 'power' | 'pierce' | 'magnet' | 'slowmo' | ConsumableKind;
+export type PickupKind = 'weapon' | 'overdrive' | 'heal' | 'power' | 'pierce' | 'magnet' | ConsumableKind;
 
 export interface SpawnEvent {
   /** kaydırma mesafesi (birim) */
@@ -312,7 +317,7 @@ export type MissionDef =
 export type Biome = 'coast' | 'islands' | 'steppe' | 'forest' | 'city' | 'canyon' | 'snow' | 'spore' | 'crater' | 'hive';
 
 /** Gökyüzü/hava ön ayarı (ışık, sis, deniz paleti, bulut; yalnız render). */
-export type SkyKind = 'day' | 'morning' | 'dusk' | 'overcast' | 'storm';
+export type SkyKind = 'day' | 'morning' | 'dusk' | 'overcast' | 'storm' | 'fog';
 
 /** Kıyı şekli ayarı: verilmeyen alan varsayılan (bugünkü) kıyı formülünü korur. */
 export interface CoastTheme {
@@ -339,6 +344,8 @@ export interface MapTheme {
   coast?: CoastTheme;
   decor?: DecorTheme;
   sky?: SkyKind;
+  /** açılış pusu (yalnız render): harita başında alçak pus, ikinci bölümün başlığı çıkınca dağılır */
+  mist?: boolean;
 }
 
 /** Harita bölüm arazisi (bkz. sim/terrain.ts). `at`: harita başından mesafe (dünya z'si). */

@@ -28,10 +28,11 @@ import { ALT_HIGH, BEAM_PLANE_Y, BARREL_ROLL_DURATION, PLAYER_VISUAL_SCALE, BOMB
 import { devFlags } from '../dev/dev';
 import { VISIBLE_WIDTH } from '../game/layout';
 import { CHAPTERS, ENEMIES, resolveTerrainProfile, type Clearing, type MapTheme } from '@gokpence/shared';
-import { skyPreset, type SkyPreset } from './atmosphere';
+import { hazeAlpha, skyPreset, type SkyPreset } from './atmosphere';
 import { DEFAULT_RAGE_AT, RAGE_FLASH_DECAY, coreLevels, pulseRate, rageAmount, rageCoreColor, rageThreshold, rageVeinColor } from './bossCore';
 import { paletteForChapter, hexToRgb, shotHalo } from './palette';
 import { Clouds } from './clouds';
+import { HAZE_HOLES, Haze } from './haze';
 import { buildPartViews, createDetachedPart, isSplitPartNode, partRingColor, stepDetachedPart, type DetachedPartState, type PartView } from './bossParts';
 import { buildBossCoreRing, clonePartMeshesIntoDetached, decoratePartViews } from './bossPartVisuals';
 import { Fx, buildGlideMesh, type EnemyShotCtx, type Trail } from './fx';
@@ -41,7 +42,7 @@ import { entryHeading } from './entryHeading';
 import { ConsumableFx } from './consumables';
 import { WarAmbience } from './warAmbience';
 import { BattleBackdrop } from './battleBackdrop';
-import { ENEMY_OUTLINE_WIDTH, PROP_MAX_STEP, PROP_RATE, applyEnemyPalette, buildAircraft, buildEnemy, glbHullBeam, infection, loadModelManifest, makeAfterburner, outlineEnemyMeshes, setEnemyLightGain, setEnemyOutlineColor, setEnemyOutlineWidth, type AircraftModel, type EnemyModel } from './models';
+import { ENEMY_OUTLINE_WIDTH, PROP_MAX_STEP, PROP_RATE, applyEnemyPalette, brightenGroundHulls, buildAircraft, buildEnemy, glbHullBeam, infection, loadModelManifest, makeAfterburner, outlineEnemyMeshes, setEnemyLightGain, setEnemyOutlineColor, setEnemyOutlineWidth, type AircraftModel, type EnemyModel } from './models';
 import { OzCrystals } from './oz';
 import { WARM_WINDOW_AIR, WARM_WINDOW_SLOW, warmCounts, warmOrder } from './warm';
 import { ResolutionGovernor, TIER_SETTINGS, qualityTier, scaleRange, type QualityTier, type TierSettings } from './quality';
@@ -55,6 +56,8 @@ const SUN_DIR = new Vector3(-0.5, -1, 0.28).normalize();
 const FOG = Color3.FromHexString('#a9c8da');
 /** oyuncu roket (yeşil), bomba (altın sarısı) ve düşman mühimmatı (hale rengi) konturu: ekranda CSS pikseli */
 const SHOT_OUTLINE_PX = 2;
+/** tamir alanı işaretinin zeminden kaldırıldığı yükseklik (dekorun en yükseğinin üstü, uçuş irtifasının altı; bkz. syncZones) */
+const ZONE_LIFT = 6;
 const BOMB_OUTLINE_COLOR = new Color3(1, 0.78, 0.16);
 /** MAM yön hesabı için geçici vektör */
 const MAM_TMP = new Vector3();
@@ -296,6 +299,9 @@ export class Renderer {
   private terrain!: CoastTerrain;
   private water!: Water;
   private clouds!: Clouds;
+  /** alçak pus (sis teması / açılış pusu); alfası her senkronda haritadan hesaplanır */
+  private haze!: Haze;
+  private hazeK = 0;
   /** gökyüzü teması: ışıklar, güncel ön ayar, yağmur ve şimşek durumu (bkz. setTheme) */
   private sunLight!: DirectionalLight;
   private hemiLight!: HemisphericLight;
@@ -516,6 +522,7 @@ export class Renderer {
     perf.mark('bootDecor');
     this.water = new Water(s, SUN_DIR);
     this.clouds = new Clouds(s);
+    this.haze = new Haze(s);
     this.fx = new Fx(s, this.tx);
     this.hazardFx = new HazardFx(s, this.tx, this.fx, (a) => this.kick(a, 0.5));
     this.bossCues = new BossCues(s, this.tx);
@@ -1180,6 +1187,7 @@ export class Renderer {
     }
     this.anchorZ = world.scroll;
     this.showcaseZ = world.scroll;
+    this.hazeK = hazeAlpha(this.sky, world.map, world.distance, world.field.spawnDz - world.field.maxDz);
     const p = world.player;
     this.playerDz = (p.z + this.exitZ - this.playerPos.z) / Math.max(dt, 1e-4) - world.scrollSpeed;
     // çıkış uçuşu: dünya durur, yalnız görsel uçak ileri kayar (kamera sabit)
@@ -1207,7 +1215,8 @@ export class Renderer {
     // yer/ışın tehlikeleri: ışın oyuncu uçuş düzleminin biraz altında çizilir (uçak üstte kalır)
     this.hazardFx.sync(world.hazards, world.frame, world.scroll, BEAM_PLANE_Y, this.time);
     // sarf malzemeleri: kalkan sim zamanlayıcısından (olaya bağımlı değil)
-    this.consumableFx.sync(p.alive, p.x, p.y, p.z, p.shieldTimer, this.time);
+    const hit = aircraftById(world.aircraftId).stats.hit;
+    this.consumableFx.sync(p.alive, p.x, p.y, p.z, p.shieldTimer, this.time, (hit.span / 2) * PLAYER_VISUAL_SCALE, (hit.length / 2) * PLAYER_VISUAL_SCALE);
     const eb = world.enemyBullets;
     this.prevEbN = Math.min(EB_SNAP, eb.length);
     for (let i = 0; i < this.prevEbN; i++) {
@@ -2063,13 +2072,24 @@ export class Renderer {
     const seen = new Set<number>();
     // bulut örtü kaçınması: düşman + oyuncu konumları (x, z); bulut bunların üstündeyken solar
     let on = 0;
+    // pus açıklıkları: ekranda/yakınındaki kara ve deniz düşmanları (hava birimleri pusun üstünde uçar)
+    let hn = 0;
+    const hz = this.haze.holes;
     for (const e of enemies) {
       if (on < OCC_MAX - 1) {
         this.occ[on * 2] = e.x;
         this.occ[on * 2 + 1] = e.z;
         on++;
       }
+      const dz = e.z - this.anchorZ;
+      if (this.hazeK > 0 && hn < HAZE_HOLES && e.def.layer !== 'air' && dz > -12 && dz < 48) {
+        hz[hn * 4] = e.x;
+        hz[hn * 4 + 1] = e.z;
+        hz[hn * 4 + 2] = e.def.radius;
+        hn++;
+      }
     }
+    this.haze.holeN = hn;
     this.occ[on * 2] = this.playerPos.x;
     this.occ[on * 2 + 1] = this.playerPos.z;
     this.occN = on + 1;
@@ -2357,7 +2377,8 @@ export class Renderer {
     }
     const deckY = sea ? Math.max(0.3, Math.min(3, top * 0.45)) : 0;
     const shadow = (sea ? null : makeSilhouetteShadow(this.scene, `e_${kind}`, model.root, def.layer === 'air' ? AIR_SHADOW_ALPHA : undefined)) ?? this.makeBlob(Math.max(1.8, def.radius * (sea ? 1.8 : 2.8)));
-    if (!boss) outlineEnemyMeshes(meshes);
+    if (!boss) outlineEnemyMeshes(meshes, def.layer === 'ground');
+    if (def.layer === 'ground') brightenGroundHulls(meshes);
     const bossCore = boss ? this.setupBossCore(meshes, kind, baseScale, def.weapons) : undefined;
     // parçalı boss: taret düğümleri parçalara eşlenir (kök hâlâ orijinde, dönüşsüz); eşleşmeyen parça yalnız patlama + duman alır
     const partY = sea ? deckY / baseScale : def.layer === 'ground' ? (def.radius * 0.4) / baseScale : 0.2;
@@ -2541,7 +2562,13 @@ export class Renderer {
         const a = (k / 12) * Math.PI * 2;
         top = Math.max(top, coastHeight(z.x + Math.cos(a) * ZONE_RADIUS, z.z + Math.sin(a) * ZONE_RADIUS));
       }
-      v.root.position.set(z.x, top + 0.15, z.z);
+      // Dekorun (kaya, ev, ağaç; en yükseği ~5) üstünde çizilsin: işaret ZONE_LIFT yukarı kaldırılır ve kamera merkezli ölçeklenir,
+      // böylece ekranda zemindeki çemberle aynı yere düşer ama derinlikte dekorun önünde, uçağın (ALT_HIGH) altında kalır.
+      const gy = top + 0.15;
+      const cam = this.camera.position;
+      const s = (cam.y - gy - ZONE_LIFT) / (cam.y - gy);
+      v.root.position.set(cam.x + (z.x - cam.x) * s, cam.y + (gy - cam.y) * s, cam.z + (z.z - cam.z) * s);
+      v.root.scaling.setAll(s);
       const pulse = 0.5 + 0.5 * Math.sin(this.time * 5);
       v.root.setEnabled(true);
       v.fill.scaling.setAll(1);
@@ -2770,6 +2797,7 @@ export class Renderer {
     if (PERF_ON) tf = perfLap('frame.water', tf);
     this.clouds.update(this.anchorZ, devFlags.clouds * this.sky.cloudDensity, dt, this.occ, this.occN);
     if (PERF_ON) tf = perfLap('frame.clouds', tf);
+    this.haze.update(this.camMode === 'game' ? this.hazeK : 0, this.anchorZ + VIEW_CENTER_DZ, this.time, FOG);
     this.war.sync(this.anchorZ, this.time, this.camera.getViewMatrix().m);
     if (PERF_ON) tf = perfLap('frame.war', tf);
     this.backdrop.sync(this.anchorZ, this.time, this.camera.getViewMatrix().m);
@@ -2962,7 +2990,7 @@ export class Renderer {
   private initPickups(): void {
     const s = this.scene;
     const mats = {} as typeof this.pickupMats;
-    for (const kind of ['weapon', 'overdrive', 'heal', 'shield', 'power', 'pierce', 'magnet', 'slowmo'] as PickupKind[]) {
+    for (const kind of ['weapon', 'overdrive', 'heal', 'shield', 'power', 'pierce', 'magnet'] as PickupKind[]) {
       const [r, g, b] = PICKUP_STYLE[kind].rgb;
       const mk = (name: string, tex: Texture, color: Color3, add: boolean): StandardMaterial => {
         const m = new StandardMaterial(`pk_${name}_${kind}`, s);

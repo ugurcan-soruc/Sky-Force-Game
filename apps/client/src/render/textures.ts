@@ -92,7 +92,6 @@ export const PICKUP_STYLE: Record<PickupKind, { hex: string; rgb: [number, numbe
   power: { hex: '#ff3b3b', rgb: [1, 0.23, 0.23], label: 'GÜÇLÜ MERMİ' },
   pierce: { hex: '#b46bff', rgb: [0.71, 0.42, 1], label: 'DELİCİ' },
   magnet: { hex: '#ffd23c', rgb: [1, 0.82, 0.24], label: 'MIKNATIS' },
-  slowmo: { hex: '#ff8fd0', rgb: [1, 0.56, 0.82], label: 'YAVAŞ ZAMAN' },
 };
 
 function pill(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
@@ -249,19 +248,6 @@ export function pickupBadgeTexture(scene: Scene, kind: PickupKind): Texture {
     ctx.fillStyle = st.hex;
     ctx.fillRect(-67, -84, 34, 26);
     ctx.fillRect(33, -84, 34, 26);
-  } else if (kind === 'slowmo') {
-    // kum saati
-    ctx.fillRect(-56, -86, 112, 14);
-    ctx.fillRect(-56, 72, 112, 14);
-    ctx.beginPath();
-    ctx.moveTo(-46, -72);
-    ctx.lineTo(46, -72);
-    ctx.lineTo(6, 0);
-    ctx.lineTo(46, 72);
-    ctx.lineTo(-46, 72);
-    ctx.lineTo(-6, 0);
-    ctx.closePath();
-    ctx.fill();
   } else if (kind === 'shield') {
     // kalkan arması
     ctx.beginPath();
@@ -395,7 +381,6 @@ export function createFxTextures(scene: Scene): FxTextures {
       power: pickupBadgeTexture(scene, 'power'),
       pierce: pickupBadgeTexture(scene, 'pierce'),
       magnet: pickupBadgeTexture(scene, 'magnet'),
-      slowmo: pickupBadgeTexture(scene, 'slowmo'),
     },
     pickupRing: pickupRingTexture(scene),
     pickupGlow: radialTexture(scene, 'tx_pk_glow', [

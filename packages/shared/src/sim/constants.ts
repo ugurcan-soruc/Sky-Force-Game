@@ -208,12 +208,14 @@ export const BOMB_LEAD = 10;
 export const BOMB_RADIUS = 3.4;
 export const BOMB_DAMAGE = 14;
 /**
- * MAM (oyuncunun güdümlü füzesi; içte "bomb"): bırakma anında varsayılan iniş noktasına (BOMB_LEAD önü) bu yarıçap içindeki
+ * MAM (oyuncunun güdümlü füzesi; içte "bomb"): bırakma anında varsayılan iniş noktasına (MAM_LEAD önü) bu yarıçap içindeki
  * en yakın kara/deniz düşmanına lazer kilidi atar. Kanat pilonları uçağın ekseninden ±MAM_PYLON_X yanda (sol/sağ dönüşümlü).
  * Uçuş: pilondan MAM_DROP sn serbest düşer, sonra motor ateşlenir; MAM_ACCEL ile MAM_SPEED'e hızlanır, burnunu hedefe
- * en çok MAM_TURN rad/sn döndürür. Hedefe/yere değince ya da MAM_LIFE dolunca patlar (varsayılan noktaya ~0.7 sn).
+ * en çok MAM_TURN rad/sn döndürür. Hedefe/yere değince ya da MAM_LIFE dolunca patlar.
  */
 export const MAM_LOCK_RADIUS = 8;
+/** MAM varsayılan iniş noktası uçağın bu kadar önü (dünya birimi; halı bombası BOMB_LEAD'de kalır) */
+export const MAM_LEAD = 13;
 export const MAM_PYLON_X = 0.9;
 export const MAM_DROP = 0.15;
 export const MAM_ACCEL = 90;
@@ -222,10 +224,7 @@ export const MAM_TURN = 8;
 export const MAM_LIFE = 1.5;
 /** bölge yarıçapı (birim) */
 export const ZONE_RADIUS = 3.2;
-/**
- * Bölgelerde beklerken harita durur (World.holding), bu yüzden süreler kısa tutulur.
- * tamir noktası: saniyede yenilenen can (azami canın oranı; boştan doluya ~3 sn)
- */
+/** tamir noktası: saniyede yenilenen can (azami canın oranı; boştan doluya ~3 sn). Bölge haritayla akar, kaydırma durmaz. */
 export const REPAIR_RATE = 0.35;
 /** TB2 fıçı tonosu süresi, bekleme süresi (sn) ve mermi savuşturma yarıçapı */
 export const BARREL_ROLL_DURATION = 0.65;
@@ -287,9 +286,6 @@ export const PIERCE_DURATION = 8;
 export const PIERCE_MAX_HITS = 3;
 /** Öz mıknatısı pickup süresi (sn): ekrandaki tüm Öz kristalleri ve drop'lar uçağa çekilir */
 export const MAGNET_DURATION = 8;
-/** Zaman yavaşlatma pickup süresi (sn): düşman mermilerinin ekrana göre hızı x SLOWMO_SPEED_MUL (süre bitince eski hızına döner) */
-export const SLOWMO_DURATION = 4;
-export const SLOWMO_SPEED_MUL = 0.5;
 
 /**
  * ekran mermi bütçesi: ekrandaki düşman mermisi (boss dahil) bu sayıya ulaşınca boss olmayan düşmanlar ateşi erteler

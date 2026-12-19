@@ -184,12 +184,12 @@ describe('evre sonu düşüşü', () => {
     expect(e.stage).toBe(2);
     return w.pickups.slice(before);
   };
-  it('zar BOSS_PHASE_DROP_CHANCE altındaysa evre bitince bir pickup düşer; tür 6 türe eşit bölünür, mıknatıs yok', () => {
+  it('zar BOSS_PHASE_DROP_CHANCE altındaysa evre bitince bir pickup düşer; tür 5 türe eşit bölünür, mıknatıs yok', () => {
     expect(BOSS_PHASE_DROP_CHANCE).toBe(0.05);
     expect(PHASE_DROP_KINDS).not.toContain('magnet');
     expect(stageUp([0, 0]).map((p) => p.kind)).toEqual(['weapon']);
-    expect(stageUp([0.049, 0.99]).map((p) => p.kind)).toEqual(['slowmo']);
-    expect(stageUp([0.04, 3 / 6 + 0.01]).map((p) => p.kind)).toEqual(['power']);
+    expect(stageUp([0.049, 0.99]).map((p) => p.kind)).toEqual(['pierce']);
+    expect(stageUp([0.04, 3 / 5 + 0.01]).map((p) => p.kind)).toEqual(['power']);
   });
   it('zar BOSS_PHASE_DROP_CHANCE ve üstündeyse düşmez', () => {
     expect(stageUp([0.05, 0])).toHaveLength(0);

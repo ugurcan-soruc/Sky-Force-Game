@@ -299,14 +299,32 @@ let curPalette: EnemyPalette = DEFAULT_PALETTE;
 function tintHullMat(h: (typeof hullMats)[number]): void {
   const t = tintHull(h.orig, hexToRgb(curPalette.hull), hullTintAmount(curPalette), h.textured);
   h.mat.albedoColor.copyFromFloats(t[0], t[1], t[2]);
-  h.mat.directIntensity = enemyLightGain;
+  h.mat.directIntensity = hullGain(h.mat);
 }
 
 /** düşman gövdelerinin doğrudan ışık kazancı (gökyüzü temasına göre: kapalı/fırtına/alacakaranlıkta düşman soluk kalmasın) */
 let enemyLightGain = 1;
 export function setEnemyLightGain(g: number): void {
   enemyLightGain = g;
-  for (const h of hullMats) h.mat.directIntensity = g;
+  for (const h of hullMats) h.mat.directIntensity = hullGain(h.mat);
+}
+
+/** kara düşmanı gövdeleri: zemin dokusuyla karışmasın diye ışık kazancı ve kontur kalınlığı bu çarpanlarla artar */
+const GROUND_LIGHT_MUL = 1.3;
+const GROUND_OUTLINE_MUL = 1.6;
+const groundHullMats = new Set<Material>();
+const hullGain = (m: Material): number => enemyLightGain * (groundHullMats.has(m) ? GROUND_LIGHT_MUL : 1);
+
+/** kara düşmanının GLB gövde malzemelerini aydınlatır (modelin ilk kurulumunda bir kez; kalite katmanından bağımsız) */
+export function brightenGroundHulls(meshes: readonly AbstractMesh[]): void {
+  for (const m of meshes) {
+    const mat = m.material;
+    if (!mat || groundHullMats.has(mat)) continue;
+    const h = hullMats.find((x) => x.mat === mat);
+    if (!h) continue;
+    groundHullMats.add(mat);
+    h.mat.directIntensity = hullGain(mat);
+  }
 }
 
 /** düşman kontur kalınlığı (dünya birimi; ~2-3 piksel), rengi ve konturlanacak en küçük ağ boyu */
@@ -322,7 +340,7 @@ export function setEnemyOutlineColor(c: readonly [number, number, number] | unde
   ENEMY_OUTLINE_COLOR.set(r, g, b);
 }
 
-/** konturlu düşman ağları → 1 / dünya ölçeği (kalınlık sonradan değişince ağlar güncellensin) */
+/** konturlu düşman ağları → kalınlık çarpanı / dünya ölçeği (kalınlık sonradan değişince ağlar güncellensin) */
 const outlinedEnemy = new Map<Mesh, number>();
 let enemyOutlineW = ENEMY_OUTLINE_WIDTH;
 
@@ -336,10 +354,12 @@ export function setEnemyOutlineWidth(w: number): void {
 /**
  * Düşman ağlarına ince koyu kontur (OutlineRenderer): açık kum/kasaba üstünde açık gri gövde zeminden ayrılır.
  * Genişlik yerel uzayda uygulandığı için ağın dünya ölçeğine bölünür. Küçük parçalar, saydam (pervane bulanıklığı) ve
- * normalsiz ağlar atlanır. Çağrıdan önce kök dünya matrisi güncel olmalı (acquire'da kök orijinde).
+ * normalsiz ağlar atlanır. Çağrıdan önce kök dünya matrisi güncel olmalı (acquire'da kök orijinde). Kara düşmanında kontur
+ * GROUND_OUTLINE_MUL kat kalındır.
  */
-export function outlineEnemyMeshes(meshes: readonly AbstractMesh[]): void {
+export function outlineEnemyMeshes(meshes: readonly AbstractMesh[], ground = false): void {
   if (!outlinesEnabled()) return; // low katman: kontur mesh'i ikinci kez çizdirir
+  const mul = ground ? GROUND_OUTLINE_MUL : 1;
   for (const m of meshes) {
     if (!(m instanceof Mesh) || m.getTotalVertices() < 12) continue;
     if (m.material && m.material.alpha < 0.9) continue;
@@ -349,10 +369,10 @@ export function outlineEnemyMeshes(meshes: readonly AbstractMesh[]): void {
     if (Math.max(ext.x, ext.y, ext.z) * 2 < ENEMY_OUTLINE_MIN) continue;
     const sc = Math.hypot(wm.m[0]!, wm.m[1]!, wm.m[2]!);
     if (!(sc > 1e-4)) continue;
-    m.outlineWidth = enemyOutlineW / sc;
+    m.outlineWidth = (enemyOutlineW * mul) / sc;
     m.outlineColor = ENEMY_OUTLINE_COLOR;
     m.renderOutline = true;
-    outlinedEnemy.set(m, 1 / sc);
+    outlinedEnemy.set(m, mul / sc);
     m.onDisposeObservable.addOnce(() => outlinedEnemy.delete(m));
   }
 }

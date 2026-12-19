@@ -7,7 +7,7 @@
   "seed": 1108,
   "tuning": { "hp": 1.175 },
   "theme": {
-    "sky": "overcast",
+    "sky": "fog",
     "decor": { "village": 0.6, "trees": 1.2, "rocks": 1.8, "piers": 0.8 },
     "coast": { "freq": 0.7692, "phase": 0.0, "amp": 0.5 }
   },

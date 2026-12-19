@@ -490,8 +490,9 @@
 .act {
   position: relative;
   pointer-events: auto;
-  width: 96px;
-  height: 60px;
+  width: 76px;
+  height: 74px;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -518,10 +519,7 @@
   color: var(--cyan);
   text-shadow: 0 0 8px rgba(95, 242, 255, 0.8);
 }
-/* sarf sayacı: ikon + halka, altında kalan/kapasite ve ad */
-.act.bomb {
-  align-self: flex-end;
-}
+/* MAM ve sarf düğmeleri aynı kutu (76×74), kısayol harfi ikisinde de sağ üst köşede */
 .act.bomb .act-icon {
   color: var(--amber);
   text-shadow: 0 0 8px rgba(255, 181, 71, 0.9);
@@ -592,13 +590,11 @@
     box-shadow: inset 0 0 10px rgba(255, 181, 71, 0.45);
   }
 }
+/* sarf sayacı: ikon + halka, altında kalan/kapasite ve ad */
 .act.sarf {
   --sarf: var(--cyan);
-  width: 58px;
-  height: 74px;
   padding: 4px 0 3px;
   gap: 0;
-  box-sizing: border-box;
 }
 .act.sarf-shield { --sarf: var(--cyan); }
 .act.sarf small {
@@ -889,14 +885,6 @@
 .buff-power .overdrive-track > span { background: #ff3b3b; box-shadow: 0 0 8px #ff3b3b; }
 .buff-pierce .overdrive-track > span { background: #b46bff; box-shadow: 0 0 8px #b46bff; }
 .buff-magnet .overdrive-track > span { background: #ffd23c; box-shadow: 0 0 8px #ffd23c; }
-.buff-slowmo .overdrive-track > span { background: #ff8fd0; box-shadow: 0 0 8px #ff8fd0; }
-/* zaman yavaşlatma: kenarlarda hafif pembe-mor ton (statik; animasyon yok, mobilde ucuz) */
-.slowmo-tint {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(ellipse at center, rgba(160, 120, 255, 0.06) 45%, rgba(255, 110, 200, 0.22) 100%);
-}
 @keyframes blink {
   50% { opacity: 0.4; }
 }

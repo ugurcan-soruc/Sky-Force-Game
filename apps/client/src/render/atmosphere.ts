@@ -1,4 +1,4 @@
-import type { SkyKind } from '@gokpence/shared';
+import type { MapDef, SkyKind } from '@gokpence/shared';
 import { DAY_WATER_LOOK, type WaterLook } from './water';
 
 /**
@@ -32,6 +32,8 @@ export interface SkyPreset {
   groundGrade: readonly [number, number, number, number];
   rain: boolean;
   lightning: boolean;
+  /** alçak pus katmanının taban alfası (haze.ts; sis rengiyle); yoksa pus yok */
+  haze?: number;
 }
 
 const DAY: SkyPreset = {
@@ -186,8 +188,65 @@ export const SKY_PRESETS: Record<SkyKind, SkyPreset> = {
     rain: true,
     lightning: true,
   },
+  // sisli: soluk gri-beyaz, yumuşak gölgesiz ışık, solgun zemin, sakin deniz; asıl sis alçak pus katmanıdır (haze)
+  fog: {
+    sunDir: [-0.25, -1, 0.15],
+    sunColor: [0.92, 0.93, 0.95],
+    sunIntensity: 0.85,
+    hemiDiffuse: [0.86, 0.89, 0.92],
+    hemiGround: [0.55, 0.55, 0.56],
+    hemiIntensity: 0.95,
+    ambient: [0.34, 0.35, 0.37],
+    fog: '#c8cfd4',
+    fogDensity: 0.0095,
+    exposure: 1.03,
+    enemyGain: 1.4,
+    water: {
+      shallow: [0.24, 0.5, 0.52],
+      mid: [0.1, 0.32, 0.4],
+      deep: [0.05, 0.18, 0.26],
+      skyHorizon: [0.78, 0.81, 0.83],
+      skyZenith: [0.6, 0.64, 0.68],
+      foam: [0.94, 0.96, 0.97],
+      sunTint: [0.15, 0.15, 0.15],
+      waveAmp: 0.7,
+      capThreshold: 0.9,
+      skyReflect: 1.3,
+      detail: 0.3,
+    },
+    cloudDensity: 2.2,
+    cloudTint: [0.86, 0.88, 0.9],
+    groundGrade: [0.95, 0.97, 0.99, 0.7],
+    rain: false,
+    lightning: false,
+    haze: 0.34,
+  },
 };
 
 export function skyPreset(kind: SkyKind | undefined): SkyPreset {
   return SKY_PRESETS[kind ?? 'day'];
+}
+
+/** açılış pusunun (MapTheme.mist) taban alfası: sis temasından hafif, sabah ışığı geçsin */
+export const MIST_HAZE = 0.3;
+/** açılış pusunun dağılma mesafesi (dünya birimi; 4 birim/sn kaydırmada ~6 sn) */
+export const MIST_FADE = 24;
+
+/**
+ * Pus katmanı alfası: tema pusu (sis) ya da açılış pusu, hangisi güçlüyse. Açılış pusu ikinci bölümün başlığı
+ * çıktığı mesafede (bölüm `at` + `lag`; World.announceSections ile aynı gecikme) dağılmaya başlar, MIST_FADE'de biter.
+ * Tek bölümlü haritada harita sonuna kadar sürer.
+ */
+export function hazeAlpha(
+  sky: SkyPreset,
+  map: Pick<MapDef, 'theme' | 'sections' | 'length'>,
+  distance: number,
+  lag: number,
+): number {
+  let mist = 0;
+  if (map.theme?.mist) {
+    const end = (map.sections?.[1]?.at ?? map.length) + lag;
+    mist = MIST_HAZE * Math.min(1, Math.max(0, 1 - (distance - end) / MIST_FADE));
+  }
+  return Math.max(sky.haze ?? 0, mist);
 }

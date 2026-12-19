@@ -227,7 +227,7 @@ describe('Input (başlama kapısı)', () => {
     const { input, onStart } = createHarness();
     input.gate = true;
     key('keydown', 'Space');
-    key('keydown', 'KeyQ');
+    key('keydown', 'KeyB');
     expect(onStart).not.toHaveBeenCalled();
     expect(input.frame().ability).toBe(false);
     expect(input.frame().shield).toBe(false);
@@ -287,15 +287,21 @@ describe('Input (yetenek ve komutlar)', () => {
 describe('Input (sarf malzemeleri)', () => {
   const press = (code: string) => key('keydown', code);
 
-  it('Q = kalkan; tek karelik; B/E/Enter etkisiz', () => {
+  it('B = kalkan, V = MAM; tek karelik; Q/E kalkan ve MAM açmaz', () => {
     const { input } = createHarness();
-    press('KeyQ');
+    press('KeyB');
     expect(input.frame().shield).toBe(true);
     expect(input.frame().shield).toBe(false);
-    press('KeyB');
+    press('KeyV');
+    let f = input.frame();
+    expect(f.bomb).toBe(true);
+    expect(f.shield).toBe(false);
+    expect(input.frame().bomb).toBe(false);
+    press('KeyQ');
     press('KeyE');
-    press('Enter');
-    expect(input.frame().shield).toBe(false);
+    f = input.frame();
+    expect(f.shield).toBe(false);
+    expect(f.bomb).toBe(false);
   });
 
   it('useConsumable(kind) ekran düğmesi: kalkanı bir kare açar; enabled=false iken yok sayılır', () => {
@@ -309,10 +315,10 @@ describe('Input (sarf malzemeleri)', () => {
     expect(input.frame().shield).toBe(false);
   });
 
-  it('başlama kapısı açıkken Q yok sayılır', () => {
+  it('başlama kapısı açıkken B yok sayılır', () => {
     const { input } = createHarness();
     input.gate = true;
-    press('KeyQ');
+    press('KeyB');
     input.gate = false;
     expect(input.frame().shield).toBe(false);
   });

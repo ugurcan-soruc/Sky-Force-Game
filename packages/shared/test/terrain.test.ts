@@ -73,7 +73,7 @@ describe('arazi profili', () => {
   });
 
   it('her haritanın teması yalnız bilinen gökyüzü değerleri kullanır', () => {
-    const skies = new Set(['day', 'morning', 'dusk', 'overcast', 'storm']);
+    const skies = new Set(['day', 'morning', 'dusk', 'overcast', 'storm', 'fog']);
     for (const m of MAPS) if (m.theme?.sky) expect(skies.has(m.theme.sky)).toBe(true);
   });
 });

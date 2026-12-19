@@ -131,7 +131,6 @@ body {
 .floater.pk-power,
 .floater.pk-pierce,
 .floater.pk-magnet,
-.floater.pk-slowmo,
 .floater.lost {
   font-size: clamp(21px, 5.5cqw, 32px);
 }
@@ -146,10 +145,6 @@ body {
 .floater.pk-magnet {
   color: #fff3c4;
   text-shadow: 0 0 10px rgba(255, 210, 60, 1), 0 2px 2px #000;
-}
-.floater.pk-slowmo {
-  color: #ffe0f2;
-  text-shadow: 0 0 10px rgba(255, 143, 208, 1), 0 2px 2px #000;
 }
 .floater.pk-weapon {
   color: #ffe3b0;
