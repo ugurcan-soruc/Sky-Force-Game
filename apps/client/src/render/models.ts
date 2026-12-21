@@ -809,7 +809,11 @@ export function buildAircraft(scene: Scene, id: string): AircraftModel {
 
 // ---------------------------------------------------------------- düşmanlar
 
-const GROUND_IDS = new Set(['tank', 'aa_gun', 'bunker', 'radar', 'depot', 'siege_tank', 'sam_site', 'rocket_truck']);
+const GROUND_IDS = new Set([
+  'tank', 'aa_gun', 'bunker', 'radar', 'depot', 'siege_tank', 'sam_site', 'rocket_truck',
+  // Bölüm 3 ve ek kara hedefleri (data/enemies.json layer: ground)
+  'apc', 'artillery', 'spaa', 'pylon', 'transformer', 'harvester', 'howitzer_base', 'substation', 'walker_fortress',
+]);
 
 export interface EnemyModel {
   root: TransformNode;
