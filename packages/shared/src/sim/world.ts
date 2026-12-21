@@ -220,6 +220,8 @@ const BOSS_MOVE_GAP = [1, 0.8, 0.62] as const;
 const BOSS_SLIDE_SPEED = 2.2;
 /** hava boss'u yana kaymada daha çevik (ortalama yanal hız, birim/sn); smoothstep ivmesi kare başına hız sürekliliği sınırının altında kalır */
 const BOSS_AIR_SLIDE_SPEED = 3.1;
+/** ikiz hava boss'u: süzülme merkezleri arasında yarıçap toplamı + süzülme genliği farkının üstüne bırakılan pay (birim) */
+const BOSS_AIR_TWIN_PAD = 0.5;
 const BOSS_WINDUP = 0.95;
 const BOSS_LUNGE = 0.6;
 const BOSS_STAY = 0.45;
@@ -3197,6 +3199,17 @@ export class World {
             e.approachStallT = 0;
           } else e.approachStallT = (e.approachStallT ?? 0) + dt;
         }
+        // ikiz hava boss'u: yaklaşırken birbirinden açılır (aynı x'lerde varıp giriş boyunca iç içe beklemesinler); tek boss'ta ofset 0 kalır
+        if (def.behavior === 'hover') {
+          const lim = Math.max(1, Math.min(this.field.halfW - def.radius, this.field.halfW - 2.7));
+          const cur = e.mvX ?? 0;
+          const c = this.airCentreX(e);
+          const step = clamp(this.airTwinX(e, clamp(c + cur, -lim, lim), lim) - c - cur, -BOSS_AIR_SLIDE_SPEED * dt, BOSS_AIR_SLIDE_SPEED * dt);
+          if (step !== 0 || e.mvVx) {
+            e.mvX = cur + step;
+            e.mvVx = step / dt;
+          }
+        }
         if (diff <= 0.2 || (e.approachStallT ?? 0) >= BOSS_STALL_TIME) {
           // takılarak geçtiyse bulunduğu yerde bekler (çizgiye ışınlanıp önündeki gövdeye girmesin)
           if (diff > 0.2) e.holdOff = diff;
@@ -3404,6 +3417,39 @@ export class World {
     return false;
   }
 
+  /** hava boss'unun cx süzülme merkezindeki süzülme genliği (moveAirBoss taperAt ile aynı söndürme) */
+  private airWeaveAt(e: Enemy, cx: number): number {
+    const lim = Math.max(0, this.field.halfW - e.def.radius);
+    const a = Math.min(e.def.weave ?? 0, lim);
+    const kk = a > 0 ? clamp((lim - Math.abs(cx) - 0.4) / a, 0, 1) : 0;
+    return a * kk * kk * (3 - 2 * kk);
+  }
+
+  /**
+   * İkiz hava boss'u: hover boss'unun süzülme merkezi hedefi `x`, öbür canlı hover boss'un şu anki ve gittiği merkezinin kendi
+   * tarafında; aralık yarıçap toplamı + pay + iki süzülme genliğinin büyüğü kadar olur (dalışta genlik söner, süzülme evreleri
+   * kayar: genlik farkı yetmez).
+   * Yetmezse x kendi tarafına 0,25'lik adımlarla kayar (en çok alan payı lim'e). Sahnede başka hover boss yoksa x aynen döner.
+   */
+  private airTwinX(e: Enemy, x: number, lim: number): number {
+    const el = Math.max(0, this.field.halfW - e.def.radius);
+    const cE = clamp(this.airCentreX(e) + (e.mvX ?? 0), -el, el);
+    for (const o of this.enemies) {
+      if (o === e || o.hp <= 0 || o.def.behavior !== 'hover' || o.def.boss === undefined) continue;
+      const ol = Math.max(0, this.field.halfW - o.def.radius);
+      const oc = this.airCentreX(o);
+      const cO = clamp(oc + (o.mvX ?? 0), -ol, ol);
+      const mv = o.mv;
+      const dO = clamp(mv && (mv.kind === 'slide' || mv.kind === 'turn') ? oc + mv.x1 : mv && mv.kind === 'dive' ? (mv.toX ?? cO) : cO, -ol, ol);
+      const s = Math.sign(cE - cO) || (e.uid < o.uid ? -1 : 1);
+      const bound = s < 0 ? Math.min(cO, dO) : Math.max(cO, dO);
+      const aO = Math.max(this.airWeaveAt(o, cO), this.airWeaveAt(o, dO));
+      const ok = (v: number): boolean => s * (v - bound) >= e.def.radius + o.def.radius + BOSS_AIR_TWIN_PAD + Math.max(this.airWeaveAt(e, v), aO);
+      while (!ok(x) && s * x < lim) x = clamp(x + s * 0.25, -lim, lim);
+    }
+    return x;
+  }
+
   /** sıradaki boss hareketini seçer ve kurar (bkz. stepBossMotion) */
   private startBossMove(e: Enemy, mv: BossMotion, m: BossManeuver, stage: 1 | 2 | 3): void {
     const kinds = m.kinds;
@@ -3457,6 +3503,8 @@ export class World {
         }
         return g;
       }
+      // ikiz hava boss'u: öbür hover boss'un içinden geçmesin, hedef kendi tarafında kalır
+      if (def.behavior === 'hover') t = this.airTwinX(e, t, lim);
       // yanındaki canlı gemiyi (ikiz boss) aşıp içinden geçmesin: hedef kendi tarafında kalır
       if (def.behavior === 'boat') {
         for (const o of this.enemies) {
@@ -3507,6 +3555,8 @@ export class World {
         mv.x1 = kind === 'dive' ? cur + (clamp(p.x, -lim, lim) - e.x) : cur;
         // hedef: oyuncunun x'ine doğru en çok 5,5 birim (sert yanal atılma yok; oyuncu uyarı süresinde yana çekilebilir)
         mv.toX = clamp(e.x + clamp(p.x - e.x, -5.5, 5.5), -lim, lim);
+        // ikiz hava boss'u: dalış oyuncuya yönelir ama öbür hover boss'un içinden geçmez
+        if (def.behavior === 'hover') mv.toX = this.airTwinX(e, mv.toX, lim);
         mv.xdur = clamp(Math.abs(mv.toX - e.x) / 3.2, 1.3, 1.9);
         const W = kind === 'dive' ? BOSS_WINDUP * 1.15 : BOSS_WINDUP;
         mv.dur = W + BOSS_LUNGE + BOSS_STAY + BOSS_BACK;
