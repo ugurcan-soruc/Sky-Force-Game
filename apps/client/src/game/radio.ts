@@ -74,6 +74,7 @@ export class RadioDirector {
         this.trigger(`pickup:${ev.kind}`);
         break;
       case 'barrelRoll':
+      case 'ability':
         this.trigger('abilityFirst');
         break;
       case 'playerHit':

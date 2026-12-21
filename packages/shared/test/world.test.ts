@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { reapBosses } from './boss.helpers';
-import { HP_SCALE, BULLET_RANGE, PLAYER_EDGE, PLAYER_EDGE_Z, PLAYER_MAX_DZ, PLAYER_MIN_DZ, ALT_HIGH, onScreen, screenEdgeDz, screenPoint, screenHalfW, BULLET_SPEED, AIRCRAFT, ENEMIES, FIELD, MAPS, OVERDRIVE_DURATION, ROCKET_SPLASH_DMG, UPGRADES, World, aircraftById, buyUpgrade, upgradesUnlocked, UPGRADES_UNLOCK_MAP, coastX, createProfile, effectiveCombatStats, enemyById, mapById, migrateProfile, unlockAircraft, unlockBlocker, upgradeCost, upgradeLevel, type InputFrame, type MapDef } from '../src';
+import { DAMAGE_STEP, FIRE_RATE_STEP, HP_SCALE, BULLET_RANGE, PLAYER_EDGE, PLAYER_EDGE_Z, PLAYER_MAX_DZ, PLAYER_MIN_DZ, ALT_HIGH, onScreen, screenEdgeDz, screenPoint, screenHalfW, BULLET_SPEED, AIRCRAFT, ENEMIES, FIELD, MAPS, OVERDRIVE_DURATION, ROCKET_SPLASH_DMG, UPGRADES, World, aircraftById, buyUpgrade, upgradesUnlocked, UPGRADES_UNLOCK_MAP, coastX, createProfile, effectiveCombatStats, enemyById, mapById, migrateProfile, unlockAircraft, unlockBlocker, upgradeCost, upgradeLevel, type InputFrame, type MapDef } from '../src';
 
 const idle: InputFrame = { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
 
@@ -382,7 +382,7 @@ describe('düşman davranışı', () => {
 
 describe('özel yetenek: TB2 fıçı tonosu', () => {
   it('TB2 ability: true ile fıçı tonosu başlatır ve bekleme süresindeyken tekrar tetiklemez', () => {
-    const w = new World(mapById('1-1'), 'tb2');
+    const w = new World(mapById('1-1'), 'tb2', { ability: 'fici_tonosu' });
     expect(w.player.rollTimer).toBe(0);
     w.player.abilityCd = 0; // başlangıç şarjı atlanır
 
@@ -401,7 +401,7 @@ describe('özel yetenek: TB2 fıçı tonosu', () => {
   });
 
   it('fıçı tonosu sırasında yakındaki düşman mermilerini savuşturur ve hasar almaz', () => {
-    const w = new World(mapById('1-1'), 'tb2');
+    const w = new World(mapById('1-1'), 'tb2', { ability: 'fici_tonosu' });
     w.player.abilityCd = 0; // başlangıç şarjı atlanır
     w.step({ ...idle, ability: true });
     expect(w.player.rollTimer).toBeGreaterThan(0);
@@ -457,7 +457,7 @@ describe('özel yetenek: TB2 fıçı tonosu', () => {
 
   it('fıçı tonosu yerinde dönmek yerine sola veya sağa doğru yer değiştirir', () => {
     // 1) Sola doğru giderken tetiklenince sola (rollDir = 1) süpürür
-    const wLeft = new World(mapById('1-1'), 'tb2');
+    const wLeft = new World(mapById('1-1'), 'tb2', { ability: 'fici_tonosu' });
     wLeft.player.abilityCd = 0; // başlangıç şarjı atlanır
     const startXLeft = wLeft.player.x;
     wLeft.step({ ...idle, axisX: -1, ability: true });
@@ -466,14 +466,14 @@ describe('özel yetenek: TB2 fıçı tonosu', () => {
     expect(wLeft.player.x - startXLeft).toBeLessThan(-4);
 
     // 2) Merkezde sabitken sağa (rollDir = -1), sağ tarafta sabitken içe/sola (rollDir = 1) süpürür
-    const wCenter = new World(mapById('1-1'), 'tb2', { startX: 0 });
+    const wCenter = new World(mapById('1-1'), 'tb2', { startX: 0, ability: 'fici_tonosu' });
     wCenter.player.abilityCd = 0; // başlangıç şarjı atlanır
     wCenter.step({ ...idle, ability: true });
     expect(wCenter.player.rollDir).toBe(-1);
     for (let i = 0; i < 45; i++) wCenter.step(idle);
     expect(wCenter.player.x).toBeGreaterThan(4);
 
-    const wRight = new World(mapById('1-1'), 'tb2', { startX: 4 });
+    const wRight = new World(mapById('1-1'), 'tb2', { startX: 4, ability: 'fici_tonosu' });
     wRight.player.abilityCd = 0; // başlangıç şarjı atlanır
     wRight.step({ ...idle, ability: true });
     expect(wRight.player.rollDir).toBe(1);
@@ -483,7 +483,7 @@ describe('özel yetenek: TB2 fıçı tonosu', () => {
 
   it('TB2 roketleri Sv 0 da burundan değil sol ve sağ kanat altından birer tane ateşler', () => {
     const [h0] = aircraftById('tb2').stats.hardpoints;
-    const w = new World(mapById('1-1'), 'tb2');
+    const w = new World(mapById('1-1'), 'tb2', { ability: 'fici_tonosu' });
     w.player.abilityCd = 0; // başlangıç şarjı atlanır
     for (let i = 0; i < 10 && w.bullets.length < 1; i++) w.step(idle);
     expect(w.bullets.length).toBe(2);
@@ -506,7 +506,7 @@ describe('özel yetenek: TB2 fıçı tonosu', () => {
   });
 
   it('Roket Hasarı roket sayısını değil hasarı artırır; mam_l güdüm ve mam_t alan hasarı uygular', () => {
-    const w0 = new World(mapById('1-1'), 'tb2');
+    const w0 = new World(mapById('1-1'), 'tb2', { ability: 'fici_tonosu' });
     const wDmg = new World(mapById('1-1'), 'tb2', { upgrades: { damage: 3 } });
     w0.player.abilityCd = 0; // başlangıç şarjı atlanır
     wDmg.player.abilityCd = 0;
@@ -516,7 +516,7 @@ describe('özel yetenek: TB2 fıçı tonosu', () => {
     }
     expect(wDmg.bullets.length).toBe(2);
     expect(wDmg.bullets.length).toBe(w0.bullets.length);
-    expect(wDmg.bullets[0]!.dmg).toBeCloseTo(w0.bullets[0]!.dmg * 1.75, 9);
+    expect(wDmg.bullets[0]!.dmg).toBeCloseTo(w0.bullets[0]!.dmg * (1 + 3 * DAMAGE_STEP), 9);
 
     // mam_l güdüm: öndeki düşmana doğru x yönünde yönelir, arkadakine dönmez
     const wHom = new World(mapById('1-1'), 'tb2', { upgrades: { munition: 1 } });
@@ -643,8 +643,8 @@ describe('hangar yükseltmeleri', () => {
     expect(lv0.munition).toBe('mam_c');
 
     const lvMax = effectiveCombatStats(base, { fireRate: 2, damage: 3, munition: 2 });
-    expect(lvMax.fireInterval).toBeCloseTo(base.fireInterval * 0.9 * 0.9, 6);
-    expect(lvMax.damageMul).toBeCloseTo(1.75, 9);
+    expect(lvMax.fireInterval).toBeCloseTo(base.fireInterval * FIRE_RATE_STEP ** 2, 6);
+    expect(lvMax.damageMul).toBeCloseTo(1 + 3 * DAMAGE_STEP, 9);
     expect(lvMax.munition).toBe('mam_l');
   });
 });

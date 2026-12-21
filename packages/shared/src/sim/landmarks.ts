@@ -1,4 +1,4 @@
-import { coastHeight, coastX, fbm, landDist } from './terrain';
+import { coastHeight, coastX, FEAT_A2, fbm, featureDist, landDist, terrainBases, terrainFeatures, type BaseArea, type Feature } from './terrain';
 import { DECOR_EDGE_MARGIN, fieldTypeAt, orchardPoints, pathCircles } from './layout';
 import { BEACH_W, DECOR_BIG_SCALE, DECOR_CHUNK_L, DECOR_X_MAX, DECOR_X_MIN, houseSpots, isVillageAt, villageField } from './village';
 import { Rng } from '../rng';
@@ -12,7 +12,7 @@ import { Rng } from '../rng';
  * Deterministik: dekor parçası indeksi, harita teması (köy/ağaç/kaya yoğunluğu), açıklıklar ve arazi.
  */
 
-export type LandmarkKind = 'house' | 'houseDome' | 'mosque' | 'tower' | 'cliff' | 'wreck';
+export type LandmarkKind = 'house' | 'houseDome' | 'mosque' | 'tower' | 'cliff' | 'wreck' | 'hangar' | 'chimney' | 'caravanserai';
 
 /** Yerleşim çarpanları (harita teması `decor.village` ve `decor.rocks`; varsayılan 1). */
 export interface LandmarkTheme {
@@ -69,6 +69,11 @@ export const PLACE_FOOT: Readonly<Record<LandmarkKind, number>> = {
   tower: 1.31,
   cliff: 1.8,
   wreck: 0.75,
+  hangar: 4.2,
+  // peri bacası (dekor_peri.py): taban çapı ~2,4
+  chimney: 1.2,
+  // kervansaray 11 × 11 avlulu yapı
+  caravanserai: 5.6,
 };
 
 /**
@@ -86,6 +91,11 @@ export const SOLID_FOOT: Readonly<Record<LandmarkKind, number>> = {
   cliff: 2.15,
   // batık kıyıda/suda; kara birimi zaten kıyıdan uzak durur
   wreck: 0,
+  // üs hangarı 5 × 7 (render `buildDecorBase('hangar')`): yarı köşegen
+  hangar: 4.3,
+  chimney: 1.25,
+  // LANDMARK_MAX_R'den büyük: engel dairesi yerine arazi öğesi engeli (featureBlocksGround) kullanılır
+  caravanserai: 0,
 };
 
 /**
@@ -247,6 +257,14 @@ export interface ChunkLayout {
   trees: Tree[];
 }
 
+/** Üssün hangarları: `side` kenarı boyunca, girişten (alt kenar) 8 birim içeride başlayıp 11 birim arayla */
+export function baseHangars(b: BaseArea): { x: number; z: number }[] {
+  const out: { x: number; z: number }[] = [];
+  const x = b.x + b.side * (b.w / 2 - 3.4);
+  for (let z = b.z0 + 8; z < b.z1 - 5 && out.length < b.hangars; z += 11) out.push({ x, z });
+  return out;
+}
+
 function makeLandmark(kind: LandmarkKind, x: number, y: number, z: number, rotY: number, s: number, S: number): Landmark {
   const u = s * (BIG.has(kind) ? S : 1);
   const pad = (FACADE_PAD[kind] ?? 0) * u;
@@ -269,6 +287,31 @@ export function chunkLayout(index: number, mul: LandmarkTheme, S = DECOR_BIG_SCA
   };
   // Yol, patika ve meydan (zeminde ile aynı geometri) yapılara ve ağaçlara kapalı
   for (const [cx, cz, cr] of pathCircles(z0 - DECOR_EDGE_MARGIN, z0 + DECOR_CHUNK_L + DECOR_EDGE_MARGIN)) occ.add(cx, cz, cr);
+  // Düşman üsleri: alanın tamamı (duvar payıyla) başka yapıya ve ağaca kapalı; hangarlar üssün sol kenarında
+  for (const b of terrainBases()) {
+    if (b.z1 + 3 < z0 - DECOR_EDGE_MARGIN || b.z0 - 3 > z0 + DECOR_CHUNK_L + DECOR_EDGE_MARGIN) continue;
+    for (let z = b.z0 - 1; z <= b.z1 + 1; z += 2) for (let x = b.x - b.w / 2 - 1; x <= b.x + b.w / 2 + 1; x += 2) occ.add(x, z, 1.6);
+    for (const h of baseHangars(b)) {
+      if (h.z < z0 || h.z >= z0 + DECOR_CHUNK_L) continue;
+      put('hangar', h.x, coastHeight(h.x, h.z) - 0.02, h.z, 0, 1);
+    }
+  }
+
+  // Arazi öğeleri (nehir, tuz gölü, pist, tarla...): içi ev ve ağaca kapalı; peri bacaları ve kervansaray burada konur
+  for (const f of terrainFeatures()) {
+    const lo = z0 - DECOR_EDGE_MARGIN;
+    const hi = z0 + DECOR_CHUNK_L + DECOR_EDGE_MARGIN;
+    if (f.z1 + 3 < lo || f.z0 - 3 > hi) continue;
+    const reach = f.w / 2 + Math.abs(f.amp) * (1 + FEAT_A2) + 2;
+    for (let z = Math.max(f.z0 - 2, lo); z <= Math.min(f.z1 + 2, hi); z += 2) {
+      for (let x = f.x - reach; x <= f.x + reach; x += 2) if (featureDist(f, x, z) < 1.2) occ.add(x, z, 1.6);
+    }
+    if (f.kind === 'chimneys') placeChimneys(f, index, put);
+    if (f.kind === 'caravanserai') {
+      const cz = (f.z0 + f.z1) / 2;
+      if (cz >= z0 && cz < z0 + DECOR_CHUNK_L) put('caravanserai', f.x, coastHeight(f.x, cz) - 0.05, cz, 0, 1);
+    }
+  }
 
   // önce büyük yapılar: her köyde en fazla bir cami, arada bir kule/değirmen; kıyıda kayalık ve batık
   const rngBig = new Rng(4242 + index * 104729);
@@ -331,6 +374,33 @@ export function chunkLayout(index: number, mul: LandmarkTheme, S = DECOR_BIG_SCA
   }
   const trees = placeTrees(index, mul, occ);
   return { list, occ, trees };
+}
+
+/**
+ * Peri bacası kümeleri: öğe alanında, bu parçanın z aralığında. Gürültü eşiğiyle kümelenir (aralarında açık vadi),
+ * bacalar birbirine girmez; boy ve dönüş rastgele (parça indeksiyle deterministik).
+ */
+function placeChimneys(f: Feature, index: number, put: (kind: LandmarkKind, x: number, y: number, z: number, rotY: number, s: number) => void): void {
+  const z0 = index * DECOR_CHUNK_L;
+  const rng = new Rng(7331 + index * 6151);
+  const own: [number, number, number][] = [];
+  for (let z = z0 + 1; z < z0 + DECOR_CHUNK_L; z += 2.6) {
+    for (let x = f.x - f.w / 2 + 1; x < f.x + f.w / 2 - 1; x += 2.6) {
+      const jx = x + (rng.next() - 0.5) * 2.2;
+      const jz = z + (rng.next() - 0.5) * 2.2;
+      const s = 0.7 + rng.next() * 0.75;
+      const rot = rng.next() * 6.28;
+      const keep = rng.next();
+      if (jz < f.z0 || jz > f.z1 || Math.abs(jx - f.x) > f.w / 2 - 1) continue;
+      // kümeler: gürültü yüksekse sık, kenarda seyrek
+      const cl = fbm(jx * 0.07 + 11, jz * 0.07 + 5);
+      if (keep > (cl - 0.32) * 2.4) continue;
+      const r = PLACE_FOOT.chimney * s;
+      if (own.some(([ox, oz, or]) => (ox - jx) ** 2 + (oz - jz) ** 2 < (or + r) ** 2)) continue;
+      own.push([jx, jz, r]);
+      put('chimney', jx, coastHeight(jx, jz) - 0.1, jz, rot, s);
+    }
+  }
 }
 
 /**

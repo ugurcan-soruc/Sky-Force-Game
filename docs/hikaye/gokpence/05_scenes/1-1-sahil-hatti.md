@@ -102,7 +102,7 @@ Kaynak: telsiz satırları kullanıcının (`notes/1-1_telsiz_niyetleri.md`), ha
 
 **Koşullu anlar (her biri en fazla bir kez)**
 - `lowHp` · **Çaylak:** Komutanım, uçak ölmek üzere, dikkatli olun!
-- `abilityFirst` (Fıçı Tonosu) · **Koca:** Heyt be! Çaylak, bu manevra senin marifetindi değil mi? · **Çaylak:** He he he... Çok bir şey yapmadım ya >_<
+- `abilityFirst` (Elektronik Harp) · **Koca:** Heyt be! Çaylak, düşmanın susması senin marifetin değil mi? · **Çaylak:** He he he... Çok bir şey yapmadım ya >_<
 - `noDamageBroken` · **Koca:** Yara izleri yiğidin nişanesidir, taşımaktan onur duyar.
 - `pickup:overdrive` (ilk pickup) · **Çaylak:** OOO! Güdüm! Komutanım, roketleri düşmana hedeflemenize gerek bile yok!
 - `pickup:weapon`, `pickup:heal`: satır bekliyor (kullanıcı). 1-1'de sabit pickup yok; düşmandan rastgele düşebilir.

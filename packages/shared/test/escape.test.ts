@@ -13,7 +13,7 @@ import {
   type SpawnEvent,
   type WeaponDef,
 } from '../src';
-import { checkAllMaps, dodge, SHIFTS } from './escape.helpers';
+import { dodge, escapeCasesPerMap, SHIFTS } from './escape.helpers';
 
 /** kaçış garantisi: düşman mermileri oyuncunun kaçamayacağı duvar oluşturmaz, üst üste binmez, toplam sayı sınırlı */
 const NEUTRAL = { hp: 1, fireInterval: 1, bulletSpeed: 1, easeIn: 1, easeLen: 1 };
@@ -263,9 +263,9 @@ describe('kaçış garantisi (World.escapeOpen)', () => {
     expect(got).toEqual(want);
   });
 
-  it('tüm haritalar, hedef kayması 0: hasar yok, paysız/gecikmesiz kaçış hep açık, mermi üst sınırın altında; mermi/erteleme raporu', () => {
+  describe('tüm haritalar, hedef kayması 0: hasar yok, paysız/gecikmesiz kaçış hep açık, mermi üst sınırın altında; mermi/erteleme raporu', () => {
     // kural: kabul payla (ESCAPE_MARGIN) ve tepki gecikmesiyle bir yol bırakır; model sim'le kare kare aynı olduğundan
     // o yolu izleyen oyuncuda paysız/gecikmesiz kaçış asla kapanmaz. Eşik yok: 0 kare. Satırlar denge raporudur.
-    checkAllMaps([SHIFTS[2]]);
-  }, 300000);
+    escapeCasesPerMap([SHIFTS[2]]);
+  });
 });

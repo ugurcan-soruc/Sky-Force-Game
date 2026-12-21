@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SHOT_DAMAGE_MUL, HP_SCALE, ENEMIES, OVERDRIVE_DURATION, SIM_DT, DROP_COOLDOWN, WEAPON_DROP_COOLDOWN, World, enemyById, mapById, weaponShotKind, type Enemy, type EnemyShotKind, type InputFrame, type MapDef, type SpawnEvent, type WorldEvent } from '../src';
+import { DAMAGE_STEP, SHOT_DAMAGE_MUL, HP_SCALE, ENEMIES, OVERDRIVE_DURATION, SIM_DT, DROP_COOLDOWN, WEAPON_DROP_COOLDOWN, World, enemyById, mapById, weaponShotKind, type Enemy, type EnemyShotKind, type InputFrame, type MapDef, type SpawnEvent, type WorldEvent } from '../src';
 
 const idle: InputFrame = { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
 const mapOf = (spawns: SpawnEvent[]): MapDef => ({ ...mapById('1-1'), length: 5000, spawns, tuning: { hp: 1, fireInterval: 1, bulletSpeed: 1, easeIn: 1, easeLen: 1 } });
@@ -86,7 +86,7 @@ describe('güç kaybı (hasar alınca)', () => {
     // veri hasarı 5, can birimine HP_SCALE ve mermi türü (varsayılan top mermisi) çarpanıyla çevrilir
     expect(ev?.dmg).toBeCloseTo(5 * HP_SCALE * SHOT_DAMAGE_MUL.shell!, 9);
     expect(ev?.lostPower).toBe(false);
-    expect(w.baseCombat.damageMul).toBeCloseTo(1.5, 9);
+    expect(w.baseCombat.damageMul).toBeCloseTo(1 + 2 * DAMAGE_STEP, 9);
   });
 
   it('hasar gerçekten uygulanmadıysa (dokunulmazlık, god) güç kaybı olmaz', () => {

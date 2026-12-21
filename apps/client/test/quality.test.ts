@@ -24,31 +24,32 @@ describe('katman tespiti', () => {
 });
 
 describe('katman ayar tablosu', () => {
-  it('high = bugünkü değerler', () => {
+  it('high ayarları', () => {
     expect(TIER_SETTINGS.high).toEqual({
-      canvasAntialias: true,
+      canvasAntialias: false,
       hdr: true,
       samples: 2,
-      bloom: { kernel: 48, scale: 0.5 },
+      bloom: { kernel: 32, scale: 0.5 },
       outlines: true,
-      dynamicResolution: false,
+      dynamicResolution: true,
       startScale: null,
-      minScale: null,
+      minScale: 0.85,
+      maxScale: MAX_SCALE_CAP,
       shadowMapSize: 2048,
-      shadowQuality: 'high',
+      shadowQuality: 'medium',
       bakePx: 28,
     });
   });
   it('mid ve low', () => {
-    expect(TIER_SETTINGS.mid).toMatchObject({ canvasAntialias: false, hdr: false, samples: 1, bloom: null, outlines: true, dynamicResolution: true, startScale: 1.5, minScale: 0.9 });
-    expect(TIER_SETTINGS.low).toMatchObject({ canvasAntialias: false, hdr: false, samples: 1, bloom: null, outlines: false, dynamicResolution: true, startScale: 1.1, minScale: 0.8 });
+    expect(TIER_SETTINGS.mid).toMatchObject({ canvasAntialias: false, hdr: false, samples: 1, bloom: null, outlines: false, dynamicResolution: true, startScale: 1.1, minScale: 0.75, maxScale: 1.35 });
+    expect(TIER_SETTINGS.low).toMatchObject({ canvasAntialias: false, hdr: false, samples: 1, bloom: null, outlines: false, dynamicResolution: true, startScale: 0.95, minScale: 0.7, maxScale: 1.0 });
   });
-  it('ölçek aralığı: high sabit min(DPR,2); mid üst sınır DPR', () => {
-    expect(scaleRange(TIER_SETTINGS.high, 2.8125)).toEqual({ start: 2, min: 2, max: MAX_SCALE_CAP });
-    expect(scaleRange(TIER_SETTINGS.high, 1)).toEqual({ start: 1, min: 1, max: 1 });
-    expect(scaleRange(TIER_SETTINGS.mid, 2.8125)).toEqual({ start: 1.5, min: 0.9, max: 2 });
-    expect(scaleRange(TIER_SETTINGS.mid, 1)).toEqual({ start: 1, min: 0.9, max: 1 });
-    expect(scaleRange(TIER_SETTINGS.low, 0)).toEqual({ start: 1, min: 0.8, max: 1 });
+  it('ölçek aralığı: katman tavanı ve DPR kırpması', () => {
+    expect(scaleRange(TIER_SETTINGS.high, 2.8125)).toEqual({ start: 2, min: 0.85, max: MAX_SCALE_CAP });
+    expect(scaleRange(TIER_SETTINGS.high, 1)).toEqual({ start: 1, min: 0.85, max: 1 });
+    expect(scaleRange(TIER_SETTINGS.mid, 2.8125)).toEqual({ start: 1.1, min: 0.75, max: 1.35 });
+    expect(scaleRange(TIER_SETTINGS.mid, 1)).toEqual({ start: 1, min: 0.75, max: 1 });
+    expect(scaleRange(TIER_SETTINGS.low, 0)).toEqual({ start: 0.95, min: 0.7, max: 1 });
   });
 });
 
@@ -200,14 +201,14 @@ describe('ResolutionGovernor', () => {
     expect(feed(g, 16.7, 2000)).toEqual([1.45]);
   });
   it('salınan yükte 90 sn içinde az değişim olur', () => {
-    // 6 sn hafif (kilitli 60 Hz), 4 sn ağır (ölçekten bağımsız yavaş) döngü: eski ayarda 31, yenide 12 değişim
+    // 6 sn hafif (kilitli 60 Hz), 4 sn ağır (ölçekten bağımsız yavaş) döngü: aynı seviyeden tekrar düşüş bekleme süresini katlar
     const g = new ResolutionGovernor(RANGE);
     const ch: number[] = [];
     for (let t = 0; t < 90_000; t += 16.7) {
       const r = g.update(t % 10_000 < 6000 ? 16.7 : 22);
       if (r !== null) ch.push(r);
     }
-    expect(ch.length).toBeLessThanOrEqual(15);
+    expect(ch.length).toBeLessThanOrEqual(10);
   });
   it('setRange: ölçek yeni aralığa kırpılır', () => {
     const g = new ResolutionGovernor(RANGE);

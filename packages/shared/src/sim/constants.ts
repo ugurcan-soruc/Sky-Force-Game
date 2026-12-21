@@ -258,12 +258,37 @@ export const SES_DUVARI_DASH = 7;
 export const SES_DUVARI_RADIUS = 6;
 export const SES_DUVARI_DAMAGE = 14;
 export const SES_DUVARI_BOSS_DAMAGE = 7;
+// ---- yeni yetenekler (TB2 Elektronik Harp, Akıncı Hedef İşaretleme, Kızılelma K2 Kamikaze Sürüsü) ----
+/** TB2 Elektronik Harp: tetikte ekrandaki düşman mermileri ve ışın/patlama tehlikeleri silinir; süre boyunca düşmanlar ateş edemez */
+export const ELEKTRONIK_HARP_DURATION = 4;
+export const ELEKTRONIK_HARP_COOLDOWN = 15;
+/** tetik anındaki darbe halkasının yarıçapı (yalnız görsel; etki bütün ekran) */
+export const ELEKTRONIK_HARP_FX_R = 16;
+/** Akıncı Hedef İşaretleme: süre boyunca ana roketler güdümlü (MAM-L) ve bu çarpanla daha çok vurur */
+export const HEDEF_ISARETLEME_DURATION = 6;
+export const HEDEF_ISARETLEME_COOLDOWN = 14;
+export const HEDEF_ISARETLEME_DMG_MUL = 1.25;
+/**
+ * Kızılelma K2 Kamikaze Sürüsü: K2_COUNT kamikaze İHA fırlar; her biri ayrı bir hava/kara hedefine (boss ve parçaları dahil) kıvrılır,
+ * çarpınca büyük alanda patlar. Hasar oyuncu roket hasarının K2_DMG_MUL katı (geliştirmeyle artar); alandakilere K2_SPLASH_DMG oranı.
+ */
+export const K2_COOLDOWN = 12;
+export const K2_COUNT = 4;
+export const K2_DMG_MUL = 4;
+export const K2_SPLASH_R = 5;
+export const K2_SPLASH_DMG = 0.7;
+/** K2 güdüm dönüş çarpanı (MAM-L dönüşüne göre) ve ileri hız oranı (BULLET_SPEED) */
+export const K2_TURN = 3;
+export const K2_SPEED = 0.85;
 /** yetenek kimliği → temel bekleme süresi (sn; abilityCdMul ile çarpılır) */
 export const ABILITY_COOLDOWN: Readonly<Record<string, number>> = {
   fici_tonosu: BARREL_ROLL_COOLDOWN,
   kanat_eri: KANAT_ERI_COOLDOWN,
   hali_bombardimani: HALI_COOLDOWN,
   ses_duvari: SES_DUVARI_COOLDOWN,
+  elektronik_harp: ELEKTRONIK_HARP_COOLDOWN,
+  hedef_isaretleme: HEDEF_ISARETLEME_COOLDOWN,
+  k2_kamikaze: K2_COOLDOWN,
 };
 /** bölüm başında yeteneğin kilitli kaldığı başlangıç şarj süresi (sn; abilityCdMul ile çarpılır) */
 export const ABILITY_START_CHARGE = 15;
@@ -273,7 +298,7 @@ export const ABILITY_START_CHARGE = 15;
  */
 export const ROCKET_SPLASH_R = 4.5;
 /** alan hasarının ana vuruş hasarına oranı */
-export const ROCKET_SPLASH_DMG = 0.6;
+export const ROCKET_SPLASH_DMG = 0.35;
 /** güdümlü dönüş hızı çarpanı (MAM-L) */
 export const ROCKET_HOMING_TURN = 3.4;
 /** overdrive pickup süresi (sn) */

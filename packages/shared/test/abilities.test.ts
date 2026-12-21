@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ABILITY_CD_STEP,
   ABILITY_COOLDOWN,
+  ELEKTRONIK_HARP_DURATION,
+  HEDEF_ISARETLEME_DMG_MUL,
+  HEDEF_ISARETLEME_DURATION,
+  K2_COUNT,
+  K2_DMG_MUL,
+  K2_SPLASH_DMG,
+  K2_SPLASH_R,
   ABILITY_START_CHARGE,
   BOMB_DAMAGE,
   BOMB_FALL,
@@ -82,18 +90,22 @@ const quiet = (w: World) => {
 const addBullet = (w: World, x: number, z: number) => w.enemyBullets.push({ x, y: w.player.y, z, vx: 0, vz: 0, dmg: 25, life: 5, shot: 'missile' });
 
 describe('özgün yetenekler: ortak', () => {
-  const cases: [string, string, number, number][] = [
-    ['tb2', 'fici_tonosu', 6, 0],
-    ['tb3', 'kanat_eri', 14, KANAT_ERI_DURATION],
-    ['akinci', 'hali_bombardimani', 12, HALI_DURATION],
-    ['kizilelma', 'ses_duvari', 9, SES_DUVARI_DURATION],
+  // [uçak, yetenek, bekleme, süre, yedek]: yedek = eski yetenek (uçakta değil; ability seçeneğiyle denenir)
+  const cases: [string, string, number, number, boolean][] = [
+    ['tb2', 'elektronik_harp', 15, ELEKTRONIK_HARP_DURATION, false],
+    ['tb3', 'kanat_eri', 14, KANAT_ERI_DURATION, false],
+    ['akinci', 'hedef_isaretleme', 14, HEDEF_ISARETLEME_DURATION, false],
+    ['kizilelma', 'k2_kamikaze', 12, 0, false],
+    ['tb2', 'fici_tonosu', 6, 0, true],
+    ['akinci', 'hali_bombardimani', 12, HALI_DURATION, true],
+    ['kizilelma', 'ses_duvari', 9, SES_DUVARI_DURATION, true],
   ];
 
-  for (const [ac, id, cd, dur] of cases) {
+  for (const [ac, id, cd, dur, legacy] of cases) {
     it(`${ac}: ${id} tetiklenir; süre ve bekleme doğru, bekleme sürerken tekrar tetiklenmez`, () => {
-      const w = openWorld(emptyMap(), ac, { god: false });
+      const w = openWorld(emptyMap(), ac, legacy ? { god: false, ability: id } : { god: false });
       expect(w.abilityId).toBe(id);
-      expect(aircraftById(ac).ability.id).toBe(id);
+      if (!legacy) expect(aircraftById(ac).ability.id).toBe(id);
       expect(ABILITY_COOLDOWN[id]).toBe(cd);
       expect(w.player.abilityMaxCd).toBeCloseTo(cd, 6);
       expect(w.player.abilityCd).toBe(0);
@@ -127,13 +139,13 @@ describe('özgün yetenekler: ortak', () => {
       expect(w.player.abilityCd).toBeGreaterThan(0);
     });
 
-    it(`${ac}: Yetenek Bekleme yükseltmesi (sv 3) beklemeyi %15/sv kısaltır`, () => {
-      const base = openWorld(emptyMap(), ac);
-      const up = openWorld(emptyMap(), ac, { upgrades: { abilityCd: 3 } });
-      expect(up.player.abilityMaxCd).toBeCloseTo(cd * 0.85 ** 3, 6);
+    it(`${ac}: Yetenek Bekleme yükseltmesi (sv 3) beklemeyi seviye başına ABILITY_CD_STEP kısaltır`, () => {
+      const base = openWorld(emptyMap(), ac, { ability: id });
+      const up = openWorld(emptyMap(), ac, { ability: id, upgrades: { abilityCd: 3 } });
+      expect(up.player.abilityMaxCd).toBeCloseTo(cd * ABILITY_CD_STEP ** 3, 6);
       expect(up.player.abilityMaxCd).toBeLessThan(base.player.abilityMaxCd);
       up.step(fire);
-      expect(up.player.abilityCd).toBeCloseTo(cd * 0.85 ** 3, 6);
+      expect(up.player.abilityCd).toBeCloseTo(cd * ABILITY_CD_STEP ** 3, 6);
     });
   }
 
@@ -157,7 +169,7 @@ describe('özgün yetenekler: ortak', () => {
 
 describe('TB2 Fıçı Tonosu regresyonu', () => {
   it('yeni alanlar TB2 için etkisiz: abilityTimer 0, wingmen boş, 0,65 sn fıçı, 6 sn bekleme', () => {
-    const w = openWorld(emptyMap(), 'tb2');
+    const w = openWorld(emptyMap(), 'tb2', { ability: 'fici_tonosu' });
     w.step(fire);
     expect(w.player.rollTimer).toBeCloseTo(0.65, 6);
     expect(w.player.abilityCd).toBeCloseTo(6, 6);
@@ -174,7 +186,7 @@ describe('TB2 Fıçı Tonosu regresyonu', () => {
   });
 
   it('TB2 atışına kanat eri mermisi eklenmez (wing işaretli mermi yok)', () => {
-    const w = openWorld(emptyMap(), 'tb2');
+    const w = openWorld(emptyMap(), 'tb2', { ability: 'fici_tonosu' });
     stepN(w, 120, fire);
     expect(w.bullets.some((b) => b.wing)).toBe(false);
   });
@@ -261,7 +273,7 @@ describe('TB3 Kanat Eri', () => {
 
 describe('Akıncı Halı Bombardımanı', () => {
   it('7 bomba soldan sağa 0,07 sn arayla bırakılır; bombsUsed artmaz; bombalar BOMB_LEAD önüne düşer', () => {
-    const w = openWorld(emptyMap(), 'akinci', { startX: 0 });
+    const w = openWorld(emptyMap(), 'akinci', { startX: 0, ability: 'hali_bombardimani' });
     w.step(fire);
     expect(w.bombs.length).toBe(1);
     const dropTimes: number[] = [];
@@ -295,7 +307,7 @@ describe('Akıncı Halı Bombardımanı', () => {
   });
 
   it('bombaları bırakma olayı üretir ve normal bomba (B) bombsUsed sayar; halı sayısı bundan bağımsız', () => {
-    const w = openWorld(emptyMap(), 'akinci');
+    const w = openWorld(emptyMap(), 'akinci', { ability: 'hali_bombardimani' });
     let drops = 0;
     for (let i = 0; i < 60; i++) {
       w.step(i === 0 ? fire : idle);
@@ -306,7 +318,7 @@ describe('Akıncı Halı Bombardımanı', () => {
   });
 
   it('hasar BOMB_DAMAGE x 1,2: kara, deniz ve hava hedeflerini vurur', () => {
-    const w = openWorld(emptyMap(), 'akinci', { startX: 0 });
+    const w = openWorld(emptyMap(), 'akinci', { startX: 0, ability: 'hali_bombardimani' });
     quiet(w);
     w.step(fire);
     // hedefler bomba düşüş noktalarının tam üstünde (x'ler eşit aralıklı yedi şeridin ortası)
@@ -345,7 +357,7 @@ describe('Normal bomba (B)', () => {
 
 describe('Kızılelma Ses Duvarı', () => {
   it('tetiklenince şok dalgası olayı: yarıçaptaki düşman mermileri silinir, dışındakiler kalır', () => {
-    const w = openWorld(emptyMap(), 'kizilelma', { startX: 0 });
+    const w = openWorld(emptyMap(), 'kizilelma', { startX: 0, ability: 'ses_duvari' });
     const p = w.player;
     addBullet(w, p.x + 3, p.z + 3); // içeride
     addBullet(w, p.x - 4, p.z + 2); // içeride
@@ -359,7 +371,7 @@ describe('Kızılelma Ses Duvarı', () => {
   });
 
   it('düşmanlara 14 hasar, boss\'a 7; sürü dronları ölür; yarıçap dışı etkilenmez', () => {
-    const w = openWorld(emptyMap(), 'kizilelma', { startX: 0 });
+    const w = openWorld(emptyMap(), 'kizilelma', { startX: 0, ability: 'ses_duvari' });
     quiet(w);
     const p = w.player;
     const jet = addEnemy(w, 'jet', p.x + 2, p.z + 3, 40);
@@ -375,7 +387,7 @@ describe('Kızılelma Ses Duvarı', () => {
   });
 
   it('süre boyunca hasar alınmaz, süre bitince alınır', () => {
-    const w = openWorld(emptyMap(), 'kizilelma', { startX: 0 });
+    const w = openWorld(emptyMap(), 'kizilelma', { startX: 0, ability: 'ses_duvari' });
     w.step(fire);
     for (let i = 0; i < 30; i++) {
       addBullet(w, w.player.x, w.player.z);
@@ -391,7 +403,7 @@ describe('Kızılelma Ses Duvarı', () => {
   });
 
   it('ileri hamle: z yaklaşık +7 birim ileri gider, alan sınırı aşılmaz, sonra eski yerine döner', () => {
-    const w = openWorld(emptyMap(), 'kizilelma', { startX: 0 });
+    const w = openWorld(emptyMap(), 'kizilelma', { startX: 0, ability: 'ses_duvari' });
     stepN(w, 3);
     const dz0 = w.player.z - w.scroll;
     w.step(fire);
@@ -406,7 +418,7 @@ describe('Kızılelma Ses Duvarı', () => {
     expect(w.player.z - w.scroll).toBeCloseTo(dz0, 1);
 
     // üst sınıra yakınken sınır aşılmaz
-    const w2 = openWorld(emptyMap(), 'kizilelma', { startX: 0 });
+    const w2 = openWorld(emptyMap(), 'kizilelma', { startX: 0, ability: 'ses_duvari' });
     stepN(w2, 240, { ...idle, axisZ: 1 });
     expect(w2.player.z - w2.scroll).toBeGreaterThan(PLAYER_MAX_DZ - 0.5);
     w2.step(fire);
@@ -436,19 +448,20 @@ describe('yetenek başlangıç şarjı', () => {
       const w = new World(emptyMap(), ac);
       stepN(w, Math.floor((ABILITY_START_CHARGE - 0.5) / SIM_DT));
       w.step(fire);
-      expect(w.player.rollTimer + w.player.abilityTimer).toBe(0);
+      expect(w.events.some((e) => e.type === 'ability' || e.type === 'barrelRoll')).toBe(false);
       stepN(w, Math.ceil(1 / SIM_DT));
       w.step(fire);
-      expect(w.player.rollTimer + w.player.abilityTimer).toBeGreaterThan(0);
+      // tetiklendi: bekleme baştan kuruldu (K2'nin süresi yok, yalnız bekleme)
+      expect(w.player.abilityCd).toBeCloseTo(w.player.abilityMaxCd, 6);
     }
   });
 
   it('abilityCd yükseltmesi başlangıç şarjını kısaltır', () => {
     const base = new World(emptyMap(), 'tb3');
     const up = new World(emptyMap(), 'tb3', { upgrades: { abilityCd: 3 } });
-    expect(up.player.abilityCd).toBeCloseTo(ABILITY_START_CHARGE * 0.85 ** 3, 6);
+    expect(up.player.abilityCd).toBeCloseTo(ABILITY_START_CHARGE * ABILITY_CD_STEP ** 3, 6);
     expect(up.player.abilityCd).toBeLessThan(base.player.abilityCd);
-    stepN(up, Math.ceil((ABILITY_START_CHARGE * 0.85 ** 3 + 0.1) / SIM_DT));
+    stepN(up, Math.ceil((ABILITY_START_CHARGE * ABILITY_CD_STEP ** 3 + 0.1) / SIM_DT));
     up.step(fire);
     expect(up.player.abilityTimer).toBeGreaterThan(0);
   });
@@ -460,5 +473,135 @@ describe('yetenek başlangıç şarjı', () => {
       expect(w.player.abilityCdTotal).toBeCloseTo(w.player.abilityMaxCd, 6);
       expect(w.player.abilityCd).toBeCloseTo(w.player.abilityMaxCd, 6);
     }
+  });
+});
+
+describe('TB2 Elektronik Harp', () => {
+  /** oyuncunun önünde, hemen ateş etmeye hazır helikopter */
+  const shooter = (w: World) => {
+    const e = addEnemy(w, 'helicopter', w.player.x, w.player.z + 14, 1e6);
+    e.fireCd = 0;
+    return e;
+  };
+
+  it('tetikte ekrandaki düşman mermileri, sıradaki seri mermileri ve ışın/patlama tehlikeleri silinir', () => {
+    const w = openWorld(emptyMap(), 'tb2', { startX: 0 });
+    quiet(w);
+    for (let i = 0; i < 5; i++) addBullet(w, -4 + 2 * i, w.player.z + 6 + i);
+    w.step(fire);
+    expect(w.enemyBullets.length).toBe(0);
+    expect(w.reservedShots.length).toBe(0);
+    expect(w.hazards.length).toBe(0);
+    expect(w.events.filter((e) => e.type === 'shotClear').length).toBe(5);
+    expect(w.events.some((e) => e.type === 'shockwave')).toBe(true);
+  });
+
+  it(`süre (${ELEKTRONIK_HARP_DURATION} sn) boyunca düşman ateş edemez; süre bitince ateş sürer`, () => {
+    const ref = openWorld(emptyMap(), 'tb2', { startX: 0, god: true });
+    quiet(ref);
+    shooter(ref);
+    stepN(ref, Math.ceil(1 / SIM_DT));
+    expect(ref.enemyBullets.length).toBeGreaterThan(0);
+
+    const w = openWorld(emptyMap(), 'tb2', { startX: 0, god: true });
+    quiet(w);
+    shooter(w);
+    w.step(fire);
+    stepN(w, Math.floor((ELEKTRONIK_HARP_DURATION - 0.2) / SIM_DT));
+    expect(w.enemyBullets.length).toBe(0);
+    // süre bitince ateş sürer: pencerede en az bir mermi görülür (son karede değil; mermi ekrandan çıkmış, helikopter kaçmış olabilir)
+    let seen = 0;
+    for (let i = 0; i < Math.ceil(4 / SIM_DT); i++) {
+      w.step(idle);
+      seen = Math.max(seen, w.enemyBullets.length);
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+
+  it('boss girişinde de kullanılabilir (savunma yeteneği)', () => {
+    const w = openWorld(emptyMap(), 'tb2');
+    (w as unknown as { introOn: boolean }).introOn = true;
+    w.step(fire);
+    expect(w.player.abilityTimer).toBeGreaterThan(0);
+  });
+});
+
+describe('Akıncı Hedef İşaretleme', () => {
+  const firstShot = (w: World) => {
+    for (let i = 0; i < 60 && w.bullets.length === 0; i++) w.step(i === 0 ? fire : idle);
+    return w.bullets.filter((b) => !b.wingGun);
+  };
+
+  it(`süre boyunca ana roketler güdümlü (MAM-L) ve ${HEDEF_ISARETLEME_DMG_MUL} kat hasarlı; yetenek yokken değil`, () => {
+    const base = openWorld(emptyMap(), 'akinci');
+    base.player.abilityCd = 99;
+    const plain = firstShot(base);
+    expect(plain.length).toBeGreaterThan(0);
+    expect(plain.every((b) => b.kind !== 'mam_l')).toBe(true);
+
+    const w = openWorld(emptyMap(), 'akinci');
+    const marked = firstShot(w);
+    expect(w.player.abilityTimer).toBeGreaterThan(0);
+    expect(marked.length).toBe(plain.length);
+    for (const b of marked) {
+      expect(b.kind).toBe('mam_l');
+      expect(b.dmg).toBeCloseTo(plain[0]!.dmg * HEDEF_ISARETLEME_DMG_MUL, 9);
+    }
+  });
+
+  it('süre bitince roketler eski hâline döner', () => {
+    const w = openWorld(emptyMap(), 'akinci');
+    w.step(fire);
+    stepN(w, Math.ceil((HEDEF_ISARETLEME_DURATION + 0.5) / SIM_DT));
+    w.bullets.length = 0;
+    for (let i = 0; i < 60 && w.bullets.length === 0; i++) w.step(idle);
+    expect(w.bullets.filter((b) => !b.wingGun).every((b) => b.kind !== 'mam_l')).toBe(true);
+  });
+});
+
+describe('Kızılelma K2 Kamikaze Sürüsü', () => {
+  it(`${K2_COUNT} K2 fırlar; hasar roket hasarının ${K2_DMG_MUL} katı; hedefler ayrı ayrı dağıtılır`, () => {
+    const w = openWorld(emptyMap(), 'kizilelma', { startX: 0 });
+    quiet(w);
+    const ids = [addEnemy(w, 'helicopter', -6, w.player.z + 16, 1e6), addEnemy(w, 'tank', 6, w.player.z + 14, 1e6), addEnemy(w, 'jet', 0, w.player.z + 20, 1e6)];
+    w.step(fire);
+    const k2 = w.bullets.filter((b) => b.k2);
+    expect(k2.length).toBe(K2_COUNT);
+    for (const b of k2) expect(b.dmg).toBeCloseTo(aircraftById('kizilelma').stats.bulletDamage * K2_DMG_MUL, 9);
+    // üç hedef: dördüncü K2 en yakına tekrar gider; her hedefe en az bir K2
+    const targets = new Set(k2.map((b) => b.k2Target));
+    for (const e of ids) expect(targets.has(e.uid)).toBe(true);
+    expect(w.player.abilityCd).toBeCloseTo(w.player.abilityMaxCd, 6);
+  });
+
+  it('hava ve kara hedefini vurur; çarptığı yerde alan hasarı verir', () => {
+    const w = openWorld(emptyMap(), 'kizilelma', { startX: 0 });
+    quiet(w);
+    const air = addEnemy(w, 'helicopter', -5, w.player.z + 15, 1e6);
+    const ground = addEnemy(w, 'tank', 5, w.player.z + 15, 1e6);
+    // tankın hemen yanındaki ikinci tank yalnız alan hasarı alır (hedef değil)
+    const near = addEnemy(w, 'tank', 5 + 2.5, w.player.z + 15.5, 1e6);
+    w.step(fire);
+    // yalnız tek hedefe gitsinler diye fazlaları sil: her hedefe bir K2
+    const k2 = w.bullets.filter((b) => b.k2);
+    const seen = new Set<number>();
+    w.bullets = w.bullets.filter((b) => !b.k2 || (b.k2Target !== near.uid && !seen.has(b.k2Target!) && seen.add(b.k2Target!)));
+    expect(k2.length).toBe(K2_COUNT);
+    const dmg = aircraftById('kizilelma').stats.bulletDamage * K2_DMG_MUL;
+    stepN(w, Math.ceil(2 / SIM_DT));
+    expect(air.maxHp - air.hp).toBeGreaterThanOrEqual(dmg - 1e-6);
+    expect(ground.maxHp - ground.hp).toBeGreaterThanOrEqual(dmg - 1e-6);
+    expect(near.maxHp - near.hp).toBeGreaterThanOrEqual(dmg * K2_SPLASH_DMG - 1e-6);
+    expect(w.events.length >= 0).toBe(true);
+    expect(K2_SPLASH_R).toBeGreaterThan(2.5);
+  });
+
+  it('ekranda hedef yokken K2 ileri uçar ve kimseye kilitlenmez', () => {
+    const w = openWorld(emptyMap(), 'kizilelma', { startX: 0 });
+    quiet(w);
+    w.step(fire);
+    const k2 = w.bullets.filter((b) => b.k2);
+    expect(k2.length).toBe(K2_COUNT);
+    expect(k2.every((b) => b.k2Target === undefined && b.vz > 0)).toBe(true);
   });
 });

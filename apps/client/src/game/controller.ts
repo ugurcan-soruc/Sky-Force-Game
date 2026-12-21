@@ -1,7 +1,7 @@
-import { AIRCRAFT, CHAPTERS, CONSUMABLE_KINDS, CONSUMABLE_NAMES, SHIELD_DURATION, BOMB_COOLDOWN, MAPS, OVERDRIVE_DURATION, PIERCE_DURATION, POWER_DURATION, MAGNET_DURATION, SIM_DT, World, aircraftById, applyRunRewards, SCORING, botInput, buyUpgrade as purchaseUpgrade, enemyById, isMapUnlocked, isTierUnlocked, mapById, markCleared, setTerrain, storyFor, unlockAircraft, unlockBlocker, upgradesUnlocked, HANGAR_TUTORIAL, type ConsumableKind, type PickupKind, type RunResult, type StoryLine, type Tier, type UpgradeKey, type WorldEvent } from '@gokpence/shared';
+import { AIRCRAFT, K2_SPLASH_R, CHAPTERS, CONSUMABLE_KINDS, CONSUMABLE_NAMES, SHIELD_DURATION, BOMB_COOLDOWN, MAPS, OVERDRIVE_DURATION, PIERCE_DURATION, POWER_DURATION, MAGNET_DURATION, SIM_DT, World, aircraftById, applyRunRewards, SCORING, botInput, buyUpgrade as purchaseUpgrade, enemyById, isMapUnlocked, isTierUnlocked, mapById, markCleared, setTerrain, storyFor, unlockAircraft, unlockBlocker, upgradesUnlocked, HANGAR_TUTORIAL, type ConsumableKind, type PickupKind, type RunResult, type StoryLine, type Tier, type UpgradeKey, type WorldEvent } from '@gokpence/shared';
 import { sfx, type BoomSize, type Volumes } from '../audio/sfx';
 import { RESULT_MUSIC_DELAY } from '../audio/tuning';
-import { DEV_AVAILABLE, devBus, devFlags, gameSpeed, isUnlockAll, type DevCommand } from '../dev/dev';
+import { DEV_AVAILABLE, devBus, devFlags, devUpgradeLevels, gameSpeed, isUnlockAll, type DevCommand } from '../dev/dev';
 import { Input, SHIP_HIT_PX, bindWebViewPause } from '../input/input';
 import { BOT_MS, PERF_BOT, PERF_ON, perf } from '../perf/perf';
 import type { Renderer } from '../render/renderer';
@@ -13,6 +13,8 @@ import { PartTags } from '../ui/partTags';
 import { ShipOverlay, hpPercent } from '../ui/shipOverlay';
 import { field } from './layout';
 import { BOOT_SPAN, bootSpan } from './bootProgress';
+import { FramePacer, loadFpsMode, saveFpsMode, type FpsMode } from './framePacer';
+import { loadStoryPref, saveStoryPref, type StoryPref } from './storyPrefs';
 import { RadioDirector } from './radio';
 import { ui, type StoryItem, type StoryView, type UiState } from './uiStore';
 
@@ -30,8 +32,8 @@ const EXIT_EASE = 2.4;
 const TOAST_TIME = 2.8;
 /** sıradaki bildirim gelmeden önce en az bu kadar gösterilir */
 const TOAST_MIN = 1.6;
-/** ölçüm turu (?perf=1&bot=1): sabit sahne, her cihazda aynı */
-const PERF_MAP = '1-1';
+/** ölçüm turu (?perf=1&bot=1): sabit sahne, her cihazda aynı; `&map=3-5` ile başka harita ölçülebilir */
+const PERF_MAP = (typeof location !== 'undefined' && new URLSearchParams(location.search).get('map')) || '1-1';
 const PERF_AIRCRAFT = 'tb2';
 
 /** ready: intro bitti, dünya donuk; oyuncu gemiye dokununca (ya da hareket tuşuna basınca) playing başlar */
@@ -59,11 +61,11 @@ const BOOT_CALM_MS = 45;
 const BOOT_CALM_FRAMES = 15;
 const BOOT_MAX_S = 8;
 /** görev başı perdesi: kararma süresi (CSS 0,15 sn + boyama payı), açılma için akıcı kare sayısı ve en uzun bekleme */
-const CURTAIN_IN_MS = 200;
-const CURTAIN_CALM_FRAMES = 10;
-const CURTAIN_MAX_S = 4;
+const CURTAIN_IN_MS = 180;
+const CURTAIN_CALM_FRAMES = 2;
+const CURTAIN_MAX_S = 2.5;
 /** perde kapalıyken düşman ısındırmasına kare başına ayrılan süre (ms) */
-const CURTAIN_WARM_MS = 60;
+const CURTAIN_WARM_MS = 35;
 
 /** ara anlatım tek ekranda: paragraflar tek parça (tek tıklama), aralarında boş satır */
 const proseItems = (paragraphs: readonly string[]): StoryItem[] => [{ text: paragraphs.join('\n\n') }];
@@ -95,6 +97,9 @@ export class Controller {
   private radioOn = false;
   private fpsT = 0;
   private frames = 0;
+  private pacer = new FramePacer(loadFpsMode());
+  /** Ayarlar: hikâye sahneleri ve görev içi telsiz açık mı */
+  private prefs: Record<StoryPref, boolean> = { story: loadStoryPref('story'), radio: loadStoryPref('radio') };
   private toastT = 0;
   private toastId = 0;
   /** ölçüm turu çalışıyor: bot girdisi, ölümsüz dünya, kayda/ödüle asla yazılmaz */
@@ -193,12 +198,47 @@ export class Controller {
     sfx.pickup('weapon');
   }
 
+  /** Kare hızı (FPS) tercihi: 'auto' (ekran Hz / oynaksa 60), '60' (sabit), 'max' (ekran Hz) */
+  fpsMode(): FpsMode {
+    return this.pacer.getMode();
+  }
+
+  setFpsMode(mode: FpsMode): void {
+    this.pacer.setMode(mode);
+    saveFpsMode(mode);
+  }
+
+  /** Hikâye sahneleri / telsiz mesajları açık mı (Ayarlar) */
+  storyPref(p: StoryPref): boolean {
+    return this.prefs[p];
+  }
+
+  setStoryPref(p: StoryPref, on: boolean): void {
+    this.prefs[p] = on;
+    saveStoryPref(p, on);
+    // görev sürerken telsiz kapatılırsa ekrandaki satır da kalkar (sonraki görevde yönetmen hiç kurulmaz)
+    if (p === 'radio' && !on) {
+      this.radio = null;
+      if (this.radioOn) this.radioLine(null);
+    }
+  }
+
+  /** Ölçülen ekran yenileme hızı (Hz: 60, 90, 120, 144...) */
+  detectedHz(): number {
+    return this.pacer.detectedHz;
+  }
+
+  /** Otomatik mod oynaklık yüzünden 60 FPS kilidine indi mi */
+  fpsAutoLocked60(): boolean {
+    return this.pacer.autoFallbackActive;
+  }
+
   start(): void {
     const id = store.profile.selectedAircraft;
     this.r.setAircraft(id);
     // menü manzarası: sıradaki haritanın teması (kıyı, hava); görev başında değişirse arazi yeniden kurulur
     const nextMap = mapById(this.nextMapId());
-    this.r.setTheme(nextMap.theme);
+    this.r.setTheme(nextMap.theme, nextMap.biome);
     this.r.setChapter(nextMap.chapter);
     this.r.setCameraMode('menu', true);
     // menü ekranı sahne oturunca açılır (bkz. bootHold, releaseBoot)
@@ -379,14 +419,15 @@ export class Controller {
     }, CURTAIN_IN_MS);
   }
 
-  /** Perde açık kalma koşulu: görünen arazi pişmiş ve art arda CURTAIN_CALM_FRAMES akıcı kare (ya da CURTAIN_MAX_S) */
-  private liftCurtain(): void {
-    const ms = this.r.engine.getDeltaTime();
+  /** Perde açık kalma koşulu: görünür arazi pişmiş, ısındırma bitmiş ve kısa sakinleşme tamam (ya da CURTAIN_MAX_S) */
+  private liftCurtain(ms: number): void {
     this.curtainT += ms / 1000;
-    this.curtainCalm = ms > 0 && ms < BOOT_CALM_MS ? this.curtainCalm + 1 : 0;
-    // perde altında düşman modelleri kurulur ve derlenir (giriş animasyonunda takılma olmasın)
-    this.r.warmBudgetMs = CURTAIN_WARM_MS;
-    if (!(this.r.terrainReady && !this.r.warmPending && this.curtainCalm >= CURTAIN_CALM_FRAMES) && this.curtainT < CURTAIN_MAX_S) return;
+    const ready = this.r.terrainReady && !this.r.warmPending;
+    // perde altında düşman modelleri kurulur ve derlenir; iş bitince bütçe hemen 0'a çekilir ki sakin kare sayacı sıfırlanmasın
+    this.r.warmBudgetMs = ready ? 0 : CURTAIN_WARM_MS;
+    if (ready) this.curtainCalm = ms > 0 && ms < BOOT_CALM_MS ? this.curtainCalm + 1 : 0;
+    else this.curtainCalm = 0;
+    if (!(ready && this.curtainCalm >= CURTAIN_CALM_FRAMES) && this.curtainT < CURTAIN_MAX_S) return;
     this.r.warmBudgetMs = 0;
     this.curtainHold = false;
     ui.set({ curtain: false, banner: this.pendingBanner });
@@ -403,7 +444,7 @@ export class Controller {
     const id = ui.get().aircraft;
     if (!tour && !this.isUnlocked(id)) return;
     // harita teması: profil/hava değiştiyse arazi yeniden kurulur (giriş animasyonunun arkasında), aynıysa dokunulmaz
-    this.r.setTheme(map.theme);
+    this.r.setTheme(map.theme, map.biome);
     this.r.setChapter(map.chapter);
     this.r.resetWorld();
     this.world = new World(map, id, {
@@ -411,14 +452,14 @@ export class Controller {
       oneShot: !tour && DEV_AVAILABLE && devFlags.oneShot,
       origin: this.r.anchorZ,
       startX: tour ? 0 : Math.max(-field.halfW, Math.min(field.halfW, this.r.playerPos.x)),
-      upgrades: tour ? {} : store.profile.upgrades[id],
+      upgrades: tour ? {} : (devUpgradeLevels() ?? store.profile.upgrades[id]),
       tier: this.runTier,
     });
     // ağaçsız alanlar (kara birimi şeritleri, mevziler, onarım bölgeleri): render ağaçları buna göre yerleştirir
     this.r.setClearings(this.world.clearings);
     const ac = aircraftById(id);
     const st = storyFor(mapId);
-    this.radio = st ? new RadioDirector(st, (line) => this.radioLine(line)) : null;
+    this.radio = st && this.prefs.radio ? new RadioDirector(st, (line) => this.radioLine(line)) : null;
     this.acc = 0;
     this.resetFeedback();
     this.timeScale = 1;
@@ -592,8 +633,7 @@ export class Controller {
    * Yükleme ekranını kaldırır: görünen arazi pişmiş ve art arda BOOT_CALM_FRAMES kare akıcı (gerçek süre, sınırsız)
    * ya da BOOT_MAX_S dolmuşsa. Ölçüm turu kendi ekranını açar: bekletmez.
    */
-  private releaseBoot(): void {
-    const ms = this.r.engine.getDeltaTime();
+  private releaseBoot(ms: number): void {
     this.bootT += ms / 1000;
     this.bootCalm = ms > 0 && ms < BOOT_CALM_MS ? this.bootCalm + 1 : 0;
     // son adım (akıcı kare bekleme): çubuk sakin kare sayısıyla ya da süreyle (hangisi öndeyse) dolar
@@ -606,15 +646,29 @@ export class Controller {
   }
 
   private tick(override?: number, skipRender = false): void {
+    let dtMs: number;
+    let govDtMs: number;
+    if (override !== undefined) {
+      dtMs = override * 1000;
+      govDtMs = dtMs;
+    } else {
+      const trackStability = this.phase === 'playing' && !ui.get().paused && !this.bootHold && !this.curtainHold;
+      const paced = this.pacer.step(performance.now(), trackStability);
+      if (!paced.run) return;
+      dtMs = paced.dtMs;
+      govDtMs = paced.govDtMs;
+      // atlanan rAF karelerinden sonra Babylon partikül ve izlerinin yavaşlamaması için motor deltaTime'ını gerçek süreye eşitle
+      (this.r.engine as unknown as { _deltaTime: number })._deltaTime = dtMs;
+    }
     const tickT0 = PERF_ON ? performance.now() : 0;
     this.simMs = 0;
     this.syncMs = 0;
-    const raw = override ?? Math.min(0.1, this.r.engine.getDeltaTime() / 1000);
+    const raw = override ?? Math.min(0.1, dtMs / 1000);
     this.countFps(raw);
-    if (this.bootHold) this.releaseBoot();
+    if (this.bootHold) this.releaseBoot(govDtMs);
     this.r.scaleHold = this.bootHold || this.curtainHold;
     if (this.curtainHold) {
-      this.liftCurtain();
+      this.liftCurtain(govDtMs);
       // giriş sahnesi perde açılınca baştan oynar
       if (this.phase === 'intro') this.phaseT = 0;
     }
@@ -711,7 +765,7 @@ export class Controller {
     this.updateShipOverlay();
     if (skipRender) return;
     const renderT0 = PERF_ON ? performance.now() : 0;
-    this.r.render();
+    this.r.render(govDtMs);
     if (PERF_ON) perf.cpu(this.simMs, this.syncMs, renderT0 - tickT0, performance.now() - tickT0);
   }
 
@@ -805,7 +859,7 @@ export class Controller {
     const hdt = frozen ? this.freezeDt : dt;
     this.hudT -= hdt;
     if (this.hudT <= 0 || w.finished) {
-      this.hudT = 1 / 30;
+      this.hudT = 1 / 15;
       ui.set({ hud: this.hudSnapshot(w), boss: this.bossSnapshot(w) });
     }
   }
@@ -892,7 +946,7 @@ export class Controller {
       this.goalT = 0.2;
       ui.set({ missions: w.liveMissions() });
     }
-    this.goalT -= 1 / 30;
+    this.goalT -= 1 / 15;
     return {
       score: w.score,
       multiplier: w.multiplier,
@@ -1018,6 +1072,13 @@ export class Controller {
         break;
       case 'barrelRoll':
         sfx.barrelRoll(this.pan(ev.x));
+        break;
+      case 'ability':
+        // Elektronik Harp: darbe sesi (fıçı tonosunun süpürme sesi); K2 fırlatışı 'fire' sesini zaten çalar
+        if (ev.id === 'elektronik_harp' || ev.id === 'hedef_isaretleme') sfx.barrelRoll(this.pan(ev.x));
+        break;
+      case 'splash':
+        if (ev.r >= K2_SPLASH_R) sfx.bombHit(this.pan(ev.x));
         break;
       case 'missionTarget':
         sfx.missionTarget();
@@ -1160,7 +1221,7 @@ export class Controller {
   /** Görev öncesi: önsöz (oyunun başında bir kez), ara anlatım (haritada bir kez), brifing (her sefer) */
   private preMissionStory(mapId: string): StoryView[] {
     const st = storyFor(mapId);
-    if (!st) return [];
+    if (!st || !this.prefs.story) return [];
     const map = mapById(mapId);
     const out: StoryView[] = [];
     if (st.prologue?.length && this.firstTime('prologue')) out.push(this.view('cards', 'ÖNSÖZ', 'Gökpençe', st.prologue.map((text) => ({ text }))));
@@ -1172,7 +1233,7 @@ export class Controller {
   /** Görev sonu: kazanınca kapanış telsizi + rapor, kaybedince rapor */
   private reportStory(res: RunResult): StoryView[] {
     const st = storyFor(res.mapId);
-    if (!st) return [];
+    if (!st || !this.prefs.story) return [];
     const map = mapById(res.mapId);
     if (!res.cleared) return [this.view('dialog', `GÖREV RAPORU · ${map.id}`, map.name, st.lose.map(lineItem))];
     const clear = st.radio.find((c) => c.on === 'mapClear')?.lines ?? [];
@@ -1182,7 +1243,7 @@ export class Controller {
 
   private interludeOnce(mapId: string): StoryView | null {
     const st = storyFor(mapId);
-    if (!st?.interlude || !this.firstTime(`int:${mapId}`)) return null;
+    if (!st?.interlude || !this.prefs.story || !this.firstTime(`int:${mapId}`)) return null;
     return this.view('prose', 'ARA ANLATIM', st.interlude.title, proseItems(st.interlude.paragraphs));
   }
 
@@ -1194,6 +1255,11 @@ export class Controller {
       this.handleEvents(this.world);
     }
     if (c === 'finish') this.world.devFinish();
+    const pw = ({ pwWeapon: 'weapon', pwOverdrive: 'overdrive', pwHeal: 'heal', pwShield: 'shield' } as const)[c as 'pwWeapon'];
+    if (pw) {
+      this.world.devPowerup(pw);
+      this.handleEvents(this.world);
+    }
   }
 
   private countFps(dt: number): void {

@@ -1,0 +1,861 @@
+{
+  "id": "3-9",
+  "chapter": 3,
+  "name": "Yüksek Gerilim",
+  "biome": "steppe",
+  "length": 1120,
+  "seed": 1309,
+  "tuning": {
+    "hp": 1.73
+  },
+  "theme": {
+    "sky": "storm",
+    "coast": {
+      "offset": -400,
+      "amp": 0.4,
+      "freq": 1,
+      "phase": 3360
+    },
+    "decor": {
+      "village": 0.15,
+      "trees": 0.15,
+      "rocks": 1.6,
+      "piers": 0
+    }
+  },
+  "terrain": {
+    "coast": [
+      {
+        "at": 0,
+        "shift": -0.4
+      },
+      {
+        "at": 160,
+        "shift": 0
+      },
+      {
+        "at": 320,
+        "shift": 0.4
+      },
+      {
+        "at": 480,
+        "shift": -0.4
+      },
+      {
+        "at": 640,
+        "shift": 0
+      },
+      {
+        "at": 800,
+        "shift": 0.4
+      },
+      {
+        "at": 960,
+        "shift": -0.4
+      },
+      {
+        "at": 1200,
+        "shift": 0
+      }
+    ],
+    "features": [
+      { "kind": "river", "at": 0, "l": 1120, "x": 5, "w": 3, "amp": 3, "ph": 2.2 },
+      { "kind": "field", "at": 220, "l": 100, "x": -7, "w": 8 },
+      { "kind": "field", "at": 700, "l": 120, "x": -7, "w": 9 }
+    ]
+  },
+  "sections": [
+    {
+      "at": 0,
+      "name": "Fırtına Hattı",
+      "hint": "şimşeklerin altından uçuş"
+    },
+    {
+      "at": 210,
+      "name": "Kopuk Teller",
+      "hint": "emekli avcılar yaklaşıyor"
+    },
+    {
+      "at": 430,
+      "name": "Direk Sırtı",
+      "hint": "yüksek sırtı temizle"
+    },
+    {
+      "at": 690,
+      "name": "Usta'nın Gökyüzü",
+      "hint": "gökteki avcıya hazırlan"
+    },
+    {
+      "at": 940,
+      "name": "Onarım",
+      "hint": "canını tazele"
+    },
+    {
+      "at": 1004,
+      "name": "Kırlangıç",
+      "hint": "veri bağını ve kanat podlarını kır"
+    }
+  ],
+  "zones": [
+    {
+      "at": 493,
+      "type": "repair"
+    },
+    {
+      "at": 953,
+      "type": "repair"
+    }
+  ],
+  "spawns": [
+    {
+      "at": 14,
+      "enemy": "spark_drone",
+      "pattern": "pair",
+      "count": 5,
+      "x": 0,
+      "width": 10
+    },
+    {
+      "at": 18,
+      "enemy": "old_fighter",
+      "pattern": "pair",
+      "count": 2,
+      "x": -3,
+      "entry": "arc"
+    },
+    {
+      "at": 21,
+      "enemy": "spark_drone",
+      "pattern": "line",
+      "count": 5,
+      "x": 3,
+      "width": 10,
+      "drop": "weapon"
+    },
+    {
+      "at": 44,
+      "enemy": "old_fighter",
+      "pattern": "stagger",
+      "count": 2,
+      "x": 0,
+      "entry": "arc"
+    },
+    {
+      "at": 70,
+      "enemy": "spark_drone",
+      "pattern": "snake",
+      "count": 4,
+      "x": 4,
+      "width": 10
+    },
+    {
+      "at": 90,
+      "enemy": "old_fighter",
+      "pattern": "line",
+      "count": 2,
+      "x": -3,
+      "entry": "arc"
+    },
+    {
+      "at": 118,
+      "enemy": "spark_drone",
+      "pattern": "stagger",
+      "count": 4,
+      "x": 3,
+      "width": 10
+    },
+    {
+      "at": 142,
+      "enemy": "old_fighter",
+      "pattern": "pair",
+      "count": 2,
+      "x": -5,
+      "entry": "arc"
+    },
+    {
+      "at": 161,
+      "enemy": "spark_drone",
+      "pattern": "v",
+      "count": 4,
+      "x": 5,
+      "width": 10
+    },
+    {
+      "at": 186,
+      "enemy": "old_fighter",
+      "pattern": "stagger",
+      "count": 2,
+      "x": 0,
+      "entry": "arc"
+    },
+    {
+      "at": 208,
+      "enemy": "spark_drone",
+      "pattern": "pair",
+      "count": 4,
+      "x": -4,
+      "width": 10
+    },
+    {
+      "at": 234,
+      "enemy": "old_fighter",
+      "pattern": "line",
+      "count": 2,
+      "x": 0,
+      "entry": "arc"
+    },
+    {
+      "at": 254,
+      "enemy": "old_fighter",
+      "pattern": "stagger",
+      "count": 2,
+      "x": 4
+    },
+    {
+      "at": 258,
+      "enemy": "pylon",
+      "pattern": "land",
+      "count": 1,
+      "x": 4
+    },
+    {
+      "at": 261,
+      "enemy": "old_fighter",
+      "pattern": "pair",
+      "count": 2,
+      "x": -4
+    },
+    {
+      "at": 282,
+      "enemy": "spark_drone",
+      "pattern": "snake",
+      "count": 5,
+      "x": -3,
+      "width": 10,
+      "entry": "arc"
+    },
+    {
+      "at": 286,
+      "enemy": "artillery",
+      "pattern": "land",
+      "count": 1,
+      "x": 4
+    },
+    {
+      "at": 289,
+      "enemy": "spark_drone",
+      "pattern": "pair",
+      "count": 4,
+      "x": 3,
+      "width": 10
+    },
+    {
+      "at": 306,
+      "enemy": "old_fighter",
+      "pattern": "pair",
+      "count": 2,
+      "x": 3
+    },
+    {
+      "at": 310,
+      "enemy": "transformer",
+      "pattern": "land",
+      "count": 1,
+      "x": -4
+    },
+    {
+      "at": 314,
+      "enemy": "pylon",
+      "pattern": "land",
+      "count": 1,
+      "x": 0
+    },
+    {
+      "at": 325,
+      "enemy": "old_fighter",
+      "pattern": "line",
+      "count": 2,
+      "x": -5,
+      "entry": "arc"
+    },
+    {
+      "at": 329,
+      "enemy": "apc",
+      "pattern": "land",
+      "count": 1,
+      "x": 0
+    },
+    {
+      "at": 332,
+      "enemy": "spark_drone",
+      "pattern": "v",
+      "count": 4,
+      "x": 5,
+      "width": 10
+    },
+    {
+      "at": 350,
+      "enemy": "spark_drone",
+      "pattern": "snake",
+      "count": 5,
+      "x": 5,
+      "width": 10
+    },
+    {
+      "at": 354,
+      "enemy": "pylon",
+      "pattern": "land",
+      "count": 1,
+      "x": 4
+    },
+    {
+      "at": 357,
+      "enemy": "old_fighter",
+      "pattern": "line",
+      "count": 2,
+      "x": -5
+    },
+    {
+      "at": 372,
+      "enemy": "old_fighter",
+      "pattern": "stagger",
+      "count": 2,
+      "x": 0,
+      "entry": "arc"
+    },
+    {
+      "at": 376,
+      "enemy": "spaa",
+      "pattern": "land",
+      "count": 1,
+      "x": -4
+    },
+    {
+      "at": 398,
+      "enemy": "old_fighter",
+      "pattern": "pair",
+      "count": 2,
+      "x": -4
+    },
+    {
+      "at": 402,
+      "enemy": "transformer",
+      "pattern": "land",
+      "count": 1,
+      "x": -4
+    },
+    {
+      "at": 405,
+      "enemy": "old_fighter",
+      "pattern": "line",
+      "count": 2,
+      "x": 4
+    },
+    {
+      "at": 406,
+      "enemy": "pylon",
+      "pattern": "land",
+      "count": 1,
+      "x": 0
+    },
+    {
+      "at": 418,
+      "enemy": "spark_drone",
+      "pattern": "snake",
+      "count": 5,
+      "x": 0,
+      "width": 10
+    },
+    {
+      "at": 422,
+      "enemy": "artillery",
+      "pattern": "land",
+      "count": 1,
+      "x": 4
+    },
+    {
+      "at": 425,
+      "enemy": "spark_drone",
+      "pattern": "pair",
+      "count": 4,
+      "x": 0,
+      "width": 10
+    },
+    {
+      "at": 446,
+      "enemy": "old_fighter",
+      "pattern": "line",
+      "count": 2,
+      "x": 4
+    },
+    {
+      "at": 450,
+      "enemy": "pylon",
+      "pattern": "land",
+      "count": 1,
+      "x": 4
+    },
+    {
+      "at": 470,
+      "enemy": "old_fighter",
+      "pattern": "stagger",
+      "count": 2,
+      "x": -3,
+      "entry": "arc"
+    },
+    {
+      "at": 474,
+      "enemy": "apc",
+      "pattern": "land",
+      "count": 1,
+      "x": 0
+    },
+    {
+      "at": 477,
+      "enemy": "spark_drone",
+      "pattern": "v",
+      "count": 4,
+      "x": 3,
+      "width": 10
+    },
+    {
+      "at": 489,
+      "enemy": "spark_drone",
+      "pattern": "snake",
+      "count": 5,
+      "x": 3,
+      "width": 10,
+      "entry": "arc"
+    },
+    {
+      "at": 496,
+      "enemy": "old_fighter",
+      "pattern": "stagger",
+      "count": 2,
+      "x": -3
+    },
+    {
+      "at": 514,
+      "enemy": "old_fighter",
+      "pattern": "pair",
+      "count": 2,
+      "x": -5,
+      "entry": "arc"
+    },
+    {
+      "at": 518,
+      "enemy": "spaa",
+      "pattern": "land",
+      "count": 1,
+      "x": -4
+    },
+    {
+      "at": 536,
+      "enemy": "old_fighter",
+      "pattern": "line",
+      "count": 2,
+      "x": 5
+    },
+    {
+      "at": 540,
+      "enemy": "pylon",
+      "pattern": "land",
+      "count": 1,
+      "x": 4
+    },
+    {
+      "at": 543,
+      "enemy": "old_fighter",
+      "pattern": "stagger",
+      "count": 2,
+      "x": -5
+    },
+    {
+      "at": 562,
+      "enemy": "spark_drone",
+      "pattern": "snake",
+      "count": 5,
+      "x": 0,
+      "width": 10
+    },
+    {
+      "at": 566,
+      "enemy": "artillery",
+      "pattern": "land",
+      "count": 1,
+      "x": 4
+    },
+    {
+      "at": 569,
+      "enemy": "spark_drone",
+      "pattern": "pair",
+      "count": 4,
+      "x": 0,
+      "width": 10
+    },
+    {
+      "at": 582,
+      "enemy": "old_fighter",
+      "pattern": "stagger",
+      "count": 2,
+      "x": -4
+    },
+    {
+      "at": 586,
+      "enemy": "transformer",
+      "pattern": "land",
+      "count": 1,
+      "x": -4
+    },
+    {
+      "at": 590,
+      "enemy": "pylon",
+      "pattern": "land",
+      "count": 1,
+      "x": 0
+    },
+    {
+      "at": 610,
+      "enemy": "old_fighter",
+      "pattern": "pair",
+      "count": 2,
+      "x": 0,
+      "entry": "arc"
+    },
+    {
+      "at": 614,
+      "enemy": "apc",
+      "pattern": "land",
+      "count": 1,
+      "x": 0
+    },
+    {
+      "at": 617,
+      "enemy": "spark_drone",
+      "pattern": "v",
+      "count": 4,
+      "x": 0,
+      "width": 10
+    },
+    {
+      "at": 634,
+      "enemy": "spark_drone",
+      "pattern": "snake",
+      "count": 5,
+      "x": 4,
+      "width": 10,
+      "drop": "heal"
+    },
+    {
+      "at": 638,
+      "enemy": "pylon",
+      "pattern": "land",
+      "count": 1,
+      "x": 4
+    },
+    {
+      "at": 641,
+      "enemy": "old_fighter",
+      "pattern": "pair",
+      "count": 2,
+      "x": -4
+    },
+    {
+      "at": 653,
+      "enemy": "old_fighter",
+      "pattern": "line",
+      "count": 2,
+      "x": -3,
+      "entry": "arc"
+    },
+    {
+      "at": 657,
+      "enemy": "spaa",
+      "pattern": "land",
+      "count": 1,
+      "x": -4
+    },
+    {
+      "at": 678,
+      "enemy": "old_fighter",
+      "pattern": "stagger",
+      "count": 2,
+      "x": 3
+    },
+    {
+      "at": 682,
+      "enemy": "transformer",
+      "pattern": "land",
+      "count": 1,
+      "x": -4
+    },
+    {
+      "at": 685,
+      "enemy": "old_fighter",
+      "pattern": "pair",
+      "count": 2,
+      "x": -3
+    },
+    {
+      "at": 686,
+      "enemy": "pylon",
+      "pattern": "land",
+      "count": 1,
+      "x": 0
+    },
+    {
+      "at": 700,
+      "enemy": "spark_drone",
+      "pattern": "snake",
+      "count": 5,
+      "x": -5,
+      "width": 10
+    },
+    {
+      "at": 704,
+      "enemy": "artillery",
+      "pattern": "land",
+      "count": 1,
+      "x": 4
+    },
+    {
+      "at": 707,
+      "enemy": "spark_drone",
+      "pattern": "pair",
+      "count": 4,
+      "x": 5,
+      "width": 10,
+      "entry": "arc"
+    },
+    {
+      "at": 726,
+      "enemy": "old_fighter",
+      "pattern": "pair",
+      "count": 2,
+      "x": 5
+    },
+    {
+      "at": 730,
+      "enemy": "pylon",
+      "pattern": "land",
+      "count": 1,
+      "x": 4
+    },
+    {
+      "at": 746,
+      "enemy": "old_fighter",
+      "pattern": "line",
+      "count": 2,
+      "x": 0,
+      "entry": "arc"
+    },
+    {
+      "at": 750,
+      "enemy": "apc",
+      "pattern": "land",
+      "count": 1,
+      "x": 0
+    },
+    {
+      "at": 753,
+      "enemy": "spark_drone",
+      "pattern": "v",
+      "count": 4,
+      "x": 0,
+      "width": 10
+    },
+    {
+      "at": 774,
+      "enemy": "spark_drone",
+      "pattern": "snake",
+      "count": 5,
+      "x": -4,
+      "width": 10
+    },
+    {
+      "at": 778,
+      "enemy": "transformer",
+      "pattern": "land",
+      "count": 1,
+      "x": -4
+    },
+    {
+      "at": 781,
+      "enemy": "old_fighter",
+      "pattern": "line",
+      "count": 2,
+      "x": 4
+    },
+    {
+      "at": 782,
+      "enemy": "pylon",
+      "pattern": "land",
+      "count": 1,
+      "x": 0
+    },
+    {
+      "at": 798,
+      "enemy": "old_fighter",
+      "pattern": "stagger",
+      "count": 2,
+      "x": 0,
+      "entry": "arc"
+    },
+    {
+      "at": 802,
+      "enemy": "spaa",
+      "pattern": "land",
+      "count": 1,
+      "x": -4
+    },
+    {
+      "at": 817,
+      "enemy": "old_fighter",
+      "pattern": "pair",
+      "count": 2,
+      "x": 4
+    },
+    {
+      "at": 821,
+      "enemy": "pylon",
+      "pattern": "land",
+      "count": 1,
+      "x": 4
+    },
+    {
+      "at": 824,
+      "enemy": "old_fighter",
+      "pattern": "line",
+      "count": 2,
+      "x": -4
+    },
+    {
+      "at": 842,
+      "enemy": "spark_drone",
+      "pattern": "snake",
+      "count": 5,
+      "x": -3,
+      "width": 10
+    },
+    {
+      "at": 846,
+      "enemy": "artillery",
+      "pattern": "land",
+      "count": 1,
+      "x": 4
+    },
+    {
+      "at": 849,
+      "enemy": "spark_drone",
+      "pattern": "pair",
+      "count": 4,
+      "x": 3,
+      "width": 10
+    },
+    {
+      "at": 864,
+      "enemy": "old_fighter",
+      "pattern": "line",
+      "count": 2,
+      "x": 3
+    },
+    {
+      "at": 868,
+      "enemy": "transformer",
+      "pattern": "land",
+      "count": 1,
+      "x": -4
+    },
+    {
+      "at": 872,
+      "enemy": "pylon",
+      "pattern": "land",
+      "count": 1,
+      "x": 0
+    },
+    {
+      "at": 890,
+      "enemy": "old_fighter",
+      "pattern": "stagger",
+      "count": 2,
+      "x": -5,
+      "entry": "arc"
+    },
+    {
+      "at": 894,
+      "enemy": "apc",
+      "pattern": "land",
+      "count": 1,
+      "x": 0
+    },
+    {
+      "at": 897,
+      "enemy": "spark_drone",
+      "pattern": "v",
+      "count": 4,
+      "x": 5,
+      "width": 10
+    },
+    {
+      "at": 910,
+      "enemy": "spark_drone",
+      "pattern": "snake",
+      "count": 5,
+      "x": 5,
+      "width": 10
+    },
+    {
+      "at": 914,
+      "enemy": "pylon",
+      "pattern": "land",
+      "count": 1,
+      "x": 4
+    },
+    {
+      "at": 917,
+      "enemy": "old_fighter",
+      "pattern": "stagger",
+      "count": 2,
+      "x": -5
+    },
+    {
+      "at": 938,
+      "enemy": "old_fighter",
+      "pattern": "pair",
+      "count": 2,
+      "x": 0,
+      "entry": "arc"
+    },
+    {
+      "at": 980,
+      "enemy": "old_fighter",
+      "pattern": "line",
+      "count": 2,
+      "x": 0,
+      "entry": "arc"
+    },
+    {
+      "at": 1008,
+      "enemy": "ace_fighter",
+      "pattern": "line",
+      "count": 1,
+      "x": 0
+    }
+  ],
+  "missions": [
+    {
+      "type": "killPct",
+      "value": 1
+    },
+    {
+      "type": "noDamage"
+    },
+    {
+      "type": "destroyAll",
+      "enemy": "old_fighter"
+    },
+    {
+      "type": "noRepair"
+    }
+  ]
+}

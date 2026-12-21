@@ -16,6 +16,7 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Viewport } from '@babylonjs/core/Maths/math.viewport';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
@@ -24,10 +25,10 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { ParticleSystem } from '@babylonjs/core/Particles/particleSystem';
 import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline';
 import { Scene } from '@babylonjs/core/scene';
-import { ALT_HIGH, BEAM_PLANE_Y, BARREL_ROLL_DURATION, PLAYER_VISUAL_SCALE, BOMB_FALL, MAM_DROP,LAND_CLEARANCE, aircraftById, VIEW_CENTER_DZ, SCROLL_SPEED, VIEW_ZOOM, ZONE_RADIUS, coastHeight, coastX, landDist, type Bomb, type Bullet, type Enemy, type EnemyDef, type Pickup, type PickupKind, type World, type WorldEvent, type Zone } from '@gokpence/shared';
+import { ALT_HIGH, K2_SPLASH_R, BEAM_PLANE_Y, BARREL_ROLL_DURATION, PLAYER_VISUAL_SCALE, BOMB_FALL, MAM_DROP, LAND_CLEARANCE, aircraftById, VIEW_CENTER_DZ, SCROLL_SPEED, VIEW_ZOOM, ZONE_RADIUS, coastHeight, coastX, landDist, type Bomb, type Bullet, type Enemy, type EnemyDef, type Pickup, type PickupKind, type World, type WorldEvent, type Zone } from '@gokpence/shared';
 import { devFlags } from '../dev/dev';
 import { VISIBLE_WIDTH } from '../game/layout';
-import { CHAPTERS, ENEMIES, resolveTerrainProfile, type Clearing, type MapTheme } from '@gokpence/shared';
+import { CHAPTERS, ENEMIES, resolveTerrainProfile, type Biome, type Clearing, type MapTheme } from '@gokpence/shared';
 import { hazeAlpha, skyPreset, type SkyPreset } from './atmosphere';
 import { DEFAULT_RAGE_AT, RAGE_FLASH_DECAY, coreLevels, pulseRate, rageAmount, rageCoreColor, rageThreshold, rageVeinColor } from './bossCore';
 import { paletteForChapter, hexToRgb, shotHalo } from './palette';
@@ -369,6 +370,16 @@ export class Renderer {
   private tmpV = new Vector3();
   private tmpP = new Vector3();
   private tmpC = new Color3();
+  /** project() ön-ayırmaları ve önbellekli tuval boyutu (her çağrıda clientWidth/clientHeight reflow'u olmasın) */
+  private projIn = new Vector3();
+  private projOut = new Vector3();
+  private projVp = new Viewport(0, 0, 1, 1);
+  private canvasW = 0;
+  private canvasH = 0;
+  private lastOutlineW = 0;
+  private lastOutlineH = 0;
+  private lastOutlineFov = 0;
+  private lastOutlineMode: CamMode | '' = '';
   /** düşman mermisi çarpma tespiti için oyuncu bağlamı (kare başı yerinde güncellenir) */
   private readonly shotCtx: EnemyShotCtx = { x: 0, z: 0, rolling: false };
   private wakePool: WakeSource[] = Array.from({ length: MAX_WAKES }, () => ({ x: 0, z: 0, len: 0, width: 0, speed: 0, fx: 0, fz: 1 }));
@@ -447,6 +458,8 @@ export class Renderer {
     // varyant motor ömrü boyunca önbellekte kalsın (varyant sayısı sınırlı).
     Effect.PersistentMode = true;
     this.engine = new Engine(canvas, true, { stencil: true, preserveDrawingBuffer: false, antialias: this.qs.canvasAntialias }, true);
+    this.canvasW = canvas.clientWidth;
+    this.canvasH = canvas.clientHeight;
     if (this.qs.dynamicResolution) this.governor = new ResolutionGovernor(scaleRange(this.qs, window.devicePixelRatio || 1));
     this.applyDprCap();
     perf.mark('bootEngine');
@@ -520,10 +533,10 @@ export class Renderer {
     this.terrain = new CoastTerrain(s, { sun, hemi, shadows: this.shadows }, () => {}, this.tx.blob);
     await this.terrain.loadAssets();
     perf.mark('bootDecor');
-    this.water = new Water(s, SUN_DIR);
+    this.water = new Water(s, SUN_DIR, this.tier !== 'high');
     this.clouds = new Clouds(s);
     this.haze = new Haze(s);
-    this.fx = new Fx(s, this.tx);
+    this.fx = new Fx(s, this.tx, this.tier !== 'high');
     this.hazardFx = new HazardFx(s, this.tx, this.fx, (a) => this.kick(a, 0.5));
     this.bossCues = new BossCues(s, this.tx);
     this.consumableFx = new ConsumableFx(s);
@@ -618,6 +631,8 @@ export class Renderer {
     this.terrain.update(0);
     perf.mark('bootTerrainBake');
     window.addEventListener('resize', () => {
+      this.canvasW = this.canvas.clientWidth;
+      this.canvasH = this.canvas.clientHeight;
       this.applyDprCap();
       this.engine.resize();
     });
@@ -998,6 +1013,24 @@ export class Renderer {
         this.fx.ring(pos, 4, new Color3(1, 0.65, 0.2), 0.5);
         this.addShake(0.15);
         break;
+      case 'elektronik_harp':
+        // elektronik darbe: geniş camgöbeği halka (silinen mermiler ayrıca shockwave/shotClear ile söner)
+        this.fx.ring(pos, 6, new Color3(0.55, 1, 0.95), 0.6);
+        this.fx.flash(pos, 1.2);
+        this.addShake(0.2);
+        break;
+      case 'hedef_isaretleme':
+        // hedef kilidi: kırmızı halka ve uçağın altında parlama
+        this.fx.ring(pos, 4.2, new Color3(1, 0.3, 0.25), 0.55);
+        this.fx.flare(this.tmpP.set(ev.x, ev.y - 0.4, ev.z), 1.3);
+        this.addShake(0.1);
+        break;
+      case 'k2_kamikaze':
+        // fırlatma: iki yanda parlamalar (İHA'lar mermi olarak çizilir)
+        for (const dx of [-2.6, -0.8, 0.8, 2.6]) this.fx.flare(this.tmpP.set(ev.x + dx, ev.y - 0.3, ev.z), 1.1);
+        this.fx.ring(pos, 3.6, new Color3(1, 0.75, 0.3), 0.45);
+        this.addShake(0.15);
+        break;
       case 'ses_duvari':
         this.spawnBoom();
         this.fx.ring(pos, 5, new Color3(0.95, 0.98, 1), BOOM_DUR);
@@ -1128,7 +1161,9 @@ export class Renderer {
     const t = this.time;
     // menüde uçak kıyı boyunca denizin üstünde süzülür (kara yakın plandan kalabalık görünür)
     // kıyı ekran dışındaysa (takımada: ana kıyı x = 400) ekranın içinde kalır; yoksa uçak haritanın dışına uçuyordu
-    const tx = Math.min(coastX(this.anchorZ + 2) - 7, 3) + Math.sin(t * 0.5) * 2.5;
+    // denizsiz harita (bozkır: kıyı x = -400'e itilir, su kapalı): uçak arazinin ortasında süzülür; yoksa boşlukta uçuyordu
+    const base = this.water.mesh.isEnabled() ? Math.min(coastX(this.anchorZ + 2) - 7, 3) : 0;
+    const tx = base + Math.sin(t * 0.5) * 2.5;
     const nx = this.playerPos.x + (tx - this.playerPos.x) * Math.min(1, dt * 0.8);
     this.playerVx = (nx - this.playerPos.x) / Math.max(dt, 1e-4);
     this.playerDz = 0;
@@ -1289,6 +1324,11 @@ export class Renderer {
         case 'splash':
           // halka sonunda 0.5 + size çapına açılır: çap = 2r olsun ki görünen alan hasar alanıyla aynı olsun
           this.fx.ring(new Vector3(ev.x, ev.y, ev.z), ev.r * 2 - 0.5, new Color3(1, 0.55, 0.2));
+          // K2 kamikaze patlaması: büyük alan, gerçek patlama ve sarsıntı
+          if (ev.r >= K2_SPLASH_R) {
+            this.fx.explode(new Vector3(ev.x, ev.y, ev.z), 2.4, { chain: false });
+            this.addShake(0.25);
+          }
           break;
         case 'oz':
           this.oz.glint(this.playerPos, this.time);
@@ -2749,21 +2789,28 @@ export class Renderer {
    * 1 dünya biriminin ekrandaki boyu ölçülür, kalınlık buna bölünür (kamera/çözünürlük ölçeği değişse de sabit).
    */
   private updateShotOutline(): void {
+    const w = this.canvasW || (this.canvasW = this.canvas.clientWidth);
+    const h = this.canvasH || (this.canvasH = this.canvas.clientHeight);
+    if (w === this.lastOutlineW && h === this.lastOutlineH && this.camera.fov === this.lastOutlineFov && this.camMode === this.lastOutlineMode && this.blend >= 1) return;
     const p = this.playerPos;
     const a = this.project(p.x, p.y, p.z);
     const b = this.project(p.x + 1, p.y, p.z);
     const pxPerUnit = Math.hypot(b.x - a.x, b.y - a.y);
     if (!(pxPerUnit > 1)) return;
+    this.lastOutlineW = w;
+    this.lastOutlineH = h;
+    this.lastOutlineFov = this.camera.fov;
+    this.lastOutlineMode = this.camMode;
     // karanlık tema (temaya özel kontur rengi): düşman konturu ekranda 1 piksel ince (en az 1 piksel)
     setEnemyOutlineWidth(this.sky.enemyOutline ? Math.max(ENEMY_OUTLINE_WIDTH * pxPerUnit - 1, 1) / pxPerUnit : ENEMY_OUTLINE_WIDTH);
-    const w = SHOT_OUTLINE_PX / pxPerUnit;
-    if (Math.abs(w - this.shotOutlineW) < this.shotOutlineW * 0.02) return;
-    this.shotOutlineW = w;
-    this.fx.playerBullets.setOutlineWidth(w);
-    this.fx.enemyBullets.setOutlineWidth(w);
-    for (const m of this.bombViews.values()) m.outlineWidth = w;
-    for (const m of this.bombPool) m.outlineWidth = w;
-    for (const m of this.mamPool) m.outlineWidth = w;
+    const ow = SHOT_OUTLINE_PX / pxPerUnit;
+    if (Math.abs(ow - this.shotOutlineW) < this.shotOutlineW * 0.02) return;
+    this.shotOutlineW = ow;
+    this.fx.playerBullets.setOutlineWidth(ow);
+    this.fx.enemyBullets.setOutlineWidth(ow);
+    for (const m of this.bombViews.values()) m.outlineWidth = ow;
+    for (const m of this.bombPool) m.outlineWidth = ow;
+    for (const m of this.mamPool) m.outlineWidth = ow;
   }
 
   /** lift > 0: kara birimi (tank, bina, radar); gövde yüksekliği kadar güneş yönünde kayan yer gölgesi (gemide gölge yok) */
@@ -2959,10 +3006,12 @@ export class Renderer {
 
   /** Dünya koordinatını sahne (CSS piksel) koordinatına çevirir. */
   project(x: number, y: number, z: number): { x: number; y: number } {
-    const w = this.canvas.clientWidth;
-    const h = this.canvas.clientHeight;
-    const v = Vector3.Project(new Vector3(x, y, z), Matrix.Identity(), this.scene.getTransformMatrix(), this.camera.viewport.toGlobal(w, h));
-    return { x: v.x, y: v.y };
+    const w = this.canvasW || (this.canvasW = this.canvas.clientWidth);
+    const h = this.canvasH || (this.canvasH = this.canvas.clientHeight);
+    this.projIn.set(x, y, z);
+    this.camera.viewport.toGlobalToRef(w, h, this.projVp);
+    Vector3.ProjectToRef(this.projIn, Matrix.IdentityReadOnly, this.scene.getTransformMatrix(), this.projVp, this.projOut);
+    return { x: this.projOut.x, y: this.projOut.y };
   }
 
   /** Düşman görüntülerini (ve batan gemileri) havuza geri koyar; mermileri ve dropları gizler. */
@@ -3086,9 +3135,11 @@ export class Renderer {
    * bir öncekiyle aynıysa arazi yeniden kurulmaz; değiştiyse parçalar baştan kurulup pişirilir
    * (geçiş takılması görev giriş animasyonunun arkasında kalır). Tema yoksa varsayılan gün ışığı.
    */
-  setTheme(theme: MapTheme | undefined): void {
+  setTheme(theme: MapTheme | undefined, biome?: Biome): void {
     const p = skyPreset(theme?.sky);
     this.sky = p;
+    // düşman kontur kalınlığı temaya bağlı (updateShotOutline): önbelleği boşalt, ilk karede yeniden ölçülsün
+    this.lastOutlineW = 0;
     const dir = new Vector3(p.sunDir[0], p.sunDir[1], p.sunDir[2]).normalize();
     this.sunLight.direction = dir;
     this.sunLight.intensity = p.sunIntensity;
@@ -3115,7 +3166,19 @@ export class Renderer {
 
     const profile = resolveTerrainProfile(theme?.coast);
     this.water.setCoast(profile);
-    this.terrain.setTheme({ profile, decor: theme?.decor, grade: p.groundGrade }, theme?.sky ?? 'day');
+    // Bozkır tamamen kara (coast.offset <= -100): su ağı kapatılır, GPU'dan kazanılır
+    this.water.mesh.setEnabled(biome !== 'steppe' || profile.offset > -100);
+    // Bozkır biyomu: Akdeniz yeşili yerine sıcak Anadolu sarı-toprak bozkır tonu; harita kendi groundGrade'ini verirse üstüne biner
+    const bm: readonly [number, number, number, number] =
+      biome === 'steppe' ? (theme?.groundGrade ?? [1.14, 1.03, 0.76, 0.86]) : (theme?.groundGrade ?? [1, 1, 1, 1]);
+    const grade: [number, number, number, number] = [
+      p.groundGrade[0] * bm[0],
+      p.groundGrade[1] * bm[1],
+      p.groundGrade[2] * bm[2],
+      p.groundGrade[3] * bm[3],
+    ];
+    const lightKey = `${theme?.sky ?? 'day'}:${biome ?? 'coast'}:${bm.join(',')}`;
+    this.terrain.setTheme({ profile, decor: theme?.decor, grade }, lightKey);
     // savaş ortamı yoğunluğu: temada `warDensity` (sayı) varsa o, yoksa 1 (veri şeması değişmedi)
     this.war.setTheme(theme);
   }
@@ -3256,12 +3319,12 @@ export class Renderer {
     this.exitZ = dist;
   }
 
-  render(): void {
-    // mid/low: önceki kare süresiyle dinamik çözünürlük; değişirse yeni ölçek uygulanır.
+  render(govDtMs?: number): void {
+    // mid/low/high: önceki kare süresiyle dinamik çözünürlük; değişirse yeni ölçek uygulanır.
     // Yükleme ekranı/görev perdesi altında kare süreleri yükleme takılmalarıdır: ölçek oynatılmaz (her değişiklik
     // tuvali ve hedef dokuları yeniden kurar, telefonda ~150 ms)
     if (this.governor && !this.scaleHold) {
-      const next = this.governor.update(this.engine.getDeltaTime());
+      const next = this.governor.update(govDtMs ?? this.engine.getDeltaTime());
       if (next !== null) {
         this.curScale = next;
         this.engine.setHardwareScalingLevel(1 / next);

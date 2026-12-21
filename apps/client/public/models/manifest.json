@@ -202,6 +202,111 @@
       "rotY": 0,
       "y": 0,
       "source": "depot_blender.glb"
+    },
+    "spark_drone": {
+      "file": "spark_drone.glb",
+      "size": 1.6,
+      "rotY": 0,
+      "y": 0,
+      "source": "spark_drone_blender.glb"
+    },
+    "old_fighter": {
+      "file": "old_fighter.glb",
+      "size": 3.8,
+      "rotY": 0,
+      "y": 0,
+      "source": "old_fighter_blender.glb"
+    },
+    "crop_duster": {
+      "file": "crop_duster.glb",
+      "size": 4.2,
+      "rotY": 0,
+      "y": 0,
+      "source": "crop_duster_blender.glb"
+    },
+    "apc": {
+      "file": "apc.glb",
+      "size": 2.7,
+      "rotY": 0,
+      "y": 0,
+      "source": "apc_blender.glb"
+    },
+    "artillery": {
+      "file": "artillery.glb",
+      "size": 3.2,
+      "rotY": 0,
+      "y": 0,
+      "source": "artillery_blender.glb"
+    },
+    "spaa": {
+      "file": "spaa.glb",
+      "size": 2.6,
+      "rotY": 0,
+      "y": 0,
+      "source": "spaa_blender.glb"
+    },
+    "pylon": {
+      "file": "pylon.glb",
+      "size": 3.2,
+      "rotY": 0,
+      "y": 0,
+      "source": "pylon_blender.glb"
+    },
+    "transformer": {
+      "file": "transformer.glb",
+      "size": 3.1,
+      "rotY": 0,
+      "y": 0,
+      "source": "transformer_blender.glb"
+    },
+    "heavy_lifter": {
+      "file": "heavy_lifter.glb",
+      "size": 10.5,
+      "rotY": 0,
+      "y": 0,
+      "source": "heavy_lifter_blender.glb"
+    },
+    "harvester": {
+      "file": "harvester.glb",
+      "size": 6.8,
+      "rotY": 0,
+      "y": 0,
+      "source": "harvester_blender.glb"
+    },
+    "howitzer_base": {
+      "file": "howitzer_base.glb",
+      "size": 7.4,
+      "rotY": 0,
+      "y": 0,
+      "source": "howitzer_base_blender.glb"
+    },
+    "substation": {
+      "file": "substation.glb",
+      "size": 7.8,
+      "rotY": 0,
+      "y": 0,
+      "source": "substation_blender.glb"
+    },
+    "ace_fighter": {
+      "file": "ace_fighter.glb",
+      "size": 10.8,
+      "rotY": 0,
+      "y": 0,
+      "source": "ace_fighter_blender.glb"
+    },
+    "walker_fortress": {
+      "file": "walker_fortress.glb",
+      "size": 8.6,
+      "rotY": 0,
+      "y": 0,
+      "source": "walker_fortress_blender.glb"
+    },
+    "k2": {
+      "file": "k2.glb",
+      "size": 2,
+      "rotY": 0,
+      "y": 0,
+      "source": "k2_blender.glb"
     }
   },
   "decor": {
@@ -349,6 +454,50 @@
       {
         "file": "decor/wreck_1.glb",
         "source": "wreck_1_blender.glb"
+      }
+    ],
+    "hangar": [
+      {
+        "file": "decor/hangar_1.glb",
+        "source": "hangar_1_blender.glb"
+      }
+    ],
+    "baseWall": [
+      {
+        "file": "decor/baseWall_1.glb",
+        "source": "baseWall_1_blender.glb"
+      }
+    ],
+    "helipad": [
+      {
+        "file": "decor/helipad_1.glb",
+        "source": "helipad_1_blender.glb"
+      }
+    ],
+    "baseTile": [
+      {
+        "file": "decor/baseTile_1.glb",
+        "source": "baseTile_1_blender.glb"
+      }
+    ],
+    "chimney": [
+      {
+        "file": "decor/chimney_1.glb",
+        "source": "chimney_1_blender.glb"
+      },
+      {
+        "file": "decor/chimney_2.glb",
+        "source": "chimney_2_blender.glb"
+      },
+      {
+        "file": "decor/chimney_3.glb",
+        "source": "chimney_3_blender.glb"
+      }
+    ],
+    "caravanserai": [
+      {
+        "file": "decor/caravanserai_1.glb",
+        "source": "caravanserai_1_blender.glb"
       }
     ]
   }

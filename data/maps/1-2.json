@@ -71,7 +71,12 @@
     { "at": 633, "enemy": "swarm_drone", "pattern": "line", "count": 4, "x": 0, "width": 7 },
     { "at": 660, "enemy": "jet", "pattern": "pair", "count": 2, "x": 0 },
     { "at": 664, "enemy": "jet", "pattern": "line", "count": 1, "x": 0 },
+    { "at": 670, "enemy": "aa_gun", "pattern": "land", "count": 1, "x": 9 },
     { "at": 676, "enemy": "swarm_drone", "pattern": "snake", "count": 8, "x": 4, "entry": "arc", "side": 1 },
+    { "at": 678, "enemy": "bunker", "pattern": "land", "count": 1, "x": 12 },
+    { "at": 684, "enemy": "depot", "pattern": "land", "count": 1, "x": 7 },
+    { "at": 690, "enemy": "aa_gun", "pattern": "land", "count": 1, "x": 3 },
+    { "at": 694, "enemy": "radar", "pattern": "land", "count": 1, "x": 6 },
     { "at": 700, "enemy": "siege_tank", "pattern": "land", "count": 1, "x": 3 }
   ],
   "terrain": {
@@ -88,6 +93,12 @@
       { "at": 660, "shift": -12 },
       { "at": 800, "shift": -12 },
       { "at": 1227, "shift": 0 }
+    ],
+    "bases": [
+      { "at": 712, "x": 5, "w": 18, "l": 56, "side": -1, "hangars": 2 }
+    ],
+    "features": [
+      { "kind": "saltpans", "at": 180, "l": 78, "x": 8.9, "w": 7 }
     ]
   },
   "zones": [
@@ -98,6 +109,7 @@
     { "at": 256, "name": "İskele" },
     { "at": 478, "name": "Koyun içi" },
     { "at": 640, "name": "Onarım noktası", "hint": "hasarlıysan onarım bölgesine gir" },
+    { "at": 664, "name": "Kıyı üssü", "hint": "üssün savunmasını yık" },
     { "at": 700, "name": "Kuşatma tankı" }
   ]
 }

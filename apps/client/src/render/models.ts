@@ -43,7 +43,7 @@ let manifest: Record<string, ManifestEntry> = {};
 let decorManifest: Partial<Record<DecorKind, { file: string; light?: number; scale?: number; rotY?: number }[]>> = {};
 const containers = new Map<string, AssetContainer>();
 /** oyuncu uçağı modelleri (parlaması korunur) */
-const PLAYER_MODELS = new Set(['tb2', 'tb3', 'akinci', 'kizilelma']);
+const PLAYER_MODELS = new Set(['tb2', 'tb3', 'akinci', 'kizilelma', 'k2']);
 /** düşman GLB'lerinde güneş yansıması payı (PBR varsayılanı 1) */
 const ENEMY_SPECULAR = 0.3;
 
@@ -142,6 +142,38 @@ function mergeContainerSiblings(c: AssetContainer, scene: Scene): void {
     }
     c.meshes.push(merged);
   }
+}
+
+/**
+ * Manifest'teki bir GLB'yi (ör. 'k2': Kızılelma'nın kamikaze İHA'sı) manifest boyunda, burun +Z, tek bir
+ * çok malzemeli ağa birleştirir: mermi gibi binlerce kopyası ince örnekle (thin instance) çizilecek modeller için.
+ * Model yoksa null (çağıran yer tutucu ağı kullanır).
+ */
+export function buildMergedGlb(scene: Scene, name: string): Mesh | null {
+  const root = new TransformNode(`${name}_merge`, scene);
+  if (!instantiateGlb(name, root)) {
+    root.dispose();
+    return null;
+  }
+  const parts: Mesh[] = [];
+  for (const m of root.getChildMeshes(false)) {
+    if (!(m instanceof Mesh) || m.getTotalVertices() === 0) continue;
+    m.computeWorldMatrix(true);
+    parts.push(m);
+  }
+  let merged: Mesh | null = null;
+  try {
+    // dünya dönüşümü (ölçek, ortalama, rotY) köşelere işlenir; kök orijinde olduğu için sonuç model uzayında kalır
+    merged = parts.length ? Mesh.MergeMeshes(parts, false, true, undefined, false, true) : null;
+  } catch {
+    merged = null;
+  }
+  if (merged) {
+    merged.name = `${name}_birlesik`;
+    merged.parent = null;
+  }
+  root.dispose();
+  return merged;
 }
 
 /** GLB modeli varsa örnekler, boyutunu ve yönünü manifest kaydına göre ayarlar. */
@@ -1141,12 +1173,20 @@ export type DecorKind =
   | 'bush'
   | 'pier'
   | 'fishingBoat'
-  | 'wreck';
+  | 'wreck'
+  // düşman üssü (kodla çizilir; bkz. terrain `bases`)
+  | 'hangar'
+  | 'baseWall'
+  | 'baseTile'
+  | 'helipad'
+  // bozkır yer işaretleri (bkz. shared TerrainFeature: chimneys, caravanserai)
+  | 'chimney'
+  | 'caravanserai';
 /** Kodla çizilen yer tutucusu olan türler. Diğerleri yalnızca modeli eklenince haritada görünür. */
 /** Bu türe manifest'ten (kullanıcının eklediği) model var mı */
 export const hasCustomDecor = (kind: DecorKind): boolean => (decorManifest[kind]?.length ?? 0) > 0;
 /** Model yoksa kodla çizilen yer tutucu (yalnızca modeli eksik türler; eski kutu evler vb. artık kullanılmaz) */
-export const PLACEHOLDER_KINDS: DecorKind[] = [];
+export const PLACEHOLDER_KINDS: DecorKind[] = ['hangar', 'baseWall', 'baseTile', 'helipad'];
 
 /**
  * Hazır doğa modelleri (Quaternius – Stylized Nature MegaKit, CC0): `public/models/nature/`.
@@ -1175,6 +1215,12 @@ const DECOR_FIT: Record<DecorKind, { height?: number; length?: number }> = {
   tower: { height: 4.8 },
   cliff: { length: 3.6 },
   wreck: { length: 1.5 },
+  hangar: { length: 7 },
+  baseWall: { length: 4 },
+  baseTile: { length: 4 },
+  helipad: { length: 4.4 },
+  chimney: { height: 3.6 },
+  caravanserai: { length: 11 },
 };
 
 const natureMats = new Map<number, StandardMaterial>();
@@ -1530,6 +1576,49 @@ export function buildDecorBase(scene: Scene, kind: DecorKind): Mesh {
         ...[-2, -0.5, 1, 2.4].map((z) => paint(bake(MeshBuilder.CreateCylinder('post', { height: 1.2, diameter: 0.1, tessellation: 5 }, scene), [0.28, -0.2, z]), '#5b4532')),
       ];
       break;
+    case 'hangar': {
+      // 5 × 7 beton kaide + yarım silindir oluklu çatı; önde koyu kapı, çatıda Öz damarı
+      const roof = MeshBuilder.CreateCylinder('roof', { height: 7, diameter: 5, tessellation: 14, arc: 0.5, enclose: true }, scene);
+      parts = [
+        paint(bake(box('base', scene, 5.2, 0.25, 7.2), [0, 0.12, 0]), '#8d8b84'),
+        paint(bake(roof, [0, 0.25, 0], [Math.PI / 2, 0, Math.PI / 2]), '#6f7a6c'),
+        paint(bake(box('door', scene, 3.4, 1.9, 0.12), [0, 1.05, -3.52]), '#2b2f31'),
+        paint(bake(box('rib1', scene, 5.1, 0.08, 0.18), [0, 2.45, -1.6]), '#566053'),
+        paint(bake(box('rib2', scene, 5.1, 0.08, 0.18), [0, 2.45, 1.6]), '#566053'),
+        paint(bake(box('vein', scene, 0.22, 0.06, 5.8), [0.6, 2.52, 0.2]), '#b23ad6'),
+      ];
+      break;
+    }
+    case 'baseWall':
+      // 4 birimlik beton duvar parçası, uçlarında direk; üstünde tel
+      parts = [
+        paint(bake(box('w', scene, 4, 0.9, 0.35), [0, 0.45, 0]), '#a3a097'),
+        paint(bake(box('cap', scene, 4.05, 0.08, 0.45), [0, 0.92, 0]), '#86837b'),
+        ...[-1.95, 1.95].map((x) => paint(bake(box('p', scene, 0.4, 1.3, 0.45), [x, 0.65, 0]), '#8b887f')),
+        paint(bake(box('wire', scene, 4, 0.05, 0.05), [0, 1.2, 0]), '#3b3b3b'),
+      ];
+      break;
+    case 'baseTile':
+      // 4 × 4 beton döşeme: açık ve koyu iki yarım, kenarda derz
+      parts = [
+        paint(bake(box('t', scene, 3.96, 0.06, 3.96), [0, 0.03, 0]), '#7f7c74'),
+        paint(bake(box('t2', scene, 1.9, 0.065, 1.9), [-0.98, 0.031, 0.98]), '#78756e'),
+        paint(bake(box('t3', scene, 1.9, 0.065, 1.9), [0.98, 0.031, -0.98]), '#837f77'),
+      ];
+      break;
+    case 'helipad': {
+      // koyu daire, beyaz halka ve H
+      const disc = MeshBuilder.CreateCylinder('pad', { height: 0.07, diameter: 4.4, tessellation: 24 }, scene);
+      const ring = MeshBuilder.CreateTorus('ring', { diameter: 3.7, thickness: 0.16, tessellation: 24 }, scene);
+      parts = [
+        paint(bake(disc, [0, 0.04, 0]), '#4a4d4f'),
+        paint(bake(ring, [0, 0.09, 0], undefined, [1, 0.2, 1]), '#e8e4d8'),
+        paint(bake(box('h1', scene, 0.28, 0.04, 1.6), [-0.5, 0.1, 0]), '#e8e4d8'),
+        paint(bake(box('h2', scene, 0.28, 0.04, 1.6), [0.5, 0.1, 0]), '#e8e4d8'),
+        paint(bake(box('h3', scene, 1, 0.04, 0.26), [0, 0.1, 0]), '#e8e4d8'),
+      ];
+      break;
+    }
     case 'fishingBoat':
       parts = [
         paint(bake(box('h', scene, 0.45, 0.22, 1.1), [0, 0.08, 0]), '#f2f2f0'),

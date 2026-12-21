@@ -65,7 +65,7 @@ describe('kanat topları', () => {
     expect(up.caps).toEqual({ shield: 1 });
   });
   it('sabitler', () => {
-    expect(SHIELD_DURATION).toBe(8);
+    expect(SHIELD_DURATION).toBe(5);
     expect(CONSUMABLE_DROP_CHANCE).toBe(0.02);
   });
 });

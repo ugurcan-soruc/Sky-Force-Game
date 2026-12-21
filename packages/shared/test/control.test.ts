@@ -5,8 +5,8 @@ const idle: InputFrame = { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
 const map = { ...mapById('1-1'), terrain: undefined };
 const mk = (aircraft = 'tb2') => new World(map, aircraft, { god: true });
 /** yetenek şarjı bitmiş, düşmansız dünya */
-const openWorld = (aircraft: string): World => {
-  const w = new World({ ...map, length: 5000, spawns: [] }, aircraft, { god: true });
+const openWorld = (aircraft: string, ability?: string): World => {
+  const w = new World({ ...map, length: 5000, spawns: [] }, aircraft, { god: true, ability });
   w.player.abilityCd = 0;
   w.player.abilityLocked = false;
   return w;
@@ -112,7 +112,7 @@ describe('mutlak takip (targetX/targetZ)', () => {
   });
 
   it('fıçı tonosu hedef tutulurken süpürmeyi korur ve sonra hedefe döner', () => {
-    const w = openWorld('tb2');
+    const w = openWorld('tb2', 'fici_tonosu');
     const relZ = w.player.z - w.scroll;
     for (let i = 0; i < 10; i++) w.step(hold(w, 0, relZ));
     w.step({ ...hold(w, 0, relZ), ability: true });
@@ -128,7 +128,7 @@ describe('mutlak takip (targetX/targetZ)', () => {
   });
 
   it('Ses Duvarı ileri hamlesi hedef tutulurken korunur ve hedefe döner', () => {
-    const w = openWorld('kizilelma');
+    const w = openWorld('kizilelma', 'ses_duvari');
     const relZ = w.player.z - w.scroll;
     for (let i = 0; i < 120; i++) w.step(hold(w, 0, relZ));
     w.step({ ...hold(w, 0, relZ), ability: true });

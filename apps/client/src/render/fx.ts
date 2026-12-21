@@ -12,6 +12,7 @@ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { ParticleSystem } from '@babylonjs/core/Particles/particleSystem';
 import type { Scene } from '@babylonjs/core/scene';
 import { ENEMY_BULLET_LIFE, type Bullet } from '@gokpence/shared';
+import { buildMergedGlb } from './models';
 import { DEFAULT_PALETTE, hexToRgb, shotHalo, type RGB } from './palette';
 import { radialTexture, type FxTextures } from './textures';
 
@@ -1133,12 +1134,16 @@ class PlayerBullets {
   private readonly wing: InstancedBullets;
   /** güçlendirilmiş mermi ışıması (roketle aynı konum/yön) */
   private readonly power: InstancedBullets;
+  /** Kızılelma'nın K2 kamikaze İHA'ları (GLB modeli yoksa füze ağıyla çizilir) */
+  private readonly k2: InstancedBullets | null;
 
   constructor(scene: Scene) {
     this.glide = new InstancedBullets(buildGlideMesh(scene));
     this.missile = new InstancedBullets(buildRocketMesh(scene));
     this.wing = new InstancedBullets(buildWingGunMesh(scene));
     this.power = new InstancedBullets(buildPowerGlowMesh(scene));
+    const k2 = buildMergedGlb(scene, 'k2');
+    this.k2 = k2 ? new InstancedBullets(k2) : null;
   }
 
   /** roket/füze konturu kalınlığı (dünya birimi); renderer ekranda sabit piksel tutmak için her karede verir */
@@ -1152,6 +1157,7 @@ class PlayerBullets {
     this.missile.begin();
     this.wing.begin();
     this.power.begin();
+    this.k2?.begin();
     for (let i = 0; i < list.length; i++) {
       const b = list[i]!;
       if (b.style === 'glide') {
@@ -1170,6 +1176,8 @@ class PlayerBullets {
         if (b.power) this.power.push(b, undefined, dy, GLIDE_PITCH * pk * (b.bay ? 1.4 : 1));
       } else if (b.wingGun) {
         this.wing.push(b);
+      } else if (b.k2 && this.k2) {
+        this.k2.push(b);
       } else {
         this.missile.push(b);
         if (b.power) this.power.push(b);
@@ -1179,6 +1187,7 @@ class PlayerBullets {
     this.missile.end();
     this.wing.end();
     this.power.end();
+    this.k2?.end();
   }
 }
 
@@ -1186,6 +1195,7 @@ interface Burst {
   fire: ParticleSystem;
   smoke: ParticleSystem;
   sparks: ParticleSystem;
+  at: Vector3;
 }
 
 interface Ring {
@@ -1264,7 +1274,7 @@ export class Fx {
   private delayed: Delayed[] = [];
   private time = 0;
 
-  constructor(private scene: Scene, private tx: FxTextures) {
+  constructor(private scene: Scene, private tx: FxTextures, lite = false) {
     this.playerBullets = new PlayerBullets(scene);
     this.enemyBullets = new EnemyBullets(scene, tx, {
       impact: (pos, look) => {
@@ -1274,23 +1284,26 @@ export class Fx {
       ring: (pos, size, color) => this.ring(pos, size, color, 0.4),
     });
 
-    for (let i = 0; i < BURST_COUNT; i++) this.bursts.push(this.makeBurst(i));
-    for (let i = 0; i < HIT_COUNT; i++) this.hits.push(this.makeHit(i));
+    const nBurst = lite ? 6 : 8;
+    const nHit = lite ? 6 : 8;
+    const nSmokeT = lite ? 10 : 12;
+    const nFireT = lite ? 6 : 8;
+    for (let i = 0; i < nBurst; i++) this.bursts.push(this.makeBurst(i));
+    for (let i = 0; i < nHit; i++) this.hits.push(this.makeHit(i));
     for (let i = 0; i < METAL_COUNT; i++) this.metals.push(this.makeMetal(i));
     for (let i = 0; i < FLARE_COUNT; i++) this.flares.push(this.makeFlare(i));
     for (let i = 0; i < PUFF_COUNT; i++) this.puffs.push(this.makePuff(i));
     for (let i = 0; i < SPLASH_COUNT; i++) this.splashes.push(this.makeSplash(i));
     for (let i = 0; i < DEBRIS_COUNT; i++) this.debrisPool.push(this.makeDebris(i));
-    for (let i = 0; i < SMOKE_TRAILS; i++) this.smokeTrails.push(this.makeTrail(i, false));
-    for (let i = 0; i < FIRE_TRAILS; i++) this.fireTrails.push(this.makeTrail(i, true));
-    for (let i = 0; i < 3; i++) {
-      const l = new PointLight(`fxLight${i}`, Vector3.Zero(), scene);
-      l.diffuse = new Color3(1, 0.6, 0.25);
-      l.specular = new Color3(1, 0.6, 0.25);
-      l.range = 18;
-      l.intensity = 0;
-      this.lights.push({ light: l, t: 99 });
-    }
+    for (let i = 0; i < nSmokeT; i++) this.smokeTrails.push(this.makeTrail(i, false));
+    for (let i = 0; i < nFireT; i++) this.fireTrails.push(this.makeTrail(i, true));
+    // tek patlama ışığı: her ek PointLight tüm sahnedeki PBR gölgelendiricilerinde piksel başına ışık hesabını artırır
+    const l = new PointLight('fxLight0', Vector3.Zero(), scene);
+    l.diffuse = new Color3(1, 0.6, 0.25);
+    l.specular = new Color3(1, 0.6, 0.25);
+    l.range = 18;
+    l.intensity = 0;
+    this.lights.push({ light: l, t: 99 });
   }
 
   private makeBurst(i: number): Burst {
@@ -1358,7 +1371,11 @@ export class Fx {
     sparks.manualEmitCount = 0;
     sparks.updateSpeed = 1 / 60;
     sparks.start();
-    return { fire, smoke, sparks };
+    const at = new Vector3();
+    fire.emitter = at;
+    smoke.emitter = at;
+    sparks.emitter = at;
+    return { fire, smoke, sparks, at };
   }
 
   private makeHit(i: number): ParticleSystem {
@@ -1611,9 +1628,7 @@ export class Fx {
   /** size: 1 = dron, 2 = jet, 4 = gemi. Parçacık sayıları sistem kapasitesiyle sınırlıdır. */
   explode(pos: Vector3, size = 1, opts: ExplodeOpts = {}): void {
     const b = this.bursts[this.burstIdx++ % this.bursts.length]!;
-    for (const ps of [b.fire, b.smoke, b.sparks]) {
-      ps.emitter = pos.clone();
-    }
+    b.at.copyFrom(pos);
     const k = Math.sqrt(size);
     b.fire.minEmitPower = 1 * k;
     b.fire.maxEmitPower = 4 * k;

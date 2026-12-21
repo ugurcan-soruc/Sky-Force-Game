@@ -237,6 +237,8 @@ export interface EnemyDef {
   antiAir?: boolean;
   /** yapı: imha oranı ayrı sayılır (görev "yapıların %X'ini yık"), düşman imha oranına girmez */
   structure?: boolean;
+  /** yapı (ör. trafo): yok edilince `radius` birim içindeki yakın düşmanları (boss hariç) `time` sn susturur */
+  silences?: { radius: number; time: number };
 }
 
 /**
@@ -278,6 +280,8 @@ export interface MapTuning {
   fireInterval?: number;
   /** düşman mermi hızı çarpanı */
   bulletSpeed?: number;
+  /** düşman isabetinin hasar çarpanı (zorluk mermi sayısıyla değil, vurulunca alınan hasarla artar) */
+  damage?: number;
   /** harita başında atış aralığına ek çarpan; easeLen mesafede doğrusal olarak 1'e iner */
   easeIn?: number;
   /** easeIn'in söndüğü mesafe (birim) */
@@ -339,19 +343,55 @@ export interface DecorTheme {
   piers?: number;
 }
 
-/** Haritanın görünüm teması: kıyı biçimi (sim'i de etkiler), dekor yoğunluğu, gökyüzü. */
+/** Haritanın görünüm teması: kıyı biçimi (sim'i de etkiler), dekor yoğunluğu, gökyüzü, zemin renk tonu. */
 export interface MapTheme {
   coast?: CoastTheme;
   decor?: DecorTheme;
   sky?: SkyKind;
   /** açılış pusu (yalnız render): harita başında alçak pus, ikinci bölümün başlığı çıkınca dağılır */
   mist?: boolean;
+  /** isteğe bağlı zemin tonu çarpanı [r, g, b, doygunluk] (ör. Tuz Gölü beyaz tuz düzlüğü, Kızılırmak kızıl toprak) */
+  groundGrade?: readonly [number, number, number, number];
 }
 
 /** Harita bölüm arazisi (bkz. sim/terrain.ts). `at`: harita başından mesafe (dünya z'si). */
 export interface MapTerrain {
   coast: { at: number; shift: number; town?: number }[];
   islands?: { at: number; x: number; r: number }[];
+  /**
+   * Düşman üsleri: `at` (kaydırma mesafesi) başlayıp `l` boyunca, `x` merkezli `w` genişliğinde beton alan.
+   * İçi düzleşir, ağaç/ev girmez; `side` kenarında (−1 sol, varsayılan) `hangars` kadar hangar (varsayılan sığdığı kadar),
+   * karşı kenarda helikopter pisti, çevresinde duvar (render), girişi altta.
+   */
+  bases?: { at: number; x: number; w: number; l: number; side?: -1 | 1; hangars?: number }[];
+  /** Haritayı ayırt eden arazi öğeleri (zemine pişer; içine ev/ağaç girmez). Bkz. `TerrainFeature`. */
+  features?: TerrainFeature[];
+}
+
+/**
+ * Arazi öğesi türleri:
+ *  - river: `x` çevresinde `amp` genlikle kıvrılan, `w` genişliğinde nehir (`at`..`at+l` boyunca)
+ *  - salt: `x`, `at + l/2` merkezli, `w` × `l` boyutlu tuz düzlüğü (kenarı dalgalı elips)
+ *  - runway: `x` merkezli `w` genişliğinde, `l` uzunluğunda pist
+ *  - rail: `x` çevresinde hafif kıvrılan demiryolu (balast + raylar + traversler)
+ *  - field: `x`, `at` başlayan `w` × `l` boyutlu buğday tarlası (biçilmiş şeritli)
+ *  - chimneys: `w` × `l` alan içinde kümelenen peri bacaları (model)
+ *  - caravanserai: (`x`, `at`) noktasında kervansaray (model)
+ *  - saltpans: `w` × `l` alan içinde ızgara tuzla havuzları (kıyı tuzlası)
+ *  - bridge: `x` merkezli `w` boyunda (enine), `l` genişliğinde köprü tabliyesi (nehrin üstüne; listede nehirden sonra)
+ */
+export type TerrainFeatureKind = 'river' | 'salt' | 'runway' | 'rail' | 'field' | 'chimneys' | 'caravanserai' | 'saltpans' | 'bridge';
+
+export interface TerrainFeature {
+  kind: TerrainFeatureKind;
+  at: number;
+  l: number;
+  x: number;
+  w: number;
+  /** kıvrım genliği (river, rail) */
+  amp?: number;
+  /** kıvrım fazı (river, rail; varsayılan 0) */
+  ph?: number;
 }
 
 /** Bölüm başlığı: ekrana girerken adı (ve varsa ipucu) gösterilir. */

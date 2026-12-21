@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ECONOMY, PLAYER_VISUAL_SCALE, SCROLL_SPEED, World, effectiveCombatStats, aircraftById, applyRunRewards, createProfile, dropMultiplier, mapById, ozDropValue, xpToNext, type InputFrame, type RunResult } from '../src';
+import { ABILITY_CD_STEP, HULL_STEP, ECONOMY, PLAYER_VISUAL_SCALE, SCROLL_SPEED, World, effectiveCombatStats, aircraftById, applyRunRewards, createProfile, dropMultiplier, mapById, ozDropValue, xpToNext, type InputFrame, type RunResult } from '../src';
 
 const idle: InputFrame = { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
 
@@ -161,9 +161,9 @@ describe('yeni yükseltme kategorileri', () => {
   it('gövde, mıknatıs ve yetenek yükseltmeleri dünyaya yansır', () => {
     const base = new World(mapById('1-1'), 'tb2');
     const up = new World(mapById('1-1'), 'tb2', { upgrades: { hull: 3, magnet: 3, abilityCd: 3 } });
-    expect(up.player.maxHp).toBe(Math.round(base.player.maxHp * 1.6));
+    expect(up.player.maxHp).toBe(Math.round(base.player.maxHp * (1 + 3 * HULL_STEP)));
     expect(up.player.hp).toBe(up.player.maxHp);
-    expect(up.player.abilityMaxCd).toBeCloseTo(base.player.abilityMaxCd * 0.85 ** 3);
+    expect(up.player.abilityMaxCd).toBeCloseTo(base.player.abilityMaxCd * ABILITY_CD_STEP ** 3);
     expect(effectiveCombatStats(aircraftById('tb2').stats, { magnet: 3 }).magnetMul).toBeCloseTo(1.75);
   });
 });

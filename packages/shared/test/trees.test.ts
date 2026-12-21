@@ -26,6 +26,7 @@ import {
   type MapDef,
   type Tree,
 } from '../src';
+import { setTerrain } from '../src/sim/terrain';
 
 /**
  * Ağaçlar kara birimleri için engeldir: taç dairesi (`Tree.r`) hiçbir kara biriminin gövdesine değmez; kara araçları
@@ -34,7 +35,7 @@ import {
 const idle: InputFrame = { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
 const BIG: ReadonlySet<LandmarkKind> = new Set<LandmarkKind>(['house', 'houseDome', 'mosque', 'tower']);
 /** yapı çakışma ızgarasındaki en küçük çarpan (cliff 0,6): ağaç taban noktası bu daireye girmez */
-const PLACE_K: Record<LandmarkKind, number> = { house: 1.15, houseDome: 1.15, mosque: 0.8, tower: 0.9, cliff: 0.6, wreck: 0.7 };
+const PLACE_K: Record<LandmarkKind, number> = { house: 1.15, houseDome: 1.15, mosque: 0.8, tower: 0.9, cliff: 0.6, wreck: 0.7, hangar: 1, chimney: 1, caravanserai: 1 };
 
 const themeOf = (map: MapDef, clearings?: readonly Clearing[]): LandmarkTheme => ({
   village: map.theme?.decor?.village ?? 1,
@@ -109,6 +110,8 @@ describe('ağaç yerleşimi (shared): deterministik, kurallara uyar, açıklıkl
     const w = new World(map, 'tb2', { god: true });
     // açıklık kuralı yoğunluktan bağımsız: tam yoğunlukta sınanır (harita değeri seyrek olabilir)
     const free = { ...themeOf(map), trees: 1 };
+    // arazi öğeleri (1-2 tuzlası) ağaçları zaten kaldırır: kural öğesiz arazide sınanır
+    setTerrain(map.terrain && { ...map.terrain, features: [] });
     const lane: Clearing = { shape: 'rect', x0: 2, x1: 9, z0: 200, z1: 230 };
     const key = (t: Tree) => `${t.kind}:${t.x.toFixed(3)},${t.z.toFixed(3)}`;
     let removed = 0;

@@ -15,9 +15,12 @@ import lib
 # pişirilecek oyun adları (oyuncu uçakları ve dekor hariç)
 ENEMIES = {'swarm_drone', 'jet', 'helicopter', 'gunboat', 'corvette', 'patrol_boat', 'frigate', 'destroyer', 'gunship',
            'bomber', 'siege_tank', 'tank', 'dart_drone', 'interceptor', 'tiltrotor', 'torpedo_boat', 'submarine',
-           'sam_site', 'sub_boss', 'bomber_heavy', 'rocket_truck', 'aa_gun', 'bunker', 'radar', 'depot'}
+           'sam_site', 'sub_boss', 'bomber_heavy', 'rocket_truck', 'aa_gun', 'bunker', 'radar', 'depot',
+           'spark_drone', 'old_fighter', 'crop_duster', 'apc', 'artillery', 'spaa', 'pylon', 'transformer',
+           'heavy_lifter', 'harvester', 'howitzer_base', 'substation', 'ace_fighter', 'walker_fortress'}
 # boss modelleri: ek pas ve yağ/is lekeleri pişirilir (yalnız bunlar; normal düşmanlar etkilenmez)
-BOSSES = {'frigate', 'destroyer', 'gunship', 'bomber', 'siege_tank', 'sub_boss', 'bomber_heavy'}
+BOSSES = {'frigate', 'destroyer', 'gunship', 'bomber', 'siege_tank', 'sub_boss', 'bomber_heavy',
+          'heavy_lifter', 'harvester', 'howitzer_base', 'substation', 'ace_fighter', 'walker_fortress'}
 # savaş dekoru (yapılar, rıhtım, tekne, enkaz): kamuflajsız; kir, gölge ve kenar aşınması pişirilir
 DECOR = ('house', 'houseDome', 'mosque', 'tower', 'pier', 'fishingBoat', 'wreck')
 
