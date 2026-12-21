@@ -288,13 +288,14 @@ describe('Bölüm 1 ve 2 haritaları', () => {
     });
   });
 
-  it('her yeni haritada 1-2 garantili drop; en az biri weapon, 1-3 ve sonrasında biri heal', () => {
-    for (const id of KURGU) {
+  it('garantili drop: X-1..X-5 haritalarında 2 (weapon + heal; 1-2: heal yerine overdrive), X-6..X-10 haritalarında 3 (+ power)', () => {
+    for (const id of ALL) {
       const drops = mapById(id).spawns.filter((s) => s.drop);
-      expect(drops.length, id).toBeGreaterThanOrEqual(1);
-      expect(drops.length, id).toBeLessThanOrEqual(2);
+      const late = Number(id.split('-')[1]) >= 6;
+      expect(drops.length, id).toBe(late ? 3 : 2);
       expect(drops.some((s) => s.drop === 'weapon'), id).toBe(true);
-      if (IDS.indexOf(id) >= 2) expect(drops.some((s) => s.drop === 'heal'), id).toBe(true);
+      expect(drops.some((s) => s.drop === (id === '1-2' ? 'overdrive' : 'heal')), id).toBe(true);
+      if (late) expect(drops.some((s) => s.drop === 'power'), id).toBe(true);
     }
   });
 

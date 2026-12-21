@@ -80,7 +80,7 @@
     {"at": 282, "enemy": "sam_site", "pattern": "land", "count": 1, "x": -5.5},
     {"at": 288, "enemy": "bunker", "pattern": "land", "count": 1, "x": -5.5},
     {"at": 294, "enemy": "radar", "pattern": "land", "count": 1, "x": -5.5},
-    {"at": 297, "enemy": "dart_drone", "pattern": "stagger", "count": 5, "x": -3, "entry": "arc", "side": -1},
+    {"at": 297, "enemy": "dart_drone", "pattern": "stagger", "count": 5, "x": -3, "entry": "arc", "side": -1, "drop": "power" },
     {"at": 302, "enemy": "torpedo_boat", "pattern": "sea", "count": 2},
     {"at": 310, "enemy": "interceptor", "pattern": "pair", "count": 2, "x": 3, "entry": "arc"},
     {"at": 311, "enemy": "dart_drone", "pattern": "line", "count": 5, "x": 0, "width": 12, "entry": "arc", "side": 1},

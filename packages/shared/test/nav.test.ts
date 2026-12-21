@@ -213,6 +213,9 @@ describe('gemi şeridi ve seyri', () => {
   });
 });
 
+/** yaw titreme sayımında yön değişimi için gereken en az ters dönüş (rad; ~0,3°, gözle seçilebilir alt sınır) */
+const YAW_FLIP_AMP = 0.005;
+
 /** gemi örtüşme (gövde dikdörtgeni) ve titreme (x hızı / yaw yön değişimi sıklığı, 1 sn penceresi) gözlemcisi */
 function watcher() {
   const over = new Map<string, number>(); // çift -> ardışık örtüşme kare sayısı
@@ -257,12 +260,22 @@ function watcher() {
         const s = Math.abs(e.vx) > 0.1 ? Math.sign(e.vx) : 0;
         const fx = s !== 0 && t.sx !== 0 && s !== t.sx ? 1 : 0;
         if (s !== 0) t.sx = s;
-        const dy = (e.yaw ?? BOAT_YAW_DOWN) - t.py;
-        t.py = e.yaw ?? BOAT_YAW_DOWN;
-        // yaw ölü bandı 5e-4 rad/kare (0,03°): boss gemisinin yaklaşırken kıyı şeridine yaslanıp yaptığı görünmez kıpırtı titreme sayılmaz
-        const sy = Math.abs(dy) > 5e-4 ? Math.sign(dy) : 0;
-        const fy = sy !== 0 && t.sy !== 0 && sy !== t.sy ? 1 : 0;
-        if (sy !== 0) t.sy = sy;
+        // yaw yön değişimi histerezisle sayılır: t.py son uç noktadır; yaw ondan ters yönde YAW_FLIP_AMP'ten (~0,3°) fazla
+        // dönünce yön değişmiş sayılır. Boss gemisinin kıyıya yaslanırken ya da yan kaçışa girip çıkarken yaptığı
+        // ~0,2°'lik görünmez dalga titreme sayılmaz
+        const y = e.yaw ?? BOAT_YAW_DOWN;
+        let fy = 0;
+        if (t.sy === 0) {
+          if (Math.abs(y - t.py) > YAW_FLIP_AMP) {
+            t.sy = Math.sign(y - t.py);
+            t.py = y;
+          }
+        } else if ((y - t.py) * t.sy > 0) t.py = y;
+        else if (Math.abs(y - t.py) > YAW_FLIP_AMP) {
+          fy = 1;
+          t.sy = -t.sy;
+          t.py = y;
+        }
         t.fx.push(fx);
         t.fy.push(fy);
         if (t.fx.length > 60) {

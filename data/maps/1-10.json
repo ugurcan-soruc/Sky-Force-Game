@@ -80,7 +80,7 @@
     { "at": 408, "enemy": "helicopter", "pattern": "line", "count": 1, "x": -3, "entry": "arc" },
     { "at": 411, "enemy": "swarm_drone", "pattern": "snake", "count": 5, "x": 0 },
     { "at": 421, "enemy": "tank", "pattern": "land", "count": 2, "x": 6, "width": 3 },
-    { "at": 425, "enemy": "swarm_drone", "pattern": "snake", "count": 4, "x": 0 },
+    { "at": 425, "enemy": "swarm_drone", "pattern": "snake", "count": 4, "x": 0, "drop": "power" },
     { "at": 431, "enemy": "radar", "pattern": "land", "count": 1, "x": 5 },
     { "at": 442, "enemy": "jet", "pattern": "pair", "count": 2, "x": 0 },
     { "at": 455, "enemy": "gunboat", "pattern": "sea", "count": 1, "x": -5 },

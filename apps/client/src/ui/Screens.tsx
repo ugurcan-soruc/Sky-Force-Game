@@ -183,7 +183,7 @@ export function Result({ c }: { c: Controller }) {
           disabled={!done}
           onClick={() => c.backToMenu()}
         >
-          <span>DEVAM</span>
+          <span>ÜSSE DÖN</span>
           <small>ANA ÜS</small>
         </motion.button>
         </div>

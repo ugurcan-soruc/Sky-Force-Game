@@ -95,7 +95,7 @@
     {"at": 296, "enemy": "interceptor", "pattern": "pair", "count": 2, "x": 2},
     {"at": 307, "enemy": "dart_drone", "pattern": "line", "count": 5, "x": 0, "width": 14, "entry": "arc", "side": -1},
     {"at": 324, "enemy": "tiltrotor", "pattern": "pair", "count": 2, "x": 2, "width": 12},
-    {"at": 327, "enemy": "dart_drone", "pattern": "stagger", "count": 5, "x": -3},
+    {"at": 327, "enemy": "dart_drone", "pattern": "stagger", "count": 5, "x": -3, "drop": "power" },
     {"at": 330, "enemy": "submarine", "pattern": "sea", "count": 1},
     {"at": 354, "enemy": "interceptor", "pattern": "pair", "count": 2, "x": 0, "entry": "arc"},
     {"at": 358, "enemy": "sam_site", "pattern": "land", "count": 1, "x": -4},

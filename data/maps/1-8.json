@@ -64,7 +64,7 @@
     { "at": 402, "enemy": "radar", "pattern": "land", "count": 2, "x": -6, "width": 3 },
     { "at": 406, "enemy": "bunker", "pattern": "land", "count": 1, "x": -7 },
     { "at": 409, "enemy": "aa_gun", "pattern": "land", "count": 1, "x": -6 },
-    { "at": 411, "enemy": "swarm_drone", "pattern": "line", "count": 4, "x": 0 },
+    { "at": 411, "enemy": "swarm_drone", "pattern": "line", "count": 4, "x": 0, "drop": "power" },
     { "at": 415, "enemy": "swarm_drone", "pattern": "line", "count": 4, "x": 0 },
     { "at": 444, "enemy": "jet", "pattern": "pair", "count": 2, "x": 0 },
     { "at": 460, "enemy": "patrol_boat", "pattern": "sea", "count": 3, "x": -3 },
