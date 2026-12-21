@@ -216,11 +216,8 @@ export class Controller {
   setStoryPref(p: StoryPref, on: boolean): void {
     this.prefs[p] = on;
     saveStoryPref(p, on);
-    // görev sürerken telsiz kapatılırsa ekrandaki satır da kalkar (sonraki görevde yönetmen hiç kurulmaz)
-    if (p === 'radio' && !on) {
-      this.radio = null;
-      if (this.radioOn) this.radioLine(null);
-    }
+    // görev sürerken telsiz kapatılırsa ekrandaki satır da kalkar; yönetmen izlemeyi sürdürür, açılınca sıradaki satır gelir
+    if (p === 'radio' && !on && this.radioOn) this.radioLine(null);
   }
 
   /** Ölçülen ekran yenileme hızı (Hz: 60, 90, 120, 144...) */
@@ -459,7 +456,9 @@ export class Controller {
     this.r.setClearings(this.world.clearings);
     const ac = aircraftById(id);
     const st = storyFor(mapId);
-    this.radio = st && this.prefs.radio ? new RadioDirector(st, (line) => this.radioLine(line)) : null;
+    // telsiz yönetmeni ayar kapalıyken de kurulur ve oyunu izler; ayar yalnız satırın ekrana çıkışını açıp kapar
+    // (görev ortasında açılınca sıradaki telsiz gelir; kapalıyken geçen anlar kaçırılmış sayılır)
+    this.radio = st ? new RadioDirector(st, (line) => { if (this.prefs.radio) this.radioLine(line); }) : null;
     this.acc = 0;
     this.resetFeedback();
     this.timeScale = 1;
