@@ -132,6 +132,8 @@ export function validateMissions(map: MapDef): string[] {
   const ids = ms.map(missionId);
   if (new Set(ids).size !== ids.length) errs.push(`${map.id}: görevler tekrar ediyor`);
   for (const m of ms) {
+    // haritalar JSON: kaldırılmış bir görev türü tip denetimine takılmaz ve madalya hiç kazanılamaz
+    if (!missionLabel(m)) errs.push(`${map.id}: bilinmeyen görev türü (${missionId(m)})`);
     if (m.type === 'destroyAll' && !map.spawns.some((s) => s.enemy === m.enemy)) errs.push(`${map.id}: ${m.enemy} haritada yok`);
     if (m.type === 'structuresPct' && !map.spawns.some((s) => enemyById(s.enemy).structure)) errs.push(`${map.id}: yapı yok`);
   }

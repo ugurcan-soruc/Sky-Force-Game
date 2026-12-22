@@ -131,6 +131,6 @@
     { "type": "killPct", "value": 1 },
     { "type": "noDamage" },
     { "type": "structuresPct", "value": 0.9 },
-    { "type": "heliSafe" }
+    { "type": "chain", "value": 4 }
   ]
 }
