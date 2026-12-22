@@ -29,8 +29,8 @@ const DEFAULT_SIZE = { tb2: 4.4, tb3: 5.1, akinci: 6.4, kizilelma: 4.4, swarm_dr
 /** üçgen bütçesi: oyuncu uçağı ekranda büyük, sürü dronu küçük ve kalabalık */
 const BUDGET = { tb2: 15000, swarm_drone: 8000, jet: 15000, gunboat: 20000, helicopter: 12000, tank: 10000, corvette: 25000, frigate: 30000, destroyer: 40000 };
 /** dekor: tepeden pişirilir, oyunda hiç canlı çizilmez; bütçe yalnızca yükleme ve pişirme süresi için */
-const DECOR_KINDS = ['olive', 'cypress', 'palm', 'bush', 'rock', 'cliff', 'house', 'houseDome', 'mosque', 'tower', 'pier', 'fishingBoat', 'wreck', 'hangar', 'baseWall', 'baseTile', 'helipad', 'chimney', 'caravanserai'];
-const DECOR_BUDGET = { olive: 4000, cypress: 4000, palm: 3000, bush: 2500, rock: 2000, cliff: 4000, house: 5000, houseDome: 5000, mosque: 6000, tower: 4000, pier: 4000, fishingBoat: 4000, wreck: 4000, hangar: 4000, baseWall: 3000, baseTile: 500, helipad: 1500, chimney: 2500, caravanserai: 4000 };
+const DECOR_KINDS = ['olive', 'cypress', 'palm', 'bush', 'rock', 'cliff', 'house', 'houseDome', 'mosque', 'tower', 'pier', 'fishingBoat', 'wreck', 'hangar', 'baseWall', 'baseTile', 'helipad', 'chimney', 'caravanserai', 'bridge_arch', 'poplar', 'balloon', 'wind_turbine', 'lighthouse', 'castle', 'willow', 'oleaster', 'oak', 'juniper', 'fruitTree', 'tamarisk', 'steppeShrub'];
+const DECOR_BUDGET = { olive: 4000, cypress: 4000, palm: 3000, bush: 2500, rock: 2000, cliff: 4000, house: 5000, houseDome: 5000, mosque: 6000, tower: 4000, pier: 4000, fishingBoat: 4000, wreck: 4000, hangar: 4000, baseWall: 3000, baseTile: 500, helipad: 1500, chimney: 2500, caravanserai: 4000, bridge_arch: 4000, poplar: 4000, balloon: 2500, wind_turbine: 2000, lighthouse: 4000, castle: 6000, willow: 2000, oleaster: 2000, oak: 2000, juniper: 2000, fruitTree: 2000, tamarisk: 2000, steppeShrub: 2000 };
 const SMALL_DECOR = new Set(['bush', 'rock', 'palm', 'wreck', 'mosque']);
 const DEFAULT_BUDGET = 25000;
 const TEXTURE_PX = 1024;
