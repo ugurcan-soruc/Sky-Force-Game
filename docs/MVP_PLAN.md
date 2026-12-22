@@ -15,11 +15,11 @@ Bu, aynı sosyal platform için yapılan dördüncü web oyunu (önceki üç oyu
 |---|---|
 | Motor | Babylon.js |
 | Taraflar | Baykar uçakları; düşmanlar isimsiz |
-| Lor | Kurgusal: uzaylı istilası |
+| Lor | Kurgusal: makineleri onarıp ele geçiren kristal, Öz (2026-12-10; ilk plandaki Kovan istilası bırakıldı) |
 | Görünüm | 2.5B, tek irtifa (yüksek/alçak irtifa tasarımı kaldırıldı) |
 | Geliştirmeler | Süre ve seviye kısıtı yok, yalnızca artan maliyet |
 | Yeni uçaklar | Pilot seviyesi kısıtı var ve paralı |
-| Kampanya | ~50 harita için tasarlanır; MVP'de 2 harita yapılır |
+| Kampanya | 10 bölüm; yapılan ilk 3 bölüm 10'ar haritalı (ilk plan ~50 harita, MVP'de 2 haritaydı) |
 | Harita mekanikleri | Tamir istasyonları: üzerinde bekleyerek (sivil kurtarma kaldırıldı) |
 | Assetler | Kullanıcı yapay zekâ araçlarıyla ücretsiz üretir; promptları ben veririm |
 
@@ -45,17 +45,25 @@ Bu, aynı sosyal platform için yapılan dördüncü web oyunu (önceki üç oyu
 **Oyun sahnesi: Babylon.js.** Şunları hazır getiriyor:
 - PBR malzemeler ve glTF/GLB yükleyici
 - `DefaultRenderingPipeline`: bloom, tone mapping, renk düzeltme, keskinlik, kromatik sapma, film greni
-- GPU partikülleri (`GPUParticleSystem`) ve hazır partikül setleri
+- Partikül sistemi (oyunda `ParticleSystem` kullanılıyor)
 - Gölge üreteci
 - Inspector: tarayıcıda sahneyi canlı düzenleme ve hata ayıklama
-- Node Material Editor: shader'ları görsel olarak kurma (su ve Kovan enfeksiyon malzemesi için)
+- `ShaderMaterial`: elle yazılan shader'lar (su, zemin, pus, savaş atmosferi)
 
 **Arayüz: React + Motion.** Menü, hangar, harita, HUD ve sonuç ekranı HTML katmanında React ile yazılır, animasyonlar Motion ile yapılır.
 - **Sebep:** sayfa geçişleri, sayı sayma ve kart açılışları bu ikiliyle kolay ve akıcı yapılır.
 - **Eski yaklaşımın sorunu:** Son Hat'taki elle DOM yazımı (`shooter_oyun/apps/client/src/ui/screens.ts`) geçişlerde zorlanıyordu.
 
 **Kısıtlar:** Başlangıçta performans, boyut ve piksel oranı için kısıt yoktu; yalnızca geliştirici panelinde ölçmek için bir FPS sayacı tutuluyor. Oyun NSosyal mobil WebView'ı hedeflediği için artık mobil bütçe geçerli:
-- Ekran: dikey 9:16; `devicePixelRatio` en çok 2, gölge haritası 2048, MSAA 2×; GlowLayer yok, FXAA/sharpen/kromatik sapma/grain kapalı (bloom ve ACES kalır).
+- Ekran: dikey 9:16; `devicePixelRatio` en çok 2; GlowLayer yok, sharpen/kromatik sapma/grain kapalı.
+- Kalite katmanı cihaza göre seçilir (`apps/client/src/render/quality.ts`; `?q=high|mid|low` ile zorlanır):
+
+  | Katman | Cihaz | HDR ve bloom | Kenar yumuşatma | Gölge haritası | Çözünürlük |
+  |---|---|---|---|---|---|
+  | high | masaüstü | açık | MSAA 2× | 2048 | dinamik |
+  | mid | telefon, tablet | kapalı | FXAA | 1024 | sabit |
+  | low | yalnız elle | kapalı | yok | 1024 | dinamik, en çok 1× |
+
 - Varlık: dekor GLB'leri model başına üçgen bütçeli (2.000–6.000), GLB toplamı 36,6 MB → 9,5 MB; JS paketi Babylon alt-yol importlarıyla 9,1 MB → 3,3 MB.
 - Ayrıntı: [performans planı](superpowers/plans/2026-12-03-performance-load-optimization.md) ve [mobil dikey tasarımı](superpowers/specs/2026-12-03-mobile-portrait-webview-design.md).
 
@@ -70,19 +78,21 @@ Bu, aynı sosyal platform için yapılan dördüncü web oyunu (önceki üç oyu
 
 ## 3. Lor (kurgusal)
 
-**Kovan istilası:**
-- Gökyüzünde **Kovan** adlı uzaylı yapı belirir ve yeryüzüne spor yağdırır.
-- Sporlar ağa bağlı her makineyi ele geçirir: tank, gemi, jet, kamikaze dron. Ele geçirilen makineler biyomekanik bir görünüme bürünür (mor-yeşil parlayan damarlar).
-- Sonra organik Kovan birimleri gelir.
+Ayrıntının kaynağı hikâye sözleşmesidir: [docs/hikaye/gokpence/00_contract.md](hikaye/gokpence/00_contract.md). İlk plandaki Kovan (uzaylı istilası) fikri kullanılmıyor.
+
+**Öz:**
+- Orta Anadolu'da bir göktaşı çukurunda yeşil bir kristal bulunur. Dokunduğu makineyi onarır; adı **Öz** konur.
+- Örnekleri taşıyan araştırma gemisi *Yakamoz* Ege'de batar. Öz denizin dibinde büyür ve ağa bağlı makineleri ele geçirir: tank, gemi, jet, dron. Ele geçirilen makinelerde parlayan damarlar ve bir çekirdek görülür.
+- Öz kötü niyetli değildir: hiçbir makinenin durmasına izin vermez ve insanları makinelerden uzak tutar.
 
 **Kahramanlar ve kaynak:**
-- Kapalı devre uçuş yazılımı sayesinde enfekte olmamış **son Baykar filosu** oyuncunun tarafıdır.
-- Toplanan para birimi **Öz**: ele geçirilmiş makinelerin parlayan çekirdeklerinden düşen kristaller.
+- Ağa hiç bağlanmamış tek filo **Gökpençe** oyuncunun tarafıdır. Uçaklar insansızdır; oyuncu onları yöneten komutandır.
+- Para birimi de **Öz**'dür: vurulan makinenin çekirdeğinden kopan kristal "susar" ve kapalı devre uçaklara takılabilir. Geliştirmeler buradan gelir.
 
 **Hikâye akışı:**
-- Kampanya kıyıdan iç bölgelere uzanır. Ardından Kovan'ın kök saldığı kratere, en sonunda Kovan gemisine ulaşır.
-- Bölüm başında 3–4 karelik çizgi roman brifingi, boss sonrası kısa sahne.
-- Haritalar arasında telsiz diyalogları anlatılır. Komutan, bilim insanı ve kurtarılan siviller hikâyeyi taşır (lor; oyunda sivil kurtarma mekaniği yoktur).
+- Kampanya kıyıdan iç bölgelere, oradan kristalin ilk bulunduğu kratere uzanır. Finalde Öz yok edilmez, uyutulur.
+- Oyunda: önsöz kartları, görev öncesi brifing, görev içi telsiz, görev sonu raporu, bölgeler arası ara anlatım. Oyun hikâye için durmaz; Ayarlar'dan hikâye ve telsiz ayrı ayrı kapatılabilir.
+- Metinler `docs/hikaye/gokpence/05_scenes/` altındadır; `npm run hikaye` bunları `data/story/` verisine çevirir.
 
 ---
 
@@ -91,10 +101,12 @@ Bu, aynı sosyal platform için yapılan dördüncü web oyunu (önceki üç oyu
 ### 4.1 Hareket ve irtifa (2.5B)
 
 **Kamera ve kontrol:**
-- Kamera yukarıdan ~55° eğik bakar. Harita sürekli ileri kayar.
+- Kamera yukarıdan ~71° eğimle bakar. Harita sürekli ileri kayar.
 - Uçak ekranın alt kısmında ileri, geri, sağa ve sola serbest hareket eder.
-- Parmağın göreli sürüklemesini izler. Masaüstünde WASD, ok tuşları veya fare.
-- Ateş otomatiktir.
+- Parmağın göreli hareketini izler; gemi parmağın en az 70 px önünde durur. Masaüstünde WASD, ok tuşları veya fare.
+- Görev gemiye ilk dokunuşla ya da bir hareket tuşuyla başlar.
+- Ateş otomatiktir. Elle kullanılanlar: özel yetenek (çift dokunuş / Space), MAM (V / Enter), kalkan (B); üçünün de ekran düğmesi var.
+- **MAM:** yalnız kara ve deniz hedefine kilitlenir, menzili ekranın yarısı, bekleme 10 sn. Boss olmayan hedefe azami canının 2/3'ü kadar hasar verir.
 
 **Tek irtifa:** Eski iki katmanlı (yüksek/alçak) irtifa tasarımı kaldırıldı.
 
@@ -102,8 +114,8 @@ Bu, aynı sosyal platform için yapılan dördüncü web oyunu (önceki üç oyu
 |---|---|
 | İrtifa | Tek irtifa; geçiş düğmesi, Shift ve ikinci parmak yok |
 | Mermiler | Hava, kara ve deniz hedeflerinin hepsini vurur |
-| Düşman girişi | Jetler dahil tüm düşmanlar ekranın üstünden (karşıdan) girer |
-| Çarpışma | Düşman gövdesi çarpışınca hasar vermez; hasar mermilerden gelir |
+| Düşman girişi | Karşıdan (ekranın üstünden) ya da ekran kenarından yay çizerek; formasyonlar: çizgi, V, kademeli, yılan, çift |
+| Çarpışma | Kamikaze dron, jet ve helikopter değince düşer ve hasar verir (puan ve Öz vermez). Bazı boss'ların gövde ya da parça teması hasar verir; gemiler vermez |
 
 **Bulutlar:**
 - Varsayılan olarak çok ince, yalnızca ekran kenarlarında.
@@ -115,29 +127,33 @@ Uçak bir bölgenin üzerinde durunca etrafında bir ilerleme halkası dolar. Ha
 
 | Bölge | Bekleme | Etki |
 |---|---|---|
-| **Sahra Tamir Noktası** (dost üs, iniş pisti işareti) | Durduğun sürece | Saniyede can yeniler. Haritada 1–2 tane bulunur. Zor kademede daha az. |
-| **İkmal Kutusu Alanı** | ~1,5 sn | Yetenek bekleme süresini doldurur veya mühimmat verir (M5+). |
-| **İstihbarat Terminali** | ~3 sn | Görev hedefi. Bilgi indirilir. |
+| **Sahra Tamir Noktası** (dost üs, iniş pisti işareti) | Durduğun sürece | Saniyede azami canın %35'ini yeniler. Oyundaki tek bölge türü budur. |
+| **İkmal Kutusu Alanı** | ~1,5 sn | Yetenek bekleme süresini doldurur veya mühimmat verir. **Yapılmadı.** |
+| **İstihbarat Terminali** | ~3 sn | Görev hedefi. Bilgi indirilir. **Yapılmadı.** |
 
-### 4.3 Kampanya yapısı: 50 harita
-- **Yapı:** 10 bölüm × 5 harita. Her bölümün 5. haritası boss haritasıdır.
-- **Dünya haritası:** Haritalar animasyonlu bir dünya haritasında rotayla birbirine bağlı noktalar olarak gösterilir. Bir harita bitince uçak bir sonraki noktaya uçar, yol çizilir.
-- **Zorluk kademeleri:** Normal, Zor, Kâbus. Bir kademe, önceki kademede o bölümün madalyaları toplanınca açılır.
+### 4.3 Kampanya yapısı
+- **Yapı:** 10 bölüm. Yapılan 3 bölümün her birinde 10 harita var ve her harita boss'la biter. Boss'lar parçalıdır; canın %66'sında ve %33'ünde evre değiştirir.
+- **Sefer haritası:** Haritalar bir rota üzerinde noktalar olarak gösterilir. Bir noktaya dokununca uçak oraya uçar, altta görev kartı ve UÇ düğmesi çıkar.
+- **Zorluk kademeleri:** Normal, Zor, Kâbus. Bir haritada kademe, önceki kademede o haritanın 4 madalyası da alınınca açılır. Düşman canını, ateş sıklığını ve mermi hızını artırır.
+
+Bölüm 1–3 yapıldı; 4–10 plandır.
 
 | Bölüm | Biyom | Yeni düşman ailesi |
 |---|---|---|
-| 1. Kıyı | Ege kıyısı, liman | Dron sürüleri, hücumbot, korvet, helikopter |
-| 2. Takımada | Adalar, açık deniz | Fırkateyn, denizaltı (yüzeye çıkar), deniz mayını |
-| 3. Bozkır | Anadolu ovası | Tank kolları, topçu, uçaksavar |
+| 1. Kıyı | Ege kıyısı, liman | Kamikaze dron, jet, helikopter, devriye botu, hücumbot, korvet, tank, uçaksavar, sığınak, radar |
+| 2. Takımada | Adalar, açık deniz | Ok dronu, önleyici jet, eğik rotorlu, torpidobot, denizaltı, hava savunma bataryası |
+| 3. Bozkır | Anadolu ovası | Kıvılcım dronu, emekli avcı, ilaçlama uçağı, zırhlı araç, topçu, zırhlı uçaksavar, hat direği, trafo |
 | 4. Orman-Dağ | Karadeniz | Köprüler, vadi bataryaları, tüneller |
 | 5. Şehir | Harabe şehir | Çatı nişancıları, zırhlı konvoy, binalar |
 | 6. Kanyon | Güneydoğu | Zırhlı tren, sığınak, kum fırtınası |
 | 7. Kar | Doğu dağları | Kar fırtınası, radar istasyonları |
-| 8. Sporlu Topraklar | Kovan'ın yayıldığı bölge | Organik kuleler, spor kanonları |
-| 9. Krater | Kovan kökü | Kovan muhafızları, yeraltı kapıları |
-| 10. Kovan Gemisi | Atmosfer üstü | Kalkan çekirdekleri, final boss |
+| 8. Mor Topraklar | Öz'ün yayıldığı bölge | Belirlenmedi (eski Kovan taslağı geçersiz) |
+| 9. Krater | Öz'ün bulunduğu göktaşı krateri | Belirlenmedi |
+| 10. Çekirdek | Belirlenmedi | Belirlenmedi; final boss |
 
-**MVP'de:** Bölüm 1'in ilk 2 haritası (1-1 ve 1-2) hedeflenmişti; şu an Bölüm 1'in 5 haritasının (1-1…1-5) hepsi oynanabilir. Veri ve harita sistemi 50 haritaya göre kurulur.
+Bölüm 8 ve 10'un adları hikâye kararına göredir; `data/chapters.json` hâlâ eski adları taşıyor ("Sporlu Topraklar", "Kovan Gemisi").
+
+**Durum:** 30 harita oynanabilir ve sırayla açılır: Kıyı (1-1…1-10), Takımada (2-1…2-10), Bozkır (3-1…3-10). İlk MVP hedefi 1-1 ve 1-2 idi.
 
 ### 4.4 Görevler: her haritanın kendi seti
 Her haritada 4 madalya görevi vardır.
@@ -146,14 +162,16 @@ Her haritada 4 madalya görevi vardır.
   - "Hasar almadan bitir"
 - 2 tanesi haritaya özeldir ve aşağıdaki havuzdan seçilir. Kombinasyonlar haritadan haritaya değişir.
 
-**Görev havuzu:**
+**Oyunda olan havuz görevleri:** yapıların %X'ini yık, bir türün hepsini yok et, zincir çarpanını ×N'e çıkar, tamir noktası kullanmadan bitir, hiç MAM kullanma.
+
+**Görev havuzu (ilk plan; yukarıdakiler dışındakiler yapılmadı):**
 
 | Grup | Görevler |
 |---|---|
 | Yıkım | Yapıların %X'ini yık. Tüm köprüleri yık. Konvoyu kaçırmadan durdur. Tüm radarları kör et. |
 | Koruma | Dost kara konvoyuna eşlik et. |
 | Hedef | Gizli hedefi bul (haritada saklı bir yapı). İstihbarat terminalini indir. Mini-boss'u X sn içinde düşür. |
-| Kısıt | Tamir noktası kullanmadan bitir. Hiç bomba kullanma. |
+| Kısıt | Tamir noktası kullanmadan bitir. Hiç MAM kullanma. |
 | Beceri | Zincir çarpanını ×4'e çıkar. X Öz topla. Hiç Öz kaçırma. |
 
 **Madalyaların sağladıkları:**
@@ -163,68 +181,76 @@ Her haritada 4 madalya görevi vardır.
 
 Her haritanın görevleri `data/maps/<id>.json` içinde tanımlıdır.
 
-### 4.5 Puan (harita başına hedef 25–60 bin, boss haritalarında 80 bin ve üstü)
+### 4.5 Puan
+
+İlk hedef harita başına 25–60 bindi. Bugünkü değerlerle bot Bölüm 1'de 172–593 bin topluyor (`docs/DENGE_RAPORU.md`, 2026-12-18). Birim puanları `data/enemies.json`, genel kurallar `data/scoring.json` içindedir.
 
 | Kaynak | Puan |
 |---|---|
-| Kamikaze dron / sürü birimi | 50 |
-| Avcı jet | 150 |
-| Helikopter | 200 |
-| Tank / zırhlı araç | 300 |
-| Uçaksavar / topçu | 400 |
+| Kamikaze dron / sürü birimi | 50–70 |
+| Jet | 150–200 (ilaçlama uçağı 480) |
+| Helikopter / eğik rotorlu | 400–450 |
+| Tank / zırhlı araç | 300–320 |
+| Uçaksavar / topçu | 400–450 |
 | Yapı | 250–800 |
-| Hücumbot | 1.000 |
-| Korvet / fırkateyn | 2.000–3.000 |
-| Mini-boss | 5.000 |
-| Bölüm boss'u | 15.000 |
+| Devriye botu / torpidobot | 300–320 |
+| Hücumbot / denizaltı | 1.000–1.100 |
+| Korvet | 3.000 |
+| Boss | 6.000–25.000 |
 | Madalya | 2.000 |
 | Haritayı bitirme | 3.000 |
 
 **Çarpan ve geri bildirim:**
-- Zincir çarpanı ×1'den ×4'e çıkar. Hasar alınmadan 2 sn içinde yapılan ardışık vuruşlarla artar.
+- Zincir çarpanı ×1'den ×4'e çıkar: 2 sn içinde art arda her 8 imha bir kademe ekler.
 - Yüzen "+2.500" yazıları ve yuvarlanan puan sayacı.
-- Sonuç ekranında kalemler tek tek sayılır.
+- Sonuç ekranında kalemler tek tek sayılır; etap sonu çarpanı 1 + kazanılan madalyadır.
 
 ### 4.6 Ekonomi: Öz
 **Gelir:**
-- Öz düşmanlardan fiziksel olarak düşer ve mıknatısla toplanır. Mıknatıs çemberinin çapı uçağın kanat açıklığıdır (`stats.hit.span`; TB2 4,4 → yarıçap 2,2); Öz Mıknatısı yükseltmesi her seviyede +%25 büyütür. Kristaller harita akışının yarısıyla ileri sürüklenir, ekranda yavaş kayar.
-- **Haritalar arası artış doğrusaldır:** her harita taban gelire %3 ekler. 1. haritada ×1,0, 50. haritada ~×2,5. Ayar: `data/economy.json` → `dropGrowthPerMap`.
+- Öz düşmanlardan fiziksel olarak düşer ve mıknatısla toplanır. Mıknatıs çemberinin çapı uçağın kanat açıklığıdır (`stats.hit.span`; TB2 4,4 → yarıçap 2,2); Öz Mıknatısı yükseltmesi her seviyede +%25 büyütür. Kristaller saçıldıktan sonra yerinde kalır; ekran kaydıkça geride kalır.
+- **Haritalar arası artış doğrusaldır:** her harita taban gelire %3 ekler. 1. haritada ×1,0, 30. haritada ×1,87. Ayar: `data/economy.json` → `dropGrowthPerMap`.
 
 **Geliştirme maliyeti:**
-- Formül: `base × 1,45^seviye`. Her geliştirmede 8–10 seviye var.
-- Süre ve seviye kısıtı yok.
-- İlk 2 seviye ucuz: bir run'ın geliri 2–3 geliştirmeye yeter. Orta oyunda ~1 geliştirmeye, geç oyunda 2–4 run'da bir geliştirmeye.
+- Her geliştirmenin seviye başına sabit, artan bir fiyatı vardır (`packages/shared/src/upgrades.ts`); 2–4 seviye.
+- Uçak başına toplam 25 kademe, 34.900 Öz. Geliştirmeler 1-3 bitince açılır.
+- Süre ve pilot seviyesi kısıtı yok.
 
 **Denge raporu:** `npm run balance` şunları hesaplar (çıktı: `docs/DENGE_RAPORU.md`):
 - Harita başına gelir
 - Uçak açılış anları
 - Bir uçağı maksimuma çıkarmak için gereken run sayısı
 
+`npm run ilerleme` kampanyayı görev görev izler (`docs/ILERLEME_RAPORU.md`); `npm run zorluk` haritaları botlarla ölçer (`docs/ZORLUK_RAPORU.md`). Denge raporu 2026-12-18, ilerleme raporu 2026-12-16 tarihlidir; ikisi de Bölüm 3'ü kapsamaz.
+
 **Hedefler:**
-- TB2'yi maksimuma çıkarmak ~60–80 run sürer.
+- TB2'yi maksimuma çıkarmak: ilk hedef ~60–80 run'dı; 2026-12-18 raporunda bot 33 görevde bitiriyor.
 - Her yeni uçak, kampanyanın doğal ilerleyişinde (aşağıdaki tablo) yetişir.
 
 ### 4.7 Uçaklar (geliştirmeler uçaklar arasında aktarılmaz)
 
-| Uçak | Açılış | Yaklaşık harita | Karakter | Özgün yetenek |
-|---|---|---|---|---|
-| **TB2** | Başlangıç | — | Dengeli | **Fıçı Tonosu:** 360° kaçınma; 0,65 sn dokunulmazlık, 3,5 birim içindeki düşman mermilerini savurur, bekleme 6 sn; çift dokunuş / Space / HUD butonu |
-| **TB3** | Pilot Sv 6 + 2.000 Öz | ~8 | Çevik, hızlı ateş | **Kanat Eri:** 10 sn boyunca iki kopya dron |
-| **AKINCI** | Pilot Sv 14 + 5.500 Öz | ~20 | Ağır, çok istasyonlu | **Halı Bombardımanı:** ekran boyu bomba hattı |
-| **KIZILELMA** | Pilot Sv 25 + 16.000 Öz | ~35 | Süpersonik, hava üstünlüğü | **Ses Duvarı:** hız patlaması ve şok dalgası |
+| Uçak | Açılış | Karakter | Özgün yetenek (temel bekleme 30 sn) |
+|---|---|---|---|
+| **TB2** | Başlangıç | Dengeli | **Lazer İşaretleme:** zırhlı kara araçlarını işaretler, 2 MAM-L bırakır |
+| **TB3** | Pilot Sv 8 + 7.500 Öz | Çevik, hızlı ateş | **İHA-122 Süpersonik Vuruş:** 2 İHA-122 en kalabalık kara/deniz kümelerini vurur |
+| **AKINCI** | Pilot Sv 18 + 30.000 Öz | Ağır, çok istasyonlu | **TOLUN-P & İHA-300:** ekrandaki sığınakları, kara ve deniz birimlerini vurur |
+| **KIZILELMA** | Pilot Sv 30 + 75.000 Öz | Süpersonik, hava üstünlüğü | **GÖKDOĞAN & TEBER:** 4 GÖKDOĞAN hava hedeflerine, TEBER-82 bir kara/deniz hedefine gider |
 
+- **Eski yetenekler:** Fıçı Tonosu, Kanat Eri, Halı Bombardımanı ve Ses Duvarı artık hiçbir uçakta seçili değil; kodda duruyorlar.
 - **Geliştirici modu:** "Tüm uçakları aç (görünüm)" anahtarı vardır.
   - Kilitli uçaklar hangarda seçilebilir ve göreve götürülebilir.
   - Gerçek kayıt değişmez: açılış, Öz ve geliştirmeler etkilenmez. Gökkalkan'daki "tüm kilitleri aç (görünüm)" deseni kullanılır.
   - Panelde ayrıca seçili uçağın geliştirme seviyelerini geçici olarak ayarlamak için kaydırıcılar bulunur.
-- **Açılış bedeli kuralı (2026-12-05):** Pilot seviyesi asıl kapıdır. Öz bedeli, gelirinin hepsini biriktiren oyuncunun o seviyeye ulaştığı görevde karşılanacak kadardır (denge raporu, bot): TB3 ~5, Akıncı ~15, Kızılelma ~47 görev. Gelirinin yarısını yükseltmelere ayıran oyuncu yaklaşık iki katı sürede açar. Yeni haritalar geliri artırdıkça (M5/M6) bedeller yeniden ölçülür.
+- **Açılış bedeli kuralı (2026-12-05):** Pilot seviyesi asıl kapıdır. O tarihte Öz bedeli, gelirinin hepsini biriktiren oyuncunun o seviyeye ulaştığı görevde karşılanacak kadar seçilmişti. Bedeller ve seviyeler sonradan yükseltildi; güncel görev sayıları denge ve ilerleme raporlarındadır. Yeni haritalar geliri artırdıkça bedeller yeniden ölçülür.
 - **Pilot seviyesi:** Hesaba bağlı XP'dir (puan ve madalyalardan gelir). Yalnızca uçak kilitlerini açar.
 - **Uçağa özel geliştirme kategorileri:**
-  - **Ana Silah:** atış hızı, roket sayısı (hasar, namlu/yayılım ileride)
-  - **Gövde:** can, zırh, tamir hızı (tamir noktasında)
-  - **Mühimmat:** füze (hava), bomba (kara/deniz), güdüm
-  - **Destek:** yardımcı dron, kamikaze dron, Öz mıknatısı
-  - **Yetenek:** özgün yetenek ve ikincil yetenek yuvası (EMP, acil kalkan)
+  - **Ana Silah:** atış hızı (4 seviye), roket hasarı (3), kanat topları (3)
+  - **Gövde:** gövde zırhı (3)
+  - **Mühimmat:** mühimmat tipi (2): alan hasarı, son seviyede güdümlü füze rampası
+  - **Destek:** Öz mıknatısı (3)
+  - **Yetenek:** yetenek bekleme (4); seviye başına 2,5 sn kısaltır
+  - **Sarf:** kalkan (3)
+  - Yapılmayanlar: yardımcı dron, ikincil yetenek yuvası, tamir hızı
+- **Drop'lar (görev içi, geçici):** silah, overdrive, onarım, güçlendirilmiş mermi, delici roket, Öz mıknatısı, kalkan.
 
 ---
 
@@ -232,7 +258,8 @@ Her haritanın görevleri `data/maps/<id>.json` içinde tanımlıdır.
 
 **Modeller:**
 - Yapay zekâ ile üretilen GLB modeller kullanılır (bkz. bölüm 6).
-- Kovan "enfeksiyonu": Node Material ile emissive damarlar ve nabız gibi atan parıltı. Bir malzeme tüm düşmanlara uygulanır, böylece farklı kaynaklardan gelen modeller tek bir görsel dile bağlanır.
+- Öz bulaşması: gövde tonu, parlayan damar ve çekirdek rengi bölüme göre değişir (`data/chapters.json` → `palette`, `apps/client/src/render/palette.ts`). Farklı kaynaklardan gelen modelleri tek bir görsel dile bağlar.
+- Boss'lar, dekorların bir bölümü ve mühimmatlar Blender betikleriyle üretilir (`tools/blender/`).
 
 **Arazi:**
 - Biyom başına hazır parçalar (chunk) uç uca eklenir.
@@ -240,13 +267,13 @@ Her haritanın görevleri `data/maps/<id>.json` içinde tanımlıdır.
 - Deniz için animasyonlu su malzemesi, kıyı köpüğü ve gemi izi.
 
 **Işık ve efektler:**
-- Biyom başına renk paleti (LUT), ACES tone mapping, bloom, güneş ışığı ve gölge.
-- GPU partikülleri: patlama, duman izi, kıvılcım, su sıçraması.
+- Renk eğrileri (`ColorCurves`), ACES tone mapping, bloom (yalnız high katmanı), güneş ışığı ve gölge.
+- Partiküller: patlama, duman izi, kıvılcım, su sıçraması.
 - Vuruş anında beyaz flaş, ekran sarsıntısı, uçağın yatması.
 - Düşen düşman duman izi bırakır, gemi yan yatıp batar.
 
 **Menü ve geçişler (hiçbir ekran anında açılıp kapanmaz):**
-- **Hangar:** Menünün arkasında 3B bir hangar var. Seçili uçak döner, geliştirme alındığında parça parlar.
+- **Hangar:** Arka plan Blender'da çizilmiş bir hangar görselidir (`tools/blender/hangar_sahne.py`), seçili uçak önünde 3B gösterilir.
 - **Ekranlar arası geçiş:** Menü, dünya haritası ve görev arasında kamera uçuşu ile shader silme efekti kullanılır.
 - **Görev sonu akışı:**
   1. Ağır çekim yapılır, ekran kararır.
@@ -256,9 +283,9 @@ Her haritanın görevleri `data/maps/<id>.json` içinde tanımlıdır.
   5. Dünya haritasında uçak bir sonraki noktaya uçar.
 
 **Yazı tipi (dijital/robotik):**
-- Ücretsiz OFL lisanslı fontlar kullanılır. Fontlar repoya gömülür, `public/fonts/` altında durur, internetten çekilmez.
-- **Başlıklar ve butonlar:** Chakra Petch veya Orbitron. Orbitron yalnızca Türkçe karakterleri (ğ, ş, ı, İ) destekliyorsa kullanılır.
-- **Gövde metni:** Rajdhani veya Exo 2.
+- Ücretsiz OFL lisanslı fontlar kullanılır. Fontlar `@fontsource` paketleriyle oyuna gömülür, internetten çekilmez.
+- **Başlıklar ve butonlar:** Chakra Petch.
+- **Gövde metni:** Rajdhani.
 - **Puan, sayaç ve HUD rakamları:** Share Tech Mono (sabit genişlikli, dijital görünüm). Sabit genişlik sayesinde sayı sayılırken rakamlar titremez.
 - M0'da Türkçe karakter testi yapılır: "ĞÜŞİÖÇ ğüşıöç".
 
@@ -309,22 +336,25 @@ Her haritanın görevleri `data/maps/<id>.json` içinde tanımlıdır.
 
 ```
 Sky-Force-Game/
-  data/                 aircraft, enemies, scoring, chapters, economy (Öz ve XP ayarları); missions (görev havuzu, henüz ayrı dosya yok);
-                        geliştirme kataloğu `packages/shared/src/upgrades.ts` içinde,
-                        maps/1-1.json … (zaman çizelgesi: spawn, bölge, yapı, tamir noktası, görevler)
+  data/                 aircraft, enemies, scoring, chapters, economy (Öz ve XP ayarları)
+                        maps/<id>.json (zaman çizelgesi: spawn, bölge, yapı, tamir noktası, görevler)
+                        story/<id>.json (`npm run hikaye` üretir)
   packages/shared/src/
-    sim/                dünya, hareket, mermi, çarpışma, spawn, bekleme bölgeleri, puan/zincir, görev takibi
-    meta/               ekonomi, geliştirme maliyeti, pilot XP, kilitler (şimdilik `upgrades.ts` ve ilgili modüllerde)
-    profile.ts, rng.ts, data.ts
+    sim/                dünya, hareket, mermi, çarpışma, spawn, arazi, yerleşim, bot
+    upgrades.ts, economy.ts, missions.ts, difficulty.ts, consumables.ts, scoring.ts, story.ts
+    profile.ts, rng.ts, data.ts, types.ts
   apps/client/src/
     render/             Babylon: motor, kamera, chunk akışı, model yükleme ve yer tutucu, malzemeler, fx, pipeline
-    ui/                 React + Motion: Hangar, Dünya Haritası, Geliştirme, Brifing, HUD, Sonuç, geçiş yöneticisi
+    ui/                 React + Motion: menü, hangar, sefer haritası, hikâye, HUD, sonuç, ayarlar
     game/               denetleyici (durum makinesi: menü → brifing → görev → sonuç → harita)
     input/              sürükleme, çift dokunuş ve klavye girişi
+    audio/              müzik ve ses efektleri
+    perf/               cihazda ölçüm (?perf=1)
     platform/           PlatformAdapter
     dev/                geliştirici paneli (+ Babylon Inspector)
   assets/raw/           kullanıcının ürettiği ham GLB ve görseller
-  tools/assets/  tools/balance/  tools/paket/
+  tools/                assets, balans, blender, harita, hikaye, karakter, kontrol, paket, ses
+  docs/hikaye/          hikâye sözleşmesi, karakterler, sahne metinleri
   docs/MVP_PLAN.md, CHANGELOG.md, GELISTIRME_NOTLARI.md, ASSET_PROMPTS.md, ASSETS_LICENSES.md
 ```
 
@@ -347,12 +377,12 @@ Render katmanı Three.js'ten Babylon'a geçtiği için oradan kod alınmaz.
 | **M1** | Çekirdek döngü | Kaydırma, ateş, 5 düşman (dron, jet, helikopter, hücumbot, korvet), puan, zincir, yüzen yazılar, sonuç ekranı | Tamam |
 | **M2** | Bölgeler ve hedefler | Kara ve deniz hedefleri, yapılar, tamir noktası, görev havuzu altyapısı, 4 madalya (irtifa geçişi ve sivil kurtarma sonradan kaldırıldı) | Tamam |
 | **M3** | Ekonomi ve Hangar | Öz ve mıknatıs, TB2'nin 5 kategorideki geliştirmeleri, kayıt, denge raporu. Dört uçağın taslak verisi ve yer tutucu modelleri hazır olur; geliştirici modunda hepsi oynanabilir. | Tamam |
-| **M4** | Dünya haritası ve 2 harita (**MVP sonu**) | Harita 1-1 ve 1-2 kendi görev setleriyle. Bölüm 1 brifingi, yardımcı ve kamikaze dron, haritalar arası animasyon. | Kısmen: Bölüm 1'in 5 haritası (1-1…1-5) var; dünya haritası animasyonu, brifing, yardımcı/kamikaze dron yok |
-| M5 | Bölüm 1 tamamı | 1-3…1-5, ilk boss, zorluk kademeleri, ikmal ve istihbarat bölgeleri | Kısmen: 1-3…1-5 haritaları yapıldı; ilk boss, zorluk kademeleri, ikmal/istihbarat bölgeleri yok |
-| M6 | Filo | Pilot seviyesi, TB3, AKINCI ve KIZILELMA, özgün yetenekler | Kısmen (özgün yetenekler 2026-12-05) |
-| M7 | Cila | Ses, müzik, titreşim, öğretici, grafik ayarı, performans | Yok |
-| M8 | Platform | Sosyal platform adaptörü, liderlik tablosu, paylaşım | Yok |
-| M9+ | İçerik | Kalan bölümler, her biri ~5 harita, 1 yeni düşman ailesi ve 1 boss | Yok |
+| **M4** | Dünya haritası ve 2 harita (**MVP sonu**) | Harita 1-1 ve 1-2 kendi görev setleriyle. Bölüm 1 brifingi, yardımcı ve kamikaze dron, haritalar arası animasyon. | Tamam: sefer haritası, brifing ve telsiz var. Kamikaze dron düşman oldu; yardımcı dron yapılmadı |
+| M5 | Bölüm 1 tamamı | 1-3…1-5, ilk boss, zorluk kademeleri, ikmal ve istihbarat bölgeleri | Tamam: 10 harita (1-1…1-10), boss'lar ve zorluk kademeleri. İkmal ve istihbarat bölgeleri yapılmadı |
+| M6 | Filo | Pilot seviyesi, TB3, AKINCI ve KIZILELMA, özgün yetenekler | Tamam (yeni yetenekler 2026-12-21) |
+| M7 | Cila | Ses, müzik, titreşim, öğretici, grafik ayarı, performans | Kısmen: ses, müzik, hangar tanıtımı, FPS ayarı, kalite katmanları ve ölçüm var; titreşim ve elle grafik ayarı yok |
+| M8 | Platform | Sosyal platform adaptörü, liderlik tablosu, paylaşım | Yok: arayüz (`PlatformAdapter`) hazır, yalnız yerel kayıt adaptörü var |
+| M9+ | İçerik | Kalan bölümler, her biri 1 yeni düşman ailesi ve kendi boss'larıyla | Kısmen: Bölüm 2 ve 3 tamam (20 harita); 4–10 yok |
 
 Her kilometre taşından sonra `CHANGELOG.md` ve `GELISTIRME_NOTLARI.md` güncellenir. Her taşta kullanıcıya o aşamanın asset promptları verilir.
 
@@ -365,9 +395,10 @@ Her kilometre taşından sonra `CHANGELOG.md` ve `GELISTIRME_NOTLARI.md` güncel
   - Bekleme bölgesi süreleri
   - Maliyet eğrisi ve kilitler
   - Spawn zaman çizelgesinin determinizmi
-  - Harita JSON şema doğrulaması: 50 haritalık yapıda veri hataları erken yakalanır
+  - Harita verisi doğrulaması: veri hataları erken yakalanır
 - **Tip ve denge:**
   - `npm run typecheck`
-  - `npm run balance`: harita puanı 25–60 bin aralığında mı, gelir eğrisi ve uçak açılış haritası hedefte mi
+  - `npm run balance`, `npm run ilerleme`: gelir eğrisi ve uçak açılışları hedefte mi
+  - `npm run zorluk`, `npm run bosluk`: haritalar bitirilebiliyor mu, düşmansız uzun aralık var mı
 - **Oyun içi kontrol:** `npm run dev` ile yerleşik tarayıcıda oynanır ve ekran görüntüsü alınır. Geçişlerin animasyonlu olduğu ve bulutların oynanışı kapatmadığı gözle kontrol edilir.
 - **Paket:** `npm run paket` ile `release/` altında zip oluşur.

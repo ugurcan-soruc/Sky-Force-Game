@@ -2,16 +2,33 @@
 
 Dikey (9:16) ekranda, NSosyal mobil WebView'ı hedefleyen 2.5B dikey kaydırmalı web shooter: harita ekranda yukarı akar. Telefonda tam ekran; masaüstü tarayıcıda ortada 9:16 çerçevede açılır.
 
-- **Konu:** Gökyüzünde beliren uzaylı **Kovan**, insanlığın makinelerini ele geçirdi. Enfekte olmamış son Baykar filosuyla kıyıdan Kovan'ın köküne uzanan 50 haritalık kampanyada savaşırsın.
+- **Konu:** Eski bir göktaşı çukurunda bulunan yeşil kristal **Öz**, onu taşıyan *Yakamoz* gemisi Ege'de batınca denize karıştı ve ağa bağlı bütün makineleri ele geçirdi. Hiçbir ağa bağlanmamış tek filo olan **Gökpençe**'nin komutanısın: kıyıdan kratere uzanan 10 bölümlük kampanyada savaşırsın.
 - **Oynanış:**
-  - Ateş otomatik, uçak parmağı takip eder.
-  - TB2'nin yeteneği **Fıçı Tonosu**: 0,65 sn'lik 360° yatış; bu sürede dokunulmazsın ve yakındaki (3,5 birim) düşman mermileri savrulur, bekleme 6 sn. Tetikleme: ekrana çift dokunuş, Space ya da HUD'daki sağ alt buton.
-  - Diğer uçakların yetenekleri: TB3 **Kanat Eri** (8 sn iki kanat eri yanında uçup ateş eder, bekleme 14 sn), Akıncı **Halı Bombardımanı** (ekran genişliğinde 7 bombalık hat, bekleme 12 sn), Kızılelma **Ses Duvarı** (1 sn süpersonik hamle ve dokunulmazlık; şok dalgası yakındaki mermileri siler ve hasar verir, bekleme 9 sn). Ayrıntı: [yetenek tasarımı](docs/superpowers/specs/2026-12-05-ucak-yetenekleri-design.md).
-  - Düşman düşünce **drop** düşebilir: silah (+1 roket salvosu), overdrive (10 sn güdümlü + daha seri atış), onarım (+30 gövde).
-  - Her haritada 4 görev madalyası var.
+  - Ateş otomatiktir. Görev, gemiye ilk dokunuşla (ya da bir hareket tuşuyla) başlar; gemi parmağı arkadan sıçramadan takip eder.
+
+    | Eylem | Dokunmatik | Klavye |
+    |---|---|---|
+    | Hareket | sürükleme | WASD / oklar |
+    | Özel yetenek | çift dokunuş ya da düğme | Space |
+    | MAM (yer mühimmatı) | düğme | V / Enter |
+    | Kalkan | düğme | B |
+    | Duraklat | düğme | Esc / P |
+
+  - Dört uçak var; her birinin özel yeteneği farklıdır (temel bekleme 30 sn):
+
+    | Uçak | Açılış | Yetenek |
+    |---|---|---|
+    | TB2 | baştan açık | **Lazer İşaretleme**: zırhlı kara araçlarını işaretler, 2 MAM-L bırakır |
+    | TB3 | seviye 8 + 7.500 Öz | **İHA-122 Süpersonik Vuruş**: 2 İHA-122 en kalabalık kara/deniz kümelerini vurur |
+    | AKINCI | seviye 18 + 30.000 Öz | **TOLUN-P & İHA-300**: ekrandaki sığınakları, kara ve deniz birimlerini vurur |
+    | KIZILELMA | seviye 30 + 75.000 Öz | **GÖKDOĞAN & TEBER**: 4 GÖKDOĞAN hava hedeflerine, TEBER-82 bir kara/deniz hedefine gider |
+
+  - **MAM** (bekleme 10 sn) yalnız kara ve deniz hedeflerine kilitlenir; menzili ekranın yarısıdır.
+  - Düşman düşünce **drop** düşebilir: silah (+1 roket, en çok 3; sonrası atış hızı), overdrive (8 sn güdümlü ve daha seri atış), onarım (azami canın %30'u), güçlendirilmiş mermi (8 sn, 1,5 kat hasar), delici roket (8 sn), Öz mıknatısı (8 sn) ve kalkan.
+  - Her haritada 4 görev madalyası ve 3 zorluk kademesi (Normal, Zor, Kâbus) var. Bir kademede 4 madalyanın hepsi alınınca sonraki kademe açılır.
   - Düşmanlar **Öz** kristali saçar; çapı uçağın kanat açıklığı olan çembere giren kristal mıknatısla çekilip toplanır (Destek → Öz Mıknatısı çemberi büyütür). Görev sonunda Öz, pilot XP ve seviye verilir.
-  - Hangar'da Öz ile TB2'ye 5 kategoride geliştirme alınır: Ana Silah (atış hızı, roket sayısı), Gövde, Mühimmat (MAM-C, MAM-L, MAM-T), Destek (Öz mıknatısı), Yetenek (bekleme).
-  - Bölüm 1'in 5 haritası (1-1…1-5) oynanabilir; sırayla açılır. Tüm düşmanlar (jetler dahil) ekranın üstünden girer.
+  - Hangar'da her uçak Öz ile ayrı geliştirilir; geliştirmeler 1-3 bitince açılır. 6 kategori: Ana Silah (atış hızı, roket hasarı, kanat topları), Gövde (zırh), Mühimmat (alan hasarı, güdümlü füze rampası), Destek (Öz mıknatısı), Yetenek (bekleme), Sarf (kalkan).
+  - İlk 3 bölümün 30 haritası oynanabilir ve sırayla açılır: Kıyı (1-1…1-10), Takımada (2-1…2-10), Bozkır (3-1…3-10). Her haritada boss var. Bölüm 4-10'un haritaları henüz yok.
 
 Tasarım ve yol haritası: [docs/MVP_PLAN.md](docs/MVP_PLAN.md) · Değişiklikler: [docs/CHANGELOG.md](docs/CHANGELOG.md) · Asset promptları: [docs/ASSET_PROMPTS.md](docs/ASSET_PROMPTS.md) · Tasarım belgeleri ve uygulama planları: [docs/superpowers/](docs/superpowers/)
 
@@ -29,6 +46,12 @@ npm run model -- <ad> <dosya.glb> [boy] [dönüş]   # yapay zekâ ile üretilen
 npm run doku -- <ad> <resim|glb> [malzeme] [px]   # zemin dokusu ekler (public/textures/ground/<ad>.jpg)
 npm run aydinlat -- <model.glb> [100]              # çok koyu dokulu modeli aydınlatır (yerinde)
 npm run varliklar  # assets/raw'daki ham dosyalardan eksik modelleri ve dokuları üretir (--hepsi: hepsini baştan üretir)
+npm run lod        # uzun 3B dekorların düşük üçgenli sürümlerini üretir (models/decor/lod/)
+npm run hikaye     # docs/hikaye/gokpence/05_scenes/*.md → data/story/*.json (JSON'lar elle düzenlenmez)
+npm run balance    # denge raporu: Öz/XP geliri ve maliyetler (docs/DENGE_RAPORU.md)
+npm run ilerleme   # kampanya ilerleme simülasyonu
+npm run zorluk     # haritaları botlarla oynatıp zorluğu ölçer
+npm run bosluk     # haritalardaki düşmansız uzun aralıkları listeler
 npm run kontrol    # bağımlılıklar yalnızca bu klasörden mi çözülüyor (dev/test/typecheck/build öncesi otomatik)
 ```
 
@@ -78,20 +101,27 @@ apps/client/assets/audio/
 ## Yapı
 
 ```
-data/                 denge verisi (JSON): uçaklar, düşmanlar, puan, bölümler, haritalar (maps/<id>.json)
+data/                 denge verisi (JSON): uçaklar, düşmanlar, puan, ekonomi, bölümler, haritalar (maps/<id>.json), hikâye (story/<id>.json, üretilir)
 packages/shared/      render'dan bağımsız, deterministik oyun mantığı (sim/: dünya, arazi fonksiyonları; upgrades.ts: Hangar geliştirme kataloğu ve satın alma)
 apps/client/
   src/render/         Babylon.js: sahne, arazi, su shader'ı, bulutlar, modeller, efektler, post-processing
-  src/ui/             React + Motion: menü, HUD, görev bandı, sonuç, duraklatma
+  src/ui/             React + Motion: menü, dünya haritası, Hangar, hikâye, HUD, sonuç, ayarlar
   src/game/           akış denetleyicisi (menü → giriş → oyun → çıkış → sonuç) ve arayüz deposu
   src/input/          sürükleme, çift dokunuş, klavye
+  src/audio/          müzik ve ses efektleri
+  src/perf/           cihazda ölçüm (?perf=1)
   src/platform/       sosyal platform köprüsü (PlatformAdapter; varsayılan localStorage)
   src/dev/            geliştirici paneli
   public/models/      GLB modeller + manifest.json
 assets/raw/           ham modeller ve dokular (git'te yok)
 assets/dokular.json   zemin dokularının tarifi
 tools/assets/         model/doku ekleme, aydınlatma, yeniden üretim (varliklar)
+tools/balans/         denge, zorluk, ilerleme ve boşluk ölçümleri
+tools/blender/        modelleri üreten Blender betikleri
+tools/hikaye/         hikâye metnini oyun verisine çevirme
+tools/harita/, karakter/, ses/, kontrol/   harita özellikleri, portreler, ses üretimi, bağımlılık denetimi
 tools/paket/          paketleme
+docs/hikaye/          hikâye metinleri
 docs/superpowers/     specs/ (tasarım belgeleri) ve plans/ (uygulama planları)
 ```
 
@@ -101,9 +131,9 @@ docs/superpowers/     specs/ (tasarım belgeleri) ve plans/ (uygulama planları)
 
 ## Cihazda ölçüm
 
-Gerçek telefonda ya da NSosyal WebView'ında performans ölçmek için (ayrıntı: [cihaz testi tasarımı](docs/superpowers/specs/2026-12-05-nsosyal-cihaz-testi-design.md)):
+Gerçek telefonda ya da NSosyal WebView'ında performans ölçmek için:
 - `?perf=1`: sağ üstte canlı panel (FPS, kare ms, render ms, draw call, üçgen, heap). Oyuncu sürümünde de açılır.
-- `?perf=1&bot=1`: ölçüm turu. 1-1'i TB2 ile, ölümsüz botla 90 sn oynar, sonra rapor gösterir. Her cihazda aynı sahne ölçülür. Kayda hiçbir şey yazmaz (Öz, XP, madalya, en iyi puan değişmez).
+- `?perf=1&bot=1`: ölçüm turu. 1-1'i TB2 ile, ölümsüz botla harita bitene dek (en çok 6 dk) oynar, sonra rapor gösterir; `&map=2-1` başka harita seçer. Her cihazda aynı sahne ölçülür. Kayda hiçbir şey yazmaz (Öz, XP, madalya, en iyi puan değişmez).
 - Dev sunucusu (`npm run dev`, yerel ağa açık) ya da `build:dev` + `vite preview --host` ile açıldıysa rapor PC'ye de yazılır: `.cache/perf/<tarih>-<cihaz>.json`. Telefon PC ile aynı Wi-Fi'de `http://<PC-IP>:5176/?perf=1&bot=1` adresini açar; Windows güvenlik duvarında 5176 portuna yerel ağ izni gerekir.
 - Kıyas için geliştirici panelindeki bulut, bloom ve dekor ayarları varsayılanda olmalı.
 
@@ -111,6 +141,7 @@ Gerçek telefonda ya da NSosyal WebView'ında performans ölçmek için (ayrınt
 
 `npm run dev` ortamında sol üstteki **DEV** butonuyla açılır. Oyuncu sürümünde yoktur.
 - Ölümsüzlük, tek vuruş, oyun hızı, hepsini öldür, haritayı bitir.
+- Görevde güçlendirme verme; sonraki görev için geliştirme seviyelerini deneme (kayıt değişmez).
 - **Tüm uçakları aç (görünüm):** kilitli uçaklar seçilip oynanabilir, kayıt değişmez.
 - FPS sayacı, bulut yoğunluğu (0 = kapalı), bloom, kamera yüksekliği/mesafesi, Babylon Inspector. FOV kaydırıcısı dikey kamerada etkisiz: görüş açısı `VISIBLE_WIDTH`'ten hesaplanır.
 - Dekor ayarları (gölge, çimen/kum/çakıl dokusu), profili sıfırlama.
