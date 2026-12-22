@@ -9,7 +9,8 @@
 //   insan : klavye hızıyla, 0,15 sn'de bir karar veren, yalnız ~1,6 sn ilerisini gören kaçak bot (orta oyuncu)
 //   usta  : World.escapeAim ile kaçan (escape.helpers.dodge) süper-insan bot; isabet beklenmez (kaçış garantisi)
 //   acemi : kaçmaz, yalnız düşmanın hizasına gider (alt sınır)
-// Her bot onarım bölgesine ve güçlendirme/can paketine gider (yaralıysa). Hiçbiri yetenek/bomba kullanmaz.
+// Her bot onarım bölgesine ve güçlendirme/can paketine gider (yaralıysa). Uçağın İHA gücünü hedefi varken kullanır
+// (bkz. wantsAbility; --yetenek hayir ile kapatılır); bomba kullanmaz.
 // Ölçüm dakikalar sürer; paralel koşma, tek süreç.
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -44,6 +45,14 @@ const UP_STEPS = [
   ['2-3', { munition: 1 }],
   ['2-4', { shield: 2 }],
   ['2-5', { hull: 3 }],
+  // 2-6 sonrası: 30 haritalık kampanyanın ilerleme simülasyonundan (npm run ilerleme mantığı, REPLAYS 0; 2026-12-21)
+  ['2-6', { damage: 3 }],
+  ['2-8', { wingGun: 3 }],
+  ['2-9', { fireRate: 4 }],
+  ['3-1', { abilityCd: 3 }],
+  ['3-2', { munition: 2 }],
+  ['3-4', { shield: 3 }],
+  ['3-7', { abilityCd: 4 }],
 ];
 const UP_MODE = arg('up', 'yok');
 const mapOrder = (id) => {
@@ -55,14 +64,29 @@ const AC = arg('ac', 'tb2');
 /** --yetenek evet: bot özel yeteneği hazır olunca ve işe yarayacağı anda kullanır (varsayılan evet) */
 const USE_ABILITY = arg('yetenek', 'evet') !== 'hayir';
 /**
- * Yeteneğe basma kararı: hazırsa ve ekranda yeterince iş varsa. Elektronik Harp yakın mermi yoğunluğunda,
- * saldırı yetenekleri (Kanat Eri, Hedef İşaretleme, K2) ekranda en az 3 düşman ya da bir boss varken.
+ * Yeteneğe basma kararı: hazırsa ve gücün vurabildiği hedef varsa. Hedefler sim'in kendi seçimiyle (World.abilBoss,
+ * abilNormals, mamTargets, gokdoganTargets) bulunur:
+ * - TB2 Lazer İşaretleme (MAM-L): kara/deniz boss'u, bir zırhlı kara aracı ya da en az 2 kara/deniz hedefi.
+ * - TB3 İHA-122 / Akıncı TOLUN-P & İHA-300: kara/deniz boss'u ya da ekranda en az 3 kara/deniz düşmanı
+ *   (Akıncı'da ekranda bir yapı/sığınak da yeter).
+ * - Kızılelma GÖKDOĞAN & TEBER: herhangi bir boss ya da en az 3 hava düşmanı (ekran dışı dahil).
+ * Eski yetenekler (opts.ability ile seçilir): Elektronik Harp / fıçı tonosu yakın mermi yoğunluğunda, diğer saldırı
+ * yetenekleri ekranda en az 3 düşman ya da bir boss varken.
  */
 function wantsAbility(w) {
   const p = w.player;
   if (!USE_ABILITY || !p.alive || p.abilityCd > 0 || p.abilityTimer > 0) return false;
   const sc = w.scroll;
   const onScr = w.enemies.filter((e) => e.hp > 0 && onScreen(e.x, e.y, e.z - sc));
+  if (w.abilityId === 'mam_l_lazer') {
+    const t = w.mamTargets();
+    return t.length > 0 && (t[0].def.boss || S.ARMORED_VEHICLES.includes(t[0].def.id) || t.length >= S.MAM_L_COUNT);
+  }
+  if (w.abilityId === 'iha_122' || w.abilityId === 'tolun_iha300') {
+    const g = w.abilNormals();
+    return !!w.abilBoss(false) || g.length >= 3 || (w.abilityId === 'tolun_iha300' && g.some((e) => e.def.structure));
+  }
+  if (w.abilityId === 'gokdogan_bvr') return !!w.abilBoss(true) || !!w.abilBoss(false) || w.gokdoganTargets().length >= 3;
   if (w.abilityId === 'elektronik_harp' || w.abilityId === 'fici_tonosu') {
     const near = w.enemyBullets.filter((b) => Math.abs(b.x - p.x) < 6 && b.z - p.z > -2 && b.z - p.z < 12).length;
     return near >= 5;
@@ -134,15 +158,76 @@ function wantX(w, shift) {
   return { want: clamp(want, -EDGE, EDGE), az };
 }
 
-/** insan: aday x'ler arasında, ~1,6 sn içinde isabet edecek mermilerden kaçınan en yakın olanı seçer */
+/** sim'in DRONE_RAM_DMG, DRONE_RAM_R_K, SWARM_TURN ve SWARM_WEAVE_* değerleri (dışa açık değil): insan botunun dron öngörüsü için */
+const DRONE_RAM = 1.5;
+const DRONE_R_K = 0.7;
+const DRONE_TURN = 0.7;
+const WEAVE_AMP = 2.6;
+const WEAVE_W = 2.4;
+/**
+ * Dalan kamikaze dron aday x'e (c) giden oyuncuya 1,6 sn içinde çarpar mı; çarparsa zamanı, yoksa null. İnsan dronun burnunu ve
+ * oyuncuya döndüğünü görür (ekranda yön ve dalış belli): sim'deki gibi yön oyuncuya sınırlı hızla döner, oyuncuyla z farkı 3'e
+ * inince düz gider; yılan dizisindeki dron yana dalgalanır. Oyuncunun ekrandaki ileri/geri hızı (pvz) olduğu gibi sürer sayılır.
+ * Giriş yayındaki ya da henüz uyanmamış dron burada sayılmaz (dalış başlayınca 0,15 sn'lik yeniden bakışta girer).
+ */
+function droneHitT(w, e, c, ks, pvz) {
+  const p = w.player;
+  const dist = Math.abs(c - p.x);
+  const dt = 0.05;
+  let x = e.x;
+  let rz = e.z - p.z;
+  let cur = Math.atan2(e.hx, e.hz);
+  for (let t = dt; t <= 1.6 + 1e-9; t += dt) {
+    const px = p.x + Math.sign(c - p.x) * Math.min(dist, ks * t);
+    if (rz > 3) {
+      const d = Math.atan2(px - x, -rz) - cur;
+      cur += clamp(Math.atan2(Math.sin(d), Math.cos(d)), -DRONE_TURN * dt, DRONE_TURN * dt);
+    }
+    x += Math.sin(cur) * e.def.speed * dt;
+    if (e.pattern === 'snake' && e.entered) x += Math.cos((e.t + t) * WEAVE_W + e.phase) * WEAVE_AMP * WEAVE_W * dt;
+    rz += (Math.cos(cur) * e.def.speed - pvz) * dt;
+    if (hitsPlayerShape(x - px, rz, w.stats.hit, e.def.radius * DRONE_R_K + 0.15)) return t;
+    if (rz < -3) return null;
+  }
+  return null;
+}
+
+/**
+ * Jet/helikopter gövdesi (sim'in RAM_DAMAGE türleri, boss hariç) aday x'e (c) giden oyuncuya 1,6 sn içinde çarpar mı; çarparsa
+ * zamanı, yoksa null. İnsan ekranda gelen uçağın gidişini görür: son karedeki ekran hızıyla (vx, vzs) düz gider sayılır.
+ */
+function bodyHitT(w, e, vx, vzs, c, ks, pvz) {
+  const p = w.player;
+  const dist = Math.abs(c - p.x);
+  const dt = 0.05;
+  for (let t = dt; t <= 1.6 + 1e-9; t += dt) {
+    const px = p.x + Math.sign(c - p.x) * Math.min(dist, ks * t);
+    if (hitsPlayerShape(e.x + vx * t - px, e.z - p.z + (vzs - pvz) * t, w.stats.hit, e.def.radius * DRONE_R_K + 0.15)) return t;
+  }
+  return null;
+}
+
+/** insan: aday x'ler arasında, ~1,6 sn içinde isabet edecek mermilerden, dalan kamikaze dronlardan ve jet/helikopter gövdelerinden kaçınan en yakın olanı seçer */
 function insanInput(w, st, shift) {
   const p = w.player;
   st.f++;
+  // oyuncunun ekrandaki z hızı (son kare): dronun yaklaşma hızına girer
+  const pz = p.z - w.scroll;
+  const pvz = st.pz === undefined ? 0 : (pz - st.pz) * 60;
+  st.pz = pz;
+  // jet/helikopterlerin ekran hızı (son kare): uid -> [x, ekran z, vx, vz]
+  const air = new Map();
+  for (const e of w.enemies) {
+    if (e.hp <= 0 || e.def.boss || !S.RAM_DAMAGE[e.def.id]) continue;
+    const zs = e.z - w.scroll;
+    const o = st.air?.get(e.uid);
+    air.set(e.uid, [e.x, zs, o ? (e.x - o[0]) * 60 : 0, o ? (zs - o[1]) * 60 : 0]);
+  }
+  st.air = air;
   const ks = w.stats.speed * 1.2 * 0.85;
   const hw = w.stats.hit.span / 2 + 0.15 + 0.35; // kanat yarı genişliği + mermi + güvenlik
   if (st.f % 9 === 1 || st.target === undefined) {
-    const { want, az } = wantX(w, shift);
-    st.az = az;
+    const { want } = wantX(w, shift);
     // yer/ışın tehlikeleri (uyarıdakiler dahil): 1,6 sn ufkunda etkinleşecek olanlar engeldir
     const haz = [];
     for (const h of w.hazards) {
@@ -160,11 +245,24 @@ function insanInput(w, st, shift) {
       if (t < 0.05 || t > 1.6) continue;
       arr.push([t, b.x + b.vx * t, b.dmg]);
     }
+    // ekranda dalan kamikaze dronlar (aynı 1,6 sn ufuk; bkz. droneHitT)
+    const drones = w.enemies.filter((e) => e.hp > 0 && e.def.behavior === 'swarm' && !e.path && e.wakeAt === undefined && e.z > p.z - 3 && onScreen(e.x, e.y, e.z - w.scroll));
+    // ekrandaki jet/helikopter gövdeleri (aynı 1,6 sn ufuk; bkz. bodyHitT)
+    const bodies = w.enemies.filter((e) => air.has(e.uid) && e.z > p.z - 3 && onScreen(e.x, e.y, e.z - w.scroll));
     let bestC = p.x;
     let bestCost = Infinity;
     for (let c = -EDGE; c <= EDGE + 1e-9; c += 0.5) {
       const dist = Math.abs(c - p.x);
       let cost = Math.abs(c - want) * 1 + dist * 0.05;
+      for (const e of drones) {
+        const t = droneHitT(w, e, c, ks, pvz);
+        if (t !== null) cost += 100 + DRONE_RAM * 5 + (1.6 - t) * 20;
+      }
+      for (const e of bodies) {
+        const [, , vx, vzs] = air.get(e.uid);
+        const t = bodyHitT(w, e, vx, vzs, c, ks, pvz);
+        if (t !== null) cost += 100 + S.RAM_DAMAGE[e.def.id] * 5 + (1.6 - t) * 20;
+      }
       for (const [t, bx, dmg] of arr) {
         const px = p.x + Math.sign(c - p.x) * Math.min(dist, ks * t);
         if (Math.abs(bx - px) < hw) cost += 100 + dmg * 5 + (1.6 - t) * 20;
@@ -190,7 +288,8 @@ function insanInput(w, st, shift) {
     }
     st.target = bestC;
   }
-  return { dragX: 0, dragZ: 0, axisX: clamp((st.target - p.x) * 1.6, -1, 1), axisZ: st.az ?? 0 };
+  // z her kare: 0,15 sn tutulan az, oyuncuyu ~±0,7 birim 3 Hz'de ileri-geri salındırıyordu (dron/mermi varış zamanını bozar)
+  return { dragX: 0, dragZ: 0, axisX: clamp((st.target - p.x) * 1.6, -1, 1), axisZ: wantX(w, shift).az };
 }
 
 function acemiInput(w, shift) {
@@ -207,8 +306,9 @@ function run(map, bot, shift) {
   let minHp = p.hp;
   const bosses = new Map(); // uid -> kayıt
   const expo = new Map(); // uid -> ekranda kalma (kare) ve ilk can
-  const src = new Map(); // düşman mermisi -> doğduğu en yakın düşmanın türü (hasar kaynağı)
+  const uidId = new Map(); // düşman uid -> tür (hasar kaynağı; sim'in playerHit kaydındaki `by`)
   const dmgBy = {};
+  const bossW = {}; // boss silahı (tür/silah:desen) -> hasar
   const dmgAt = {};
   const seenGround = new Set();
   const late = []; // kara birimlerinin geç doğuşu: istenen yere göre z kayması > 6
@@ -221,10 +321,11 @@ function run(map, bot, shift) {
   for (; f < 60 * 900 && !w.finished; f++) {
     const input = bot === 'usta' ? ustaInput(w, shift) : bot === 'insan' ? insanInput(w, st, shift) : acemiInput(w, shift);
     if (wantsAbility(w)) input.ability = true;
-    const prevBul = w.enemyBullets;
     const prevDmg = w.damageTaken;
     const bossOn = w.enemies.some((e) => e.def.boss && e.hp > 0);
+    for (const e of w.enemies) uidId.set(e.uid, e.def.id);
     w.step(input);
+    for (const e of w.enemies) if (!uidId.has(e.uid)) uidId.set(e.uid, e.def.id);
     const dd = w.damageTaken - prevDmg;
     if (dd > 0) {
       if (bossOn) bossDmg += dd;
@@ -236,37 +337,24 @@ function run(map, bot, shift) {
       }
     }
     if (p.hp < minHp) minHp = p.hp;
-    for (const b of w.enemyBullets) {
-      if (src.has(b)) continue;
-      let bd = Infinity;
-      let bid = '?';
-      for (const e of w.enemies) {
-        const d = (e.x - b.x) ** 2 + (e.z - b.z) ** 2;
-        if (d < bd) {
-          bd = d;
-          bid = e.def.id;
-        }
-      }
-      src.set(b, bid);
-    }
-    if (w.damageTaken > prevDmg) {
-      const alive = new Set(w.enemyBullets);
-      let tag = '?';
-      let bd = Infinity;
-      if (w.hazards.some((h) => h.onAt <= w.frame && w.frame <= h.offAt)) tag = 'tehlike'; // etkin ışın/patlama (mermi tüketilmediyse bu kalır)
-      for (const b of prevBul) {
-        if (alive.has(b)) continue;
-        const d = (b.x - p.x) ** 2 + (b.z - p.z) ** 2;
-        if (d < bd && (d < 9 || tag === '?')) {
-          bd = d;
-          tag = src.get(b) ?? '?';
-        }
-      }
-      dmgBy[tag] = (dmgBy[tag] ?? 0) + (w.damageTaken - prevDmg);
+    // hasar kaynağı: sim'in playerHit kaydı (cause: bullet = mermi, ram = dron çarpması, contact = boss gövdesi, hazard = ışın/patlama)
+    let tagged = 0;
+    for (const ev of w.events) {
+      if (ev.type !== 'playerHit') continue;
+      tagged += ev.dmg;
+      const id = uidId.get(ev.by) ?? '?';
+      const tag = ev.cause === 'bullet' ? id : `${ev.cause === 'ram' ? 'çarpma' : ev.cause === 'hazard' ? 'tehlike' : 'temas'}:${id}`;
+      dmgBy[tag] = (dmgBy[tag] ?? 0) + ev.dmg;
       const key = `${tag}@${Math.floor(w.distance / 25) * 25}`;
-      dmgAt[key] = (dmgAt[key] ?? 0) + (w.damageTaken - prevDmg);
+      dmgAt[key] = (dmgAt[key] ?? 0) + ev.dmg;
+      if (id !== '?' && enemyById(id).boss) {
+        const wd = enemyById(id).weapons?.[ev.weapon];
+        const wk = `${id}/${ev.cause === 'ram' || ev.cause === 'contact' ? ev.cause : `s${ev.weapon}:${wd?.pattern ?? 'fire'}`}`;
+        bossW[wk] = (bossW[wk] ?? 0) + ev.dmg;
+      }
     }
-    if (f % 600 === 0) for (const b of src.keys()) if (b.life <= 0) src.delete(b);
+    const rest = w.damageTaken - prevDmg - tagged; // kaydı olmayan hasar (olmamalı)
+    if (rest > 1e-9) dmgBy['?'] = (dmgBy['?'] ?? 0) + rest;
     for (const e of w.enemies) {
       if (e.def.layer === 'ground' && !seenGround.has(e.uid)) {
         seenGround.add(e.uid);
@@ -324,6 +412,7 @@ function run(map, bot, shift) {
     expo: [...expo.values()],
     dmgBy,
     dmgAt,
+    bossW,
     late,
     medals: res ? res.medals.map((m) => [m.label, m.done]) : [],
     boss,
@@ -424,6 +513,17 @@ for (const bot of BOTS) {
       const top = keys.map((k) => [k, mean(rs.map((r) => r.dmgAt[k] ?? 0))]).filter((x) => x[1] >= 2).sort((a, b) => b[1] - a[1]).slice(0, 12);
       console.log(`   en çok: ${top.map(([k, v]) => `${k} ${v.toFixed(0)}`).join(', ')}`);
     }
+  }
+}
+// boss silahı başına hasar (insan/acemi): tür/silah:desen, koşu başına ort.
+for (const bot of BOTS) {
+  if (bot === 'usta') continue;
+  console.log(`\n### Boss saldırı hasarı (${bot}, koşu başına ort.)`);
+  for (const id of MAP_IDS) {
+    const rs = all[bot][id];
+    const ks = [...new Set(rs.flatMap((r) => Object.keys(r.bossW)))];
+    const cells = ks.map((k) => [k, mean(rs.map((r) => r.bossW[k] ?? 0))]).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v.toFixed(0)}`);
+    console.log(`${id}: ${cells.join(', ') || '-'}`);
   }
 }
 // ekranda kalma: tür başına ort. görünür süre ve gereken ortalama hasar/sn (tüm botlar, tüm koşular)

@@ -235,6 +235,8 @@ describe('jet: vurulmazsa ekranda en az 3 sn görünür', () => {
       for (const x of [-6, 0, 6]) {
         it(`${id}, ${label}, x=${x}`, () => {
           const w = world({ enemy: id, pattern: 'line', count: 1, x });
+          // oyuncu jetin şeridinden uzakta: jet çarpınca düşer (test hareketi ölçer, çarpmayı değil)
+          w.player.x = x > 0 ? -8 : 8;
           let seen = 0;
           let gone = false;
           for (let i = 0; i < 60 * 20; i++) {

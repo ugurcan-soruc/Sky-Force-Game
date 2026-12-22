@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { Input, SHIP_HIT_PX, TOUCH_OFFSET_PX, TOUCH_SETTLE_MS, bindWebViewPause } from '../src/input/input';
+import { Input, SHIP_HIT_PX, TOUCH_OFFSET_PX, TOUCH_SETTLE_MS, bindWebViewPause, pressAction } from '../src/input/input';
 
 /** Ekran (px) -> sahte dünya: x = px/10, z = -py/10 (yukarı = ileri) */
 const fakeWorld = (px: number, py: number) => ({ x: px / 10, z: -py / 10 });
@@ -100,6 +100,23 @@ describe('Input (mutlak takip + ofset)', () => {
     // ikinci parmağın bırakılması ilk parmağı etkilemez
     el.dispatchEvent(pointerEvent('pointerup', 2, 350, 450));
     expect(input.frame().targetX).toBeCloseTo(12, 5);
+  });
+
+  it('ilk parmak sürerken düğmeye ikinci parmakla basmak sürüklemeyi kesmez', () => {
+    const { el, input } = createHarness();
+    el.dispatchEvent(pointerEvent('pointerdown', 1, 100, 500));
+    el.dispatchEvent(pointerEvent('pointermove', 1, 120, 480));
+    const onButton = (e: Event): Event => {
+      Object.defineProperty(e, 'target', { value: { closest: () => ({}) } });
+      return e;
+    };
+    el.dispatchEvent(onButton(pointerEvent('pointerdown', 2, 330, 700)));
+    el.dispatchEvent(onButton(pointerEvent('pointerup', 2, 330, 700)));
+    el.dispatchEvent(onButton(pointerEvent('pointercancel', 2, 330, 700)));
+    expect(input.frame().targetX).toBeCloseTo(12, 5);
+    el.dispatchEvent(pointerEvent('pointermove', 1, 160, 470));
+    expect(input.frame().targetX).toBeCloseTo(16, 5);
+    expect(input.frame().ability).toBe(false);
   });
 
   it('klavye ekseni hedefle birlikte çalışır', () => {
@@ -321,6 +338,38 @@ describe('Input (sarf malzemeleri)', () => {
     press('KeyB');
     input.gate = false;
     expect(input.frame().shield).toBe(false);
+  });
+});
+
+describe('pressAction (ekran eylem düğmeleri)', () => {
+  const blur = vi.fn();
+  const down = (button = 0) => ({ button, stopPropagation: vi.fn() });
+  const click = (detail: number) => ({ detail, currentTarget: { blur } });
+
+  it('eylem pointerdown\'da bir kez tetiklenir; aynı basışın click\'i ikinci kez tetiklemez', () => {
+    const action = vi.fn();
+    const h = pressAction(action);
+    const d = down();
+    h.onPointerDown(d);
+    expect(action).toHaveBeenCalledTimes(1);
+    expect(d.stopPropagation).toHaveBeenCalled();
+    h.onClick(click(1));
+    expect(action).toHaveBeenCalledTimes(1);
+  });
+
+  it('click gelmese de (çoklu dokunuş) eylem tetiklenmiş olur; klavye click\'i (detail 0) tetikler', () => {
+    const action = vi.fn();
+    const h = pressAction(action);
+    h.onPointerDown(down());
+    expect(action).toHaveBeenCalledTimes(1);
+    h.onClick(click(0));
+    expect(action).toHaveBeenCalledTimes(2);
+  });
+
+  it('farenin sağ/orta tuşu tetiklemez', () => {
+    const action = vi.fn();
+    pressAction(action).onPointerDown(down(2));
+    expect(action).not.toHaveBeenCalled();
   });
 });
 

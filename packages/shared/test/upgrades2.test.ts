@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SEEKER_DMG, SEEKER_INTERVAL, World, aircraftById, enemyById, mapById, migrateProfile, type InputFrame, type MapDef } from '../src';
+import { ABILITY_CD_CUT, SEEKER_DMG, SEEKER_INTERVAL, World, aircraftById, effectiveCombatStats, upgradeCost, upgradeDef, enemyById, mapById, migrateProfile, type InputFrame, type MapDef } from '../src';
 
 const idle: InputFrame = { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
 const map: MapDef = { ...mapById('1-1'), length: 5000, spawns: [], tuning: { hp: 1, fireInterval: 1, bulletSpeed: 1, easeIn: 1, easeLen: 1 } };
@@ -57,6 +57,17 @@ describe('MAM-L güdümlü füze rampası', () => {
       hits += w.events.filter((e) => e.type === 'hit' && e.x > 3).length;
     }
     expect(hits).toBeGreaterThan(0);
+  });
+});
+
+describe('Yetenek Bekleme yükseltmesi', () => {
+  it('4 seviye, fiyatlar 500/1250/2500/4000 Öz; seviye başına 2,5 sn (30 → 20)', () => {
+    expect(upgradeDef('abilityCd').costs).toEqual([500, 1250, 2500, 4000]);
+    expect([0, 1, 2, 3, 4].map((sv) => upgradeCost('abilityCd', sv))).toEqual([500, 1250, 2500, 4000, null]);
+    expect(ABILITY_CD_CUT).toBe(2.5);
+    expect(effectiveCombatStats(aircraftById('tb2').stats, { abilityCd: 4 }).abilityCdCut).toBe(10);
+    // 4'ün üstü kırpılır
+    expect(effectiveCombatStats(aircraftById('tb2').stats, { abilityCd: 9 }).abilityCdCut).toBe(10);
   });
 });
 

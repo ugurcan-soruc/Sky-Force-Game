@@ -263,6 +263,51 @@ describe('kaçış garantisi (World.escapeOpen)', () => {
     expect(got).toEqual(want);
   });
 
+  it('alan kenarında seken dron kaçış modelinde: keepInField sekmesinden sonra geri dönen dronun isabeti sim ile aynı öngörülür', () => {
+    // 3-9 (kayma 3) t=79,2: oyuncu sağ kenarda (x 7,86), dışa giden Kıvılcım dronu alan sınırında (x 10,5) yön çevirip oyuncunun
+    // üstüne döndü; model dronu düz (alanın dışına) sayıyordu, kabul edilmiş kaçış yolu öngörülmeden kapandı. Dron oyuncunun en çok
+    // 3 birim önünde (oyuncuya dönmez); yerinde duran oyuncu için model isabeti sim'le aynı öngörmeli
+    const got: string[] = [];
+    const want: string[] = [];
+    for (const id of ['dart_drone', 'spark_drone']) {
+      const def = enemyById(id);
+      for (const [dx, dz, hx, snake] of [
+        [1.5, 0, 1, false],
+        [2.5, 0.5, 1, false],
+        [3, 2, 0.9, false],
+        [2, 0, 1, true],
+        [2.5, 1, 0.95, true],
+        [-17, 0, -1, false],
+      ] as const) {
+        const w = new World(emptyMap(), 'tb2');
+        w.step(idle);
+        const p = w.player;
+        p.x = 7;
+        const hz = -Math.sqrt(1 - hx * hx);
+        const e: Enemy = {
+          uid: 901, def, aim: Math.PI, x: p.x + dx, y: 0, z: p.z + dz, hp: 1e9, maxHp: 1e9, t: 0, baseX: p.x + dx, phase: 0,
+          vx: 0, vz: 0, hx: Math.sign(dx) * Math.abs(hx), hz, fireCd: 0, pattern: snake ? 'snake' : 'line', hitFlash: 1, entered: true,
+        };
+        w.enemies.push(e);
+        const open = w.escapeOpen([], p.x, 99, 0);
+        let hit = false;
+        for (let f = 0; f < 240 && !hit; f++) {
+          p.hp = p.maxHp;
+          p.invuln = 0;
+          e.hp = 1e9;
+          w.step(idle);
+          hit = w.events.some((ev) => ev.type === 'playerHit');
+        }
+        const tag = `${id} ${dx},${dz},${hx}${snake ? ' snake' : ''}`;
+        got.push(`${tag}:${open ? 'açık' : 'kapalı'}`);
+        want.push(`${tag}:${hit ? 'kapalı' : 'açık'}`);
+      }
+    }
+    expect(got).toEqual(want);
+    // senaryo gerçekten sekmeyi sınıyor: en az bir dron sekip çarpıyor
+    expect(want.some((s) => s.endsWith('kapalı'))).toBe(true);
+  });
+
   describe('tüm haritalar, hedef kayması 0: hasar yok, paysız/gecikmesiz kaçış hep açık, mermi üst sınırın altında; mermi/erteleme raporu', () => {
     // kural: kabul payla (ESCAPE_MARGIN) ve tepki gecikmesiyle bir yol bırakır; model sim'le kare kare aynı olduğundan
     // o yolu izleyen oyuncuda paysız/gecikmesiz kaçış asla kapanmaz. Eşik yok: 0 kare. Satırlar denge raporudur.

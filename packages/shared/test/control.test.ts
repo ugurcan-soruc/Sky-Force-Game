@@ -66,6 +66,24 @@ describe('mutlak takip (targetX/targetZ)', () => {
     expect(sawFull).toBe(true);
   });
 
+  it('TB2 ekranı 0,3 sn\'de yatay geçen parmağı gecikmesiz izler; 0,1 sn\'lik savurma sınırlanır', () => {
+    // parmak x=-12,5 -> +12,5 (oynanabilir genişliğin tamamı, ~83 birim/sn) 18 adımda (0,3 sn)
+    const sweep = (steps: number): number => {
+      const w = mk('tb2');
+      const relZ = w.player.z - w.scroll;
+      for (let i = 0; i < 120; i++) w.step(hold(w, -12.5, relZ));
+      let maxLag = 0;
+      for (let i = 1; i <= steps; i++) {
+        const tx = -12.5 + (25 * i) / steps;
+        w.step(hold(w, tx, relZ));
+        maxLag = Math.max(maxLag, Math.abs(tx - w.player.x));
+      }
+      return maxLag;
+    };
+    expect(sweep(18)).toBeLessThan(1e-6);
+    expect(sweep(6)).toBeGreaterThan(1);
+  });
+
   it('hedef sahanın dışındaysa gemi kenarda durur (sınırlar aynı)', () => {
     const w = mk();
     for (let i = 0; i < 400; i++) w.step({ ...idle, targetX: 1000, targetZ: w.scroll + 1000 });

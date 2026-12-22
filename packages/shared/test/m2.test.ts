@@ -6,6 +6,7 @@ import {
   CAM_Y,
   BOMB_FALL,
   MAM_LEAD,
+  MAM_LIFE,
   MAPS,
   SCORING,
   World,
@@ -57,9 +58,10 @@ describe('tek irtifa', () => {
 });
 
 describe('bomba', () => {
-  it('bomba önüne düşer, kara hedefini yok eder, bekleme süresi var', () => {
+  it('bomba önüne düşer, kara hedefinin canının 2/3’ünü götürür, bekleme süresi var', () => {
     const map = testMap({ spawns: [{ at: 1, enemy: 'depot', pattern: 'land', count: 1, x: 6 }] });
     const w = new World(map, 'tb2', { god: true });
+    w.player.fireCd = 1e9; // yalnız MAM hasarı ölçülsün
     steps(w, 20);
     const d = w.enemies.find((e) => e.def.id === 'depot')!;
     // depo bombanın düşeceği yerde olsun
@@ -71,8 +73,10 @@ describe('bomba', () => {
     w.step({ ...idle, bomb: true });
     w.step({ ...idle, bomb: true }); // bekleme: ikinci bomba atılmaz
     expect(w.bombsUsed).toBe(1);
-    steps(w, Math.ceil(BOMB_FALL * 60) + 2);
-    expect(w.structuresDestroyed).toBe(1);
+    steps(w, Math.ceil(MAM_LIFE * 60) + 2);
+    expect(w.bombs).toEqual([]);
+    expect(d.hp).toBeCloseTo(d.maxHp / 3, 5);
+    expect(w.structuresDestroyed).toBe(0);
   });
 });
 

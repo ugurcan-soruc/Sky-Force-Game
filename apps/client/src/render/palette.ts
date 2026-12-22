@@ -51,8 +51,14 @@ export function shotHalo(vein: RGB): RGB {
   const peak = Math.max(0.2, vein[0], vein[1], vein[2]);
   const out: RGB = [0, 0, 0];
   for (let i = 0; i < 3; i++) out[i] = SHOT_BASE[i]! * (1 - SHOT_VEIN_MIX) + (vein[i]! / peak) * SHOT_BASE[0]! * SHOT_VEIN_MIX;
+  // yeşil kanal tabanı aşmaz: LDR'de (mobil) kırmızı 1'e kırpılınca ton yeşile, yani sarıya kayar; sarı damarda (Bozkır)
+  // hale sarı-kahve zeminle aynı tona (~40°) düşüyordu
+  out[1] = Math.min(out[1], SHOT_BASE[1]);
   return out;
 }
+
+/** açık zeminli bölümde (Bozkır) düşman mermisinin dış çizgisi: koyu kırmızı-kahve kenar, sıcak hale açık zeminden ayrışsın */
+export const SHOT_EDGE_DARK: RGB = [0.14, 0.02, 0];
 
 export const luma = (c: RGB): number => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);

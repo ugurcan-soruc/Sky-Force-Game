@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { ENEMY_BULLET_TOTAL_CAP, ESCAPE_MARGIN, MAPS, World, botInput, enemyById, type InputFrame, type MapDef } from '../src';
+import { ENEMY_BULLET_TOTAL_CAP, ESCAPE_MARGIN, MAPS, RAM_DAMAGE, World, botInput, enemyById, type InputFrame, type MapDef } from '../src';
 
 /** kare başına en büyük yanal adım (birim): sürükleme sınırının altında, modelin kare başına adımının üstünde */
 export const MAX_STEP = 0.45;
@@ -57,11 +57,14 @@ export function runMap(map: MapDef, shift: number): MapRun {
     const b = botInput(w);
     p.hp = p.maxHp;
     p.invuln = 0;
+    // jet/helikopter uid'leri (çarpınca düşüp listeden çıkarlar): adımdan önce
+    const bodies = new Set(w.enemies.filter((e) => RAM_DAMAGE[e.def.id] && !e.def.boss).map((e) => e.uid));
     w.step(dodge(w, p.x + b.axisX * 4 + shift));
     const n = w.enemyBullets.length;
     if (n > maxBullets) maxBullets = n;
-    // kamikaze dron çarpması da sayılır: dron kaçış modelindedir (dönüşü kaçışı kapatıyorsa ertelenir)
-    if (w.events.some((ev) => ev.type === 'playerHit')) {
+    // kamikaze dron çarpması da sayılır: dron kaçış modelindedir (dönüşü kaçışı kapatıyorsa ertelenir). Jet/helikopter çarpması
+    // sayılmaz: kaçış garantisi gövde çarpmasını kapsamaz (kullanıcı kararı; jet/heli oyuncuyu hedef almaz, yolda çarpışırsa çarpar)
+    if (w.events.some((ev) => ev.type === 'playerHit' && !(ev.cause === 'ram' && ev.by !== undefined && bodies.has(ev.by)))) {
       if (hits === 0) failures.push(`${tag}: ilk isabet t=${w.time.toFixed(2)}`);
       hits++;
     }

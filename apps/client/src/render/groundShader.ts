@@ -35,7 +35,15 @@ export const MAX_ISLANDS = 12;
 /** parça penceresine değen en çok arazi öğesi (nehir, tuz gölü, pist...) */
 export const MAX_FEAT = 6;
 /** shader'daki öğe türü kodları (0 = boş) */
-const FEAT_CODE: Record<TerrainFeatureKind, number> = { river: 1, salt: 2, runway: 3, rail: 4, field: 5, saltpans: 6, caravanserai: 7, chimneys: 8, bridge: 9 };
+const FEAT_CODE: Record<TerrainFeatureKind, number> = { river: 1, salt: 2, runway: 3, rail: 4, field: 5, saltpans: 6, caravanserai: 7, chimneys: 8, bridge: 9, pivot: 10, sinkhole: 11 };
+/**
+ * Köprü tabliyesi zemine çizilsin mi: taş kemer köprü modeli (dekor `bridge_arch`) yüklendiyse model köprünün yerini alır,
+ * zemindeki beton tabliye ve gölge şeridi çizilmez (bkz. terrain.ts loadAssets).
+ */
+let bridgeDeck = true;
+export function setBridgeDeck(on: boolean): void {
+  bridgeDeck = on;
+}
 
 /**
  * Renk paleti: sRGB hex (görsel olarak ayarlanır); shader'a doğrusal uzayda girer.
@@ -60,9 +68,12 @@ export const GROUND_PALETTE = {
   DUNE: '#827e55',
   DUNE_DARK: '#5a5d36',
   // arazi öğeleri: nehir (bulanık yeşil-kahve), sazlık, tuz gölü, pist, demiryolu, buğday, tuzla havuzu, tüf (peri bacası)
-  RIVER_SHALLOW: '#5f948c',
-  RIVER_DEEP: '#2b5f6a',
-  RIVER_FOAM: '#e4e6d6',
+  // Nehir yalnız Bozkır'da (3-9, 3-10): bozkır çayı gibi bulanık zeytin-gri (turkuaz bozkıra yabancıydı).
+  // Bozkır öğe renkleri harita tonuyla (groundGrade, sıcak ve kısık) çarpılır: hex'ler o tonda ekranda hedef rengi verecek şekilde seçildi
+  // (ekranda ~ sığ #7e8676, derin #56604f, köpük #c6c6b8; 3-9 fırtına tonunda).
+  RIVER_SHALLOW: '#5f655a',
+  RIVER_DEEP: '#4b5146',
+  RIVER_FOAM: '#949584',
   REED: '#727a3e',
   REED_DARK: '#4b5428',
   SALT_A: '#f2eee4',
@@ -80,7 +91,47 @@ export const GROUND_PALETTE = {
   GRAIN_CUT: '#b59c66',
   PAN_A: '#7ea69e',
   PAN_B: '#d4abab',
+  // Bozkır tuzlası (Tuz Gölü, Kaldırım): açık toprak set, beyaz tuz / pembe / turkuaz-gri havuz (ekranda ~ #c9bea6, #e4e1d9, #cf9a96, #9fbab5)
+  ST_DIKE: '#808264',
+  ST_PAN_W: '#a7b295',
+  ST_PAN_PINK: '#8c635b',
+  ST_PAN_BRINE: '#5a8074',
   TUFF: '#dbc4a2',
+  // harita çeşitleri (TerrainFeature.style): Kızılırmak, Tuz Gölü, Kapadokya, bağ, Konya pivot tarlaları
+  // (hepsi yalnız Bozkır'da; hex'ler harita tonuyla çarpılınca ekranda yorumdaki rengi verir)
+  // Kızılırmak: koyu kızıl-kahve bulanık su (ekranda ~ #8c5c46 / #6b4335), gökyüzü yansıması açık gri-pembe (#b59e8e).
+  // Eski kiremit turuncusu kıyı kiliyle aynı tondaydı: nehir toprak yol gibi okunuyordu.
+  KIZIL_SHALLOW: '#665040',
+  KIZIL_DEEP: '#4a372f',
+  KIZIL_FOAM: '#8f867a',
+  // gökyüzü yansıması: soğuk gri; çevredeki sıcak toprakla zıtlaşır, yüzeyi yol değil su okutan asıl öğe
+  KIZIL_SKY: '#6d6e68',
+  // kıyı: açık silt/kum yatağı (ekranda ~ #c2a481); koyu suyla zıtlaşır
+  KIZIL_BANK: '#877d5b',
+  IRRIG: '#5f8a3a',
+  IRRIG_B: '#7f9a48',
+  // Tuz Gölü: kabuk ekranda ~ #e8e6e0 (eski renk pozlamayla 1'i aşıp kırpılıyordu: çatlak, levha, kenar hepsi tek düz beyaz, pus gibi);
+  // çatlak #aca699, Dunaliella pembesi #d29490 / #b5706f, sığ tuzlu su #a3bdbb, çamur #7f705a
+  TUZ_A: '#b4b8a2',
+  TUZ_B: '#919484',
+  TUZ_CRACK: '#6a6c60',
+  TUZ_PINK: '#8e5f5a',
+  TUZ_PINK_DEEP: '#724e4b',
+  TUZ_BRINE: '#637d77',
+  TUZ_MUD: '#534f42',
+  // Kapadokya tüfü: krem (Kavak ignimbiriti) ve pembe (Zelve), ekranda ~ #ecdcc8 / #ddbaa3, bozkırdan açık (eskisi kırpılıp beyaz)
+  TUFF_CREAM: '#bfbe8e',
+  TUFF_PINK: '#9c8d70',
+  VINE: '#5d7a35',
+  VINE_SOIL: '#9a7a55',
+  // obruk (Konya): kireçtaşı ağız ve duvar, turkuaz sığ / koyu derin su
+  OBRUK_LIP: '#a89c7c',
+  OBRUK_WALL: '#5f523e',
+  OBRUK_SHALLOW: '#2f6f68',
+  OBRUK_DEEP: '#0f3036',
+  PIVOT_GREEN: '#6f9a3e',
+  PIVOT_HARVEST: '#c9a865',
+  PIVOT_DRY: '#b49a6c',
   // iç kesim: kuru ot, maki, toprak (canlı yeşil kısıldı)
   DRY_A: '#a8966a',
   DRY_B: '#857f55',
@@ -149,6 +200,7 @@ export const NS = [1 / 37, 1 / 12.3, 1 / 4.7, 1 / 3.4] as const;
 export const NROT = [0, 0, 0.42, -0.73] as const;
 
 const f = (v: number) => v.toFixed(5);
+const f8 = (v: number) => v.toFixed(8);
 const lin = (h: string): string => {
   const n = parseInt(h.slice(1), 16);
   const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => f(Math.pow(v / 255, 2.2)));
@@ -210,9 +262,9 @@ uniform vec4 uNOb;
 uniform float uZoff;
 uniform vec4 uLane[${MAX_LANES}];
 uniform vec4 uPlaza[${MAX_PLAZAS}];
-uniform vec4 uFeat[${MAX_FEAT}];   // arazi öğesi: (x, z0 - pz, z1 - pz, tür kodu), tür 0 boş
+uniform vec4 uFeat[${MAX_FEAT}];   // arazi öğesi: (x, z0 - pz, z1 - pz, tür kodu + 0,1 × görünüm çeşidi), tür 0 boş
 uniform vec4 uFeatB[${MAX_FEAT}];  // (genişlik, kıvrım genliği, faz1, faz2) — faz yerel y'ye göre (tuzda faz1 = dalga fazı)
-uniform vec4 uDetail;
+uniform vec4 uDetail;   // ot, kum, çakıl detayı, w = 1 Bozkır biyomu
 uniform vec3 uLight;
 uniform vec2 uTone;
 
@@ -226,6 +278,7 @@ const int NF = ${MAX_FEAT};
 const float GW = ${f(GROUND_W)};
 const float GL = ${f(GROUND_L)};
 const float GM = ${f(GROUND_MARGIN)};
+const float GCL = ${f(GROUND_CHUNK_L)};
 const float HMAX = ${f(HMAX)};
 const float BEACH = ${f(BEACH_W)};
 const float S0 = ${f(NS[0])};
@@ -269,6 +322,8 @@ const float TR_PER = ${f(WAR_LOOK.trench.period)};
 const float TR_ZS = ${f(TZS)};
 const float KP = ${f(KP)};
 const float KINV = ${f(KINV)};
+// yerel y (p.y) ile tekrar eden desenlerin birim açısal hızı: katları parça boyunu tam böler, desen parça ek yerinde kesilmez
+const float YK = ${f8((2 * Math.PI) / GROUND_CHUNK_L)};
 const float WAR_SAT = ${f(WAR_LOOK.grade.sat)};
 const float WAR_HAZE = ${f(WAR_LOOK.grade.haze)};
 const vec3 WAR_TINT = ${vec3(WAR_LOOK.grade.tint)};
@@ -328,8 +383,17 @@ vec2 rot(vec2 v, float c, float s) {
 float featCX(vec4 a, vec4 b, float y) {
   return a.x + b.y * (sin(y * ${f(FEAT_K1)} + b.z) + ${f(FEAT_A2)} * sin(y * ${f(FEAT_K2)} + b.w));
 }
+// çeşitli nehrin (Kızılırmak) yarı genişliği: uçlara doğru sıfıra incelir (shared terrain riverTaperHalfW ile aynı)
+float riverHW(vec4 a, vec4 b, float y) {
+  return b.x * 0.5 * smoothstep(0.0, min(b.x * 2.5, (a.z - a.y) * 0.3), min(y - a.y, a.z - y));
+}
 float featDist(vec4 a, vec4 b, vec2 p) {
   float zOut = max(a.y - p.y, p.y - a.z);
+  // çeşitli nehir: daralan yatak, yuvarlak uç (düz kesik uç dikdörtgen kontur bırakıyordu)
+  if (a.w > 1.05 && a.w < 1.5) {
+    float dx = abs(p.x - featCX(a, b, p.y));
+    return zOut > 0.0 ? length(vec2(dx, zOut)) : dx - riverHW(a, b, p.y);
+  }
   if (a.w < 1.5 || abs(a.w - 4.0) < 0.5) return max(abs(p.x - featCX(a, b, p.y)) - b.x * 0.5, zOut);
   if (abs(a.w - 2.0) < 0.5) {
     float rx = b.x * 0.5;
@@ -339,6 +403,7 @@ float featDist(vec4 a, vec4 b, vec2 p) {
     float wob = 0.07 * sin(an * 3.0 + b.z) + 0.04 * sin(an * 7.0 + b.z * 2.0);
     return (length(q) - 1.0 - wob) * min(rx, rz);
   }
+  if (a.w > 9.5) return length(vec2(p.x - a.x, p.y - (a.y + a.z) * 0.5)) - b.x * 0.5;
   return max(abs(p.x - a.x) - b.x * 0.5, zOut);
 }
 
@@ -352,7 +417,8 @@ float hash12(vec2 p) {
 // Hücre anahtarı dünya-tutarlıdır (kk = parça numarası). warp/jag: gürültüyle bozulmuş kenar (daire değil).
 // Dönüş: x çukur, y kenar sırtı, z ışınsal püskürme (açık toprak), w is hâlesi; deep = çukur merkezi derinliği
 // tuz kabuğu levhaları: Voronoi hücresi (x: en yakın iki merkez farkı ~ kenara uzaklık, y: hücre kimliği 0..1)
-vec2 saltPlates(vec2 x) {
+// rows = parça boyundaki hücre satırı (tam sayı), kk = parça numarası: hücre anahtarı dünya-tutarlı, levhalar ek yerinde kesilmez
+vec2 saltPlates(vec2 x, float rows, float kk) {
   vec2 n = floor(x);
   vec2 f = fract(x);
   float md = 8.0;
@@ -361,13 +427,14 @@ vec2 saltPlates(vec2 x) {
   for (int j = -1; j <= 1; j++) {
     for (int i = -1; i <= 1; i++) {
       vec2 g = vec2(float(i), float(j));
-      vec2 o = vec2(hash12(n + g), hash12(n + g + 19.17));
+      vec2 key = vec2(n.x + g.x, mod(n.y + g.y + rows * kk, rows * KP));
+      vec2 o = vec2(hash12(key), hash12(key + 19.17));
       vec2 r = g + o - f;
       float dd = dot(r, r);
       if (dd < md) {
         md2 = md;
         md = dd;
-        id = hash12(n + g + 7.3);
+        id = hash12(key + 7.3);
       } else if (dd < md2) {
         md2 = dd;
       }
@@ -383,7 +450,7 @@ vec4 craterField(vec2 p, float kk, vec2 warp, float jag, out float deep) {
   for (int j = -1; j <= 1; j++) {
     for (int i = -1; i <= 1; i++) {
       vec2 cell = c0 + vec2(float(i), float(j));
-      vec2 key = vec2(cell.x, cell.y + CROWS * kk);
+      vec2 key = vec2(cell.x, mod(cell.y + CROWS * kk, CROWS * KP));
       if (hash12(key + 5.3) < CR_PROB) {
         float h1 = hash12(key + 17.1);
         float h2 = hash12(key + 31.7);
@@ -432,6 +499,7 @@ void main() {
   float gK = uDetail.x;
   float sK = uDetail.y;
   float pK = uDetail.z;
+  float ST = step(0.5, uDetail.w);
 
   vec4 n0 = texture2D(uNoise, vec2(p.x * S0, p.y * S0) + uNOa.xy);
   vec4 n1 = texture2D(uNoise, vec2(p.x * S1, p.y * S1) + uNOa.zw);
@@ -495,12 +563,27 @@ void main() {
   float clump = smoothstep(0.35, 0.80, n2.b);
   float ml = clamp(clump * 0.8 + (n3.r - 0.5) * 0.5 * gK, 0.0, 1.0);
   vec3 maki = mix(C_MAKI_DARK, C_MAKI_LIGHT, ml);
-  maki = mix(maki, mix(C_DEAD_B, C_DEAD_A, ml), deadK);
+  // Bozkır'da maki yok: aynı yamalar kuru ot ve geven tonunda
+  maki = mix(maki, mix(C_DEAD_B, C_DEAD_A, ml), max(deadK, ST * 0.75));
   dry = mix(dry, mix(C_DEAD_A, C_DEAD_B, dryMix) * (0.9 + 0.2 * n3.g), deadK * 0.45);
   vec3 land = mix(dry, maki, mk * 0.92);
   float sl = smoothstep(0.56, 0.70, Z.b + (n1.g - 0.5) * 0.30 + (n2.g - 0.5) * 0.16) * (1.0 - mk * 0.7);
   vec3 soil = mix(C_SOIL_A, C_SOIL_B, smoothstep(0.3, 0.7, n2.r)) * (0.92 + 0.14 * n3.g);
   land = mix(land, soil, sl);
+  if (ST > 0.5) {
+    // Bozkır: çıplak toprakta kuru ot tutamları ve yastık biçimli geven öbekleri (düşük kontrast, düşman okunurluğu bozulmasın)
+    float grs = smoothstep(0.42, 0.72, n2.b * 0.6 + n3.g * 0.45) * (0.35 + 0.65 * smoothstep(0.38, 0.6, n1.g));
+    land = mix(land, mix(C_DEAD_A, C_DRY_B, n3.r) * (0.88 + 0.24 * n3.b), grs * 0.5 * min(gK, 1.0));
+    // geven: 1,6 birimlik hücrede en çok bir yastık (parça boyunda 25 satır, anahtar dünya-tutarlı), hücre sınırına taşmaz
+    vec2 gq = p / 1.6;
+    vec2 gkey = vec2(floor(gq.x), mod(floor(gq.y) + 25.0 * kk, 25.0 * KP));
+    float gh = hash12(gkey + 3.1);
+    vec2 gd = (fract(gq) - 0.35 - 0.3 * vec2(hash12(gkey + 11.7), hash12(gkey + 23.9))) * 1.6;
+    float gr = (0.2 + 0.24 * hash12(gkey + 41.3)) * (0.85 + 0.3 * n3.r);
+    float gon = step(gh, 0.15 + 0.5 * smoothstep(0.42, 0.62, n1.r));
+    float gt = length(gd) / gr;
+    land = mix(land, mix(C_DUNE_DARK, C_DUNE, clamp(0.5 - gd.y / gr * 0.4 + (n3.g - 0.5) * 0.6, 0.0, 1.0)), gon * (1.0 - smoothstep(0.7, 1.0, gt)) * 0.6);
+  }
 
   // köy: evlerin arası çıplak, tozlu zemin
   float vil = smoothstep(0.50, 0.57, Z.r);
@@ -538,13 +621,23 @@ void main() {
   vec3 c2 = mix(C_PLOW_B, C_PLOW_A, 0.25 + 0.75 * smoothstep(0.2, 0.85, fr)) * (0.9 + 0.2 * n3.g) * (0.92 + 0.16 * tone);
   // 3 yeşil ekin sıraları
   vec3 c3 = mix(C_CROP_SOIL, mix(C_CROP_GREEN, mix(C_DEAD_B, C_DEAD_A, tone), deadK), smoothstep(0.35, 0.60, fr) * (0.75 + 0.25 * tone)) * (0.95 + 0.1 * n3.g);
-  // 4 zeytinlik: ağaç noktalarında gölge lekesi
+  // 4 zeytinlik: ağaç noktalarında gölge lekesi (Bozkır'da bağ, aşağıda)
   vec2 oq = fract(q / ORCH) - 0.5;
   float od = length(oq) * ORCH;
   vec3 c4 = mix(C_ORCH_SOIL, C_ORCH_GRASS, smoothstep(0.3, 0.7, n2.r));
   c4 = mix(c4, C_ORCH_SHADE, (1.0 - smoothstep(0.45, 0.85, od)) * 0.75) * (0.93 + 0.14 * tone);
   // 5 nadas
   vec3 c5 = mix(C_FALLOW, C_DRY_B, n2.r) * (0.94 + 0.10 * n3.g) * (0.94 + 0.1 * tone);
+  if (ST > 0.5) {
+    // İç Anadolu: buğdayda biçerdöver şeritleri (parsellerin yarısı tümüyle anız), zeytinlik yerine bağ sıraları, nadas şeritleri (sürülü / anız)
+    float stp = fract(rowC / (PA.b > 0.5 ? PW / 4.0 : PL / 5.0));
+    float strip = smoothstep(0.0, 0.05, stp) * (1.0 - smoothstep(0.5, 0.55, stp));
+    c1 = mix(C_GRAIN_CUT, mix(C_GRAIN_CUT * 1.12, C_WHEAT, step(0.5, tone)), strip) * (0.9 + 0.1 * fr) * (0.94 + 0.12 * tone + (n2.r - 0.5) * 0.14);
+    // sürülmüş toprak: Ege kırmızısı bozkırda fazla doygun, boz kahveye çekilir
+    c2 = mix(c2, mix(C_DRY_B, C_SOIL_B, 0.45), 0.6);
+    c4 = mix(C_VINE_SOIL, C_VINE, smoothstep(0.4, 0.65, fr) * (0.7 + 0.3 * n2.g)) * (0.9 + 0.18 * n3.g);
+    c5 = mix(c5, mix(C_DRY_B, C_SOIL_A, 0.35) * (0.94 + 0.12 * n3.g), strip * 0.7);
+  }
   vec3 fcol = c1 * w1 + c2 * w2 + c3 * w3 + c4 * w4 + c5 * w5;
   fcol *= 0.90 + 0.18 * n1.r + (n3.g - 0.5) * 0.10;
   // parsel kenarı: hafif koyulaşma ve çevresinde çit/ağaçlık şeridi
@@ -552,7 +645,8 @@ void main() {
   fcol *= 0.80 + 0.20 * smoothstep(0.0, 0.22, min(dq.x, dq.y));
   float od2 = max(max(lo.x - cuv.x, cuv.x - hi.x), max(lo.y - cuv.y, cuv.y - hi.y));
   float hedge = (1.0 - smoothstep(0.04, 0.20, od2)) * (1.0 - inr.x * inr.y) * fgate;
-  land = mix(land, mix(C_HEDGE, C_MAKI_DARK, n3.r), hedge * 0.85);
+  // Bozkır'da çit yok, tarla sınırı kuru ot
+  land = mix(land, mix(mix(C_HEDGE, C_MAKI_DARK, n3.r), C_DEAD_B, ST * 0.8), hedge * mix(0.85, 0.6, ST));
   land = mix(land, fcol, fMask);
 
   // ------------------------------------------------ kumsal / kara geçişi
@@ -577,7 +671,7 @@ void main() {
   // palet/tekerlek izleri: iki paralel koyu iz (hafif yalpalar, aralıklı tırtıklı), yol ortası hafif tozlu
   float rutC = 0.20 + (n1.g - 0.5) * 0.06;
   float rut = 1.0 - smoothstep(0.035, 0.105, abs(rdx - rutC));
-  float cleat = 0.78 + 0.22 * sin(p.y * 24.0 + rxs * 3.0);
+  float cleat = 0.78 + 0.22 * sin(p.y * YK * 153.0 + rxs * 3.0);
   roadCol = mix(roadCol, C_ROAD_RUT * cleat, rut * (0.55 + 0.35 * smoothstep(0.25, 0.6, n2.g)));
   roadCol *= 0.95 + 0.10 * n3.g;
   col = mix(col, mix(col, C_ROAD_EDGE, 0.5), verge * 0.45);
@@ -612,31 +706,81 @@ void main() {
   // nehir suyu: hava tonu/bölge tonundan kısmen muaf tutulur (kızıl bozkır tonunda su kahveye dönmesin)
   vec3 riverCol = vec3(0.0);
   float riverK = 0.0;
+  // Kızılırmak yatakları üst üste biner (geniş yatak + ana kol): kıyı uzaklığı ve derinlik birleşimden, iç kenar çizgisi oluşmaz
+  float kzFd = 99.0;
+  float kzDepth = 0.0;
+  float kzK = 0.0;
+  float kzDone = 0.0;
+  for (int i = 0; i < NF; i++) {
+    vec4 fa = uFeat[i];
+    if (fa.w < 1.05 || fa.w > 1.5) continue;
+    float kd = featDist(fa, uFeatB[i], p);
+    kzFd = min(kzFd, kd);
+    kzDepth = max(kzDepth, clamp(-kd / max(riverHW(fa, uFeatB[i], p.y), 0.5), 0.0, 1.0));
+  }
   for (int i = 0; i < NF; i++) {
     vec4 fa = uFeat[i];
     if (fa.w < 0.5) continue;
     vec4 fb = uFeatB[i];
+    // görünüm çeşidi (TerrainFeature.style): tür kodunun ondalığı; 0 = varsayılan görünüm
+    float sty = floor(fract(fa.w) * 10.0 + 0.5);
     float fd = featDist(fa, fb, p);
-    if (fd > 4.0) continue;
+    if (sty > 0.5 && fa.w < 1.5) {
+      // birleşik yatak tek kez çizilir (ilk nehirde)
+      if (kzDone > 0.5) continue;
+      kzDone = 1.0;
+      fd = kzFd;
+    }
+    // Kızılırmak: sulanan tarla yamaları kıyıdan 8 birime kadar uzanır
+    if (fd > (sty > 0.5 && fa.w < 1.5 ? 8.0 : 4.0)) continue;
     featMask = max(featMask, 1.0 - smoothstep(0.0, 2.0, fd));
     if (fa.w < 1.5) {
       // nehir: bulanık su, akıntı çizgileri, çamurlu kıyı ve sazlık
-      float hw = fb.x * 0.5;
       float rx = p.x - featCX(fa, fb, p.y);
-      float depth = clamp(-fd / max(hw, 0.5), 0.0, 1.0);
-      vec3 water = mix(C_RIVER_SHALLOW, C_RIVER_DEEP, smoothstep(0.0, 0.75, depth + (n2.r - 0.5) * 0.25));
-      float flow = 0.5 + 0.5 * sin(rx * 3.3 + n1.g * 5.0 + p.y * 0.12);
-      water *= 0.9 + 0.22 * flow * smoothstep(0.35, 0.9, n2.g + depth * 0.4);
-      // güneş parıltısı: akıntı yönünde uzun açık benekler
-      float glint = smoothstep(0.84, 0.94, n3.b * 0.7 + flow * 0.45) * smoothstep(0.2, 0.6, depth);
-      water = mix(water, C_RIVER_FOAM, glint * 0.25);
-      water = mix(water, C_RIVER_FOAM, (1.0 - smoothstep(0.0, 0.35, -fd)) * 0.6);
+      vec3 water;
+      if (sty > 0.5) {
+        // Kızılırmak (çeşit 1): kızıl-kahve bulanık su. Kıyıda sığ ve açık, ortada koyu. Üstünde akış yönünde uzayan soğuk gökyüzü
+        // yansıması, akışa dik yay biçimli dalgacıklar, kum sığlıkları ve kıyıda ince kesik köpük
+        // akışla uzayan gürültü: u nehir eksenine göre, v parça boyunda tam tur atar (ek yerinde sürekli)
+        vec4 fl = texture2D(uNoise, vec2(rx * 0.11 + (n1.r - 0.5) * 0.12, p.y / GCL));
+        water = mix(C_KIZIL_SHALLOW, C_KIZIL_DEEP, smoothstep(0.0, 0.5, kzDepth + (n1.r - 0.5) * 0.3));
+        float bar = smoothstep(0.7, 0.8, fl.g * 0.6 + n0.g * 0.5) * smoothstep(0.3, 0.6, kzDepth);
+        water = mix(water, C_KIZIL_SHALLOW * 1.7, bar * 0.8);
+        float sky = smoothstep(0.36, 0.78, fl.r * 0.5 + n1.g * 0.5) * smoothstep(0.05, 0.45, kzDepth) * (1.0 - bar);
+        water = mix(water, C_KIZIL_SKY, sky * 0.62);
+        float wave = sin(p.y * YK * 58.0 - rx * rx * 0.08 + n1.r * 11.0 + n2.g * 5.0);
+        float rough = smoothstep(0.42, 0.66, n2.r * 0.6 + fl.b * 0.2 + n3.g * 0.25) * smoothstep(0.05, 0.3, kzDepth) * (1.0 - bar);
+        water *= 1.0 - 0.12 * smoothstep(0.0, 0.9, -wave) * rough;
+        water = mix(water, C_KIZIL_FOAM, smoothstep(0.35, 1.0, wave) * rough * (0.2 + 0.3 * sky));
+        // güneş parıltısı: yansıma içinde seyrek küçük benekler
+        water = mix(water, C_KIZIL_FOAM * 1.3, smoothstep(0.7, 0.9, n3.b) * smoothstep(0.4, 1.0, wave) * smoothstep(0.55, 0.7, n2.g) * sky * 0.6);
+        float lap = 1.0 - smoothstep(0.02, 0.12 + 0.14 * n2.g, abs(fd + 0.34 + (n2.r - 0.5) * 0.5 + (n3.g - 0.5) * 0.3));
+        water = mix(water, C_KIZIL_FOAM, lap * (0.12 + 0.3 * n1.g));
+      } else {
+        float depth = clamp(-fd / max(fb.x * 0.5, 0.5), 0.0, 1.0);
+        water = mix(C_RIVER_SHALLOW, C_RIVER_DEEP, smoothstep(0.0, 0.75, depth + (n2.r - 0.5) * 0.25));
+        float flow = 0.5 + 0.5 * sin(rx * 3.3 + n1.g * 5.0 + p.y * YK);
+        water *= 0.9 + 0.22 * flow * smoothstep(0.35, 0.9, n2.g + depth * 0.4);
+        // güneş parıltısı: akıntı yönünde uzun açık benekler
+        float glint = smoothstep(0.84, 0.94, n3.b * 0.7 + flow * 0.45) * smoothstep(0.2, 0.6, depth);
+        water = mix(water, C_RIVER_FOAM, glint * 0.25);
+        water = mix(water, C_RIVER_FOAM, (1.0 - smoothstep(0.0, 0.35, -fd)) * 0.6);
+      }
       float bank = 1.0 - smoothstep(0.0, 1.2 + n2.g * 0.7, fd);
       float reeds = (1.0 - smoothstep(0.9, 2.6 + n1.r, fd)) * smoothstep(0.52, 0.72, n3.g + (n2.r - 0.5) * 0.4) * smoothstep(0.3, 0.7, fd);
       col = mix(col, C_MUD * (0.85 + 0.3 * n3.g), bank * 0.85);
       col = mix(col, mix(C_REED, C_REED_DARK, n2.b), reeds * 0.85);
+      if (sty > 0.5) {
+        // Kızılırmak: kıyıda açık silt/kum yatağı ve suya değen ince ıslak koyu çizgi, gerisinde yer yer sulanan yeşil tarla yamaları (ekim sıralı)
+        float irr = smoothstep(2.4, 3.2, fd) * (1.0 - smoothstep(5.0, 7.5 + n1.r * 0.5, fd)) * smoothstep(0.48, 0.58, n1.g + (n2.r - 0.5) * 0.25);
+        vec3 crop = mix(C_IRRIG, C_IRRIG_B, step(0.5, fract(p.y * 28.0 / GCL + n3.g * 0.15))) * (0.88 + 0.22 * n3.g);
+        col = mix(col, crop, irr * 0.85);
+        col = mix(col, C_KIZIL_BANK * (0.88 + 0.24 * n3.g), (1.0 - smoothstep(0.6, 2.2 + n2.g * 0.8, fd)) * 0.8);
+        col = mix(col, C_MUD, (1.0 - smoothstep(0.0, 0.45, fd)) * 0.55);
+      }
       float wk = 1.0 - smoothstep(-0.12, 0.06, fd);
       col = mix(col, water, wk);
+      if (sty > 0.5) kzK = max(kzK, wk);
       if (wk > riverK) {
         riverK = wk;
         riverCol = water;
@@ -644,9 +788,40 @@ void main() {
     } else if (fa.w < 2.5) {
       // tuz gölü: beyaz kabuk, çokgen çatlaklar, kenarda pembe tuzlu su lekeleri, çevresinde kabuklanmış toprak
       float inS = 1.0 - smoothstep(-0.3, 0.3, fd + (n2.r - 0.5) * 1.4);
+      if (sty > 0.5) {
+        // Tuz Gölü (çeşit 1): bembeyaz kabuk, ince çokgen çatlak ağı, düzensiz pembe-macenta (alg) sığ havuzlar (ıslak parlaklık),
+        // kenarda süt-turkuaz tuzlu su, beyaz kenarlı zeytin-kahve çamur adacıkları; hava tonundan kısmen muaf (sararmasın)
+        vec3 tz = mix(C_TUZ_B, C_TUZ_A, clamp(n1.r * 0.7 + n3.g * 0.5, 0.0, 1.0));
+        vec2 tp = saltPlates(p * 0.9 + (n1.rg - 0.5) * 0.6, 0.9 * GCL, kk);
+        tz *= 0.97 + 0.04 * tp.y;
+        tz = mix(tz, C_TUZ_CRACK, (1.0 - smoothstep(0.015, 0.05, tp.x)) * 0.8);
+        float inner = smoothstep(2.0, 7.0, -fd);
+        // pembe alg havuzları: geniş ölçekli fbm'den birkaç büyük, düzensiz havuz (eski hücresel gürültü ~1 birimlik sık benek yapıyordu)
+        float pinkF = n0.g * 0.6 + n1.g * 0.45 + (n2.r - 0.5) * 0.1;
+        float pink = smoothstep(0.62, 0.67, pinkF) * inner;
+        vec3 pool = mix(C_TUZ_PINK, C_TUZ_PINK_DEEP, smoothstep(0.68, 0.8, pinkF));
+        pool *= 1.0 + 0.1 * (n3.g - 0.5);
+        tz = mix(tz, pool, pink);
+        // çamur adacıkları: seyrek, büyük, beyaz tuz halkalı
+        float mudR = n0.r * 0.6 + n1.r * 0.5;
+        float mud = smoothstep(0.84, 0.88, mudR) * inner * (1.0 - pink);
+        tz = mix(tz, C_TUZ_A, smoothstep(0.79, 0.84, mudR) * inner * (1.0 - pink) * 0.8);
+        tz = mix(tz, C_TUZ_MUD * (0.9 + 0.2 * n3.g), mud);
+        tz = mix(tz, C_TUZ_BRINE, (1.0 - smoothstep(0.5, 4.0, -fd + (n2.r - 0.5) * 2.0)) * smoothstep(0.38, 0.6, n1.g) * 0.85);
+        // kıyı: dar tuz kabuğu geçişi (eskisi 3,5 birimlik soluk hâle, sis gibi) ve kabuğun hemen dışında ıslak koyu çamur şeridi
+        float crustT = (1.0 - smoothstep(0.0, 1.8, fd)) * (1.0 - inS);
+        col = mix(col, mix(col, C_TUZ_B, 0.5), crustT * 0.4);
+        col = mix(col, C_TUZ_MUD, (1.0 - smoothstep(0.1, 0.9, abs(fd - 0.5))) * (1.0 - inS) * 0.45);
+        col = mix(col, tz, inS);
+        if (inS > riverK) {
+          riverK = inS;
+          riverCol = tz;
+        }
+        continue;
+      }
       vec3 salt = mix(C_SALT_B, C_SALT_A, clamp(n1.r * 0.7 + n3.g * 0.5, 0.0, 1.0));
       // çokgen tuz levhaları: kenarları kabarık koyu sırt, levha başına hafif ton farkı
-      vec2 pl = saltPlates(p * 0.75 + (n1.rg - 0.5) * 0.6);
+      vec2 pl = saltPlates(p * 0.75 + (n1.rg - 0.5) * 0.6, 0.75 * GCL, kk);
       salt *= 0.9 + 0.14 * pl.y;
       float ridge = 1.0 - smoothstep(0.02, 0.1, pl.x);
       salt = mix(salt, C_SALT_CRACK, ridge * 0.75);
@@ -683,6 +858,8 @@ void main() {
       float inF = 1.0 - smoothstep(-0.2, 0.2, fd + (n2.r - 0.5) * 0.5);
       float band = step(0.5, fract((p.x - fa.x) / 2.6));
       vec3 wheat = mix(C_GRAIN, C_GRAIN_CUT, band * 0.65) * (0.9 + 0.1 * sin(p.x * 13.0)) * (0.92 + 0.14 * n3.g);
+      // bağ (çeşit 1): toprak üstünde z boyunca asma sıraları
+      if (sty > 0.5) wheat = mix(C_VINE_SOIL, C_VINE, smoothstep(0.3, 0.5, 0.5 + 0.5 * sin((p.x - fa.x) * 8.0)) * (0.75 + 0.25 * n2.g)) * (0.9 + 0.18 * n3.g);
       col = mix(col, wheat, inF);
     } else if (fa.w < 6.5) {
       // tuzla: toprak setlerle ayrılmış havuz ızgarası (yeşil su / pembe tuzlu su / beyaz tuz)
@@ -692,8 +869,42 @@ void main() {
       float dk = min(min(cfr.x, 1.0 - cfr.x), min(cfr.y, 1.0 - cfr.y));
       float hh = hash12(floor(cq) + 7.0);
       vec3 pool = hh < 0.33 ? C_PAN_A : (hh < 0.66 ? C_PAN_B : C_SALT_A);
+      // Bozkır (Tuz Gölü tuzlası): açık toprak setler, beyaz/pembe/tuzlu su havuzları; koyu kahve set çerçevesi yapay ızgara gibiydi
+      if (ST > 0.5) pool = hh < 0.3 ? C_ST_PAN_BRINE : (hh < 0.55 ? C_ST_PAN_PINK : C_ST_PAN_W);
       pool *= 0.94 + 0.1 * n3.g;
-      col = mix(col, mix(C_MUD * 0.95, pool, smoothstep(0.05, 0.09, dk)), inP);
+      col = mix(col, mix(mix(C_MUD * 0.95, C_ST_DIKE * (0.92 + 0.12 * n2.r), ST), pool, smoothstep(0.05, 0.09, dk)), inP);
+    } else if (fa.w > 10.5) {
+      // obruk: yuvarlak, hafif tırtıklı ağız, güneşe bakan yanı açık dik katmanlı duvar, dipte kıyısı turkuaz, ortası koyu su
+      vec2 q = vec2(p.x - fa.x, p.y - (fa.y + fa.z) * 0.5);
+      float od3 = fd + (n2.r - 0.5) * 0.35;
+      float lit = 0.5 + 0.5 * dot(q / max(length(q), 0.01), vec2(0.5, 0.87));
+      float hole = 1.0 - smoothstep(-0.06, 0.06, od3);
+      float wat = 1.0 - smoothstep(-0.06, 0.06, od3 + 0.45 + 0.5 * lit);
+      col = mix(col, C_OBRUK_LIP * (0.9 + 0.2 * n3.g), (1.0 - smoothstep(0.1, 1.3, od3)) * 0.75);
+      vec3 wall = mix(C_OBRUK_WALL * 0.55, C_OBRUK_LIP, lit * 0.75) * (0.88 + 0.12 * sin(od3 * 22.0)) * (0.9 + 0.2 * n3.g);
+      vec3 water = mix(C_OBRUK_SHALLOW, C_OBRUK_DEEP, smoothstep(0.7, max(fb.x * 0.42, 1.0), -od3 + (n1.r - 0.5) * 0.4));
+      col = mix(col, mix(wall, water, wat), hole);
+      // çukurun yamaç gölgesi duvarla birlikte çizildi, ayrıca binmesin
+      kzK = max(kzK, hole);
+      if (wat > riverK) {
+        riverK = wat;
+        riverCol = water;
+      }
+    } else if (fa.w > 9.5) {
+      // merkez-pivot tarlası (Konya): yeşil ekin / hasat okr daire, ışınsal ve halkasal tekerlek izleri, pivot kolu, kuru köşeler
+      float R = fb.x * 0.5;
+      vec2 q = vec2(p.x - fa.x, p.y - (fa.y + fa.z) * 0.5);
+      float rr = length(q);
+      float inC = 1.0 - smoothstep(-0.12, 0.12, fd);
+      vec3 crop = (sty > 0.5 ? C_PIVOT_HARVEST : C_PIVOT_GREEN) * (0.9 + 0.12 * n1.r + 0.08 * n3.g);
+      crop *= 0.96 + 0.04 * sin(rr * 9.0);
+      crop *= 1.0 - 0.22 * (1.0 - smoothstep(0.05, 0.12, abs(fract(rr / 2.2) - 0.5) * 2.2));
+      float an = atan(q.y, q.x);
+      crop *= 1.0 - 0.12 * (1.0 - smoothstep(0.0, 0.06, abs(fract(an * 3.8197) - 0.5) * rr * 0.26));
+      crop *= 1.0 - 0.35 * (1.0 - smoothstep(0.04, 0.1, abs(q.x * 0.6 - q.y * 0.8))) * step(0.0, q.x * 0.8 + q.y * 0.6);
+      float sq = (1.0 - step(R + 0.6, abs(q.x))) * (1.0 - step(R + 0.6, abs(q.y)));
+      col = mix(col, C_PIVOT_DRY * (0.9 + 0.2 * n2.r), sq * (1.0 - inC) * 0.7);
+      col = mix(col, crop, inC);
     } else if (fa.w > 8.5) {
       // köprü: beton tabliye, iki kenarda korkuluk, akış yönünde (+z) altına düşen gölge şeridi
       float inBr = 1.0 - smoothstep(-0.05, 0.05, fd);
@@ -705,6 +916,7 @@ void main() {
       float sh = step(fa.z, p.y) * (1.0 - smoothstep(0.0, 1.1, p.y - fa.z)) * (1.0 - smoothstep(-0.2, 0.2, abs(p.x - fa.x) - fb.x * 0.5));
       col *= 1.0 - sh * 0.45;
       riverK *= 1.0 - max(inBr, sh * 0.8);
+      kzK *= 1.0 - inBr;
       col = mix(col, deck, inBr);
     } else if (fa.w < 7.5) {
       // kervansaray çevresi: sıkışmış toprak meydan
@@ -712,7 +924,16 @@ void main() {
     } else {
       // peri bacası vadisi: açık tüf toprağı
       float inT = 1.0 - smoothstep(-2.0, 2.0, fd + (n2.r - 0.5) * 3.0);
-      col = mix(col, C_TUFF * (0.86 + 0.2 * n3.g + (n1.r - 0.5) * 0.12), inT * 0.85);
+      if (sty > 0.5) {
+        // Kapadokya (çeşit 1): krem-pembe tüf, dalgalı açık sırtlar; vadi tabanında (alçak yerde) sıra desenli bağ/bahçe yamaları
+        float rib = 0.5 + 0.5 * sin(p.y * YK * 6.0 + p.x * 0.35 + n1.r * 6.0);
+        vec3 tuff = mix(C_TUFF_PINK, C_TUFF_CREAM, clamp(rib * 0.7 + n2.g * 0.5, 0.0, 1.0)) * (0.9 + 0.16 * n3.g);
+        float vine = (1.0 - smoothstep(0.6, 1.3, h)) * smoothstep(0.55, 0.62, n1.b + (n2.r - 0.5) * 0.2);
+        tuff = mix(tuff, mix(C_VINE_SOIL, C_VINE, smoothstep(0.3, 0.5, 0.5 + 0.5 * sin(p.x * 7.0))) * (0.9 + 0.15 * n3.g), vine * 0.9);
+        col = mix(col, tuff, inT * 0.9);
+      } else {
+        col = mix(col, C_TUFF * (0.86 + 0.2 * n3.g + (n1.r - 0.5) * 0.12), inT * 0.85);
+      }
     }
   }
 
@@ -721,7 +942,10 @@ void main() {
   float bn = smoothstep(BURN_LO, BURN_HI, burnF + (n3.g - 0.5) * 0.10) * landW * (1.0 - road * 0.7);
   float bcore = smoothstep(BURN_HI - 0.02, BURN_HI + 0.10, burnF + (n2.g - 0.5) * 0.10);
   vec3 burnCol = mix(C_BURN, C_ASH, smoothstep(0.55, 0.92, n2.b) * 0.55) * (0.80 + 0.40 * n3.g) * (1.0 - 0.30 * bcore);
-  col = mix(col, burnCol, bn * BURN_AMT);
+  // Bozkır: açık zeminde siyah yanık/is lekeleri ekranı benekliyor, koyu düşmanla karışıyordu; yarı şiddette ve küllü
+  float warK = mix(1.0, 0.5, ST);
+  burnCol = mix(burnCol, C_ASH, ST * 0.35);
+  col = mix(col, burnCol, bn * BURN_AMT * warK);
 
   // siper/hendek hatları: 20 x 20 birimlik hücrede olasılıkla tek zikzaklı hat (koyu ince çizgi + açık toprak sırtı)
   float trRow = floor(p.y / TCELL);
@@ -743,14 +967,15 @@ void main() {
     float tline = 1.0 - smoothstep(tw, tw + 0.06, tdn);
     float tberm = smoothstep(tw + 0.02, tw + 0.14, tdn) * (1.0 - smoothstep(tbw * 0.55, tbw, tdn)) * (0.7 + 0.3 * n2.r);
     col = mix(col, C_BERM * (0.85 + 0.30 * n3.g), tberm * tspan * topen * 0.7);
-    col = mix(col, C_TRENCH, tline * tspan * topen * 0.92);
+    // Bozkır: açık zeminde simsiyah zikzak çizgi kırık doku gibi görünüyordu; yarı koyulukta
+    col = mix(col, C_TRENCH, tline * tspan * topen * 0.92 * warK);
   }
 
   // bomba kraterleri: seyrek ama büyük (çap ~3-7); koyu çukur, açık püskürme halkası/ışınları, çevresinde yanık is hâlesi, yanında uydu kraterler
   float crDeep;
   vec4 cf = craterField(p, kk, (n1.rg - 0.5) * 0.9, (n2.r - 0.5) * 0.30 + (n3.g - 0.5) * 0.12, crDeep);
   float cg = mix(0.25, 1.0, smoothstep(0.20, 0.45, n0.r)) * landW;
-  col = mix(col, C_SOOT * (0.85 + 0.30 * n3.g), cf.w * CR_SOOT * cg);
+  col = mix(col, C_SOOT * (0.85 + 0.30 * n3.g), cf.w * CR_SOOT * cg * warK);
   col = mix(col, C_EJECTA * (0.85 + 0.30 * n2.r), cf.z * CR_EJECTA * cg);
   col = mix(col, C_EJECTA * 1.15, cf.y * 0.55 * cg);
   vec3 pitCol = mix(C_CRATER * (1.35 + 0.3 * n3.g), C_TRENCH, crDeep);
@@ -769,7 +994,8 @@ void main() {
   col = mix(col, riverCol * mix(vec3(1.0), uGrade.xyz, 0.3), riverK * 0.65);
 
   // ------------------------------------------------ tepe gölgelendirmesi (hillshade x vadi AO)
-  col *= (T.r * 2.0) * T.g;
+  // Kızılırmak su yüzeyi düzdür: yatağın yamaç gölgesi suya binmez (iki kıyı boyunca koyu bant tekerlek izi gibi duruyordu)
+  col *= mix((T.r * 2.0) * T.g, 1.0, kzK * 0.85);
 
   // Çıkış, vertex renkleri gibi "gama uzayı" albedodur. Işık hattı (terrain.ts):
   //   pişirme:  T = (g · lf · S)^2.2        (StandardMaterial çıkışı, son işlemli IP varken ^2.2 ile doğrusala çevirir)
@@ -839,7 +1065,9 @@ export function groundUniforms(data: GroundData, profile: TerrainProfile = terra
     if (feat.length >= MAX_FEAT * 4) break;
     const reach = fe.kind === 'salt' ? 6 : 6;
     if (fe.z1 + reach < zLo || fe.z0 - reach > zHi) continue;
-    feat.push(fe.x, fe.z0 - z0, fe.z1 - z0, FEAT_CODE[fe.kind]);
+    if (fe.kind === 'bridge' && !bridgeDeck) continue;
+    // görünüm çeşidi tür kodunun ondalığına girer (0..3; shader sty)
+    feat.push(fe.x, fe.z0 - z0, fe.z1 - z0, FEAT_CODE[fe.kind] + Math.min(3, Math.max(0, Math.round(fe.style))) * 0.1);
     if (featureIsBand(fe.kind)) featB.push(fe.w, fe.amp, ((((z0 - fe.oz) * FEAT_K1 + fe.ph) % TAU) + TAU) % TAU, ((((z0 - fe.oz) * FEAT_K2 + fe.ph * FEAT_PH2) % TAU) + TAU) % TAU);
     else featB.push(fe.w, fe.amp, fe.ph, 0);
   }

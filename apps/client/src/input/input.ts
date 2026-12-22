@@ -20,6 +20,24 @@ export const TOUCH_SETTLE_MS = 280;
 /** Gemiye başlama dokunuşunun kabul edildiği yarıçap (px) */
 export const SHIP_HIT_PX = 50;
 
+/**
+ * Ekran eylem düğmesi (yetenek, MAM, kalkan) işleyicileri. Eylem pointerdown'da tetiklenir: mobil tarayıcılar ekranda başka
+ * parmak varken (gemi sürülürken) ikinci parmağın dokunuşuna click üretmez. Dokunuş/farenin ardından gelen click (detail >= 1)
+ * yok sayılır; klavyeyle (odaklı düğmede Enter/Boşluk) gelen click (detail 0) eylemi tetikler.
+ */
+export function pressAction(action: () => void) {
+  return {
+    onPointerDown: (e: { button: number; stopPropagation(): void }) => {
+      e.stopPropagation();
+      if (e.button === 0) action();
+    },
+    onClick: (e: { detail: number; currentTarget: { blur(): void } }) => {
+      e.currentTarget.blur();
+      if (e.detail === 0) action();
+    },
+  };
+}
+
 const MOVE_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 
 /** Denetleyicinin sağladığı geri çağırımlar (koordinatlar sahne öğesine göre px) */

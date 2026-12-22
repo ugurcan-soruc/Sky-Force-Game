@@ -1,5 +1,6 @@
-import { coastHeight, coastX, fbm, terrainProfile, terrainVersion, type TerrainProfile } from './terrain';
+import { coastHeight, coastX, fbm, featureKindDist, terrainFlora, terrainProfile, terrainVersion, type TerrainProfile } from './terrain';
 import { BEACH_W, getVillageDensity, villageField } from './village';
+import type { FloraKind } from '../types';
 
 /**
  * Yol, patika, meydan ve tarla parselleri: DETERMINISTIK ve dünya koordinatına bağlı, Babylon'dan bağımsız.
@@ -155,7 +156,7 @@ export const PARCEL_ROWS = 8;
 export const ORCH = 2.2;
 export const ROW_P = 0.5;
 
-/** parsel türleri: 1 buğday/arpa, 2 sürülmüş toprak, 3 yeşil ekin sırası, 4 zeytinlik, 5 nadas */
+/** parsel türleri: 1 buğday/arpa, 2 sürülmüş toprak, 3 yeşil ekin sırası, 4 zeytinlik (Bozkır'da bağ), 5 nadas */
 export type ParcelType = 1 | 2 | 3 | 4 | 5;
 export interface Parcel {
   ix: number;
@@ -184,6 +185,17 @@ export function parcelCell(ix: number, iz: number): Parcel | null {
   return parcel;
 }
 
+/**
+ * İç Anadolu parsel türü: buğday ve nadas ağırlıklı kuru tarım. Yeşil ekin yalnız nehir boyunda (8 birim) ve sulanan
+ * Konya ovasında, bağ yalnız Kapadokya'da; zeytinlik yok.
+ */
+function floraParcelType(flora: FloraKind, roll: number, x: number, z: number): ParcelType {
+  if (flora === 'vineyard' && roll > 0.7) return 4;
+  if (flora === 'plain' && roll > 0.8) return 3;
+  if (flora === 'river' && roll > 0.4 && featureKindDist('river', x, z) < 8) return 3;
+  return roll < 0.38 ? 1 : roll < 0.48 ? 2 : 5;
+}
+
 function makeParcel(ix: number, iz: number): Parcel | null {
   const x0 = ix * PARCEL_W;
   const z0 = iz * PARCEL_L;
@@ -194,7 +206,12 @@ function makeParcel(ix: number, iz: number): Parcel | null {
   const mx = (x0 + x1) / 2;
   const mz = (z0 + z1) / 2;
   if (fbm(mx * 0.035 + 300, mz * 0.035) < 0.34) return null;
-  if (hash32(ix, iz, 3) > 0.9) return null;
+  // Konya ovası: 2 × 2 hücre tek büyük tarla (aynı tür, ton ve yön; aralarında sınır payı yok)
+  const flora = terrainFlora();
+  const big = flora === 'plain';
+  const gx = big ? ix >> 1 : ix;
+  const gz = big ? iz >> 1 : iz;
+  if (hash32(gx, gz, 3) > 0.9) return null;
   // köyün göbeğinde değil (kenarına değebilir; evler parsellere girmez) ve düz: dört köşe + merkez
   let hMin = Infinity;
   let hMax = -Infinity;
@@ -215,18 +232,18 @@ function makeParcel(ix: number, iz: number): Parcel | null {
     const rx = roadX(z0 + (k / 4) * PARCEL_L);
     if (rx > x0 - 0.8 && rx < x1 + 0.8) return null;
   }
-  const roll = hash32(ix, iz, 1);
-  const type: ParcelType = roll < 0.28 ? 1 : roll < 0.48 ? 2 : roll < 0.64 ? 3 : roll < 0.84 ? 4 : 5;
+  const roll = hash32(gx, gz, 1);
+  const type: ParcelType = flora ? floraParcelType(flora, roll, mx, mz) : roll < 0.28 ? 1 : roll < 0.48 ? 2 : roll < 0.64 ? 3 : roll < 0.84 ? 4 : 5;
   return {
     ix,
     iz,
     type,
-    tone: hash32(ix, iz, 2),
-    alongX: hash32(ix, iz, 5) < 0.5,
-    mL: qm(0.3 + hash32(ix, iz, 6) * 0.9),
-    mR: qm(0.3 + hash32(ix, iz, 7) * 0.9),
-    mB: qm(0.35 + hash32(ix, iz, 8) * 1.0),
-    mT: qm(0.35 + hash32(ix, iz, 9) * 1.0),
+    tone: hash32(gx, gz, 2),
+    alongX: hash32(gx, gz, 5) < 0.5,
+    mL: big && ix & 1 ? 0 : qm(0.3 + hash32(gx, gz, 6) * 0.9),
+    mR: big && !(ix & 1) ? 0 : qm(0.3 + hash32(gx, gz, 7) * 0.9),
+    mB: big && iz & 1 ? 0 : qm(0.35 + hash32(gx, gz, 8) * 1.0),
+    mT: big && !(iz & 1) ? 0 : qm(0.35 + hash32(gx, gz, 9) * 1.0),
   };
 }
 

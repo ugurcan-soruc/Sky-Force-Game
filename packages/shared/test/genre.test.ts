@@ -42,21 +42,80 @@ const kill = (w: World, e: Enemy) => {
   internals(w).kill(e);
 };
 
-describe('A) gövde teması hasar vermez (kamikaze dron hariç)', () => {
-  for (const id of ['jet', 'helicopter']) {
-    it(`${id}: oyuncunun üstündeyken hasar yok, düşman yaşar, kill olayı yok`, () => {
+describe('A) gövde teması: kamikaze dron, jet ve helikopter çarpar (boss ve kara/deniz gövdesi çarpmaz)', () => {
+  // kullanıcı ölçeği TB2 = 100 can: jet 20, helikopter 15 (1-1, harita çarpanı 1)
+  for (const [id, dmg] of [['jet', 20], ['interceptor', 20], ['old_fighter', 20], ['crop_duster', 20], ['helicopter', 15], ['tiltrotor', 15]] as const) {
+    it(`${id}: oyuncuya değince düşer, ${dmg} hasar; puan, Öz ve öldürme yok`, () => {
       const w = new World(mapOf([]), 'tb2', { god: false });
       w.step(idle);
+      expect(w.player.maxHp).toBe(100);
+      expect(w.tuning.damage).toBe(1);
       const e = spawnOne(w, id);
       e.hp = e.maxHp = 100;
       e.x = w.player.x;
       e.z = w.player.z;
       w.bullets.length = 0; // oyuncunun kendi mermisi düşmana hasar vermesin
+      const score = w.score;
+      const oz = w.ozCollected;
       internals(w).collide();
+      expect(e.hp).toBeLessThanOrEqual(0);
+      expect(w.player.hp).toBeCloseTo(w.player.maxHp - dmg, 9);
+      expect(w.damageTaken).toBeCloseTo(dmg, 9);
+      expect(w.score).toBe(score);
+      expect(w.ozCollected).toBe(oz);
+      expect(w.kills).toBe(0);
+      expect(w.events.some((ev) => ev.type === 'kill' && ev.points === 0)).toBe(true);
+      expect(w.events.some((ev) => ev.type === 'playerHit' && ev.cause === 'ram' && ev.by === e.uid)).toBe(true);
+    });
+  }
+
+  it('jet/helikopter çarpma hasarı harita hasar çarpanıyla artmaz (3-1 çarpanında da 20 / 15)', () => {
+    for (const [id, dmg] of [['jet', 20], ['helicopter', 15]] as const) {
+      const w = new World(mapOf([]), 'tb2', { god: false });
+      w.step(idle);
+      (w.tuning as { damage: number }).damage = 1.6;
+      const e = spawnOne(w, id);
+      e.x = w.player.x;
+      e.z = w.player.z;
+      w.bullets.length = 0;
+      internals(w).collide();
+      expect(w.damageTaken).toBeCloseTo(dmg, 9);
+    }
+  });
+
+  for (const guard of ['roll', 'shield', 'invuln'] as const) {
+    it(`jet ve helikopter ${guard} sırasında düşer ama hasar vermez`, () => {
+      for (const id of ['jet', 'helicopter']) {
+        const w = new World(mapOf([]), 'tb2', { god: false });
+        w.step(idle);
+        if (guard === 'roll') w.player.rollTimer = 0.5;
+        else if (guard === 'shield') w.player.shieldTimer = 1;
+        else w.player.invuln = 0.5;
+        const e = spawnOne(w, id);
+        e.x = w.player.x;
+        e.z = w.player.z;
+        w.bullets.length = 0;
+        internals(w).collide();
+        expect(e.hp).toBeLessThanOrEqual(0);
+        expect(w.player.hp).toBe(w.player.maxHp);
+        expect(w.damageTaken).toBe(0);
+      }
+    });
+  }
+
+  for (const id of ['gunship', 'bomber', 'ace_fighter', 'heavy_lifter', 'bomber_heavy']) {
+    it(`${id} (boss) çarpmaz: düşmez, çarpma hasarı yok`, () => {
+      const w = new World(mapOf([]), 'tb2', { god: false });
+      w.step(idle);
+      const e = spawnOne(w, id);
+      e.hp = e.maxHp = 1000;
+      e.x = w.player.x;
+      e.z = w.player.z;
+      w.bullets.length = 0;
+      internals(w).collide();
+      expect(e.hp).toBe(1000);
       expect(w.events.some((ev) => ev.type === 'kill')).toBe(false);
-      expect(e.hp).toBe(100);
-      expect(w.player.hp).toBe(w.player.maxHp);
-      expect(w.damageTaken).toBe(0);
+      expect(w.events.some((ev) => ev.type === 'playerHit' && ev.cause === 'ram')).toBe(false);
     });
   }
 

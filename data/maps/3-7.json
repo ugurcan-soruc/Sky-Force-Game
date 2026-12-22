@@ -22,14 +22,10 @@
       "rocks": 1.5,
       "piers": 0
     },
-    "groundGrade": [
-      1.24,
-      1.06,
-      0.7,
-      0.8
-    ]
+    "groundGrade": [1.02, 0.8, 0.74, 1]
   },
   "terrain": {
+    "flora": "caravan",
     "coast": [
       {
         "at": 0,

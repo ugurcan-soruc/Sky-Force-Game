@@ -117,7 +117,7 @@ describe('uçak vuruş şekli (düşman mermisi)', () => {
     });
   }
 
-  it('jet gövdesi oyuncuya değse de hasar vermez ve düşman yok olmaz (yalnız mermi hasar verir)', () => {
+  it('jet kanat ucunun hemen dışındayken (gövde yarıçapı içinde) çarpmaz: çarpma yarıçapı affedici (DRONE_RAM_R_K)', () => {
     const w = new World(emptyMap([{ at: 0, enemy: 'jet', pattern: 'line', count: 1, x: 0 }]), 'tb2', { god: false });
     w.step(idle);
     const e = w.enemies[0]!;

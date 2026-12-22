@@ -22,14 +22,10 @@
       "rocks": 2.2,
       "piers": 0
     },
-    "groundGrade": [
-      1.2,
-      1,
-      0.78,
-      0.88
-    ]
+    "groundGrade": [1.01, 0.81, 1.09, 1]
   },
   "terrain": {
+    "flora": "vineyard",
     "coast": [
       {
         "at": 0,
@@ -66,11 +62,20 @@
       }
     ],
     "features": [
-      { "kind": "chimneys", "at": 150, "l": 200, "x": -8, "w": 7 },
-      { "kind": "chimneys", "at": 180, "l": 170, "x": 8.5, "w": 6 },
-      { "kind": "chimneys", "at": 380, "l": 140, "x": -8.5, "w": 6 },
-      { "kind": "chimneys", "at": 690, "l": 140, "x": 8, "w": 7 },
-      { "kind": "chimneys", "at": 700, "l": 130, "x": -8, "w": 6 }
+      { "kind": "chimneys", "at": 150, "l": 200, "x": -8, "w": 7, "style": 1 },
+      { "kind": "chimneys", "at": 180, "l": 170, "x": 8.5, "w": 6, "style": 1 },
+      { "kind": "chimneys", "at": 380, "l": 140, "x": -8.5, "w": 6, "style": 1 },
+      { "kind": "chimneys", "at": 690, "l": 140, "x": 8, "w": 7, "style": 1 },
+      { "kind": "chimneys", "at": 700, "l": 130, "x": -8, "w": 6, "style": 1 }
+    ],
+    "props": [
+      { "kind": "balloon", "at": 100, "x": -2, "rot": 0 },
+      { "kind": "balloon", "at": 220, "x": 3, "rot": 1.2 },
+      { "kind": "balloon", "at": 330, "x": -4, "rot": 2.5 },
+      { "kind": "balloon", "at": 470, "x": 2, "rot": 0.6 },
+      { "kind": "balloon", "at": 600, "x": -3, "rot": 1.9 },
+      { "kind": "balloon", "at": 740, "x": 1, "rot": 3.1 },
+      { "kind": "balloon", "at": 880, "x": 4, "rot": 0.3 }
     ]
   },
   "sections": [

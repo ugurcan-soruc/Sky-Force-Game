@@ -3,7 +3,7 @@
  * (ör. hücumbot yalnızca denizde doğar, arazi yalnızca karada yükselir).
  */
 
-import type { CoastTheme, MapTerrain, TerrainFeatureKind } from '../types';
+import type { CoastTheme, FloraKind, MapTerrain, TerrainFeatureKind, TerrainPropKind } from '../types';
 
 /**
  * Kıyı profili: haritaya göre değişen kıyı biçimi (bkz. MapDef.theme.coast).
@@ -86,8 +86,19 @@ export interface Feature {
   ph: number;
   /** haritanın başladığı dünya z'si: kıvrım harita başına göre hesaplanır (her oyunda aynı biçim) */
   oz: number;
+  /** görünüm çeşidi (yalnız render; bkz. `TerrainFeature.style`) */
+  style: number;
 }
 let features: Feature[] = [];
+/** Görünüm dekoru (dünya z'si; yalnız render okur, sim'e girmez). Bkz. `TerrainProp`. */
+export interface Prop {
+  kind: TerrainPropKind;
+  x: number;
+  z: number;
+  rot: number;
+}
+let props: Prop[] = [];
+let flora: FloraKind | null = null;
 let version = 0;
 
 /** Harita arazisini kurar (`origin`: haritanın başladığı dünya z'si). `null` → varsayılan sahil. */
@@ -95,7 +106,9 @@ export function setTerrain(t: MapTerrain | null | undefined, origin = 0): void {
   keys = (t?.coast ?? []).map((k) => ({ z: origin + k.at, shift: k.shift, town: k.town ?? 0 })).sort((a, b) => a.z - b.z);
   islands = (t?.islands ?? []).map((i) => ({ x: i.x, z: origin + i.at, r: i.r }));
   bases = (t?.bases ?? []).map((b) => ({ x: b.x, w: b.w, z0: origin + b.at, z1: origin + b.at + b.l, side: b.side ?? -1, hangars: b.hangars ?? 99 }));
-  features = (t?.features ?? []).map((f) => ({ kind: f.kind, x: f.x, w: f.w, z0: origin + f.at, z1: origin + f.at + f.l, amp: f.amp ?? 0, ph: f.ph ?? 0, oz: origin }));
+  features = (t?.features ?? []).map((f) => ({ kind: f.kind, x: f.x, w: f.w, z0: origin + f.at, z1: origin + f.at + f.l, amp: f.amp ?? 0, ph: f.ph ?? 0, oz: origin, style: f.style ?? 0 }));
+  props = (t?.props ?? []).map((p) => ({ kind: p.kind, x: p.x, z: origin + p.at, rot: p.rot ?? 0 }));
+  flora = t?.flora ?? null;
   version++;
 }
 /** Arazi her değiştiğinde artar (render pişmiş parçaları yeniden kurar). */
@@ -113,6 +126,13 @@ export function terrainBases(): readonly BaseArea[] {
 }
 export function terrainFeatures(): readonly Feature[] {
   return features;
+}
+export function terrainProps(): readonly Prop[] {
+  return props;
+}
+/** haritanın İç Anadolu bitki örtüsü (null: Akdeniz örtüsü) */
+export function terrainFlora(): FloraKind | null {
+  return flora;
 }
 
 /** Kıvrımlı öğelerin (nehir, demiryolu) iki dalga frekansı; zemin shader'ı aynı değerleri kullanır */
@@ -148,6 +168,7 @@ export function featureDist(f: Feature, x: number, z: number): number {
     const wob = 0.07 * Math.sin(a * 3 + f.ph) + 0.04 * Math.sin(a * 7 + f.ph * 2);
     return (Math.hypot(dx, dz) - 1 - wob) * Math.min(rx, rz);
   }
+  if (f.kind === 'pivot' || f.kind === 'sinkhole') return Math.hypot(x - f.x, z - (f.z0 + f.z1) / 2) - f.w / 2;
   return Math.max(Math.abs(x - f.x) - f.w / 2, zOut);
 }
 
@@ -160,10 +181,17 @@ export function featureAt(x: number, z: number, pad = 0): Feature | null {
   return null;
 }
 
-/** Kara birimleri bu öğelerin içinde doğmaz (nehir suyu, kervansaray avlusu) */
+/** (x, z)'nin `kind` türündeki en yakın öğeye işaretli mesafesi (öğe yoksa Infinity) */
+export function featureKindDist(kind: TerrainFeatureKind, x: number, z: number): number {
+  let d = Infinity;
+  for (const f of features) if (f.kind === kind) d = Math.min(d, featureDist(f, x, z));
+  return d;
+}
+
+/** Kara birimleri bu öğelerin içinde doğmaz (nehir suyu, kervansaray avlusu, obruk) */
 export function featureBlocksGround(x: number, z: number, r: number): boolean {
   for (const f of features) {
-    if (f.kind !== 'river' && f.kind !== 'caravanserai') continue;
+    if (f.kind !== 'river' && f.kind !== 'caravanserai' && f.kind !== 'sinkhole') continue;
     if (z < f.z0 - r - 4 || z > f.z1 + r + 4) continue;
     if (featureDist(f, x, z) < r + 0.6) return true;
   }
@@ -187,9 +215,27 @@ function featureFlat(kind: TerrainFeatureKind): [number, number, number] | null 
       return [0.15, 3, 1];
     case 'caravanserai':
       return [0.3, 3, 1];
+    case 'pivot':
+      return [0.4, 4, 0.8];
+    case 'sinkhole':
+      return [-1.6, 1.2, 1];
     default:
       return null;
   }
+}
+
+/**
+ * Çeşitli nehrin (style > 0) z'deki yarı genişliği: uçlardan min(2,5·w, boy·0,3) içeride sıfırdan tam genişliğe yumuşakça açılır
+ * (geniş yatak dar nehre düz kesik yerine sivrilerek bağlanır). Zemin shader'ı (`riverHW`) aynı formülü kullanır.
+ */
+function riverTaperHalfW(f: Feature, z: number): number {
+  return (f.w / 2) * smooth(Math.min(z - f.z0, f.z1 - z) / Math.min(f.w * 2.5, (f.z1 - f.z0) * 0.3));
+}
+/** çeşitli nehrin yükseklik için işaretli mesafesi: daralan yatak, uçlarda yuvarlak (shader `featDist` ile aynı) */
+function riverTaperDist(f: Feature, x: number, z: number): number {
+  const dx = Math.abs(x - featureCenterX(f, z));
+  const out = Math.max(f.z0 - z, z - f.z1);
+  return out > 0 ? Math.hypot(dx, out) : dx - riverTaperHalfW(f, z);
 }
 
 /** Öğelerin yüksekliğe etkisi: düzleşmiş yükseklik (öğe yoksa `h` aynen) */
@@ -199,11 +245,14 @@ function applyFeatures(x: number, z: number, h: number): number {
     if (!fl) continue;
     const [y, edge, k] = fl;
     if (z < f.z0 - edge - 4 || z > f.z1 + edge + 4) continue;
-    const d = featureDist(f, x, z);
+    // Kızılırmak (çeşitli nehir): yatak uçlara doğru incelir, uç yuvarlak; üst üste binen yatak derin olanı sığlaştırmaz
+    const styled = f.kind === 'river' && f.style > 0;
+    const d = styled ? riverTaperDist(f, x, z) : featureDist(f, x, z);
     if (d > edge) continue;
     let target = y;
     // nehir yatağı: ortada derin, kıyıya doğru sığ (zemin gölgelemesi kıyıyı çıkarır)
-    if (f.kind === 'river' && d < 0) target = y - 0.35 * smooth(-d / (f.w / 2));
+    if (f.kind === 'river' && d < 0) target = y - 0.35 * smooth(-d / (styled ? riverTaperHalfW(f, z) : f.w / 2));
+    if (styled) target = Math.min(target, h);
     const wgt = (d <= 0 ? 1 : 1 - smooth(d / edge)) * k;
     h = h + (target - h) * wgt;
   }

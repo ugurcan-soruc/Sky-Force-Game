@@ -11,7 +11,7 @@ import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { ParticleSystem } from '@babylonjs/core/Particles/particleSystem';
 import type { Scene } from '@babylonjs/core/scene';
-import { ENEMY_BULLET_LIFE, type Bullet } from '@gokpence/shared';
+import { ENEMY_BULLET_LIFE, type AbilityMunition, type Bullet } from '@gokpence/shared';
 import { buildMergedGlb } from './models';
 import { DEFAULT_PALETTE, hexToRgb, shotHalo, type RGB } from './palette';
 import { radialTexture, type FxTextures } from './textures';
@@ -39,8 +39,11 @@ function colorMesh(m: Mesh, r: number, g: number, b: number): Mesh {
 const PLAYER_SHOT_OUTLINE_COLOR = new Color3(0.25, 1, 0.4);
 const PLAYER_SHOT_OUTLINE_W0 = 0.12;
 
-function outlineShot(m: Mesh): void {
-  m.outlineColor = PLAYER_SHOT_OUTLINE_COLOR;
+/** yetenek mühimmatı konturu: koyu; beyaz tuz üstünde açık gri gövde kontursuz kayboluyordu */
+const ABIL_OUTLINE_COLOR = new Color3(0.05, 0.06, 0.09);
+
+function outlineShot(m: Mesh, color = PLAYER_SHOT_OUTLINE_COLOR): void {
+  m.outlineColor = color;
   m.outlineWidth = PLAYER_SHOT_OUTLINE_W0;
   m.renderOutline = true;
 }
@@ -440,17 +443,23 @@ class InstancedBullets {
 const MTRAIL_LEN = 4.4;
 const MTRAIL_WID = 0.55 * ENEMY_MISSILE_SCALE;
 
+/** iz dokusu renk durakları: [konum (0 = füze ucu), css rengi] */
+type TrailStops = readonly (readonly [number, string])[];
+const MTRAIL_STOPS: TrailStops = [
+  [0, 'rgba(255,196,120,0.9)'],
+  [0.1, 'rgba(228,150,96,0.72)'],
+  [0.3, 'rgba(120,108,104,0.62)'],
+  [0.65, 'rgba(92,86,86,0.34)'],
+  [1, 'rgba(84,80,82,0)'],
+];
+
 /** İz dokusu: üst uç (v=1, füze ucu) sıcak turuncu kor, hemen koyu gri-kahve dumana döner ve sönerken genişler; yanlarda yumuşak kenar. */
-function missileTrailTexture(scene: Scene): DynamicTexture {
-  const t = new DynamicTexture('tx_mtrail', { width: 32, height: 128 }, scene, true);
+function missileTrailTexture(scene: Scene, name = 'tx_mtrail', stops: TrailStops = MTRAIL_STOPS, core?: TrailStops): DynamicTexture {
+  const t = new DynamicTexture(name, { width: 32, height: 128 }, scene, true);
   const ctx = t.getContext() as CanvasRenderingContext2D;
   ctx.clearRect(0, 0, 32, 128);
   const g = ctx.createLinearGradient(0, 0, 0, 128);
-  g.addColorStop(0, 'rgba(255,196,120,0.9)');
-  g.addColorStop(0.1, 'rgba(228,150,96,0.72)');
-  g.addColorStop(0.3, 'rgba(120,108,104,0.62)');
-  g.addColorStop(0.65, 'rgba(92,86,86,0.34)');
-  g.addColorStop(1, 'rgba(84,80,82,0)');
+  for (const [k, c] of stops) g.addColorStop(k, c);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 32, 128);
   ctx.globalCompositeOperation = 'destination-in';
@@ -461,6 +470,12 @@ function missileTrailTexture(scene: Scene): DynamicTexture {
   ctx.fillStyle = h;
   ctx.fillRect(0, 0, 32, 128);
   ctx.globalCompositeOperation = 'source-over';
+  if (core) {
+    const cg = ctx.createLinearGradient(0, 0, 0, 128);
+    for (const [k, c] of core) cg.addColorStop(k, c);
+    ctx.fillStyle = cg;
+    ctx.fillRect(11, 0, 10, 128);
+  }
   t.hasAlpha = true;
   t.update();
   t.wrapU = Texture.CLAMP_ADDRESSMODE;
@@ -477,15 +492,24 @@ class MissileTrails {
   private n = 0;
   private readonly mesh: Mesh;
 
-  constructor(scene: Scene) {
-    const plane = MeshBuilder.CreatePlane('eMissileTrail', { size: 1 }, scene);
+  /** name/stops/len/wid/glow/core: yetenek mühimmatı izleri için (varsayılan: düşman füzesi izi); core = şeridin ortasındaki dar parlak çekirdek */
+  constructor(
+    scene: Scene,
+    name = 'eMissileTrail',
+    stops: TrailStops = MTRAIL_STOPS,
+    private readonly len = MTRAIL_LEN,
+    private readonly wid = MTRAIL_WID,
+    glow = 0.9,
+    core?: TrailStops,
+  ) {
+    const plane = MeshBuilder.CreatePlane(name, { size: 1 }, scene);
     plane.rotation.x = Math.PI / 2;
     plane.bakeCurrentTransformIntoVertices();
-    const tex = missileTrailTexture(scene);
-    const mat = new StandardMaterial('eMissileTrailMat', scene);
+    const tex = missileTrailTexture(scene, `tx_${name}`, stops, core);
+    const mat = new StandardMaterial(`${name}Mat`, scene);
     mat.diffuseColor = Color3.Black();
     mat.specularColor = Color3.Black();
-    mat.emissiveColor = new Color3(0.9, 0.9, 0.9);
+    mat.emissiveColor = new Color3(glow, glow, glow);
     mat.diffuseTexture = tex;
     mat.opacityTexture = tex;
     mat.disableLighting = true;
@@ -515,24 +539,26 @@ class MissileTrails {
     }
     const s = b.vx / sp;
     const c = b.vz / sp;
+    const L = this.len;
+    const W = this.wid;
     const o = this.n * 16;
     const m = this.buf;
     // RotationY(yaw) x Scale(en, 1, boy) + öteleme: şeridin ucu füzede, gövdesi arkada
-    m[o] = c * MTRAIL_WID;
+    m[o] = c * W;
     m[o + 1] = 0;
-    m[o + 2] = -s * MTRAIL_WID;
+    m[o + 2] = -s * W;
     m[o + 3] = 0;
     m[o + 4] = 0;
     m[o + 5] = 1;
     m[o + 6] = 0;
     m[o + 7] = 0;
-    m[o + 8] = s * MTRAIL_LEN;
+    m[o + 8] = s * L;
     m[o + 9] = 0;
-    m[o + 10] = c * MTRAIL_LEN;
+    m[o + 10] = c * L;
     m[o + 11] = 0;
-    m[o + 12] = b.x + dx - s * MTRAIL_LEN * 0.5;
+    m[o + 12] = b.x + dx - s * L * 0.5;
     m[o + 13] = b.y + dy - 0.05;
-    m[o + 14] = b.z + dz - c * MTRAIL_LEN * 0.5;
+    m[o + 14] = b.z + dz - c * L * 0.5;
     m[o + 15] = 1;
     this.n++;
   }
@@ -872,11 +898,11 @@ class EnemyBullets {
     for (const b of this.outlined()) b.mesh.outlineWidth = w;
   }
 
-  /** bölüm rengine göre hale rengini (ve dış çizgiyi) yeniden boyar (harita başında bir kez; kare başına iş yok) */
-  setTint(halo: RGB): void {
+  /** bölüm rengine göre hale rengini ve dış çizgiyi (verilmezse hale renginde) yeniden boyar (harita başında bir kez; kare başına iş yok) */
+  setTint(halo: RGB, edge: RGB = halo): void {
     shotHaloNow = [halo[0], halo[1], halo[2]];
     for (const r of recolors) paintShot(r, shotHaloNow);
-    for (const b of this.outlined()) b.mesh.outlineColor.set(shotHaloNow[0], shotHaloNow[1], shotHaloNow[2]);
+    for (const b of this.outlined()) b.mesh.outlineColor.set(edge[0], edge[1], edge[2]);
   }
 
   /** nabız (tüm mermiler) ve füze lambası: ~2,6 Hz keskin yanıp sönme; parıltı ağı zamanlayıcıları */
@@ -1127,6 +1153,39 @@ const GLIDE_SETTLE_T = 0.6;
 const GLIDE_PITCH = 0.3;
 const GLIDE_PITCH_T = 0.4;
 
+/** yetenek mühimmatı GLB adları (manifest'te Bullet.abil ile aynı) */
+const ABIL_MUNITIONS: readonly AbilityMunition[] = ['mam_l', 'iha122', 'tolun', 'iha300', 'gokdogan', 'teber'];
+/**
+ * Yetenek mühimmatı görsel ölçeği (yalnız çizim; sim yarıçapı değişmez): gövdeler ekranda ~3 piksel kalınlıktaydı,
+ * enine daha çok büyütülür. İHA-300 zaten iri, dokunulmaz.
+ */
+const ABIL_FAT = 2.2;
+const ABIL_LONG = 1.35;
+/**
+ * Yetenek izleri iki tonludur: koyu duman kenarı beyaz tuzda (3-3), parlak çekirdek koyu zeminde ve gecede (3-8) okunur.
+ * Duman: motorlu ve motorsuz mühimmatın ortak dış şeridi.
+ */
+const ABIL_SMOKE_STOPS: TrailStops = [
+  [0, 'rgba(62,66,76,0.95)'],
+  [0.4, 'rgba(82,86,96,0.75)'],
+  [0.7, 'rgba(110,114,122,0.4)'],
+  [1, 'rgba(130,134,142,0)'],
+];
+/** TOLUN-P / TEBER / MAM-L çekirdeği: beyaz hava izi (motorsuz, alev yok) */
+const GLIDE_CORE_STOPS: TrailStops = [
+  [0, 'rgba(255,255,255,0.95)'],
+  [0.5, 'rgba(235,240,248,0.6)'],
+  [1, 'rgba(220,225,235,0)'],
+];
+/** İHA-122 / GÖKDOĞAN çekirdeği: motor alevi (sarı-beyaz → turuncu), sonra soluk duman */
+const MOTOR_CORE_STOPS: TrailStops = [
+  [0, 'rgba(255,246,205,1)'],
+  [0.24, 'rgba(255,205,95,1)'],
+  [0.4, 'rgba(255,120,35,0.95)'],
+  [0.58, 'rgba(200,190,185,0.45)'],
+  [1, 'rgba(210,214,222,0)'],
+];
+
 /** Oyuncu mermileri: 'glide' (motorsuz süzülme bombası, alevsiz) ve 'missile' (motorlu füze, alevli) ayrı ağlarda. */
 class PlayerBullets {
   private readonly glide: InstancedBullets;
@@ -1136,6 +1195,10 @@ class PlayerBullets {
   private readonly power: InstancedBullets;
   /** Kızılelma'nın K2 kamikaze İHA'ları (GLB modeli yoksa füze ağıyla çizilir) */
   private readonly k2: InstancedBullets | null;
+  /** yetenek mühimmatları (GLB yoksa ya da yüklenemediyse style'a göre füze/süzülme ağıyla çizilir) */
+  private readonly abil: Partial<Record<AbilityMunition, InstancedBullets>> = {};
+  /** yetenek mühimmatı izleri: İHA-122 ve GÖKDOĞAN alev çekirdekli koyu duman, MAM-L/TOLUN/TEBER beyaz çekirdekli süzülme izi, İHA-300 ateşli */
+  private readonly abilTrails: Partial<Record<AbilityMunition, MissileTrails>>;
 
   constructor(scene: Scene) {
     this.glide = new InstancedBullets(buildGlideMesh(scene));
@@ -1144,12 +1207,44 @@ class PlayerBullets {
     this.power = new InstancedBullets(buildPowerGlowMesh(scene));
     const k2 = buildMergedGlb(scene, 'k2');
     this.k2 = k2 ? new InstancedBullets(k2) : null;
+    for (const a of ABIL_MUNITIONS) {
+      const m = buildMergedGlb(scene, a);
+      if (!m) continue;
+      if (a !== 'iha300') {
+        m.scaling.set(ABIL_FAT, ABIL_FAT, ABIL_LONG);
+        m.bakeCurrentTransformIntoVertices();
+        outlineShot(m, ABIL_OUTLINE_COLOR);
+      }
+      this.abil[a] = new InstancedBullets(m);
+    }
+    this.abilTrails = {
+      mam_l: new MissileTrails(scene, 'pMamlTrail', ABIL_SMOKE_STOPS, 3.4, 0.55, 1, GLIDE_CORE_STOPS),
+      iha122: new MissileTrails(scene, 'pIha122Trail', ABIL_SMOKE_STOPS, 8, 0.75, 1, MOTOR_CORE_STOPS),
+      gokdogan: new MissileTrails(scene, 'pGokdoganTrail', ABIL_SMOKE_STOPS, 6, 0.75, 1, MOTOR_CORE_STOPS),
+      iha300: new MissileTrails(
+        scene,
+        'pIha300Trail',
+        [
+          [0, 'rgba(255,250,210,1)'],
+          [0.12, 'rgba(255,190,80,0.95)'],
+          [0.35, 'rgba(230,90,30,0.75)'],
+          [0.7, 'rgba(90,70,65,0.4)'],
+          [1, 'rgba(70,65,65,0)'],
+        ],
+        9,
+        0.9,
+        1.3,
+      ),
+      tolun: new MissileTrails(scene, 'pTolunTrail', ABIL_SMOKE_STOPS, 4, 0.6, 1, GLIDE_CORE_STOPS),
+      teber: new MissileTrails(scene, 'pTeberTrail', ABIL_SMOKE_STOPS, 4, 0.6, 1, GLIDE_CORE_STOPS),
+    };
   }
 
   /** roket/füze konturu kalınlığı (dünya birimi); renderer ekranda sabit piksel tutmak için her karede verir */
   setOutlineWidth(w: number): void {
     this.glide.mesh.outlineWidth = w;
     this.missile.mesh.outlineWidth = w;
+    for (const a of ABIL_MUNITIONS) if (this.abil[a]) this.abil[a].mesh.outlineWidth = w;
   }
 
   sync(list: readonly Bullet[]): void {
@@ -1158,6 +1253,10 @@ class PlayerBullets {
     this.wing.begin();
     this.power.begin();
     this.k2?.begin();
+    for (const a of ABIL_MUNITIONS) {
+      this.abil[a]?.begin();
+      this.abilTrails[a]?.begin();
+    }
     for (let i = 0; i < list.length; i++) {
       const b = list[i]!;
       if (b.style === 'glide') {
@@ -1172,12 +1271,17 @@ class PlayerBullets {
           dy = -depth * (1 - (1 - GLIDE_SETTLE) * k);
         }
         const pk = Math.max(0, 1 - a / GLIDE_PITCH_T);
-        this.glide.push(b, undefined, dy, GLIDE_PITCH * pk * (b.bay ? 1.4 : 1));
+        // TOLUN/TEBER: kendi modeliyle aynı süzülme, soluk izli
+        ((b.abil && this.abil[b.abil]) || this.glide).push(b, undefined, dy, GLIDE_PITCH * pk * (b.bay ? 1.4 : 1));
+        if (b.abil) this.abilTrails[b.abil]?.push(b, dy);
         if (b.power) this.power.push(b, undefined, dy, GLIDE_PITCH * pk * (b.bay ? 1.4 : 1));
       } else if (b.wingGun) {
         this.wing.push(b);
       } else if (b.k2 && this.k2) {
         this.k2.push(b);
+      } else if (b.abil) {
+        (this.abil[b.abil] ?? this.missile).push(b);
+        this.abilTrails[b.abil]?.push(b, 0);
       } else {
         this.missile.push(b);
         if (b.power) this.power.push(b);
@@ -1188,6 +1292,10 @@ class PlayerBullets {
     this.wing.end();
     this.power.end();
     this.k2?.end();
+    for (const a of ABIL_MUNITIONS) {
+      this.abil[a]?.end();
+      this.abilTrails[a]?.end();
+    }
   }
 }
 

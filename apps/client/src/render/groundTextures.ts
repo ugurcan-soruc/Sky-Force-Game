@@ -1,10 +1,12 @@
 import type { Camera } from '@babylonjs/core/Cameras/camera';
 import { Constants } from '@babylonjs/core/Engines/constants';
 import { Effect } from '@babylonjs/core/Materials/effect';
+import type { ImageProcessingConfiguration } from '@babylonjs/core/Materials/imageProcessingConfiguration';
 import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
 import { RenderTargetTexture } from '@babylonjs/core/Materials/Textures/renderTargetTexture';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial';
+import { Color4 } from '@babylonjs/core/Maths/math.color';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import type { Scene } from '@babylonjs/core/scene';
@@ -31,6 +33,25 @@ export { GROUND_EXPOSURE, GROUND_PALETTE } from './groundShader';
 
 /** albedo çözünürlüğü (dünya birimi başına piksel); pişirme 28 px/birim */
 export const ALBEDO_PX = 20;
+
+/** pişirmede vinyet yerine uygulanan sabit çarpan: vinyetin görünür şeritteki (|x| <= 12) ortalaması, haritaların genel tonu değişmesin */
+const BAKE_VIGNETTE_MEAN = 0.86;
+/**
+ * Ekran vinyetini pişirme boyunca düzler; geri yükleyen fonksiyonu döndürür. Telefonda (LDR) görüntü işleme malzemelerde
+ * çalışır ve vinyet o an çizilen HEDEFİN kenarlarını karartır: pişirmede bu, parça dokusunun kendisiydi. Alt kenarda pay 0,5,
+ * üstte 3 birim olduğundan komşu iki parça ortak kenarda farklı kararıyor, düz çizgi görünüyordu (en çok koyu nehirde).
+ * Merkez uzağa atılınca vinyet her pikselde sıfırlanır, yalnız renk çarpanı kalır. `vignetteEnabled` kapatılmaz: tüm
+ * malzemeleri kirletip yeniden derletir; bu alanlar yalnız uniform'dur.
+ */
+export function flattenVignette(ip: ImageProcessingConfiguration): () => void {
+  const { vignetteCenterY, vignetteColor } = ip;
+  ip.vignetteCenterY = 1000;
+  ip.vignetteColor = new Color4(BAKE_VIGNETTE_MEAN, BAKE_VIGNETTE_MEAN, BAKE_VIGNETTE_MEAN, 0);
+  return () => {
+    ip.vignetteCenterY = vignetteCenterY;
+    ip.vignetteColor = vignetteColor;
+  };
+}
 
 Effect.ShadersStore['gkGroundVertexShader'] = GROUND_VERTEX;
 Effect.ShadersStore['gkGroundFragmentShader'] = GROUND_FRAGMENT;
@@ -122,6 +143,7 @@ export class GroundAlbedo {
    * @param detail   [çimen, kum, çakıl] detay şiddeti (1 = varsayılan)
    * @param bakeScale pişirme ışık kısması S (terrain.ts BAKE_LIGHT_SCALE); ekran doğrusal değeri = renk × pozlama
    * @param grade    hava tonu: rgb çarpanı + doygunluk (gökyüzü teması; [1,1,1,1] = gün ışığı)
+   * @param steppe   Bozkır biyomu (shader uDetail.w): hafif yanık izleri, açık setli tuzla
    */
   render(
     data: GroundData,
@@ -129,6 +151,7 @@ export class GroundAlbedo {
     detail: [number, number, number],
     bakeScale: number,
     grade: readonly [number, number, number, number] = [1, 1, 1, 1],
+    steppe = false,
   ): void {
     this.terr.update(data.terr);
     this.zone.update(data.zone);
@@ -152,7 +175,7 @@ export class GroundAlbedo {
     m.setFloat('uZoff', u.uZoff);
     m.setArray4('uLane', u.uLane);
     m.setArray4('uPlaza', u.uPlaza);
-    m.setVector4('uDetail', { x: detail[0], y: detail[1], z: detail[2], w: 0 });
+    m.setVector4('uDetail', { x: detail[0], y: detail[1], z: detail[2], w: steppe ? 1 : 0 });
     m.setVector3('uLight', { x: invLight[0], y: invLight[1], z: invLight[2] });
     m.setVector2('uTone', { x: GROUND_EXPOSURE, y: bakeScale });
     this.rt.render();

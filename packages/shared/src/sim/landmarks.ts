@@ -1,7 +1,8 @@
-import { coastHeight, coastX, FEAT_A2, fbm, featureDist, landDist, terrainBases, terrainFeatures, type BaseArea, type Feature } from './terrain';
+import { coastHeight, coastX, FEAT_A2, fbm, featureDist, featureKindDist, landDist, terrainBases, terrainFeatures, terrainFlora, type BaseArea, type Feature } from './terrain';
 import { DECOR_EDGE_MARGIN, fieldTypeAt, orchardPoints, pathCircles } from './layout';
 import { BEACH_W, DECOR_BIG_SCALE, DECOR_CHUNK_L, DECOR_X_MAX, DECOR_X_MIN, houseSpots, isVillageAt, villageField } from './village';
 import { Rng } from '../rng';
+import type { FloraKind } from '../types';
 
 /**
  * Karadaki katı yapılar (ev, kubbeli ev, cami, kule, kayalık/uçurum): konum + ayak izi daireleri.
@@ -105,24 +106,38 @@ export const SOLID_FOOT: Readonly<Record<LandmarkKind, number>> = {
  */
 export const FACADE_PAD: Readonly<Partial<Record<LandmarkKind, number>>> = { house: 0.25, houseDome: 0.25 };
 
-export type TreeKind = 'olive' | 'cypress' | 'palm';
+/** Akdeniz (Kıyı, Takımada) ve İç Anadolu (Bozkır, `terrain.flora`) ağaçları; iki küme karışmaz */
+export type TreeKind = 'olive' | 'cypress' | 'palm' | SteppeTreeKind;
+export type SteppeTreeKind = 'poplar' | 'willow' | 'oleaster' | 'oak' | 'juniper' | 'fruitTree';
 
 /**
  * Ağaç yerleşim ayak izi (ölçek 1): modelin yataydaki yarı genişliği. Render'ın eski `footprint[kind]` ölçümüyle aynı
  * (pişmiş model köşelerinin en büyük |x|, |z|; varyantların en büyüğü). Ağaçlar arası aralık bunun 0,55 katıdır
  * (tepeler birbirine biraz girer: orman dokusu).
  */
-export const TREE_PLACE_FOOT: Readonly<Record<TreeKind, number>> = { olive: 1.78, cypress: 0.65, palm: 1.06 };
+export const TREE_PLACE_FOOT: Readonly<Record<TreeKind, number>> = {
+  olive: 1.78,
+  cypress: 0.65,
+  palm: 1.06,
+  // İç Anadolu ağaçları render'da bigScale almaz: yarı genişlik = taç yarıçapı
+  poplar: 0.7,
+  willow: 1.3,
+  oleaster: 0.8,
+  oak: 0.9,
+  juniper: 0.6,
+  fruitTree: 0.75,
+};
 /**
  * Taç yarıçapı (ölçek 1): tepeden görünen yaprak dairesi. `apps/client/public/models/decor/{olive,cypress,palm}_*.glb`
  * köşelerinden ölçüldü; modeller `models.ts DECOR_FIT` yüksekliğine (olive 2,9; cypress 3,6; palm 3,2) ölçeklenip
  * bbox merkezine oturtulur. Taç = gövde eksenin üstündeki köşelerin (yüksekliğin %30'u üstü) merkezden yatay
  * uzaklığının %98'i (uçtaki tek tük dal hariç); varyantların en büyüğü:
- * olive 1,39 / 1,45 / 1,61; cypress 0,65 / 0,42; palm 1,06 / 1,00.
+ * olive 1,39 / 1,45 / 1,61; cypress 0,65 / 0,42; palm 1,06 / 1,00. poplar GLB sınır kutusundan (4,2 boyda ≤ 0,69);
+ * willow 1,30; oleaster 0,80; oak 0,90; juniper 0,60; fruitTree 0,75 (bunların taç yüksekliği: taç tabanı ile tepenin ortası).
  */
-export const TREE_CROWN: Readonly<Record<TreeKind, number>> = { olive: 1.65, cypress: 0.66, palm: 1.08 };
+export const TREE_CROWN: Readonly<Record<TreeKind, number>> = { olive: 1.65, cypress: 0.66, palm: 1.08, poplar: 0.7, willow: 1.3, oleaster: 0.8, oak: 0.9, juniper: 0.6, fruitTree: 0.75 };
 /** taç yaprağının ağırlık merkezi yüksekliği (ölçek 1; aynı ölçüm: yüksekliğin %30'u üstü köşelerin ortalaması) */
-export const TREE_CROWN_H: Readonly<Record<TreeKind, number>> = { olive: 2.2, cypress: 2.3, palm: 2.3 };
+export const TREE_CROWN_H: Readonly<Record<TreeKind, number>> = { olive: 2.2, cypress: 2.3, palm: 2.3, poplar: 2.6, willow: 2, oleaster: 1.73, oak: 1.71, juniper: 1, fruitTree: 1.3 };
 /** gövde tabanı yarıçapı (ölçek 1): taban noktası da engel dairesinin içinde kalsın */
 export const TREE_TRUNK = 0.25;
 /**
@@ -155,6 +170,25 @@ export function treeCircle(kind: TreeKind, x: number, z: number, s: number): { c
   // taç tabanı içeriyorsa taç dairesi; değilse (ince uzun servi) iki dairenin en küçük çevre çemberi
   if (rc >= lean + r0) return { cx: x, cz: z + lean, r: rc };
   return { cx: x, cz: z + (lean + rc - r0) / 2, r: (lean + rc + r0) / 2 };
+}
+
+/** öbek alanı 0..1: gürültü `lo`nun altında 0 (açık bozkır), 0,1 üstünde 1 */
+function groveAt(x: number, z: number, lo: number): number {
+  return Math.min(1, Math.max(0, (fbm(x * 0.07 + 41, z * 0.07 + 19) - lo) / 0.1));
+}
+
+/**
+ * İç Anadolu örtüsünde (x, z) hücresinin ağaç türü ve olasılığı (`decor.trees` ile çarpılır). Ağaçlar öbek öbek; öbeklerin
+ * arası açık bozkır. `h`: zemin yüksekliği, `u`: 0..1 tür zarı.
+ */
+function steppeTree(flora: FloraKind, x: number, z: number, h: number, u: number): [SteppeTreeKind, number] {
+  if (flora === 'plain') return ['poplar', 0];
+  if (flora === 'salt') return ['oleaster', 0.12 * groveAt(x, z, 0.55)];
+  if (flora === 'river' && featureKindDist('river', x, z) < 6) return [u < 0.4 ? 'poplar' : u < 0.7 ? 'willow' : 'oleaster', 1.6 * groveAt(x, z, 0.42)];
+  if (flora === 'caravan' && featureKindDist('caravanserai', x, z) < 9) return ['poplar', 0.6];
+  // Kapadokya vadileri (alçak yer): bahçe öbekleri
+  if (flora === 'vineyard' && h < 2) return ['fruitTree', 1.3 * groveAt(x, z, 0.5)];
+  return [h > 3.4 || u < 0.35 ? 'juniper' : 'oak', 0.015 + groveAt(x, z, 0.64)];
 }
 
 /** koordinata bağlı, rng tüketmeyen 0..1 sayı (yerleşim ritmini bozmadan seyreltme için) */
@@ -407,6 +441,7 @@ function placeChimneys(f: Feature, index: number, put: (kind: LandmarkKind, x: n
  * Parçanın ağaçları (yapılardan sonra, kalan boşluğa). Kurallar eski render yerleşimiyle aynı: zeytinlik parselinde sıra
  * sıra zeytin, kumsal şeridinde palmiye, kalan karada `fbm` yoğunluklu orman (servi / zeytin); köy, tarla, yol/patika/meydan
  * ve yapı ayak izinde ağaç yok. Ek kural: `mul.clearings` içindeki (kara birimi güzergâhı/mevzi/onarım bölgesi) ağaç yok.
+ * Bozkır haritalarında (`terrain.flora`) zeytinlik/palmiye/orman kuralı yerine `steppeTree` geçer.
  * Tür seçimi burada (model yüklü mü bilinmez; render modeli olmayan türü yedeğe düşürür).
  */
 function placeTrees(index: number, mul: LandmarkTheme, occ: Occupancy): Tree[] {
@@ -426,6 +461,25 @@ function placeTrees(index: number, mul: LandmarkTheme, occ: Occupancy): Tree[] {
     out.push({ kind, x, y: coastHeight(x, z) - 0.05, z, rotY, s, ...c });
     return true;
   };
+  const flora = terrainFlora();
+  if (flora) {
+    // Bozkır: hücre başına sabit sayıda rastgele; köy, tarla, yol, yapı ve öğe kuralları aşağıdakiyle aynı
+    for (let z = z0; z < z0 + DECOR_CHUNK_L; z += 2.2) {
+      for (let x = DECOR_X_MIN + 1; x < DECOR_X_MAX; x += 2.2) {
+        const jx = x + (rng.next() - 0.5) * 1.9;
+        const jz = z + (rng.next() - 0.5) * 1.9;
+        const roll = rng.next();
+        const u = rng.next();
+        const s = 0.85 + rng.next() * 0.3;
+        const rot = rng.next() * 6.28;
+        const h = coastHeight(jx, jz);
+        const [kind, p] = steppeTree(flora, jx, jz, h, u);
+        if (roll >= p * T || isVillageAt(jx, jz, undefined, undefined, h) || !occ.free(jx, jz, 0.5) || fieldTypeAt(jx, jz, 0.3)) continue;
+        put(kind, jx, jz, s, rot);
+      }
+    }
+    return out;
+  }
   // zeytinlik parselleri: ağaçlar zemindeki gölge lekeleriyle aynı ızgarada, sıra sıra
   for (const [ox, oz] of orchardPoints(z0, z0 + DECOR_CHUNK_L)) {
     const ts = 0.8 + rng.next() * 0.3;

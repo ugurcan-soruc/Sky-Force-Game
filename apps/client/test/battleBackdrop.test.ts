@@ -10,7 +10,7 @@ import {
   type ScorchEnv,
 } from '../src/render/battleBackdrop';
 import { CLOUD_ALPHA_MAX, CLOUD_MIN_VIS, cloudTargetVisibility } from '../src/render/clouds';
-import { hexToRgb, shotHalo } from '../src/render/palette';
+import { SHOT_EDGE_DARK, hexToRgb, luma, shotHalo } from '../src/render/palette';
 
 /** kıyı x = 0: x > 0 kara, x < 0 deniz; düz zemin */
 const env: ScorchEnv = { land: (x) => x, height: () => 0.3 };
@@ -87,5 +87,17 @@ describe('düşman mermisi hale rengi', () => {
 
   it('deterministik', () => {
     expect(shotHalo([0.2, 0.9, 0.5])).toEqual(shotHalo([0.2, 0.9, 0.5]));
+  });
+
+  it('LDR kırpmasında sarıya kaymaz: yeşil kanal tabanı (0,42) aşmaz; Bozkır sarı damarında da kırmızı-turuncu', () => {
+    for (const c of chapters as { palette: { vein: string } }[]) expect(shotHalo(hexToRgb(c.palette.vein))[1]).toBeLessThanOrEqual(0.42);
+    // 1'e kırpılmış hale tonu (°): sarı-kahve bozkır zemini ~40°, hale bundan en az 12° ayrık
+    const h = shotHalo(hexToRgb('#ffd21f')).map((x) => Math.min(1, x));
+    const hue = (60 * (h[1]! - h[2]!)) / (1 - Math.min(h[1]!, h[2]!));
+    expect(hue).toBeLessThanOrEqual(28);
+  });
+
+  it('Bozkır mermi kenarı koyu: açık zeminle parlaklık zıtlığı', () => {
+    expect(luma(SHOT_EDGE_DARK)).toBeLessThan(0.05);
   });
 });

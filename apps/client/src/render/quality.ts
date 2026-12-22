@@ -13,6 +13,8 @@ export interface TierSettings {
   hdr: boolean;
   /** işlem hattı MSAA örnek sayısı */
   samples: number;
+  /** FXAA son işleme kenar yumuşatması */
+  fxaa: boolean;
   /** bloom ayarı; null = bloom kapalı */
   bloom: { kernel: number; scale: number } | null;
   /** düşman ve boss parça konturları (renderOutline) */
@@ -42,6 +44,7 @@ export const TIER_SETTINGS: Readonly<Record<QualityTier, TierSettings>> = {
     canvasAntialias: false,
     hdr: true,
     samples: 2,
+    fxaa: false,
     bloom: { kernel: 32, scale: 0.5 },
     outlines: true,
     // güçlü masaüstünde DPR tavanında sabit kalır; giriş seviyesi/tümleşik GPU'da (GT 1030 vb.) 60 FPS için yumuşak iner
@@ -57,14 +60,22 @@ export const TIER_SETTINGS: Readonly<Record<QualityTier, TierSettings>> = {
     canvasAntialias: false,
     hdr: false,
     samples: 1,
+    // Kenar yumuşatma FXAA ile (tek tam ekran geçiş, LDR RGBA8). WebGL'de MSAA tile üstünde çözülemez: çok örnekli tampon
+    // belleğe yazılıp blit ile çözülür (2,0 ölçekte 4× örnekte kare başına ~36 MB yazma); FXAA ~9 MB okuma+yazma.
+    fxaa: true,
     // HDR yokken (LDR) açık kum bloom eşiğini aşıp kıyıyı beyaza boyuyordu; bloom ayrıca kare süresinin büyük payı
     bloom: null,
     // mobilde düşman gövde konturu her düşmanı iki kez çizdiriyordu (draw call ×2); mermi konturları açık kalır
     outlines: false,
-    dynamicResolution: true,
-    startScale: 1.1,
-    minScale: 0.75,
-    maxScale: 1.35,
+    // Sabit ölçek min(DPR, 2): Mali-G68 ölçüm turlarında (12.12, 1-1) ortalama FPS ölçekten bağımsızdı (0,9 → 2,0 arası
+    // 10 sn'lik pencerelerin ortalaması hep 57-59; bloom + konturlar açıkken bile), düşüşler işlemci (arazi pişirme)
+    // kaynaklıydı. Governor'ın her ölçek değişimi ise 40-80 ms'lik takılma ve gözle görülür netlik değişimi yapıyordu
+    // (13:57 turunda yalnız çizimden gelen 5 takılmanın 5'i de ölçek değişimiydi). 1,1 ölçek DPR 2,81'de yerel
+    // çözünürlüğün ~%40'ıydı (bulanık); 2,0 ile ~%71.
+    dynamicResolution: false,
+    startScale: null,
+    minScale: null,
+    maxScale: MAX_SCALE_CAP,
     // pişirme dokusu ~1344x1218 → 960x870: mobilde parça başına takılmanın asıl kaynağı
     shadowMapSize: 1024,
     shadowQuality: 'medium',
@@ -74,6 +85,7 @@ export const TIER_SETTINGS: Readonly<Record<QualityTier, TierSettings>> = {
     canvasAntialias: false,
     hdr: false,
     samples: 1,
+    fxaa: false,
     bloom: null,
     outlines: false,
     dynamicResolution: true,
@@ -130,9 +142,24 @@ export function tierSettings(): TierSettings {
   return TIER_SETTINGS[qualityTier()];
 }
 
-/** düşman/boss parça konturları açık mı */
+/**
+ * Kontur kuralı: katman ayarı; mid katmanında ayrıca Bozkır (zemin tamamen açık sarı-kahve kara, haki/gri gövde konturdan
+ * başka ayrışmıyor). Ek maliyet: konturlu her ağ için bir çizim çağrısı.
+ */
+export function outlinesFor(tier: QualityTier, biome: string | undefined): boolean {
+  return TIER_SETTINGS[tier].outlines || (tier === 'mid' && biome === 'steppe');
+}
+
+let outlineBiome: string | undefined;
+
+/** güncel haritanın biyomu (kontur kuralı için; models.setEnemyOutlineBiome çağırır) */
+export function setOutlineBiome(biome: string | undefined): void {
+  outlineBiome = biome;
+}
+
+/** düşman/boss parça konturları açık mı (katman + güncel biyom) */
 export function outlinesEnabled(): boolean {
-  return tierSettings().outlines;
+  return outlinesFor(qualityTier(), outlineBiome);
 }
 
 export interface ScaleRange {

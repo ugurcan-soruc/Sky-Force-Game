@@ -18,20 +18,20 @@ import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Viewport } from '@babylonjs/core/Maths/math.viewport';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
-import type { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
 import { TrailMesh } from '@babylonjs/core/Meshes/trailMesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { ParticleSystem } from '@babylonjs/core/Particles/particleSystem';
 import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline';
 import { Scene } from '@babylonjs/core/scene';
-import { ALT_HIGH, K2_SPLASH_R, BEAM_PLANE_Y, BARREL_ROLL_DURATION, PLAYER_VISUAL_SCALE, BOMB_FALL, MAM_DROP, LAND_CLEARANCE, aircraftById, VIEW_CENTER_DZ, SCROLL_SPEED, VIEW_ZOOM, ZONE_RADIUS, coastHeight, coastX, landDist, type Bomb, type Bullet, type Enemy, type EnemyDef, type Pickup, type PickupKind, type World, type WorldEvent, type Zone } from '@gokpence/shared';
+import { ALT_HIGH, K2_SPLASH_R, screenEdgeDz, screenHalfW, BEAM_PLANE_Y, BARREL_ROLL_DURATION, PLAYER_VISUAL_SCALE, BOMB_FALL, MAM_DROP, LAND_CLEARANCE, aircraftById, VIEW_CENTER_DZ, SCROLL_SPEED, VIEW_ZOOM, ZONE_RADIUS, coastHeight, coastX, landDist, type Bomb, type Bullet, type Enemy, type EnemyDef, type Pickup, type PickupKind, type World, type WorldEvent, type Zone } from '@gokpence/shared';
 import { devFlags } from '../dev/dev';
 import { VISIBLE_WIDTH } from '../game/layout';
 import { CHAPTERS, ENEMIES, resolveTerrainProfile, type Biome, type Clearing, type MapTheme } from '@gokpence/shared';
 import { hazeAlpha, skyPreset, type SkyPreset } from './atmosphere';
 import { DEFAULT_RAGE_AT, RAGE_FLASH_DECAY, coreLevels, pulseRate, rageAmount, rageCoreColor, rageThreshold, rageVeinColor } from './bossCore';
-import { paletteForChapter, hexToRgb, shotHalo } from './palette';
+import { paletteForChapter, hexToRgb, shotHalo, SHOT_EDGE_DARK } from './palette';
 import { Clouds } from './clouds';
 import { HAZE_HOLES, Haze } from './haze';
 import { buildPartViews, createDetachedPart, isSplitPartNode, partRingColor, stepDetachedPart, type DetachedPartState, type PartView } from './bossParts';
@@ -43,7 +43,7 @@ import { entryHeading } from './entryHeading';
 import { ConsumableFx } from './consumables';
 import { WarAmbience } from './warAmbience';
 import { BattleBackdrop } from './battleBackdrop';
-import { ENEMY_OUTLINE_WIDTH, PROP_MAX_STEP, PROP_RATE, applyEnemyPalette, brightenGroundHulls, buildAircraft, buildEnemy, glbHullBeam, infection, loadModelManifest, makeAfterburner, outlineEnemyMeshes, setEnemyLightGain, setEnemyOutlineColor, setEnemyOutlineWidth, type AircraftModel, type EnemyModel } from './models';
+import { ENEMY_OUTLINE_WIDTH, PROP_MAX_STEP, PROP_RATE, applyEnemyPalette, brightenGroundHulls, buildAircraft, buildEnemy, glbHullBeam, infection, loadModelManifest, makeAfterburner, outlineEnemyMeshes, setEnemyLightGain, setEnemyOutlineBiome, setEnemyOutlineColor, setEnemyOutlineWidth, type AircraftModel, type EnemyModel } from './models';
 import { OzCrystals } from './oz';
 import { WARM_WINDOW_AIR, WARM_WINDOW_SLOW, warmCounts, warmOrder } from './warm';
 import { ResolutionGovernor, TIER_SETTINGS, qualityTier, scaleRange, type QualityTier, type TierSettings } from './quality';
@@ -62,6 +62,8 @@ const ZONE_LIFT = 6;
 const BOMB_OUTLINE_COLOR = new Color3(1, 0.78, 0.16);
 /** MAM yön hesabı için geçici vektör */
 const MAM_TMP = new Vector3();
+/** MAM-C kanatçıklarının süzülmeye geçişte açılma süresi (sn) */
+const MAM_FIN_OPEN = 0.15;
 let FOG_DENSITY = 0.0055;
 
 type CamMode = 'menu' | 'game' | 'hangar';
@@ -227,6 +229,10 @@ const WING_SCALE = 0.7;
 const WING_FADE = 0.3;
 const BOOM_DUR = 0.4;
 const STREAK_COUNT = 6;
+/** lazer işaretleme (TB2/TB3/Akıncı; kırmızı) ve MURAD AESA kilidi (camgöbeği-yeşil); işaret havuzu boyu (Akıncı çok hedef işaretler) */
+const LASER_RED = new Color3(1, 0.12, 0.1);
+const RADAR_GREEN = new Color3(0.3, 1, 0.75);
+const MARK_POOL = 10;
 
 interface KindInfo {
   radius: number;
@@ -394,8 +400,9 @@ export class Renderer {
   /** MAM (oyuncunun güdümlü füzesi): model havuzu, duman izi, egzoz alevi ve hedefteki lazer işaretçisi */
   private mamPool: Mesh[] = [];
   private mamTrails = new Map<number, Trail>();
-  private mamFlames = new Map<number, Trail>();
   private mamLaser: Mesh | null = null;
+  /** kilitli MAM: uçaktan hedefe kırmızı lazer ışını ve hedefte nabız atan nişangâh (MAM-L işaretlemesi gibi) */
+  private mamLock: { beam: Mesh; reticle: Mesh } | null = null;
   /** oyuncu roket/bomba ve düşman mühimmatı konturu kalınlığı (dünya birimi): ekranda SHOT_OUTLINE_PX kalsın diye kameradan hesaplanır */
   private shotOutlineW = 0.12;
 
@@ -442,6 +449,11 @@ export class Renderer {
   private boom: { mesh: Mesh; mat: StandardMaterial; t: number } | null = null;
   private streaks: Mesh[] = [];
   private streakMat: StandardMaterial | null = null;
+  // MAM-L lazer işaretleme / MURAD AESA radar kilidi: World.abilityMarks dolu ve markT > 0 iken çizilir (havuz ilk işarette kurulur)
+  private abilMarks: World['abilityMarks'] = [];
+  private markT = 0;
+  private markDur = 1;
+  private markFx: { lasers: Mesh[]; reticles: Mesh[]; locks: Mesh[]; laserMat: StandardMaterial; reticleMat: StandardMaterial; lockMat: StandardMaterial } | null = null;
   private sonicOn = false;
   private sonicFade = 0;
   /** önceki senkron karesinin düşman mermi konumları (Ses Duvarı'nda silinenlere sönme kıvılcımı) */
@@ -475,7 +487,7 @@ export class Renderer {
     if (import.meta.env.DEV || import.meta.env.VITE_ALLOW_DEV === '1') (window as unknown as { __renderer: Renderer }).__renderer = this;
   }
 
-  /** çizim ölçeğini uygular: high = min(DPR, 2) sabit; mid/low = governor'ın güncel ölçeği (DPR değişince aralığı yenilenir) */
+  /** çizim ölçeğini uygular: governor varsa (high/low) onun güncel ölçeği (DPR değişince aralığı yenilenir); yoksa (mid) min(DPR, 2) sabit */
   private applyDprCap(): void {
     const range = scaleRange(this.qs, window.devicePixelRatio || 1);
     this.governor?.setRange(range);
@@ -570,8 +582,8 @@ export class Renderer {
       p.onBuildObservable.add(bindPP);
     }
     p.samples = this.qs.samples;
-    // MSAA (samples = 2) kenar yumuşatır; FXAA, sharpen, chromaticAberration ve grain mobilde kapalı
-    p.fxaaEnabled = false;
+    // kenar yumuşatma: masaüstünde MSAA (samples = 2), telefonda FXAA (katman ayarı); sharpen, chromaticAberration ve grain kapalı
+    p.fxaaEnabled = this.qs.fxaa;
     const bloom = this.qs.bloom;
     p.bloomEnabled = bloom !== null;
     p.bloomThreshold = 0.78;
@@ -604,7 +616,6 @@ export class Renderer {
     p.chromaticAberrationEnabled = false;
     p.grainEnabled = false;
     this.applyFlags();
-    this.precompileLateShaders();
     perf.mark('bootPipeline');
 
     // oyuncu gölgesi ve namlu ışığı
@@ -628,6 +639,8 @@ export class Renderer {
     this.setAircraft('tb2');
     perf.mark('bootPlayerModel');
     this.setTheme(undefined);
+    // görüntü hattından ve tüm efekt/mermi/Öz ağları kurulduktan sonra (thin instance taraması hepsini görsün)
+    this.precompileLateShaders();
     this.terrain.update(0);
     perf.mark('bootTerrainBake');
     window.addEventListener('resize', () => {
@@ -1036,7 +1049,189 @@ export class Renderer {
         this.fx.ring(pos, 5, new Color3(0.95, 0.98, 1), BOOM_DUR);
         this.addShake(0.4);
         break;
+      case 'mam_l_lazer':
+        // lazer işaretleyici açılır: burun altında kırmızı parlama (çizgiler abilityMark ile)
+        this.fx.flare(this.tmpP.set(ev.x, ev.y - 0.4, ev.z + 0.6), 1);
+        this.fx.ring(pos, 2.6, LASER_RED, 0.4);
+        break;
+      case 'iha_122':
+      case 'tolun_iha300':
+        // TB3 küme merkezlerini, Akıncı bütün kara/deniz hedeflerini lazerle işaretler (çizgiler abilityMark ile; fırlatış 'fire' olayıyla)
+        this.fx.flare(this.tmpP.set(ev.x, ev.y - 0.4, ev.z + 0.6), 1);
+        this.fx.ring(pos, 2.6, LASER_RED, 0.4);
+        break;
+      case 'gokdogan_bvr':
+        // MURAD AESA: oyuncudan yayılan iki dalga radar süpürme halkası
+        this.fx.ring(pos, 16, RADAR_GREEN, 0.6);
+        this.fx.later(0.18, () => this.fx.ring(pos, 22, RADAR_GREEN, 0.7));
+        this.fx.flare(this.tmpP.set(ev.x, ev.y, ev.z + 1), 1.2);
+        break;
     }
+  }
+
+  /** MAM-L lazer işaretleme / MURAD AESA kilidi başladı: işaretler updateMarks'ta `dur` boyunca (ya da abilityMarks boşalana dek) çizilir. */
+  private onAbilityMark(ev: Extract<WorldEvent, { type: 'abilityMark' }>): void {
+    this.markT = this.markDur = ev.dur;
+    if (!this.markFx) {
+      const s = this.scene;
+      const mat = (name: string, c: Color3, a: number): StandardMaterial => {
+        const m = new StandardMaterial(name, s);
+        m.diffuseColor = Color3.Black();
+        m.specularColor = Color3.Black();
+        m.emissiveColor = c;
+        m.disableLighting = true;
+        m.backFaceCulling = false;
+        m.fogEnabled = false;
+        m.alpha = a;
+        return m;
+      };
+      const laserMat = mat('abilLaserMat', LASER_RED, 0.85);
+      const reticleMat = mat('abilReticleMat', LASER_RED, 0.9);
+      const lockMat = mat('abilLockMat', RADAR_GREEN, 0.9);
+      const prep = (m: Mesh, material: StandardMaterial): Mesh => {
+        m.material = material;
+        m.isPickable = false;
+        m.isVisible = false;
+        m.alwaysSelectAsActiveMesh = true;
+        return m;
+      };
+      const lasers: Mesh[] = [];
+      const reticles: Mesh[] = [];
+      const locks: Mesh[] = [];
+      for (let i = 0; i < MARK_POOL; i++) {
+        // ışın: +z boyunca 0..1 (konum = çıkış noktası, lookAt hedefe, scaling.z = boy)
+        const l = MeshBuilder.CreateCylinder(`abilLaser${i}`, { height: 1, diameter: 0.07, tessellation: 6 }, s);
+        l.rotation.x = Math.PI / 2;
+        l.position.z = 0.5;
+        l.bakeCurrentTransformIntoVertices();
+        lasers.push(prep(l, laserMat));
+        reticles.push(prep(MeshBuilder.CreateTorus(`abilReticle${i}`, { diameter: 1, thickness: 0.07, tessellation: 20 }, s), reticleMat));
+        // 4 dilimli simit: köşeleri eksenlerde duran kilit karosu
+        locks.push(prep(MeshBuilder.CreateTorus(`abilLock${i}`, { diameter: 1, thickness: 0.08, tessellation: 4 }, s), lockMat));
+      }
+      this.markFx = { lasers, reticles, locks, laserMat, reticleMat, lockMat };
+    }
+    for (const uid of ev.uids) {
+      const v = this.views.get(uid);
+      if (v) this.fx.ring(this.tmpP.set(v.x, v.y, v.z), Math.max(2, v.radius * 2.6), ev.kind === 'laser' ? LASER_RED : RADAR_GREEN, 0.35);
+    }
+  }
+
+  /** İşaretler: lazerde oyuncudan hedefe kırmızı ışın + nabız atan nişangâh, radarda daralarak oturan yeşil kilit karosu. */
+  private updateMarks(dt: number): void {
+    this.markT = Math.max(0, this.markT - dt);
+    const mf = this.markFx;
+    if (!mf) return;
+    let nl = 0;
+    let nk = 0;
+    if (this.markT > 0 && this.playerAlive) {
+      const pulse = 1 + 0.18 * Math.sin(this.time * 18);
+      const close = this.markT / Math.max(1e-3, this.markDur);
+      for (const m of this.abilMarks) {
+        const v = this.views.get(m.uid);
+        if (!v) continue;
+        if (m.kind === 'laser') {
+          if (nl >= MARK_POOL) continue;
+          const l = mf.lasers[nl]!;
+          const r = mf.reticles[nl]!;
+          nl++;
+          this.tmpV.set(v.x, v.y + 0.3, v.z);
+          l.position.set(this.playerPos.x, this.playerPos.y - 0.4, this.playerPos.z + 0.6);
+          l.scaling.z = Vector3.Distance(l.position, this.tmpV);
+          l.lookAt(this.tmpV);
+          r.position.copyFrom(this.tmpV);
+          r.scaling.setAll(Math.max(1.6, v.radius * 2.2) * pulse);
+        } else {
+          if (nk >= MARK_POOL) continue;
+          const k = mf.locks[nk++]!;
+          k.position.set(v.x, v.y + 0.2, v.z);
+          k.scaling.setAll(Math.max(1.8, v.radius * 2.4) * (1 + 1.4 * close));
+        }
+      }
+      mf.reticleMat.alpha = 0.6 + 0.3 * Math.sin(this.time * 18);
+    }
+    for (let i = 0; i < MARK_POOL; i++) {
+      mf.lasers[i]!.isVisible = i < nl;
+      mf.reticles[i]!.isVisible = i < nl;
+      mf.locks[i]!.isVisible = i < nk;
+    }
+  }
+
+  /** Yetenek mühimmatı çarptı: mühimmata göre patlama (r: İHA-122 alanı / İHA-300 görsel yarıçapı). */
+  private onAbilityHit(ev: Extract<WorldEvent, { type: 'abilityHit' }>): void {
+    const pos = new Vector3(ev.x, ev.y + 0.3, ev.z);
+    switch (ev.abil) {
+      case 'mam_l':
+        this.fx.explode(pos, 1.4, { chain: false });
+        this.fx.metalHit(pos, 8);
+        this.addShake(0.1);
+        break;
+      case 'teber':
+        this.fx.explode(pos, 2.2, { chain: false });
+        this.fx.ring(pos, 4, new Color3(1, 0.6, 0.2), 0.45);
+        this.fx.debris(pos, 0.8, 10);
+        this.addShake(0.2);
+        break;
+      case 'gokdogan':
+        // havada yakınlık tapası: dumansız ateş topu + kıvılcım
+        this.fx.explode(pos, 1.6, { smoke: false, chain: false });
+        this.fx.flare(pos, 2);
+        this.fx.hit(pos, 10);
+        this.addShake(0.08);
+        break;
+      case 'iha122': {
+        // geniş alan: hasar yarıçapına açılan halka (çap 2r, bkz. 'splash'), merkez patlaması + alana dağılmış ikincil patlamalar
+        this.fx.explode(pos, 3, { chain: false });
+        this.fx.flash(pos, 9);
+        this.fx.ring(pos, ev.r * 2 - 0.5, new Color3(1, 0.92, 0.75), 0.5);
+        this.fx.debris(pos, 1.2, 16);
+        for (let i = 1; i <= 3; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const d = ev.r * (0.4 + Math.random() * 0.5);
+          const at = new Vector3(ev.x + Math.cos(a) * d, pos.y, ev.z + Math.sin(a) * d);
+          this.fx.later(0.08 * i, () => this.fx.explode(at, 1.5, { chain: false }));
+        }
+        this.addShake(0.35);
+        break;
+      }
+      case 'tolun': {
+        // sığınak delici: önce delme tozu, kısa gecikmeyle yer altında derin patlama ve yükselen toz sütunu
+        this.fx.hit(pos, 8);
+        this.fx.puff(pos, 0.8, 3);
+        this.fx.later(0.22, () => {
+          this.fx.explode(pos, 3, { chain: false });
+          this.fx.flash(pos, 8);
+          this.fx.debris(pos, 1.2, 18);
+          this.fx.ring(pos, 5, new Color3(0.75, 0.6, 0.42), 0.6);
+          this.addShake(0.3);
+        });
+        for (let i = 0; i < 3; i++) {
+          const at = new Vector3(ev.x, pos.y + 0.6 + i * 1.3, ev.z);
+          this.fx.later(0.28 + i * 0.09, () => this.fx.puff(at, 1.5 + i * 0.6, 4));
+        }
+        break;
+      }
+      case 'iha300': {
+        // seyir füzesi çarpması: ağır patlama, kümesini kapsayan şok halkası (r), kümedeki hedefler kendi ölüm patlamalarıyla söner
+        this.fx.explode(pos, 3.2, { chain: false });
+        this.fx.flash(pos, 9);
+        this.fx.ring(pos, ev.r * 2, new Color3(1, 0.85, 0.6), 0.55);
+        this.fx.debris(pos, 1.4, 16);
+        this.addShake(0.3);
+        break;
+      }
+    }
+  }
+
+  /** GÖKDOĞAN ekran dışındaki hava hedefini düşürdü: hedefin yönünde ekran kenarında kısa parlama. */
+  private onBvrKill(ev: Extract<WorldEvent, { type: 'bvrKill' }>): void {
+    const a = screenEdgeDz(-0.9, ev.y);
+    const b = screenEdgeDz(0.9, ev.y);
+    const dz = Math.max(Math.min(a, b), Math.min(Math.max(a, b), ev.z - this.anchorZ));
+    const hw = screenHalfW(dz, ev.y) * 0.9;
+    const at = this.tmpP.set(Math.max(-hw, Math.min(hw, ev.x)), ev.y, this.anchorZ + dz);
+    this.fx.flare(at, 2.2);
+    this.fx.ring(at, 2.6, new Color3(1, 0.9, 0.5), 0.45);
   }
 
   private onShockwave(ev: Extract<WorldEvent, { type: 'shockwave' }>): void {
@@ -1237,6 +1432,7 @@ export class Renderer {
     if (this.player) this.player.root.setEnabled(p.alive);
     this.playerShadow.isVisible = p.alive;
     this.missionTargets = world.missionTargets;
+    this.abilMarks = world.abilityMarks;
     this.syncEnemies(world.enemies, dt);
     this.syncZones(world.zones);
     this.syncBombs(world.bombs);
@@ -1314,6 +1510,15 @@ export class Renderer {
           break;
         case 'shockwave':
           this.onShockwave(ev);
+          break;
+        case 'abilityMark':
+          this.onAbilityMark(ev);
+          break;
+        case 'abilityHit':
+          this.onAbilityHit(ev);
+          break;
+        case 'bvrKill':
+          this.onBvrKill(ev);
           break;
         case 'deflect':
           this.fx.hit(new Vector3(ev.x, ev.y + 0.2, ev.z));
@@ -2106,6 +2311,37 @@ export class Renderer {
       m.computeWorldMatrix(true);
       void m.material?.forceCompilationAsync(m).catch(() => undefined);
     }
+    // Örneksiz başlayan thin instance ağları (mermi, güç ışıması, Öz) ilk örnek gelene kadar hiç çizilmez: shader'ları
+    // oyunda ilk kullanımda derleniyordu (ölçüm 19.12, 1-1: 17. sn'de pPowerGlow, ~40-140 ms telefonda). Kontur açık
+    // olanların (oyuncu roketi) thin instance kontur varyantı da derlenir.
+    const outline = this.scene.getOutlineRenderer();
+    for (const m of this.scene.meshes) {
+      if (!m.hasThinInstances || !m.alwaysSelectAsActiveMesh || !m.material) continue;
+      void m.material.forceCompilationAsync(m, { useInstances: true }).catch(() => undefined);
+      if (m.renderOutline) for (const sm of m.subMeshes ?? []) outline.isReady(sm, true);
+    }
+    // Boss blast/beam işaretleri (hazards.ts) malzemelerini ilk patlamada kurar: ölçekli düzlem + saydam doku varyantı
+    // (NONUNIFORMSCALING, DIFFUSE + OPACITY, ışıksız) Bozkır 3-2'de boss'ta oyun içinde derleniyordu. Aynı tanımlı vekil
+    // derlenir; Effect.PersistentMode ile program önbellekte kalır, vekil atılır. hazardMat değişirse burası da güncellenmeli.
+    const hp = MeshBuilder.CreatePlane('hzWarm', { size: 1 }, this.scene);
+    hp.rotation.x = Math.PI / 2;
+    hp.scaling.set(2, 2, 1);
+    hp.setEnabled(false);
+    hp.computeWorldMatrix(true);
+    const hm = new StandardMaterial('hzWarmMat', this.scene);
+    hm.diffuseTexture = this.tx.ring;
+    hm.opacityTexture = this.tx.ring;
+    hm.disableLighting = true;
+    hm.backFaceCulling = false;
+    hm.fogEnabled = false;
+    hp.material = hm;
+    void hm
+      .forceCompilationAsync(hp)
+      .catch(() => undefined)
+      .finally(() => {
+        hp.dispose();
+        hm.dispose();
+      });
   }
 
   private syncEnemies(enemies: readonly Enemy[], dt: number): void {
@@ -2549,11 +2785,16 @@ export class Renderer {
     // computeWorldMatrix'te güncellenir. Hesaplanmadan derlenen varyant, model ilk göründüğünde tutmuyor ve shader
     // oyunda yeniden derleniyordu (telefonda gunboat ilk görünüşünde 3 PBR derlemesi, ~140 ms).
     v.model.root.computeWorldMatrix(true);
+    // İsabet flaşı (renderOverlay) ve kontur (renderOutline; mid'de yalnız Bozkır) OutlineRenderer'ın kendi shader'ıyla
+    // çizilir: mid'de konturlar kapalıyken ilk isabette, Bozkır'da ilk düşmanda oyun içinde derleniyordu. Kontur açık
+    // olmasa da ısıtılır (flaş aynı programı kullanır); derlenmiş varyantta çağrı yalnız önbellek bakışıdır.
+    const outline = this.scene.getOutlineRenderer();
     // v.meshes yalnız GLB ağları; parça halkası, kopma kütüğü (gizli) ve prosedürel modüller sonradan eklenir: hepsi derlensin
     for (const m of v.model.root.getChildMeshes(false)) {
       m.computeWorldMatrix(true);
       const mat = m.material;
       if (mat) {
+        for (const sm of m.subMeshes ?? []) outline.isReady(sm, false);
         this.warmCompiling++;
         void mat
           .forceCompilationAsync(m)
@@ -2661,6 +2902,7 @@ export class Renderer {
   private syncBombs(list: readonly Bomb[]): void {
     const seen = new Set<number>();
     let laserOn = false;
+    let lockOn = false;
     for (const b of list) {
       seen.add(b.id);
       const mam = !b.carpet;
@@ -2682,25 +2924,24 @@ export class Renderer {
       m.position.set(b.px!, b.py!, b.pz!);
       m.rotation.y = Math.atan2(b.vx!, b.vz!);
       m.rotation.x = Math.atan2(-b.vy!, Math.hypot(b.vx!, b.vz!));
-      // pilondan düşerken izsiz/alevsiz; ateşlenince parlak egzoz alevi + belirgin duman izi (havuz doluysa izsiz)
-      const lit = b.t > MAM_DROP;
-      m.getChildMeshes(true, (n) => n.name === 'mamFlame')[0]?.setEnabled(lit);
-      if (lit) {
+      // MAM-C motorsuz: pilondan düşerken kanatçıklar kapalı, izsiz; süzülmeye geçince kanatçıklar MAM_FIN_OPEN sn'de
+      // açılır ve kuyruktan ince, soluk bir süzülme izi kalır (alev yok; havuz doluysa izsiz)
+      const open = b.phase === 'drop' ? 0 : Math.min(1, (b.t - MAM_DROP) / MAM_FIN_OPEN);
+      const fins = m.getChildMeshes(true, (n) => n.name === 'mamFins')[0];
+      if (fins) {
+        fins.setEnabled(open > 0);
+        fins.scaling.set(open, open, 1);
+      }
+      if (open > 0) {
         let tr = this.mamTrails.get(b.id);
         if (!tr) {
           const got = this.fx.acquireTrail(false);
           if (got) this.mamTrails.set(b.id, (tr = got));
         }
-        let fl = this.mamFlames.get(b.id);
-        if (!fl) {
-          const got = this.fx.acquireTrail(true);
-          if (got) this.mamFlames.set(b.id, (fl = got));
-        }
-        // egzoz noktası: gövdenin kuyruğu (hız yönünün tersi)
+        // iz noktası: gövdenin kuyruğu (hız yönünün tersi)
         const sp = Math.hypot(b.vx!, b.vy!, b.vz!) || 1;
         const tail = MAM_TMP.set(b.px! - (b.vx! / sp) * 0.6, b.py! - (b.vy! / sp) * 0.6, b.pz! - (b.vz! / sp) * 0.6);
-        if (tr) this.fx.setTrail(tr, tail, 90, 0.45);
-        if (fl) this.fx.setTrail(fl, tail, 60, 0.3);
+        if (tr) this.fx.setTrail(tr, tail, 28, 0.16);
       }
       // lazer işaretçisi: hedeflenen yer noktası (tek ağ; aynı anda tek MAM havada)
       if (!laserOn) {
@@ -2710,9 +2951,25 @@ export class Renderer {
         laser.position.set(b.x, gy + 0.06, b.z);
         const s = 1 + 0.25 * Math.sin(b.t * 30);
         laser.scaling.set(s, s, s);
+        // kilitli MAM (TB2 lazer işaretlemesi gibi): uçaktan hedefe ışın + hedefte nişangâh; kilit hedef ölünce söner
+        if (b.targetUid !== undefined && this.playerAlive) {
+          lockOn = true;
+          const lk = (this.mamLock ??= this.makeMamLock());
+          const v = this.views.get(b.targetUid);
+          const tgt = this.tmpV.set(b.x, (v ? v.y : gy) + 0.3, b.z);
+          lk.beam.position.set(this.playerPos.x, this.playerPos.y - 0.4, this.playerPos.z + 0.6);
+          lk.beam.scaling.z = Vector3.Distance(lk.beam.position, tgt);
+          lk.beam.lookAt(tgt);
+          lk.reticle.position.copyFrom(tgt);
+          lk.reticle.scaling.setAll(Math.max(1.6, (v?.radius ?? 0.8) * 2.2) * (1 + 0.18 * Math.sin(this.time * 18)));
+        }
       }
     }
     if (!laserOn) this.mamLaser?.setEnabled(false);
+    if (this.mamLock) {
+      this.mamLock.beam.isVisible = lockOn;
+      this.mamLock.reticle.isVisible = lockOn;
+    }
     for (const [id, m] of this.bombViews) {
       if (!seen.has(id)) {
         m.setEnabled(false);
@@ -2723,34 +2980,30 @@ export class Renderer {
           this.fx.releaseTrail(tr);
           this.mamTrails.delete(id);
         }
-        const fl = this.mamFlames.get(id);
-        if (fl) {
-          this.fx.releaseTrail(fl);
-          this.mamFlames.delete(id);
-        }
       }
     }
   }
 
-  /** MAM: mevcut MAM modeli (fx ile aynı), altın sarısı kontur; kuyrukta ateşlenince yanan toplamalı egzoz alevi */
+  /** MAM-C: mevcut MAM modeli (fx ile aynı), altın sarısı kontur; süzülmede açılan artı biçimli kanatçıklar (motorsuz, alev yok) */
   private makeMamMesh(): Mesh {
     const m = buildGlideMesh(this.scene);
     m.name = 'mam';
     m.isPickable = false;
     m.outlineColor = BOMB_OUTLINE_COLOR;
     m.outlineWidth = this.shotOutlineW;
-    const flame = MeshBuilder.CreateCylinder('mamFlame', { diameterTop: 0.2, diameterBottom: 0, height: 0.7, tessellation: 8 }, this.scene);
-    flame.rotation.x = Math.PI / 2;
-    flame.position.z = -0.8;
-    const mat = new StandardMaterial('mamFlameMat', this.scene);
+    const h = MeshBuilder.CreateBox('mamFinH', { width: 0.85, height: 0.02, depth: 0.12 }, this.scene);
+    const v = MeshBuilder.CreateBox('mamFinV', { width: 0.02, height: 0.85, depth: 0.12 }, this.scene);
+    const fins = Mesh.MergeMeshes([h, v], true)!;
+    fins.name = 'mamFins';
+    fins.position.z = 0.08;
+    const mat = new StandardMaterial('mamFinMat', this.scene);
     mat.diffuseColor = Color3.Black();
-    mat.emissiveColor = new Color3(1, 0.62, 0.15);
+    mat.emissiveColor = new Color3(0.5, 0.53, 0.58);
     mat.disableLighting = true;
-    mat.alphaMode = Constants.ALPHA_ADD;
-    flame.material = mat;
-    flame.isPickable = false;
-    flame.parent = m;
-    flame.setEnabled(false);
+    fins.material = mat;
+    fins.isPickable = false;
+    fins.parent = m;
+    fins.setEnabled(false);
     return m;
   }
 
@@ -2767,6 +3020,31 @@ export class Renderer {
     m.material = mat;
     m.isPickable = false;
     return m;
+  }
+
+  /** MAM kilit lazeri: MAM-L işaretlemesiyle aynı ışın (+z boyunca 0..1) ve nişangâh simidi */
+  private makeMamLock(): { beam: Mesh; reticle: Mesh } {
+    const s = this.scene;
+    const mat = new StandardMaterial('mamLockMat', s);
+    mat.diffuseColor = Color3.Black();
+    mat.specularColor = Color3.Black();
+    mat.emissiveColor = LASER_RED;
+    mat.disableLighting = true;
+    mat.backFaceCulling = false;
+    mat.fogEnabled = false;
+    mat.alpha = 0.85;
+    const beam = MeshBuilder.CreateCylinder('mamLockBeam', { height: 1, diameter: 0.07, tessellation: 6 }, s);
+    beam.rotation.x = Math.PI / 2;
+    beam.position.z = 0.5;
+    beam.bakeCurrentTransformIntoVertices();
+    const reticle = MeshBuilder.CreateTorus('mamLockReticle', { diameter: 1, thickness: 0.07, tessellation: 20 }, s);
+    for (const m of [beam, reticle]) {
+      m.material = mat;
+      m.isPickable = false;
+      m.isVisible = false;
+      m.alwaysSelectAsActiveMesh = true;
+    }
+    return { beam, reticle };
   }
 
   private makeBombMesh(): Mesh {
@@ -2837,7 +3115,16 @@ export class Renderer {
     this.time += dt;
     infection.update(this.time);
     let tf = PERF_ON ? performance.now() : 0;
+    // zemin sakin ışıkla pişer: şimşek anındaki parlak ışık parça dokusuna kalıcı işleniyordu (LDR, fırtına haritaları)
+    const sunI = this.sunLight.intensity;
+    const hemiI = this.hemiLight.intensity;
+    if (this.bolt >= 0) {
+      this.sunLight.intensity = this.sky.sunIntensity;
+      this.hemiLight.intensity = this.sky.hemiIntensity;
+    }
     this.terrain.update(this.anchorZ);
+    this.sunLight.intensity = sunI;
+    this.hemiLight.intensity = hemiI;
     if (PERF_ON) tf = perfLap('frame.terrain', tf);
     this.water.setWide(this.camMode === 'menu');
     this.water.update(this.anchorZ, this.time, this.camera.position, FOG, 0);
@@ -2851,6 +3138,7 @@ export class Renderer {
     if (PERF_ON) tf = perfLap('frame.backdrop', tf);
     this.updateWeather(dt);
     this.updateHurt(dt);
+    this.updateMarks(dt);
     if (PERF_ON) tf = performance.now();
     this.fx.update(dt);
     if (PERF_ON) perfLap('frame.fx', tf);
@@ -3154,11 +3442,15 @@ export class Renderer {
     s.fogDensity = p.fogDensity;
     s.clearColor = new Color4(FOG.r, FOG.g, FOG.b, 1);
     this.pipeline.imageProcessing.exposure = p.exposure;
-    this.water.setLook(p.water);
+    // harita deniz rengi (ör. Bozcaada turkuaz Ege): yalnız verilen sığ/orta renk ezilir
+    const sea = theme?.sea;
+    this.water.setLook(sea ? { ...p.water, shallow: sea.shallow ?? p.water.shallow, mid: sea.mid ?? p.water.mid } : p.water);
     this.water.setSunDir(dir);
     this.clouds.setTint(p.cloudTint);
     setEnemyLightGain(p.enemyGain);
     setEnemyOutlineColor(p.enemyOutline);
+    // mid katmanında kontur yalnız Bozkır'da açık (sarı-kahve zeminde haki gövde ayrışsın); havuzdaki kopyalar da güncellenir
+    setEnemyOutlineBiome(biome);
     this.setRain(p.rain);
     this.bolt = -1;
     this.boltClock = 0;
@@ -3199,7 +3491,9 @@ export class Renderer {
     const v = hexToRgb(pal.vein);
     this.coreRage.copyFromFloats(...rageCoreColor(c));
     this.veinRage.copyFromFloats(...rageVeinColor(v));
-    this.fx.enemyBullets.setTint(shotHalo(v));
+    const halo = shotHalo(v);
+    // Bozkır tamamen açık sarı-kahve kara: hale renginde dış çizgi zeminde kayboluyor, koyu kenar verilir (denizde hale rengi kalır)
+    this.fx.enemyBullets.setTint(halo, CHAPTERS.find((ch) => ch.id === chapter)?.biome === 'steppe' ? SHOT_EDGE_DARK : halo);
   }
 
   /** Yağmur: tek hafif partikül sistemi (gerilmiş çizgiler), kamera önünde dünya uzayında düşer. */

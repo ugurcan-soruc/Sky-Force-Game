@@ -150,3 +150,102 @@ killPct eşiği (%60/%70) tüm botların ortalamasının altında kalır (insan 
 | 2-5 | 41 / 58 → 45 / 60 | %70 → %70 | 251 → 245 | bomber 46 → 41; bomber_heavy 50 → 50 |
 
 Sonuç: kalıplar insan botu için zorluğu anlamlı değiştirmedi (hasar farkı ±4, ölüm yok, ertelenen salvo %0-5). Kaçış garantisi testle doğrulanır (dodge botu, 20 sn, isabet 0). Ölçüm siege_tank beam aralığı 8 sn iken alındı (sonra 12 sn yapıldı; insan botu siege içermeyen haritalarda etkilenmez). Siege tank hp x20 / kayma -3 koşusu 582 sn → 592 sn (ışın sırasında süzülme donuyor; 600 sn sınırına 8 sn kala biter).
+
+## Bölüm 3 (Bozkır): jet ateşi (2026-12-21)
+
+`node tools/balans/zorluk.mjs --maps 2-8,2-9,2-10,3-1,…,3-10 --bots insan --focus --up iyi` (3 kayma; iyi oyuncunun geliştirmeleri). Ölçüm İHA gücü, MAM-C ve 30 sn bekleme değişikliklerinden sonra alındı. Geliştirmesiz (`--up yok`) insan botu artık 2-8..3-10'un hepsinde %6-45'te ölüyor (önce ve sonra aynı; hasarın çoğu "?" = dron çarpması), bu yüzden kıyas `--up iyi` ile.
+
+**Kök neden (sim):** `pass` jet ekranda kaldığı sürece her atış aralığında (`fire.interval` x `fireMul`, ~1,5 sn) yeniden ateş ediyordu (`world.ts`, tek silahlı düşman ateşi: `canShoot` yalnız ekranda + oyuncu önde + `ENEMY_FIRE_MIN_DIST` 9). Emekli avcı (`old_fighter`, can 6 x harita 1,49-1,76 x birim 2 ≈ 18-21) ekranda ~4,2 sn kaldığı için jetlerin ~yarısı oyuncuya dalarken 2-3 salvo attı, ikinci/üçüncüsü giderek yakından (9-12 birim). Çift/sıra jetler aynı anda ateşliyordu; bölüm 3 haritalarında jet 2-3 kat fazla (3-9: 71 jet, 2-9: 18) ve emekli avcının salvosu 2 füze. Usta botuyla (isabet almaz; jet salvosu sayımı):
+
+| Harita | Jet salvosu | Geçiş başına salvo (1/2/3) | Başka jetle <0,5 sn | Oyuncuya <12 birim |
+|---|---|---|---|---|
+| 2-9 | 21 → 16 | 15/3/0 → 16/0/0 | 5 → 0 | 0 → 0 |
+| 3-1 | 46 → 28* | 11/16/1 → 28/0/0* | 13 → 7* | 5 → 0* |
+| 3-3 | 89 → 51 | 29/27/2 → 51/0/0 | 25 → 0 | 6 → 0 |
+| 3-9 | 116 → 67 | 30/37/4 → 67/0/0 | 28 → 0 | 5 → 0 |
+
+(*3-1 "sonra" yalnız salvo sınırıyla ölçüldü; aralık ve yakın atış kuralı yokken.) Ekran dışından ateş yok: ateş `onScreen` şartlı; render kamerası yatay görüşü `VISIBLE_WIDTH`'e sabitler, daha uzun telefon (384x742 ≈ 0,52 < 9/16) üstte ve altta daha fazla görür, yanlar aynıdır; sim'in görünür alanı telefonun görünür alanının içindedir.
+
+**Değişenler:** `JET_MAX_SALVOS` 1 (jet geçiş başına bir salvo), `JET_SALVO_GAP` 0,8 sn (iki jet salvosu arası), `JET_FIRE_MIN_DIST` 14 (jet daha yakına atmaz; diğer düşmanlar 9); `old_fighter` salvosu 2 → 1 füze (yalnız bölüm 3'te var). Test: `packages/shared/test/jet_fire.test.ts`.
+
+| Harita | Bitti | Ölüm noktası (ilerleme) | Hasar ort / en çok | Jet hasarı (koşu ort.) | Boss (dövüş sn / holdTime, öldü) |
+|---|---|---|---|---|---|
+| 2-8 | 2/3 → 2/3 | %92 → %50 | 372 / 405 → 224 / 329 | 139 → 42 | sub_boss 57/45 2/3 → 59/45 2/3 |
+| 2-9 | 3/3 → 2/3 | - → %94 | 224 / 228 → 261 / 305 | 86 → 43 | gunship 66/45 3/3 → 64/45 2/3 |
+| 2-10 | 0/3 → 0/3 | %55,69,69 → %69,69,56 | 179 / 215 → 177 / 209 | 51 → 42 | frigate 0/3 → 0/3 |
+| 3-1 | 0/3 → 1/3 | %40,45,42 → %93,94 | 145 / 157 → 284 / 314 | 90 → 45 | (ulaşılamıyordu) → heavy_lifter 74/45 1/3 |
+| 3-2 | 0/3 → 0/3 | %39,30,45 → %93,94,45 | 149 / 176 → 340 / 481 | 76 → 80 | → harvester 86/45 0/3 |
+| 3-3 | 0/3 → 0/3 | %34,34,31 → %94,84,44 | 187 / 203 → 282 / 432 | 155 → 108 | → howitzer_base 46/45 0/3 |
+| 3-4 | 0/3 → 0/3 | %93,38,31 → %74,86,73 | 277 / 559 → 344 / 373 | 110 → 55 | harvester 76/45 0/3 → (ulaşılmadı) |
+| 3-5 | 0/3 → 1/3 | %33,43,43 → %94,69 | 190 / 206 → 357 / 425 | 153 → 112 | → heavy_lifter 94/45 1/3 |
+| 3-6 | 0/3 → 0/3 | %78,38,70 → %46,93,78 | 326 / 506 → 341 / 427 | 147 → 16 | → harvester 51/45 0/3 |
+| 3-7 | 0/3 → 0/3 | %31,31,36 → %78,78,44 | 148 / 182 → 273 / 376 | 100 → 48 | |
+| 3-8 | 0/3 → 0/3 | %36,32,30 → %68,36,40 | 168 / 186 → 223 / 358 | 93 → 59 | |
+| 3-9 | 0/3 → 0/3 | %29,38,30 → %93,35,78 | 184 / 258 → 352 / 512 | 172 → 155 | → ace_fighter 66/75 0/3 |
+| 3-10 | 0/3 → 0/3 | %36,41,28 → %38,45,41 | 166 / 180 → 171 / 174 | 122 → 44 | |
+
+Hasar koşu başınadır; bot artık daha uzun yaşadığı (onarım bölgelerine ulaştığı) için toplam hasar artabilir, ölüm noktası daha anlamlıdır. Bölüm 3 ölüm noktası ~%35'ten ~%75-94'e çıktı; 3-1..3-3 bölüm 2 sonuna (2-10: %56-69, frigate'te) yaklaştı. 2-8..2-10 farkı gürültü içinde (jet hasarı düştü, ölüm noktası koşuya göre değişiyor).
+
+**Kalan:** bölüm 3'te jetten sonra en büyük kaynaklar ilaçlama uçağı (`crop_duster`, 3-2/3-4/3-6/3-7'de 70-135), yer/ışın tehlikesi (50-113) ve uçaksavar (`spaa`, 20-63). 3-10 hâlâ %38-45'te ölüyor (tehlike 56, ilaçlama 50, jet 44); boss'lara ulaşan koşularda insan botu çoğunlukla boss'ta ölüyor (2-10 frigate'te de öyle).
+
+## Bozkır zorluk ayarı (2026-12-21)
+
+`node tools/balans/zorluk.mjs --bots insan --focus --up yok|iyi --maps 1-1,1-5,2-1,2-5,2-10,3-1,3-3,3-5,3-7,3-10` (3 kayma). Üç aşama: **A** önce (mevcut kod), **B** yalnız ölçüm aracı (`UP_STEPS` 3-7'ye uzatıldı; oyun aynı), **C** dört ayar uygulandı (değerler `docs/CHANGELOG.md`, "Bozkır zorluk ayarı"). B'nin `--up yok` sonucu A ile birebir aynı (deterministik; `UP_STEPS` yalnız `--up iyi`'yi etkiler).
+
+**`UP_STEPS` uzatması:** eski liste 2-5'te bitiyordu (ilerleme raporu yalnız 1-1..2-5 kampanyasını kapsıyordu); bölüm 3 haritaları 2-5 geliştirmeleriyle (19/25 kademe) ölçülüyordu. 30 haritalık ilerleme simülasyonu (`npm run ilerleme` mantığı, tekrar 0, iyi oyuncu) satın alma sırası: 2-6 Roket Hasarı 3, 2-8 Kanat Topları 3, 2-9 Atış Hızı 4, 3-1 Yetenek Bekleme 3, 3-2 Mühimmat Tipi 2, 3-4 Kalkan 3, 3-7 Yetenek Bekleme 4 (haritaya girerken sahip olunan). 1-4..2-5 satırları değişmedi.
+
+### `--up iyi` (iyi oyuncunun geliştirmeleri)
+
+| Harita | Bitti A → B → C | Hasar ort A → B → C | Ölüm noktası A → B → C | Boss ulaştı / indi A → B → C |
+|---|---|---|---|---|
+| 1-1 | 3/3 → 3/3 → 3/3 | 63 → 63 → 61 | - | gunship 3/3, 3/3 (üçünde) |
+| 1-5 | 2/3 → 2/3 → 3/3 | 244 → 244 → 237 | %73 → %73 → - | frigate 3/3 ulaştı, 2/3 → 2/3 → 3/3 indi; destroyer 2/3 → 2/3 → 3/3 ulaştı ve indi |
+| 2-1 | 3/3 → 3/3 → 3/3 | 100 → 100 → 69 | - | gunship 3/3, 3/3 (üçünde) |
+| 2-5 | 3/3 → 3/3 → 3/3 | 181 → 181 → 161 | - | bomber, bomber_heavy 3/3, 3/3 (üçünde) |
+| 2-10 | 0/3 → 0/3 → 0/3 | 180 → 138 → 166 | %69,69,69 → %69,69,69 → %69,69,95 | frigate 3/3 ulaştı, 0/3 → 0/3 → 1/3 indi; C'de destroyer 1/3 ulaştı, 0/3 indi |
+| 3-1 | 2/3 → 3/3 → 3/3 | 233 → 259 → 92 | %93 → - → - | heavy_lifter 3/3 ulaştı, 2/3 → 3/3 → 3/3 indi |
+| 3-3 | 0/3 → 3/3 → 3/3 | 338 → 182 → 89 | %94,94,36 → - → - | howitzer_base 2/3 → 3/3 → 3/3 ulaştı, 0/3 → 3/3 → 3/3 indi |
+| 3-5 | 0/3 → 3/3 → 3/3 | 322 → 252 → 119 | %83,72,86 → - → - | heavy_lifter 0/3 → 3/3 → 3/3 ulaştı ve indi |
+| 3-7 | 0/3 → 0/3 → 2/3 | 270 → 430 → 271 | %83,70,46 → %93,93,93 → %93 | heavy_lifter 0/3 → 3/3 → 3/3 ulaştı, 0/3 → 0/3 → 2/3 indi |
+| 3-10 | 0/3 → 0/3 → 3/3 | 196 → 250 → 327 | %72,37,45 → %47,85,84 → - | walker_fortress 0/3 → 0/3 → 3/3 ulaştı ve indi |
+
+En düşük can (C): 1-5 %1, 2-1 %55, 2-5 %22, 2-10 %0, 3-1 %45, 3-3 %56, 3-5 %57, 3-7 %0, 3-10 %0 (B: 3-1 %4, 3-3 %27, 3-5 %30).
+
+### `--up yok` (geliştirmesiz)
+
+| Harita | Bitti A/B → C | Hasar ort | Ölüm noktası A/B → C |
+|---|---|---|---|
+| 1-1 | 3/3 → 3/3 | 63 → 61 | - |
+| 1-5 | 0/3 → 0/3 | 162 → 159 | %78,61,74 → aynı (frigate 2/3 ulaştı, 0/3 indi) |
+| 2-1 | 1/3 → 1/3 | 139 → 132 | %59,69 → %62,71 |
+| 2-5 | 0/3 → 0/3 | 123 → 122 | %46,31,46 → %53,41,52 |
+| 2-10 | 0/3 → 0/3 | 112 → 112 | %47,34,35 → %55,41,36 |
+| 3-1 | 0/3 → 0/3 | 124 → 121 | %29,30,30 → %34,37,37 |
+| 3-3 | 0/3 → 0/3 | 173 → 145 | %33,22,37 → %37,37,37 |
+| 3-5 | 0/3 → 0/3 | 142 → 142 | %7,31,35 → %44,36,36 |
+| 3-7 | 0/3 → 0/3 | 123 → 129 | %27,27,32 → %32,27,34 |
+| 3-10 | 0/3 → 0/3 | 121 → 154 | %30,19,8 → %32,41,34 |
+
+### Hasar kaynağı (`--up iyi`, koşu başına ort.; A → C)
+
+- 3-3: emekli avcı mermi 77 + çarpma 100 → 31 + 7; howitzer_base 35 + tehlike 50 → 17 + 22; spaa 30 → 5.
+- 3-5: emekli avcı mermi 56 + çarpma 180 → 63 + 7; spaa 50 → 5.
+- 3-7: ilaçlama 81 → 63 (B 152); emekli avcı 50 + 67 → 65 + 7; heavy_lifter (B) 116 → 110.
+- 3-10: ilaçlama 55 → 96, emekli avcı 61 + 47 → 94 + 13 (C'de bot haritanın sonuna kadar yaşıyor); walker_fortress 68 + tehlike 33.
+
+**Sonuç:** Ölçüm düzeltmesi (B) tek başına 3-1..3-5'i 3/3 bitirir hale getirdi; 3-7 ve 3-10 B'de hâlâ 0/3 (3-7'de üç koşu da heavy_lifter'da %93'te öldü). Ayarlarla (C) 3-7 2/3, 3-10 3/3 bitiyor. Bölüm 3'te hasar 92 → 89 → 119 → 271 → 327 artıyor (3-1 ile 3-3 aynı düzeyde). Bölüm 1-2: 1-5 hâlâ boss'ta en düşük can %1, 2-10 hâlâ 0/3 (frigate 1/3 indi). `--up iyi` ile 2-10 artık 3-1..3-10'un hepsinden zor; 3-1..3-5'te en düşük can %45-57.
+
+Ham çıktılar: ölçüm sırasında geçici dizinde tutuldu (A: `once_*`, B: `upsteps_*`, C: `ayar_*`).
+
+### 2-10 boss yumuşatması (2026-12-21)
+
+`node tools/balans/zorluk.mjs --maps 1-5,2-10,3-1,3-3 --bots insan --focus --up iyi` (3 kayma). Ayar: 2-10 `tuning.bossHp` 0,8 (yeni alan; yalnız boss ve parçaları) ve `bossAggro` 0,63 → 0,45. Önce = kenarda seken dron düzeltmesi dahil mevcut kod.
+
+| Harita | Bitti önce → sonra | Hasar ort | En düşük can | Ölüm noktası | Boss ulaştı / indi |
+|---|---|---|---|---|---|
+| 1-5 | 3/3 → 3/3 | 237 → 237 | %1 → %1 | - | aynı (birebir) |
+| 2-10 | 0/3 → 2/3 | 166 → 153 | %0 → %0 | %69,69,95 → %74 | frigate 2/3 → 6/3 indi; destroyer 0/3 → 2/3 indi |
+| 3-1 | 3/3 → 3/3 | 92 → 92 | %45 → %45 | - | aynı |
+| 3-3 | 3/3 → 3/3 | 79 → 79 | %36 → %36 | - | aynı |
+
+Denenen tekil ayarlar (yalnız 2-10): `bossAggro` 0,45 → 1/3; 0,25 → 0/3; `bossHp` 0,8 → 0/3; 0,65 → 1/3; `bossHp` 0,8 + `bossAggro` 0,3 → 2/3 (hasar 201). Seçilen en az hasarlı 2/3. 2-10 hâlâ 3-1/3-3'ten zor (hasar 153 / 92 / 79; bir koşu frigate'te %74'te ölüyor).

@@ -21,9 +21,11 @@
       "trees": 0.15,
       "rocks": 1.6,
       "piers": 0
-    }
+    },
+    "groundGrade": [0.7, 0.64, 0.72, 1]
   },
   "terrain": {
+    "flora": "river",
     "coast": [
       {
         "at": 0,

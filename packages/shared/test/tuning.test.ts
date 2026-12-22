@@ -49,9 +49,10 @@ describe('resolveTuning', () => {
       expect(ts[i]!.bulletSpeed).toBeGreaterThan(ts[i - 1]!.bulletSpeed);
       expect(ts[i]!.damage).toBeGreaterThan(ts[i - 1]!.damage);
     }
-    // zorluk hasardan gelir: harita başına +%3 (2-1 x1,3, 3-1 x1,6); mermi sıklığı/hızı yalnız hafif artar
-    expect(resolveTuning(withId('2-1')).damage).toBeCloseTo(1.3, 9);
-    expect(resolveTuning(withId('3-1')).damage).toBeCloseTo(1.6, 9);
+    // zorluk hasardan gelir: harita başına +%1,5 (2-1 x1,15, 3-1 x1,3, 3-10 x1,435); mermi sıklığı/hızı yalnız hafif artar
+    expect(resolveTuning(withId('2-1')).damage).toBeCloseTo(1.15, 9);
+    expect(resolveTuning(withId('3-1')).damage).toBeCloseTo(1.3, 9);
+    expect(resolveTuning(withId('3-10')).damage).toBeCloseTo(1.435, 9);
     expect(resolveTuning(withId('3-10')).fireInterval).toBeGreaterThanOrEqual(0.85);
     const late = resolveTuning(withId('9-5'));
     expect(late.hp).toBe(1.6);

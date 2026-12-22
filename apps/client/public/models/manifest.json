@@ -307,6 +307,48 @@
       "rotY": 0,
       "y": 0,
       "source": "k2_blender.glb"
+    },
+    "mam_l": {
+      "file": "mam_l.glb",
+      "size": 1,
+      "rotY": 0,
+      "y": 0,
+      "source": "mam_l_blender.glb"
+    },
+    "iha122": {
+      "file": "iha122.glb",
+      "size": 1.6,
+      "rotY": 0,
+      "y": 0,
+      "source": "iha122_blender.glb"
+    },
+    "tolun": {
+      "file": "tolun.glb",
+      "size": 1.4,
+      "rotY": 0,
+      "y": 0,
+      "source": "tolun_blender.glb"
+    },
+    "iha300": {
+      "file": "iha300.glb",
+      "size": 2.6,
+      "rotY": 0,
+      "y": 0,
+      "source": "iha300_blender.glb"
+    },
+    "gokdogan": {
+      "file": "gokdogan.glb",
+      "size": 1.7,
+      "rotY": 0,
+      "y": 0,
+      "source": "gokdogan_blender.glb"
+    },
+    "teber": {
+      "file": "teber.glb",
+      "size": 1.5,
+      "rotY": 0,
+      "y": 0,
+      "source": "teber_blender.glb"
     }
   },
   "decor": {
@@ -498,6 +540,168 @@
       {
         "file": "decor/caravanserai_1.glb",
         "source": "caravanserai_1_blender.glb"
+      }
+    ],
+    "bridge_arch": [
+      {
+        "file": "decor/bridge_arch_1.glb",
+        "source": "bridge_arch_1_blender.glb"
+      }
+    ],
+    "poplar": [
+      {
+        "file": "decor/poplar_1.glb",
+        "source": "poplar_1_blender.glb"
+      },
+      {
+        "file": "decor/poplar_2.glb",
+        "source": "poplar_2_blender.glb"
+      }
+    ],
+    "balloon": [
+      {
+        "file": "decor/balloon_1.glb",
+        "source": "balloon_1_blender.glb"
+      },
+      {
+        "file": "decor/balloon_2.glb",
+        "source": "balloon_2_blender.glb"
+      },
+      {
+        "file": "decor/balloon_3.glb",
+        "source": "balloon_3_blender.glb"
+      }
+    ],
+    "wind_turbine": [
+      {
+        "file": "decor/wind_turbine_1.glb",
+        "source": "wind_turbine_1_blender.glb"
+      }
+    ],
+    "lighthouse": [
+      {
+        "file": "decor/lighthouse_1.glb",
+        "source": "lighthouse_1_blender.glb"
+      }
+    ],
+    "castle": [
+      {
+        "file": "decor/castle_1.glb",
+        "source": "castle_1_blender.glb"
+      }
+    ],
+    "willow": [
+      {
+        "file": "decor/willow_1.glb",
+        "source": "willow_1_blender.glb",
+        "light": 0.96
+      },
+      {
+        "file": "decor/willow_2.glb",
+        "source": "willow_2_blender.glb",
+        "light": 0.96
+      },
+      {
+        "file": "decor/willow_3.glb",
+        "source": "willow_3_blender.glb",
+        "light": 0.96
+      }
+    ],
+    "oleaster": [
+      {
+        "file": "decor/oleaster_1.glb",
+        "source": "oleaster_1_blender.glb",
+        "light": 0.96
+      },
+      {
+        "file": "decor/oleaster_2.glb",
+        "source": "oleaster_2_blender.glb",
+        "light": 0.96
+      },
+      {
+        "file": "decor/oleaster_3.glb",
+        "source": "oleaster_3_blender.glb",
+        "light": 0.96
+      }
+    ],
+    "oak": [
+      {
+        "file": "decor/oak_1.glb",
+        "source": "oak_1_blender.glb",
+        "light": 0.67
+      },
+      {
+        "file": "decor/oak_2.glb",
+        "source": "oak_2_blender.glb",
+        "light": 0.67
+      },
+      {
+        "file": "decor/oak_3.glb",
+        "source": "oak_3_blender.glb",
+        "light": 0.67
+      }
+    ],
+    "juniper": [
+      {
+        "file": "decor/juniper_1.glb",
+        "source": "juniper_1_blender.glb",
+        "light": 0.59
+      },
+      {
+        "file": "decor/juniper_2.glb",
+        "source": "juniper_2_blender.glb",
+        "light": 0.59
+      },
+      {
+        "file": "decor/juniper_3.glb",
+        "source": "juniper_3_blender.glb",
+        "light": 0.59
+      }
+    ],
+    "fruitTree": [
+      {
+        "file": "decor/fruitTree_1.glb",
+        "source": "fruitTree_1_blender.glb",
+        "light": 0.85
+      },
+      {
+        "file": "decor/fruitTree_2.glb",
+        "source": "fruitTree_2_blender.glb",
+        "light": 0.85
+      }
+    ],
+    "tamarisk": [
+      {
+        "file": "decor/tamarisk_1.glb",
+        "source": "tamarisk_1_blender.glb",
+        "light": 0.96
+      },
+      {
+        "file": "decor/tamarisk_2.glb",
+        "source": "tamarisk_2_blender.glb",
+        "light": 0.96
+      },
+      {
+        "file": "decor/tamarisk_3.glb",
+        "source": "tamarisk_3_blender.glb",
+        "light": 0.96
+      }
+    ],
+    "steppeShrub": [
+      {
+        "file": "decor/steppeShrub_1.glb",
+        "source": "steppeShrub_1_blender.glb",
+        "light": 0.96
+      },
+      {
+        "file": "decor/steppeShrub_2.glb",
+        "source": "steppeShrub_2_blender.glb",
+        "light": 0.96
+      },
+      {
+        "file": "decor/steppeShrub_3.glb",
+        "source": "steppeShrub_3_blender.glb",
+        "light": 0.96
       }
     ]
   }

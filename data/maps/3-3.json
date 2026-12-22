@@ -22,14 +22,10 @@
       "rocks": 1.2,
       "piers": 0
     },
-    "groundGrade": [
-      1.2,
-      1.12,
-      0.88,
-      0.72
-    ]
+    "groundGrade": [1.02, 0.85, 1.05, 0.9]
   },
   "terrain": {
+    "flora": "salt",
     "coast": [
       {
         "at": 0,
@@ -83,8 +79,9 @@
       }
     ],
     "features": [
-      { "kind": "salt", "at": 120, "l": 330, "x": 3, "w": 19, "ph": 0.8 },
-      { "kind": "salt", "at": 680, "l": 160, "x": -5, "w": 14, "ph": 2.3 }
+      { "kind": "salt", "at": 120, "l": 330, "x": 3, "w": 19, "ph": 0.8, "style": 1 },
+      { "kind": "salt", "at": 680, "l": 160, "x": -5, "w": 14, "ph": 2.3, "style": 1 },
+      { "kind": "saltpans", "at": 230, "l": 70, "x": -11, "w": 6 }
     ]
   },
   "sections": [

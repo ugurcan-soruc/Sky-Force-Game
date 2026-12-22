@@ -29,7 +29,7 @@ export const UPGRADES: readonly UpgradeDef[] = [
   { key: 'hull', category: 'hull', name: 'Gövde Zırhı', desc: 'Gövde canını artırır', costs: [300, 750, 1750] },
   { key: 'munition', category: 'munition', name: 'Mühimmat Tipi', desc: 'Roketlere alan hasarı verir; son seviye güdümlü füze rampası ekler', costs: [1500, 3000] },
   { key: 'magnet', category: 'support', name: 'Öz Mıknatısı', desc: 'Kristal çekme menzilini artırır', costs: [200, 500, 1200] },
-  { key: 'abilityCd', category: 'ability', name: 'Yetenek Bekleme', desc: 'Yetenek bekleme süresini kısaltır', costs: [500, 1250, 2500] },
+  { key: 'abilityCd', category: 'ability', name: 'Yetenek Bekleme', desc: 'Yetenek beklemesini seviye başına 2,5 sn kısaltır', costs: [500, 1250, 2500, 4000] },
   { key: 'shield', category: 'consumable', name: 'Kalkan', desc: 'Kısa süre hasar almazsın, değen mermiler silinir', costs: [750, 1500, 3000] },
 ];
 
@@ -80,12 +80,14 @@ export function buyUpgrade(p: Profile, aircraftId: string, key: UpgradeKey): boo
 export const FIRE_RATE_STEP = 0.95;
 export const DAMAGE_STEP = 0.12;
 /**
- * Gövde seviyesi başına can artışı; Yetenek Bekleme seviyesi başına bekleme çarpanı.
+ * Gövde seviyesi başına can artışı; Yetenek Bekleme seviyesi başına başlangıç şarjı çarpanı (ABILITY_CD_STEP) ve
+ * yetenek beklemesinden düşülen süre (ABILITY_CD_CUT sn; 30 → 27,5/25/22,5/20).
  * Geliştirmeler bir uçağı ~2-2,5 kat güçlendirir: tam geliştirmeli uçak, geliştirmesiz bir üst uçağın biraz önünde kalır
  * (uçak açmak geliştirmekten değerli olsun; eskiden ~5-6 kattı, zincir uçuk değerler istiyordu).
  */
 export const HULL_STEP = 0.1;
 export const ABILITY_CD_STEP = 0.9;
+export const ABILITY_CD_CUT = 2.5;
 /**
  * Bölüm içi hızlanma: roket sayısı tavana (4) ulaştıktan sonra alınan her güçlendirme atış aralığını bu kadar kısaltır.
  * Kademe tavanı hangardaki Atış Hızı seviyesine bağlı: 1 + seviye/2 (Sv0-1: 1, Sv2-3: 2, Sv4: 3).
@@ -106,8 +108,10 @@ export interface EffectiveCombatStats {
   hpMul: number;
   /** Öz mıknatısı yarıçap çarpanı (Destek) */
   magnetMul: number;
-  /** yetenek bekleme süresi çarpanı (Yetenek) */
+  /** bölüm başı yetenek şarjı çarpanı (Yetenek) */
   abilityCdMul: number;
+  /** yetenek beklemesinden düşülen süre (sn; Yetenek) */
+  abilityCdCut: number;
   /** görev başına taşınan en çok sarf adedi */
   caps: ConsumableCaps;
   /** kanat topları; yoksa null */
@@ -166,6 +170,7 @@ export function effectiveCombatStats(
     hpMul: 1 + HULL_STEP * lv('hull'),
     magnetMul: 1 + 0.25 * lv('magnet'),
     abilityCdMul: ABILITY_CD_STEP ** lv('abilityCd'),
+    abilityCdCut: ABILITY_CD_CUT * lv('abilityCd'),
     caps: consumableCaps(upgrades),
     wingGun: wingGunStats(lv('wingGun')),
   };

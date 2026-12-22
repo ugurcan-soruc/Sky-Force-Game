@@ -1,5 +1,60 @@
 # Değişiklikler
 
+## Mobil görünüm düzeltmeleri (2026-12-22)
+
+- Zemin ek yerleri: telefonda ekran vinyeti her zemin parçasının kendi dokusuna da pişiyordu, komşu parçalar ortak kenarda farklı kararıyordu; pişirmede vinyet düzlendi. Nehir akıntısı, tuz levhaları, tüf, sulama sıraları ve krater desenleri de parça sınırında kesilmiyor.
+- 3-6 Kızılırmak: gökyüzü yansıması, akışa dik dalgacıklar, sığ kıyı/koyu orta geçişi, kum sığlıkları ve kıyı köpüğü; üst üste binen yatakların iç çizgileri ve kıyıdaki koyu bantlar kalktı.
+- Yetenek mühimmatı (MAM-L, İHA-122, GÖKDOĞAN, TEBER, TOLUN-P): daha kalın gövde, koyu kontur, koyu kenarlı ve parlak çekirdekli iz; beyaz tuzda ve gecede okunur (yalnız görsel).
+- Bozkır bitki örtüsü İç Anadolu'ya göre: zeytin ve servi kalktı; yerine seyrek öbekler hâlinde meşe ve ardıç, nehir boyunda kavak, söğüt, iğde ve ılgın, 3-4'te bağ ve meyve ağacı, Tuz Gölü kıyısında tuzcul çalı (harita alanı `terrain.flora`). Tarlalar buğday ve nadas şeritli; 3-5 ağaçsız, büyük tarlalı ve beş obruklu (`sinkhole` öğesi). Boş toprakta kuru ot ve geven dokusu. Kıyı ve Takımada ağaçları aynı.
+- Bozkır'da sürülmüş tarlalar kırmızıdan boz kahveye çekildi (diğer bölümler aynı).
+- Fırtına haritaları (1-4, 1-10, 2-4, 2-9, 3-8, 3-9): telefonda şimşek anında pişen zemin parçası bembeyaz kalıyordu; zemin artık her zaman sakin ışıkla pişer.
+- Öz kristalleri: ekranda kristal yokken derlenemeyen shader'ın konsol hatası giderildi.
+
+## 1-9 görevi (2026-12-22)
+
+- 1-9'un 4. görevi kaldırılmış `heliSafe` türünde kalmıştı; madalya kazanılamıyor, haritanın Zor ve Kâbus kademeleri açılmıyordu. Yerine `chain 4` ("Zincir çarpanını ×4'e çıkar") kondu.
+- `validateMissions` bilinmeyen görev türünü hata sayar; harita testi bunu yakalar.
+
+## Bozkır zorluk ayarı (2026-12-21)
+
+Kullanıcının onayladığı dört ayar (ölçüm: `docs/ZORLUK_RAPORU.md`, "Bozkır zorluk ayarı").
+
+| Ayar | Değer | Önce | Sonra | Kapsam |
+|---|---|---|---|---|
+| Bozkır düşmanları | `crop_duster` can | 15 | 7 | yalnız bölüm 3 |
+| | `crop_duster` tarama aralığı | 4,4 sn | 6 sn | yalnız bölüm 3 |
+| | `old_fighter` can | 6 | 4 | yalnız bölüm 3 |
+| | `spaa` ateş aralığı | 1,9 sn | 2,6 sn | yalnız bölüm 3 |
+| Boss'lar | mayın deseni (`mine`, `shots`) | 3 | 2 | 3 mayınlı bütün desenler: frigate, destroyer (2. evre), siege_tank, sub_boss, harvester, howitzer_base, substation, walker_fortress |
+| | Bozkır boss canı (toplam ve parçalar ×0,8) | heavy_lifter 520, harvester 470, howitzer_base 500, substation 640, ace_fighter 600, walker_fortress 700 | 416, 376, 400, 512, 480, 560 | yalnız bölüm 3 boss'ları |
+| Kamikaze dron | `DRONE_RAM_DMG` | 1,5 | 1 | bütün bölümler |
+| Genel hasar eğimi | `mapDamageMul` harita başına | +0,03 (2-1 ×1,3, 3-1 ×1,6, 3-10 ×1,87) | +0,015 (×1,15, ×1,3, ×1,435) | bütün bölümler |
+
+- Boss parça canları da ×0,8 (heavy_lifter 120/95/95 → 96/76/76, harvester 120/60/60 → 96/48/48, howitzer_base 130/85/85 → 104/68/68, substation 160/115/115 → 128/92/92, ace_fighter 90/65/65/70/70 → 72/52/52/56/56, walker_fortress 140/80/80/60/60 → 112/64/64/48/48).
+- 4 ve 5 mayınlı desenler (bomber, bomber_heavy, ace_fighter 4; destroyer 3. evre 5) değişmedi.
+- Jet/helikopter çarpması (20/15, harita çarpanı yok) değişmedi.
+- **2-10 boss yumuşatması:** yeni harita ayarı `bossHp` (boss ve parça can çarpanı, varsayılan 1); 2-10'da `bossHp` 0,8 ve `bossAggro` 0,63 → 0,45 (0,5 altında sonraki evrenin desenleri erken gelmez). İkiz fırkateyn 745 → 596, muhrip 965 → 772 can. `--up iyi` insan botu 0/3 → 2/3; 1-5 ve diğer haritalar değişmedi.
+- **Kaçış garantisi, kenarda seken dron:** alan sınırında (halfW + 0,5) yön çeviren dron (keepInField) kaçış modelinde yoktu (düz sayılıyordu); 3-9'da kenardaki oyuncunun üstüne geri dönüp kaçış yolunu öngörülmeden kapattı. Model sekmeyi kare kare izler (`escBounceX`); sekme yolu kapatacaksa dron dönüşü/doğumu mevcut erteleme ile bekler. Test: `escape.test.ts` "alan kenarında seken dron".
+- **Ölçüm aracı:** `tools/balans/zorluk.mjs` `--up iyi` geliştirme listesi (`UP_STEPS`) 2-5'te bitiyordu; bölüm 3 haritaları 2-5 geliştirmeleriyle ölçülüyordu. 30 haritalık ilerleme simülasyonuna göre 2-6..3-7 satın almaları eklendi (Roket Hasarı 3, Kanat Topları 3, Atış Hızı 4, Yetenek Bekleme 3-4, Mühimmat Tipi 2, Kalkan 3).
+
+## İHA güçleri, yetenek bekleme yükseltmesi, gerçek yer haritaları (2026-12-21)
+
+- **TB2 — Lazer İşaretleme (`mam_l_lazer`):** zırhlı kara araçlarını lazerle işaretler (0,5 sn), 2 MAM-L atar. Boss'a toplam canın %3'ü, yalnız kara/deniz. Bekleme 30 sn.
+- **TB3 — İHA-122 Süpersonik Vuruş (`iha_122`):** 2 İHA-122 en kalabalık kara/deniz kümelerini geniş alanda dağıtır. Boss %4,5, kara/deniz. Bekleme 30 sn.
+- **Akıncı — TOLUN-P & İHA-300 (`tolun_iha300`):** TOLUN-P'ler ekrandaki bütün ağır sığınakları yok eder; İHA-300 ekrandaki bütün kara/deniz birimlerini siler. Boss %6 + %25 olasılıkla parça kırma, kara/deniz. Bekleme 30 sn.
+- **Kızılelma — GÖKDOĞAN & TEBER (`gokdogan_bvr`):** MURAD AESA kilidiyle (0,4 sn) ekran içi ve dışı hava düşmanlarına 4 GÖKDOĞAN, bir kara/deniz hedefine 1 TEBER. Boss %7,5 + %35 olasılıkla parça kırma, hava/kara/deniz. Bekleme 30 sn.
+- Boss olmayan hedef tek vuruşta ölür; TB2/TB3/Akıncı normal deniz birimlerini de vurur. Eski güçler (Fıçı Tonosu, Kanat Eri, Elektronik Harp, Hedef İşaretleme, K2 vb.) kodda duruyor, `opts.ability` ile seçilebilir.
+- **Görsel:** Blender'da 6 mühimmat modeli (MAM-L, İHA-122, TOLUN-P, İHA-300, GÖKDOĞAN, TEBER); lazer ve radar işaretleri, İHA-300 flaşı.
+- **Yetenek Bekleme yükseltmesi:** 4 seviye (500/1250/2500/4000 Öz); seviye başına beklemeyi 2,5 sn kısaltır (`ABILITY_CD_CUT`; 30 → 27,5/25/22,5/20 sn). `abilityCdMul` (0,9^sv) yalnız bölüm başı şarjına uygulanır.
+- **MAM gerçek MAM-C gibi uçar:** motorsuz; pilondan 0,25 sn serbest düşer, kanatçık açıp hedefe doğru süzülür (13 birim/sn), hedefe bakış ~65°yi geçince lazer güdümüyle ~70° dalar (22 birim/sn). Varsayılan hedefte uçuş ~1,45 sn (eskiden en çok 0,8). Evre `Bomb.phase` (`drop`/`glide`/`dive`).
+- **MAM hasarı:** boss olmayan hedefe (doğrudan ve patlama alanında) azami canının 2/3’ü (`MAM_DAMAGE_FRAC`); hasarsız hedef tek MAM’la ölmez, ikincisi öldürür. Boss ve parçalarına eskisi gibi `BOMB_DAMAGE` (14); halı bombası değişmedi.
+- **Zorluk botu:** `tools/balans/zorluk.mjs` yeni güçleri hedefleri varken kullanır (sim'in hedef seçimiyle).
+- **Gerçek yer haritaları (oynanış değişmedi):** 3-3 Tuz Gölü beyaz kabuk ve pembe havuzlar; 3-6 Kızılırmak kızıl su ve taş kemer köprü; 3-4 Peri Bacaları tüf ve balonlar; 3-5 Konya pivot tarlaları; 2-7 Bozcaada turkuaz deniz, fener, kale ve rüzgâr türbinleri; 3-7 Sultanhanı tarzı kervansaray.
+- **Jetler üst üste füze yağdırmaz:** jet geçiş başına bir salvo atar (`JET_MAX_SALVOS`), iki jet salvosu arası en az 0,8 sn (`JET_SALVO_GAP`), oyuncuya 14 birimden yakına atmaz (`JET_FIRE_MIN_DIST`); emekli avcı (`old_fighter`) salvosu 2 → 1 füze. Bölüm 3'te insan botunun ölüm noktası ~%35 → ~%75-94 (`docs/ZORLUK_RAPORU.md`, test `jet_fire.test.ts`).
+- **MAM menzili ekranın yarısı:** TB2 lazer işaretlemesi gibi, uçağın ekrandaki hizasından ekran boyunun yarısı yukarısına kadar (`MAM_LOCK_SCREEN`; görev başı konumunda yerde ~2,3-38,5 birim önü) ekran içindeki en yakın kara/deniz hedefine kilitlenir; eskiden 13 birim öndeki 8 birimlik daire. Kilitliyken uçaktan hedefe kırmızı lazer ışını ve nişangâh çizilir. Uzak hedef için `MAM_LIFE` 3 → 4 sn (en uzak hedefe ~3,4 sn). Hedef yoksa eskisi gibi 13 birim öne iner.
+- **TB3, Akıncı ve Kızılelma güçleri TB2 gibi uçar:** önce lazer işareti (TB3 küme merkezleri 0,4 sn; Akıncı bütün kara/deniz hedefleri 0,5 sn), sonra mühimmat uçağın pilonlarından çıkıp her hedefe görünür uçar, etki varınca işler. İHA-300 artık gökten düşüp ekranı flaşla silmez: her kara/deniz hedefine bir seyir füzesi (hedef çoksa en çok 6, her biri kümesini öldürür; kapsam aynı). Uçuşlar (18 birim önde hedef) MAM-L ~0,55, İHA-122 ~0,45, GÖKDOĞAN ~0,6, TOLUN-P/TEBER ~0,8, İHA-300 ~0,85 sn; TOLUN-P/TEBER'e soluk süzülme izi. Paylar, olasılıklar, sayılar ve bekleme değişmedi.
+- **Jet ve helikopter de çarpar:** değince düşer; TB2 ölçeğinde (100 can) jet 20, helikopter 15 hasar (`RAM_DAMAGE`; sabit, harita hasar çarpanı uygulanmaz). Jet: `jet`, `interceptor`, `old_fighter`, `crop_duster`; helikopter: `helicopter`, `tiltrotor`. Puan/Öz/öldürme yok; fıçı tonosu, kalkan ve dokunulmazlıkta hasar yok; boss'lar çarpmaz. Jet ve helikopter artık oyuncuyu hedef almaz: jet geçiş şeridi kendi formasyon hizasından, dalış açısı sabit ekran derinliğine göre; helikopter ekran ortasının iki yanında yer değiştirir (eskiden oyuncunun x'ine göre). Kaçış garantisi gövde çarpmasını kapsamaz (yalnız mermi). Zorluk botunun insan botu jet/helikopter gövdelerini de 1,6 sn ufukla görüp kaçar.
+
 ## Geliştirmeler Ece'yle açılır, hangar tanıtımı, daha yavaş seviye (2026-12-10)
 
 - **Kilit:** uçak geliştirmeleri 1-3 tamamlanınca açılır (`UPGRADES_UNLOCK_MAP`, `upgradesUnlocked`; `buyUpgrade` öncesinde reddeder). Hangar kilitliyken bunu söyler.

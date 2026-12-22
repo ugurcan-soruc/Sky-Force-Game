@@ -5,7 +5,7 @@
   "biome": "islands",
   "length": 920,
   "seed": 1210,
-  "tuning": {"hp": 1.46},
+  "tuning": {"hp": 1.46, "bossHp": 0.8, "bossAggro": 0.45},
   "theme": {
     "sky": "dusk",
     "coast": {"offset": 400, "amp": 0.4, "freq": 0.8, "phase": 1330},

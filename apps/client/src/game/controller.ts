@@ -1076,6 +1076,17 @@ export class Controller {
         // Elektronik Harp: darbe sesi (fıçı tonosunun süpürme sesi); K2 fırlatışı 'fire' sesini zaten çalar
         if (ev.id === 'elektronik_harp' || ev.id === 'hedef_isaretleme') sfx.barrelRoll(this.pan(ev.x));
         break;
+      case 'abilityMark':
+        // lazer işaretleme / MURAD AESA radar kilidi: kilit tonu
+        sfx.missionTarget();
+        break;
+      case 'abilityHit':
+        // büyük çarpmalar (İHA-122 alanı, TOLUN-P sığınak delici, İHA-300) bomba sesi; tek hedef mühimmatları patlama sesi
+        if (ev.abil === 'iha122' || ev.abil === 'tolun' || ev.abil === 'iha300') sfx.bombHit(this.pan(ev.x));
+        if (ev.abil === 'iha300') sfx.explosion(2, this.pan(ev.x));
+        else if (ev.abil === 'mam_l' || ev.abil === 'teber') sfx.explosion(1, this.pan(ev.x));
+        else if (ev.abil === 'gokdogan') sfx.explosion(0, this.pan(ev.x));
+        break;
       case 'splash':
         if (ev.r >= K2_SPLASH_R) sfx.bombHit(this.pan(ev.x));
         break;

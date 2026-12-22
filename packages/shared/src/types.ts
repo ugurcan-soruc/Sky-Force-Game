@@ -292,6 +292,8 @@ export interface MapTuning {
   unitHp?: number;
   /** boss saldırganlığı 0..1 (dinlenme, ateş temposu, manevra sıklığı, atılma/takip, erken desen); can ve uyarı sürelerine dokunmaz */
   bossAggro?: number;
+  /** boss can çarpanı (`hp` üstüne; boss ve parçaları); yalnız haritaya özel boss yumuşatması için (ör. 2-10 ikiz fırkateyn) */
+  bossHp?: number;
 }
 
 /** Bekleme bölgesi: üstünde durulunca çalışır. 'repair': tamir. */
@@ -352,6 +354,8 @@ export interface MapTheme {
   mist?: boolean;
   /** isteğe bağlı zemin tonu çarpanı [r, g, b, doygunluk] (ör. Tuz Gölü beyaz tuz düzlüğü, Kızılırmak kızıl toprak) */
   groundGrade?: readonly [number, number, number, number];
+  /** isteğe bağlı deniz rengi (yalnız render): gökyüzü ön ayarının sığ/orta su rengini ezer (Water.setLook değerleri; ör. Bozcaada turkuaz Ege) */
+  sea?: { shallow?: readonly [number, number, number]; mid?: readonly [number, number, number] };
 }
 
 /** Harita bölüm arazisi (bkz. sim/terrain.ts). `at`: harita başından mesafe (dünya z'si). */
@@ -366,6 +370,32 @@ export interface MapTerrain {
   bases?: { at: number; x: number; w: number; l: number; side?: -1 | 1; hangars?: number }[];
   /** Haritayı ayırt eden arazi öğeleri (zemine pişer; içine ev/ağaç girmez). Bkz. `TerrainFeature`. */
   features?: TerrainFeature[];
+  /** Yalnız görünüm dekoru (render; sim'e girmez, engel değildir). Bkz. `TerrainProp`. */
+  props?: TerrainProp[];
+  /** Bitki örtüsü ve tarla düzeni (Bozkır haritaları, İç Anadolu); yoksa Akdeniz örtüsü (zeytin, servi, palmiye). Bkz. `FloraKind`. */
+  flora?: FloraKind;
+}
+
+/**
+ * İç Anadolu bitki örtüsü (zeytin, servi, palmiye hiçbirinde yok):
+ *  - steppe: açık bozkır, çok seyrek meşe/ardıç öbeği, buğday ve nadas
+ *  - salt: tuz gölü kıyısı, alçak tuzcul çalı, neredeyse hiç ağaç yok
+ *  - vineyard: Kapadokya, bağ parselleri ve vadilerde seyrek meyve ağacı
+ *  - plain: Konya ovası, ağaçsız, birleşik büyük tarlalar
+ *  - river: nehir boyunda kavak, söğüt, iğde (çalı olarak ılgın), geride açık bozkır
+ *  - caravan: kervansaray çevresinde birkaç kavak, gerisi açık bozkır
+ */
+export type FloraKind = 'steppe' | 'salt' | 'vineyard' | 'plain' | 'river' | 'caravan';
+
+/** Görünüm dekoru türleri (istemci dekor modeli adlarıyla aynı): rüzgâr türbini, deniz feneri, kale, sıcak hava balonu */
+export type TerrainPropKind = 'wind_turbine' | 'lighthouse' | 'castle' | 'balloon';
+
+/** (`x`, `at`) noktasındaki görünüm dekoru; `rot`: y dönüşü (radyan, varsayılan 0). Balon zeminden yukarıda, uçuş irtifasının altında süzülür. */
+export interface TerrainProp {
+  kind: TerrainPropKind;
+  at: number;
+  x: number;
+  rot?: number;
 }
 
 /**
@@ -379,8 +409,10 @@ export interface MapTerrain {
  *  - caravanserai: (`x`, `at`) noktasında kervansaray (model)
  *  - saltpans: `w` × `l` alan içinde ızgara tuzla havuzları (kıyı tuzlası)
  *  - bridge: `x` merkezli `w` boyunda (enine), `l` genişliğinde köprü tabliyesi (nehrin üstüne; listede nehirden sonra)
+ *  - pivot: `x`, `at + l/2` merkezli, `w` çaplı dairesel merkez-pivot sulama tarlası (Konya ovası; düz zemin, engel değil)
+ *  - sinkhole: `x`, `at + l/2` merkezli, `w` çaplı obruk (Konya ovası; dik kenarlı çukur, dibi su; kara birimine engel)
  */
-export type TerrainFeatureKind = 'river' | 'salt' | 'runway' | 'rail' | 'field' | 'chimneys' | 'caravanserai' | 'saltpans' | 'bridge';
+export type TerrainFeatureKind = 'river' | 'salt' | 'runway' | 'rail' | 'field' | 'chimneys' | 'caravanserai' | 'saltpans' | 'bridge' | 'pivot' | 'sinkhole';
 
 export interface TerrainFeature {
   kind: TerrainFeatureKind;
@@ -392,6 +424,14 @@ export interface TerrainFeature {
   amp?: number;
   /** kıvrım fazı (river, rail; varsayılan 0) */
   ph?: number;
+  /**
+   * Görünüm çeşidi (yalnız render, 0..3; varsayılan 0 = eski görünüm):
+   *  river 1 = Kızılırmak (kızıl çamurlu su, kızıl kil kıyı, sulanan tarlalar, kıyıda kavak sıraları);
+   *  salt 1 = Tuz Gölü (bembeyaz kabuk, pembe alg havuzları, turkuaz kenar, çamur adacıkları);
+   *  chimneys 1 = Kapadokya (krem-pembe tüf sırtları, vadi tabanında bağ yamaları);
+   *  field 1 = bağ (asma sıraları); pivot 0 = yeşil ekin, 1 = hasat edilmiş
+   */
+  style?: number;
 }
 
 /** Bölüm başlığı: ekrana girerken adı (ve varsa ipucu) gösterilir. */

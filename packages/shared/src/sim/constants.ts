@@ -115,8 +115,13 @@ export const PLAYER_EDGE = 0.65;
 /** klavye: hız çarpanı (uçağın hızına göre) ve hızlanma keskinliği (1/sn; 25 → tam hıza ~0,04 sn) */
 export const KEY_SPEED_MUL = 1.3;
 export const KEY_ACCEL = 25;
-/** sürükleme: kare başına en fazla bu hızla (uçak hızına göre) */
-export const DRAG_MAX_MUL = 2.3;
+/**
+ * sürükleme: kare başına en fazla bu hızla (uçak hızına göre). Oyuncu derinliğinde ekran ~27 birim geniş; ekranı ~0,3 sn'de
+ * yatay geçen olağan parmak ~85-90 birim/sn. Tavan = speed x 6,5 x speedMul 1,35: TB2 (10,5) ~92 birim/sn, bu parmağı gecikmesiz
+ * izler; yalnız daha hızlı savurmalar sınırlanır (hızlı uçak orada öne geçer). Eski 2,3 (TB2 ~33 birim/sn) 0,3 sn'lik
+ * kaydırmada gemiyi ~15 birim (~0,47 sn) geride bırakıyordu.
+ */
+export const DRAG_MAX_MUL = 6.5;
 /**
  * Hava katmanının yükseltmesi: oyuncu ve bütün hava birimleri bu kadar yukarıda uçar. Tepelerdeki kule/cami (tepe ~10)
  * eski irtifada (oyuncu 7, düşman 5,8-7,5) uçakların içinden geçiyormuş gibi görünüyordu.
@@ -192,6 +197,20 @@ export const GLIDE_RAMP_T = 0.22;
 export const GLIDE_RAMP_FROM = 0.45;
 export const MISSILE_RAMP_T = 0.1;
 export const MISSILE_RAMP_FROM = 0.6;
+/**
+ * Jet ve helikopter de oyuncuya değince düşer ve çarpma hasarı verir (kamikaze dron kuralı gibi: puan/Öz/öldürme yok; fıçı
+ * tonosu, kalkan ve dokunulmazlıkta düşer ama hasar vermez). Ölçeksiz hasar (x HP_SCALE; harita hasar çarpanı UYGULANMAZ):
+ * kullanıcı ölçeğinde (TB2 = 100 can) her haritada jet 20, helikopter 15. Sabit kanatlılar jet, döner kanatlılar helikopter
+ * sayılır; boss'lar çarpmaz. Jet ve helikopter oyuncuyu hedef almaz (yolda çarpışırsa çarpar).
+ */
+export const RAM_DAMAGE: Readonly<Record<string, number>> = {
+  jet: 2,
+  interceptor: 2,
+  old_fighter: 2,
+  crop_duster: 2,
+  helicopter: 1.5,
+  tiltrotor: 1.5,
+};
 /** hasar sonrası dokunulmazlık (sn) */
 export const HIT_INVULN = 1.0;
 
@@ -208,20 +227,37 @@ export const BOMB_LEAD = 10;
 export const BOMB_RADIUS = 3.4;
 export const BOMB_DAMAGE = 14;
 /**
- * MAM (oyuncunun güdümlü füzesi; içte "bomb"): bırakma anında varsayılan iniş noktasına (MAM_LEAD önü) bu yarıçap içindeki
- * en yakın kara/deniz düşmanına lazer kilidi atar. Kanat pilonları uçağın ekseninden ±MAM_PYLON_X yanda (sol/sağ dönüşümlü).
- * Uçuş: pilondan MAM_DROP sn serbest düşer, sonra motor ateşlenir; MAM_ACCEL ile MAM_SPEED'e hızlanır, burnunu hedefe
- * en çok MAM_TURN rad/sn döndürür. Hedefe/yere değince ya da MAM_LIFE dolunca patlar.
+ * MAM (oyuncunun güdümlü füzesi; içte "bomb"): bırakma anında, TB2 lazer işaretlemesi gibi, kilit alanındaki (MAM_LOCK_SCREEN)
+ * en yakın kara/deniz düşmanına lazer kilidi atar; hedef yoksa varsayılan iniş noktasına (MAM_LEAD önü) iner.
+ * Kanat pilonları uçağın ekseninden ±MAM_PYLON_X yanda (sol/sağ dönüşümlü).
+ * Uçuş (MAM-C gibi, motorsuz): pilondan MAM_DROP sn serbest düşer; kanatçık açıp hedefe doğru MAM_GLIDE_SLOPE eğimle
+ * süzülür (MAM_GLIDE_SPEED, dönüş MAM_GLIDE_TURN rad/sn); hedefe bakış açısı MAM_DIVE_ANGLE'ı geçince lazer güdümüyle
+ * hedefe dik dalar (MAM_DIVE_SPEED, dönüş MAM_DIVE_TURN). Hız MAM_ACCEL ile değişir. Hedefe/yere değince ya da MAM_LIFE dolunca patlar.
  */
-export const MAM_LOCK_RADIUS = 8;
+/**
+ * MAM kilit alanı (kullanıcı: "menzil ekranın yarısı"): hedefin ekran yüksekliği (screenPoint sy) uçağınkinden en çok bu kadar
+ * yukarıda (sy aralığı [-1, 1]; 1 = ekran boyunun yarısı) ve hedef uçağın hizasının altında değil; yanlarda ekran içi.
+ * Dünya birimiyle (yerdeki hedef, uçak görev başı konumunda PLAYER_START_DZ): uçağın ~2,3 ile ~38,5 birim önü
+ * (ekranın görünen yer boyu ~67,5 birim); uçak ekranın en altındayken ~-1,2..27,5, üst yarısında alan ekranın üst kenarında biter.
+ * Eskiden MAM_LEAD önündeki 8 birimlik daire (en çok ~21 birim önü) — kullanıcı düşmanın dibine kadar gidiyordu.
+ */
+export const MAM_LOCK_SCREEN = 1;
 /** MAM varsayılan iniş noktası uçağın bu kadar önü (dünya birimi; halı bombası BOMB_LEAD'de kalır) */
 export const MAM_LEAD = 13;
 export const MAM_PYLON_X = 0.9;
-export const MAM_DROP = 0.15;
-export const MAM_ACCEL = 90;
-export const MAM_SPEED = 45;
-export const MAM_TURN = 8;
-export const MAM_LIFE = 1.5;
+export const MAM_DROP = 0.25;
+export const MAM_GLIDE_SPEED = 13;
+export const MAM_GLIDE_SLOPE = 0.27;
+export const MAM_GLIDE_TURN = 3;
+/** dalışa geçiş: hedefe bakış açısı (radyan, yataydan aşağı; ~65°) */
+export const MAM_DIVE_ANGLE = 1.13;
+export const MAM_DIVE_SPEED = 22;
+export const MAM_DIVE_TURN = 9;
+export const MAM_ACCEL = 25;
+/** 3 → 4: kilit alanının uzak ucundaki (~38 birim önde) hedefe süzülme ~3,3 sn sürer (yakın hedef ~1-1,5 sn) */
+export const MAM_LIFE = 4;
+/** MAM hasarı: boss olmayan hedefin azami canının oranı (hasarsız hedef tek MAM'la ölmez, ikincisi öldürür); boss'a BOMB_DAMAGE */
+export const MAM_DAMAGE_FRAC = 2 / 3;
 /** bölge yarıçapı (birim) */
 export const ZONE_RADIUS = 3.2;
 /** tamir noktası: saniyede yenilenen can (azami canın oranı; boştan doluya ~3 sn). Bölge haritayla akar, kaydırma durmaz. */
@@ -280,7 +316,48 @@ export const K2_SPLASH_DMG = 0.7;
 /** K2 güdüm dönüş çarpanı (MAM-L dönüşüne göre) ve ileri hız oranı (BULLET_SPEED) */
 export const K2_TURN = 3;
 export const K2_SPEED = 0.85;
-/** yetenek kimliği → temel bekleme süresi (sn; abilityCdMul ile çarpılır) */
+// ---- mühimmat yetenekleri (TB2 MAM-L, TB3 İHA-122, Akıncı TOLUN-P & İHA-300, Kızılelma GÖKDOĞAN & TEBER) ----
+// Güç mühimmatı vurduğu normal düşmanı tek vuruşta öldürür; boss'a kullanım başına toplam pay = oran × boss azami canı
+// (o boss'a atanan mühimmatlara eşit bölünür). Hız oranları BULLET_SPEED'e göre.
+/** TB2 Lazer İşaretleme: işaretleme süresi (sn), MAM-L sayısı, hız oranı, boss payı */
+export const MAM_L_LAZER_COOLDOWN = 30;
+export const MAM_L_MARK = 0.5;
+export const MAM_L_COUNT = 2;
+export const MAM_L_SPEED = 0.9;
+export const MAM_L_BOSS = 0.03;
+/** TB2'nin önceliklediği zırhlı kara araçları (düşman kimlikleri) */
+export const ARMORED_VEHICLES: readonly string[] = ['tank', 'apc', 'rocket_truck', 'artillery', 'spaa', 'sam_site', 'aa_gun'];
+/** TB3 İHA-122: işaretleme süresi (sn; küme merkezleri), füze sayısı, hız oranı (süpersonik; ~0,45 sn'de varır), alan yarıçapı (düşman gövde kenarına kadar), boss payı */
+export const IHA122_COOLDOWN = 30;
+export const IHA122_MARK = 0.4;
+export const IHA122_COUNT = 2;
+export const IHA122_SPEED = 1.1;
+export const IHA122_R = 6;
+export const IHA122_BOSS = 0.045;
+/**
+ * Akıncı TOLUN-P & İHA-300: işaretleme süresi (sn), TOLUN-P ve İHA-300 (seyir füzesi) hız oranları, en çok İHA-300 sayısı
+ * (hedef çoksa kümelenir: bir İHA-300 kümesinin bütün hedeflerini öldürür), boss payı, parça kırma olasılığı
+ */
+export const TOLUN_IHA300_COOLDOWN = 30;
+export const TOLUN_MARK = 0.5;
+export const TOLUN_SPEED = 0.7;
+export const IHA300_SPEED = 0.6;
+export const IHA300_MAX = 6;
+export const IHA300_BOSS = 0.06;
+export const IHA300_PART_BREAK = 0.25;
+/** İHA-300 çarpma olayının en küçük yarıçapı (yalnız görsel; küme varsa kümeyi kapsayacak kadar büyür) */
+export const IHA300_FX_R = 4;
+/** Kızılelma GÖKDOĞAN & TEBER: MURAD AESA kilit süresi (sn), GÖKDOĞAN sayısı ve hız oranı, TEBER hız oranı, boss payı, parça kırma olasılığı */
+export const GOKDOGAN_BVR_COOLDOWN = 30;
+export const GOKDOGAN_LOCK = 0.4;
+export const GOKDOGAN_COUNT = 4;
+export const GOKDOGAN_SPEED = 1.2;
+export const TEBER_SPEED = 0.7;
+export const GOKDOGAN_BVR_BOSS = 0.075;
+export const GOKDOGAN_PART_BREAK = 0.35;
+/** güç mühimmatının en uzun uçuş süresi (sn); ekran dışı hedefe giden GÖKDOĞAN bu sürede ya da alandan çıkınca hedefini vurmuş sayılır */
+export const ABIL_MUNITION_LIFE = 3;
+/** yetenek kimliği → temel bekleme süresi (sn; Yetenek Bekleme seviyesi başına ABILITY_CD_CUT sn kısalır) */
 export const ABILITY_COOLDOWN: Readonly<Record<string, number>> = {
   fici_tonosu: BARREL_ROLL_COOLDOWN,
   kanat_eri: KANAT_ERI_COOLDOWN,
@@ -289,8 +366,12 @@ export const ABILITY_COOLDOWN: Readonly<Record<string, number>> = {
   elektronik_harp: ELEKTRONIK_HARP_COOLDOWN,
   hedef_isaretleme: HEDEF_ISARETLEME_COOLDOWN,
   k2_kamikaze: K2_COOLDOWN,
+  mam_l_lazer: MAM_L_LAZER_COOLDOWN,
+  iha_122: IHA122_COOLDOWN,
+  tolun_iha300: TOLUN_IHA300_COOLDOWN,
+  gokdogan_bvr: GOKDOGAN_BVR_COOLDOWN,
 };
-/** bölüm başında yeteneğin kilitli kaldığı başlangıç şarj süresi (sn; abilityCdMul ile çarpılır) */
+/** bölüm başında yeteneğin kilitli kaldığı başlangıç şarj süresi (sn; abilityCdMul ile çarpılır, bekleme kısaltması uygulanmaz) */
 export const ABILITY_START_CHARGE = 15;
 /**
  * Roket alan hasarı (MAM-T) yarıçapı: vuruş noktasından düşmanın gövde kenarına kadar ölçülür. Eskiden 3.2 ve

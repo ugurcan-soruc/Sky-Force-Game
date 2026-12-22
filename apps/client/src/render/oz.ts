@@ -110,6 +110,8 @@ export class OzCrystals {
     mesh.thinInstanceSetBuffer('matrix', this.mtx, 16, false);
     mesh.thinInstanceSetBuffer('instanceColor', this.cols, 4, false);
     mesh.thinInstanceCount = 0;
+    // örnek yokken çizilmez: Babylon onu örneksiz ağ sayıp instanceColor'lu shader'ı derleyemiyordu (konsol hatası)
+    mesh.isVisible = false;
     mesh.alwaysSelectAsActiveMesh = true;
     mesh.isPickable = false;
     this.mesh = mesh;
@@ -177,6 +179,7 @@ export class OzCrystals {
       c[q + 3] = 1;
     }
     this.mesh.thinInstanceCount = n;
+    this.mesh.isVisible = n > 0;
     this.mesh.thinInstanceBufferUpdated('matrix');
     this.mesh.thinInstanceBufferUpdated('instanceColor');
   }

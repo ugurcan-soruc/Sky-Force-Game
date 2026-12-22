@@ -9,7 +9,9 @@
   "theme": {
     "sky": "day",
     "coast": {"offset": 400, "amp": 0.4, "freq": 1.2, "phase": 4160},
-    "decor": {"village": 0.45, "trees": 0.6, "rocks": 1.8, "piers": 0.7}
+    "decor": {"village": 0.45, "trees": 0.6, "rocks": 1.8, "piers": 0.7},
+    "groundGrade": [0.92, 1.02, 0.88, 1.05],
+    "sea": {"shallow": [0.12, 0.42, 0.44], "mid": [0.04, 0.2, 0.33]}
   },
   "terrain": {
     "coast": [
@@ -44,7 +46,18 @@
     ],
     "islands": [{"at":95,"x":-17,"r":12.5,"big":1},{"at":95,"x":17,"r":12.5,"big":1},{"at":180,"x":0,"r":15,"big":1},{"at":215,"x":-11,"r":5.5},{"at":239,"x":0,"r":15,"big":1},{"at":276,"x":18.5,"r":12.5,"big":1},{"at":322,"x":-18.5,"r":12.5,"big":1},{"at":334,"x":10,"r":11},{"at":368,"x":18.5,"r":12.5,"big":1},{"at":414,"x":-18.5,"r":12.5,"big":1},{"at":460,"x":18.5,"r":12.5,"big":1},{"at":470,"x":-6,"r":9.5},{"at":506,"x":-18.5,"r":12.5,"big":1},{"at":560,"x":-10,"r":12},{"at":584,"x":0,"r":15,"big":1},{"at":644,"x":0,"r":15,"big":1},{"at":703,"x":0,"r":15,"big":1},{"at":710,"x":-10,"r":12},{"at":762,"x":0,"r":15,"big":1},{"at":822,"x":0,"r":15,"big":1}],
     "features": [
-      { "kind": "runway", "at": 226, "l": 26, "x": 0, "w": 5 }
+      { "kind": "runway", "at": 226, "l": 26, "x": 0, "w": 5 },
+      { "kind": "field", "at": 175, "l": 10, "x": -5, "w": 5, "style": 1 },
+      { "kind": "field", "at": 698, "l": 10, "x": 5, "w": 5, "style": 1 }
+    ],
+    "props": [
+      { "kind": "lighthouse", "at": 215, "x": -7 },
+      { "kind": "castle", "at": 336, "x": 6 },
+      { "kind": "wind_turbine", "at": 640, "x": -8 },
+      { "kind": "wind_turbine", "at": 643, "x": 7 },
+      { "kind": "wind_turbine", "at": 646, "x": -9 },
+      { "kind": "wind_turbine", "at": 649, "x": 8 },
+      { "kind": "wind_turbine", "at": 652, "x": -10 }
     ]
   },
   "sections": [

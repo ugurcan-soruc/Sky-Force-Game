@@ -2,6 +2,7 @@ import { CONSUMABLE_KINDS, CONSUMABLE_NAMES, enemyById, type ConsumableKind, typ
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import type { Controller } from '../game/controller';
+import { pressAction } from '../input/input';
 import { ui, useUi, type BossState } from '../game/uiStore';
 import { stageMarkPercents } from './bossFx';
 import { fmt, useRollingDom, useUiDom } from './hooks';
@@ -368,11 +369,7 @@ function AbilityButton({ c }: { c: Controller }) {
   return (
     <button
       className={`ability-btn panel interactive ${active ? "active" : locked ? "locked cooling" : ready ? "ready" : "cooling"}`}
-      onPointerDown={(e) => e.stopPropagation()}
-      onClick={(e) => {
-        e.currentTarget.blur();
-        c.triggerAbility();
-      }}
+      {...pressAction(() => c.triggerAbility())}
       aria-label={name}
     >
       <span className="ability-tag">{active ? "AKTİF" : locked ? "ŞARJ" : ready ? "HAZIR" : "DOLUYOR"}</span>
@@ -399,11 +396,7 @@ function BombButton({ c }: { c: Controller }) {
   return (
     <button
       className={`act bomb interactive ${cooling ? "cooling" : "ready"}`}
-      onPointerDown={(e) => e.stopPropagation()}
-      onClick={(e) => {
-        e.currentTarget.blur();
-        c.dropBomb();
-      }}
+      {...pressAction(() => c.dropBomb())}
       aria-label="MAM"
     >
       <span ref={fill} className="act-fill" />
@@ -447,11 +440,9 @@ function ConsumableButton({ kind, c }: { kind: ConsumableKind; c: Controller }) 
   return (
     <button
       className={cls}
-      onPointerDown={(e) => e.stopPropagation()}
-      onClick={(e) => {
-        e.currentTarget.blur();
+      {...pressAction(() => {
         if (!locked) c.useConsumable(kind);
-      }}
+      })}
       aria-label={CONSUMABLE_NAMES[kind]}
       aria-disabled={locked || empty}
     >

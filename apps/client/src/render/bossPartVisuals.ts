@@ -12,6 +12,13 @@ import { outlinesEnabled } from './quality';
 
 const PART_OUTLINE_COLOR = new Color3(0.08, 0.02, 0.03);
 const PART_OUTLINE_WIDTH = 0.06;
+/** konturlanabilir parça ağları (bölüm değişince setPartOutlines açar/kapatır) */
+const outlinedParts = new Set<Mesh>();
+
+/** kayıtlı tüm boss parça ağlarında konturu açar/kapatır (models.setEnemyOutlineBiome çağırır) */
+export function setPartOutlines(on: boolean): void {
+  for (const m of outlinedParts) m.renderOutline = on;
+}
 
 let craterMat: StandardMaterial | null = null;
 let housingMat: StandardMaterial | null = null;
@@ -137,10 +144,13 @@ export function decoratePartViews(
       m.computeWorldMatrix(true);
       const wm = m.getWorldMatrix();
       const sc = Math.hypot(wm.m[0]!, wm.m[1]!, wm.m[2]!) || baseScale;
-      if (outlinesEnabled()) {
-        m.outlineWidth = PART_OUTLINE_WIDTH / sc;
-        m.outlineColor = PART_OUTLINE_COLOR;
-        m.renderOutline = true;
+      // kontur kapalıyken de kaydedilir: kural biyoma bağlı (setPartOutlines bölüm değişince açar/kapatır)
+      m.outlineWidth = PART_OUTLINE_WIDTH / sc;
+      m.outlineColor = PART_OUTLINE_COLOR;
+      m.renderOutline = outlinesEnabled();
+      if (!outlinedParts.has(m)) {
+        outlinedParts.add(m);
+        m.onDisposeObservable.addOnce(() => outlinedParts.delete(m));
       }
       m.alwaysSelectAsActiveMesh = true;
     }

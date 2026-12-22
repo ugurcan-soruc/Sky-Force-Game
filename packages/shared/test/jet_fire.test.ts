@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest';
+import { JET_FIRE_MIN_DIST, JET_MAX_SALVOS, JET_SALVO_GAP, MAPS, World, botInput, onScreen } from '../src';
+import { dodge } from './escape.helpers';
+
+/**
+ * Jet (pass) ateşi: bir geçişte en çok JET_MAX_SALVOS salvo, oyuncuya JET_FIRE_MIN_DIST'ten yakına atış yok, iki jet salvosu
+ * arası en az JET_SALVO_GAP sn, yalnız ekrandayken (sim'in görünür alanı) ateş. Bölüm 3'te jetler oyuncuya dalarken art arda
+ * ve aynı anda füze yağdırıyordu.
+ */
+describe('jet ateşi', () => {
+  for (const id of ['2-8', '3-3', '3-9']) {
+    it(`${id}: geçiş başına salvo, yakın atış, eşzamanlı salvo, ekran dışı atış`, () => {
+      const w = new World(MAPS.find((m) => m.id === id)!, 'tb2');
+      const p = w.player;
+      const per = new Map<number, number>();
+      let last = -Infinity;
+      let salvos = 0;
+      for (let f = 0; f < 60 * 400 && !w.finished; f++) {
+        p.hp = p.maxHp;
+        w.step(dodge(w, p.x + botInput(w).axisX * 4));
+        for (const ev of w.events) {
+          if (ev.type !== 'enemyFire') continue;
+          const e = w.enemies.find((x) => x.uid === ev.uid);
+          if (!e || e.def.behavior !== 'pass') continue;
+          salvos++;
+          per.set(e.uid, (per.get(e.uid) ?? 0) + 1);
+          expect(per.get(e.uid), `${id} jet ${e.uid}`).toBeLessThanOrEqual(JET_MAX_SALVOS);
+          expect(Math.hypot(e.x - p.x, e.z - p.z), `${id} jet ${e.uid} @${w.time.toFixed(2)}`).toBeGreaterThanOrEqual(JET_FIRE_MIN_DIST);
+          expect(w.time - last, `${id} @${w.time.toFixed(2)}`).toBeGreaterThanOrEqual(JET_SALVO_GAP - 1e-6);
+          expect(onScreen(e.x, e.y, e.z - w.scroll), `${id} jet ${e.uid}`).toBe(true);
+          last = w.time;
+        }
+      }
+      expect(salvos).toBeGreaterThan(5);
+    });
+  }
+});

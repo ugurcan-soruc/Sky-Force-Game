@@ -22,14 +22,10 @@
       "rocks": 1.3,
       "piers": 0
     },
-    "groundGrade": [
-      1.22,
-      0.9,
-      0.7,
-      0.94
-    ]
+    "groundGrade": [0.94, 0.67, 0.73, 1]
   },
   "terrain": {
+    "flora": "river",
     "coast": [
       {
         "at": 0,
@@ -66,8 +62,8 @@
       }
     ],
     "features": [
-      { "kind": "river", "at": 0, "l": 1040, "x": -1, "w": 5.5, "amp": 6, "ph": 1 },
-      { "kind": "river", "at": 725, "l": 100, "x": -1, "w": 15, "amp": 6, "ph": 1 },
+      { "kind": "river", "at": 0, "l": 1040, "x": -1, "w": 5.5, "amp": 6, "ph": 1, "style": 1 },
+      { "kind": "river", "at": 725, "l": 100, "x": -1, "w": 15, "amp": 6, "ph": 1, "style": 1 },
       { "kind": "bridge", "at": 388, "l": 3, "x": -0.2, "w": 12 }
     ]
   },

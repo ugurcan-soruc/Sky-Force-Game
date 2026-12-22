@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_SCALE_CAP, ResolutionGovernor, TIER_SETTINGS, detectTier, scaleRange } from '../src/render/quality';
+import { MAX_SCALE_CAP, ResolutionGovernor, TIER_SETTINGS, detectTier, outlinesFor, scaleRange } from '../src/render/quality';
 
 describe('katman tespiti', () => {
   it('URL ?q= her şeyi ezer', () => {
@@ -29,6 +29,7 @@ describe('katman ayar tablosu', () => {
       canvasAntialias: false,
       hdr: true,
       samples: 2,
+      fxaa: false,
       bloom: { kernel: 32, scale: 0.5 },
       outlines: true,
       dynamicResolution: true,
@@ -41,14 +42,16 @@ describe('katman ayar tablosu', () => {
     });
   });
   it('mid ve low', () => {
-    expect(TIER_SETTINGS.mid).toMatchObject({ canvasAntialias: false, hdr: false, samples: 1, bloom: null, outlines: false, dynamicResolution: true, startScale: 1.1, minScale: 0.75, maxScale: 1.35 });
-    expect(TIER_SETTINGS.low).toMatchObject({ canvasAntialias: false, hdr: false, samples: 1, bloom: null, outlines: false, dynamicResolution: true, startScale: 0.95, minScale: 0.7, maxScale: 1.0 });
+    // mid: sabit ölçek (governor yok, oyun içinde netlik değişmez) + FXAA
+    expect(TIER_SETTINGS.mid).toMatchObject({ canvasAntialias: false, hdr: false, samples: 1, fxaa: true, bloom: null, outlines: false, dynamicResolution: false, startScale: null, minScale: null, maxScale: MAX_SCALE_CAP });
+    expect(TIER_SETTINGS.low).toMatchObject({ canvasAntialias: false, hdr: false, samples: 1, fxaa: false, bloom: null, outlines: false, dynamicResolution: true, startScale: 0.95, minScale: 0.7, maxScale: 1.0 });
   });
   it('ölçek aralığı: katman tavanı ve DPR kırpması', () => {
     expect(scaleRange(TIER_SETTINGS.high, 2.8125)).toEqual({ start: 2, min: 0.85, max: MAX_SCALE_CAP });
     expect(scaleRange(TIER_SETTINGS.high, 1)).toEqual({ start: 1, min: 0.85, max: 1 });
-    expect(scaleRange(TIER_SETTINGS.mid, 2.8125)).toEqual({ start: 1.1, min: 0.75, max: 1.35 });
-    expect(scaleRange(TIER_SETTINGS.mid, 1)).toEqual({ start: 1, min: 0.75, max: 1 });
+    // telefon (DPR 2,8125): 2,0 ölçek = 768x1484 çizim (yerel çözünürlüğün ~%71'i)
+    expect(scaleRange(TIER_SETTINGS.mid, 2.8125)).toEqual({ start: 2, min: 2, max: 2 });
+    expect(scaleRange(TIER_SETTINGS.mid, 1)).toEqual({ start: 1, min: 1, max: 1 });
     expect(scaleRange(TIER_SETTINGS.low, 0)).toEqual({ start: 0.95, min: 0.7, max: 1 });
   });
 });
@@ -215,5 +218,18 @@ describe('ResolutionGovernor', () => {
     expect(g.setRange({ start: 1, min: 0.9, max: 1 })).toBe(true);
     expect(g.scale).toBe(1);
     expect(g.setRange({ start: 1, min: 0.9, max: 2 })).toBe(false);
+  });
+});
+
+describe('düşman kontur kuralı', () => {
+  it('mid: yalnız Bozkır (steppe) açık; high hep açık; low hep kapalı', () => {
+    expect(outlinesFor('mid', 'steppe')).toBe(true);
+    expect(outlinesFor('mid', 'coast')).toBe(false);
+    expect(outlinesFor('mid', 'islands')).toBe(false);
+    expect(outlinesFor('mid', undefined)).toBe(false);
+    for (const b of ['steppe', 'coast', 'islands', undefined]) {
+      expect(outlinesFor('high', b)).toBe(true);
+      expect(outlinesFor('low', b)).toBe(false);
+    }
   });
 });

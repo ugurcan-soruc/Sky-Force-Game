@@ -15,8 +15,9 @@ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
+import { setPartOutlines } from './bossPartVisuals';
 import { DEFAULT_PALETTE, hexToRgb, hullTintAmount, tintHull, type EnemyPalette, type RGB } from './palette';
-import { outlinesEnabled } from './quality';
+import { outlinesEnabled, setOutlineBiome } from './quality';
 import { propBlurTexture } from './textures';
 
 /**
@@ -42,8 +43,8 @@ let manifest: Record<string, ManifestEntry> = {};
  */
 let decorManifest: Partial<Record<DecorKind, { file: string; light?: number; scale?: number; rotY?: number }[]>> = {};
 const containers = new Map<string, AssetContainer>();
-/** oyuncu uçağı modelleri (parlaması korunur) */
-const PLAYER_MODELS = new Set(['tb2', 'tb3', 'akinci', 'kizilelma', 'k2']);
+/** oyuncu uçağı ve dost mühimmat modelleri (parlaması korunur) */
+const PLAYER_MODELS = new Set(['tb2', 'tb3', 'akinci', 'kizilelma', 'k2', 'mam_l', 'iha122', 'tolun', 'iha300', 'gokdogan', 'teber']);
 /** düşman GLB'lerinde güneş yansıması payı (PBR varsayılanı 1) */
 const ENEMY_SPECULAR = 0.3;
 
@@ -88,6 +89,8 @@ export async function loadModelManifest(scene: Scene): Promise<void> {
 
 /** birleştirmeye girmeyen düğümler: dönen/bağlı/kopan parçalar ve alev çıkış noktası */
 const UNMERGEABLE = /(^|_)(rotorx?|taret|parca|nozul)(_|$)/i;
+/** dekor modelinde göbeği etrafında dönen rotor düğümü (rüzgâr türbini `TURBIN_1_rotor`; çok malzemeli düğümün `_primitiveN` parçaları dahil) */
+const ROTOR_DECOR = /(^|_)rotor(_|$)/i;
 
 /**
  * GLB örneklenmeden önce (şablonda bir kez): aynı ebeveyn altındaki, aynı malzemeli yaprak parçaları (glTF primitive'leri)
@@ -387,10 +390,11 @@ export function setEnemyOutlineWidth(w: number): void {
  * Düşman ağlarına ince koyu kontur (OutlineRenderer): açık kum/kasaba üstünde açık gri gövde zeminden ayrılır.
  * Genişlik yerel uzayda uygulandığı için ağın dünya ölçeğine bölünür. Küçük parçalar, saydam (pervane bulanıklığı) ve
  * normalsiz ağlar atlanır. Çağrıdan önce kök dünya matrisi güncel olmalı (acquire'da kök orijinde). Kara düşmanında kontur
- * GROUND_OUTLINE_MUL kat kalındır.
+ * GROUND_OUTLINE_MUL kat kalındır. Ağlar kontur kapalıyken de kaydedilir: kontur kuralı biyoma bağlı (setEnemyOutlineBiome),
+ * önceden hazırlanmış/havuzdaki kopyalar bölüm değişince açılıp kapanır.
  */
 export function outlineEnemyMeshes(meshes: readonly AbstractMesh[], ground = false): void {
-  if (!outlinesEnabled()) return; // low katman: kontur mesh'i ikinci kez çizdirir
+  const on = outlinesEnabled(); // kapalı katmanda kontur mesh'i ikinci kez çizdirmez
   const mul = ground ? GROUND_OUTLINE_MUL : 1;
   for (const m of meshes) {
     if (!(m instanceof Mesh) || m.getTotalVertices() < 12) continue;
@@ -403,10 +407,18 @@ export function outlineEnemyMeshes(meshes: readonly AbstractMesh[], ground = fal
     if (!(sc > 1e-4)) continue;
     m.outlineWidth = (enemyOutlineW * mul) / sc;
     m.outlineColor = ENEMY_OUTLINE_COLOR;
-    m.renderOutline = true;
+    m.renderOutline = on;
     outlinedEnemy.set(m, mul / sc);
     m.onDisposeObservable.addOnce(() => outlinedEnemy.delete(m));
   }
+}
+
+/** harita biyomunu kontur kuralına verir (quality.outlinesFor) ve kayıtlı tüm düşman/boss parça ağlarında konturu açar/kapatır */
+export function setEnemyOutlineBiome(biome: string | undefined): void {
+  setOutlineBiome(biome);
+  const on = outlinesEnabled();
+  for (const m of outlinedEnemy.keys()) m.renderOutline = on;
+  setPartOutlines(on);
 }
 
 /**
@@ -1185,7 +1197,22 @@ export type DecorKind =
   | 'helipad'
   // bozkır yer işaretleri (bkz. shared TerrainFeature: chimneys, caravanserai)
   | 'chimney'
-  | 'caravanserai';
+  | 'caravanserai'
+  // gerçek yer haritaları: taş kemer köprü (bridge öğesi), kavak (Kızılırmak kıyısı), görünüm dekoru (shared TerrainProp)
+  | 'bridge_arch'
+  | 'poplar'
+  | 'balloon'
+  | 'wind_turbine'
+  | 'lighthouse'
+  | 'castle'
+  // bozkır bitkileri (İç Anadolu): söğüt, iğde, meşe, ardıç, kayısı/badem, ılgın, geven/yavşan
+  | 'willow'
+  | 'oleaster'
+  | 'oak'
+  | 'juniper'
+  | 'fruitTree'
+  | 'tamarisk'
+  | 'steppeShrub';
 /** Kodla çizilen yer tutucusu olan türler. Diğerleri yalnızca modeli eklenince haritada görünür. */
 /** Bu türe manifest'ten (kullanıcının eklediği) model var mı */
 export const hasCustomDecor = (kind: DecorKind): boolean => (decorManifest[kind]?.length ?? 0) > 0;
@@ -1200,6 +1227,8 @@ export const PLACEHOLDER_KINDS: DecorKind[] = ['hangar', 'baseWall', 'baseTile',
 // Eski hazır doğa paketi (Quaternius) devre dışı: yalnızca kullanıcının eklediği modeller (manifest.decor) kullanılır.
 const NATURE: Partial<Record<DecorKind, { files: string[]; height: number }>> = {};
 
+/** taş kemer köprü modelinin standart boyu (en uzun yatay kenar, birim) */
+export const BRIDGE_ARCH_LEN = 12;
 /**
  * Dekor türlerinin oyundaki ölçüsü: ağaç/kaya/çalı boyuna (height), ev/iskele/tekne yataydaki
  * en uzun kenarına (length) göre ölçeklenir. Yer tutucu modellerle aynı boyutlar.
@@ -1225,6 +1254,22 @@ const DECOR_FIT: Record<DecorKind, { height?: number; length?: number }> = {
   helipad: { length: 4.4 },
   chimney: { height: 3.6 },
   caravanserai: { length: 11 },
+  // köprü: en uzun yatay kenar bridge öğesinin boyuna (w) ölçeklenir (yerleşimde s = w / BRIDGE_ARCH_LEN)
+  bridge_arch: { length: BRIDGE_ARCH_LEN },
+  poplar: { height: 4.2 },
+  // görünüm dekoru: oyun kamerasından (~58 birim yukarıdan) siluet okunsun diye gerçek orandan büyük
+  balloon: { height: 2.6 },
+  // türbin tepesi (ada yamacında, zemin ≤ 2,3) uçuş irtifasının (ALT_HIGH) altında kalsın
+  wind_turbine: { height: 8.5 },
+  lighthouse: { height: 6 },
+  castle: { length: 9 },
+  willow: { height: 3.2 },
+  oleaster: { height: 2.2 },
+  oak: { height: 2.2 },
+  juniper: { height: 2 },
+  fruitTree: { height: 1.9 },
+  tamarisk: { height: 1.1 },
+  steppeShrub: { height: 0.35 },
 };
 
 const natureMats = new Map<number, StandardMaterial>();
@@ -1431,13 +1476,18 @@ export type DecorVariant = Mesh[];
  */
 export function mergeDecorParts(meshes: Mesh[]): Mesh[] {
   const groups = new Map<Material | null, Mesh[]>();
+  const out: Mesh[] = [];
   for (const m of meshes) {
+    // dönen rotor ayrı kalır (bkz. loadDecorVariants spinHub)
+    if (m.metadata?.spinHub) {
+      out.push(m);
+      continue;
+    }
     const k = m.material ?? null;
     const g = groups.get(k);
     if (g) g.push(m);
     else groups.set(k, [m]);
   }
-  const out: Mesh[] = [];
   for (const g of groups.values()) {
     if (g.length < 2) {
       out.push(...g);
@@ -1485,9 +1535,16 @@ export async function loadDecorVariants(scene: Scene, lod?: readonly DecorKind[]
               const c = await LoadAssetContainerAsync(src.url, scene);
               c.addAllToScene();
               const meshes = c.meshes.filter((m): m is Mesh => m instanceof Mesh && m.getTotalVertices() > 0);
+              // rotor (ör. TURBIN_1_rotor): göbek konumu ve dönme ekseni (düğümün yerel z'si) pişirmeden önce alınır
+              const spin = new Map<Mesh, { hub: Vector3; axis: Vector3 }>();
+              const rotY = Matrix.RotationY((src.rotY * Math.PI) / 180);
               // glTF kök düğümünün (sağ el → sol el) dönüşümü dahil dünya dönüşümünü köşelere pişir
               for (const m of meshes) {
                 m.computeWorldMatrix(true);
+                if (ROTOR_DECOR.test(m.name)) {
+                  const w = m.getWorldMatrix();
+                  spin.set(m, { hub: Vector3.TransformCoordinates(Vector3.TransformCoordinates(Vector3.Zero(), w), rotY), axis: Vector3.TransformNormal(Vector3.TransformNormal(new Vector3(0, 0, 1), w), rotY).normalize() });
+                }
                 m.setParent(null);
                 m.bakeCurrentTransformIntoVertices();
                 if (src.rotY) {
@@ -1516,6 +1573,8 @@ export async function loadDecorVariants(scene: Scene, lod?: readonly DecorKind[]
                 m.position.set(-cx * k, -min.y * k, -cz * k);
                 m.scaling.setAll(k);
                 m.bakeCurrentTransformIntoVertices();
+                const sp = spin.get(m);
+                if (sp) m.metadata = { ...(m.metadata ?? {}), spinHub: sp.hub.scale(k).addInPlaceFromFloats(-cx * k, -min.y * k, -cz * k), spinAxis: sp.axis };
                 m.isVisible = false;
                 m.isPickable = false;
                 m.name = `${src.name}_${m.name}`;

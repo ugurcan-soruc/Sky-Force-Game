@@ -5,6 +5,9 @@ import {
   DECOR_CHUNK_L,
   DECOR_EDGE_MARGIN,
   MAPS,
+  PARCEL_COLS,
+  PARCEL_IX0,
+  PARCEL_L,
   PLACE_FOOT,
   TREE_MAX_R,
   LANDMARK_SPILL,
@@ -16,7 +19,9 @@ import {
   groundBodyRadius,
   isVillageAt,
   mapById,
+  parcelCell,
   pathCircles,
+  terrainFeatures,
   treeCircle,
   type Clearing,
   type InputFrame,
@@ -128,6 +133,39 @@ describe('ağaç yerleşimi (shared): deterministik, kurallara uyar, açıklıkl
     }
     expect(removed).toBeGreaterThan(5);
     expect(w.clearings.length).toBeGreaterThan(0);
+  });
+});
+
+describe('Bozkır bitki örtüsü (İç Anadolu)', () => {
+  const MEDITERRANEAN = ['olive', 'cypress', 'palm'];
+  const chunks = (m: MapDef) => Array.from({ length: Math.ceil((m.length + 130) / DECOR_CHUNK_L) + 2 }, (_, i) => i - 1);
+
+  it('3-1..3-10: zeytin, servi, palmiye 0; diğer bölümlerde İç Anadolu ağacı yok', () => {
+    for (const map of MAPS) {
+      const w = new World(map, 'tb2', { god: true });
+      expect(!!map.terrain?.flora, `${map.id} flora`).toBe(map.biome === 'steppe');
+      const kinds = new Set(chunks(map).flatMap((i) => w.landmarks.trees(i).map((t) => t.kind)));
+      for (const k of kinds) expect(MEDITERRANEAN.includes(k), `${map.id} ${k}`).toBe(map.biome !== 'steppe');
+    }
+  });
+
+  it('bağ parseli yalnız 3-4, yeşil ekin yalnız 3-5 ve nehir boyu; Konya ovası ağaçsız', () => {
+    for (const map of MAPS.filter((m) => m.biome === 'steppe')) {
+      const w = new World(map, 'tb2', { god: true });
+      const n = [0, 0, 0, 0, 0, 0];
+      for (let iz = 0; iz < map.length / PARCEL_L; iz++) for (let ix = PARCEL_IX0; ix < PARCEL_IX0 + PARCEL_COLS; ix++) n[parcelCell(ix, iz)?.type ?? 0]!++;
+      expect(n[4]! > 0, `${map.id} bağ`).toBe(map.id === '3-4');
+      expect(n[3]! > 0, `${map.id} yeşil ekin`).toBe(['3-5', '3-6', '3-9', '3-10'].includes(map.id));
+      expect(n[1]! + n[5]!, `${map.id} buğday + nadas`).toBeGreaterThan(n[2]! + n[3]! + n[4]!);
+      if (map.id === '3-5') expect(chunks(map).reduce((s, i) => s + w.landmarks.trees(i).length, 0)).toBe(0);
+    }
+  });
+
+  it('3-5 obrukları kara birimi güzergâhı, mevzi ve onarım bölgesine değmez', () => {
+    const w = new World(mapById('3-5'), 'tb2', { god: true });
+    const holes = terrainFeatures().filter((f) => f.kind === 'sinkhole');
+    expect(holes.length).toBeGreaterThan(2);
+    for (const f of holes) for (const c of w.clearings) expect(clearingHit(c, f.x, (f.z0 + f.z1) / 2, f.w / 2 + 0.6)).toBe(false);
   });
 });
 
