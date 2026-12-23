@@ -107,7 +107,8 @@ class Sfx {
       this.ensure();
       this.music.sync();
     };
-    for (const t of ['pointerdown', 'keydown', 'touchstart'] as const) window.addEventListener(t, unlock, true);
+    // dokunmatikte tarayıcı ses iznini parmak kalkınca verir (pointerup/touchend); yalnız basışta ilk dokunuş boşa gidiyordu
+    for (const t of ['pointerdown', 'pointerup', 'keydown', 'touchstart', 'touchend'] as const) window.addEventListener(t, unlock, true);
     // sekme/uygulama arka plana alınınca bütün ses susar (telefonda Chrome alta alınınca çalmaya devam ediyordu)
     const onVis = () => this.setBackground(document.hidden);
     document.addEventListener('visibilitychange', onVis);
@@ -272,7 +273,7 @@ class Sfx {
 
   /** pan: -1..1 (sol..sağ) */
   playerShot(pan = 0): void {
-    if (!this.fx('shot', 'playerShot', { pan, rate: 1 + Math.random() * 0.12 }))
+    if (!this.fx('shot', 'playerShot', { pan, rate: 0.93 + Math.random() * 0.14 }))
       this.voice('shot', 0.09, pan, (t, out) => [
         this.osc('triangle', 720, 330, t, 0.06, out),
         this.noise(t, 0.03, 'highpass', 3500, 3500, 0.7, out, 0.25),
