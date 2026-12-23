@@ -33,17 +33,16 @@
 
 /* ---------- görev içi telsiz: üstte, boss barının altında; dokunuşu engellemez */
 .radio {
-  position: absolute;
-  /* puanın hemen altı: üst boşluk + "Puan" etiketi + puan yazısı + küçük ara */
-  top: calc(max(10px, env(safe-area-inset-top)) + 22px + clamp(28px, 9cqw, 48px));
-  left: 3cqw;
-  z-index: 3;
-  /* sağdaki görev listesine değmesin */
-  width: min(66cqw, 520px);
+  /* yeri: .hud-mid (hud.css), ilk satır */
+  grid-area: 1 / 1;
+  align-self: start;
+  margin-left: 3cqw;
+  /* sağdaki görev listesine (en çok 110px, .goals) değmesin */
+  width: min(66cqw, 97cqw - 126px, 520px);
   display: flex;
   gap: 9px;
   align-items: flex-start;
-  padding: 7px 12px 8px 9px;
+  padding: 7px 6px 8px 9px;
   background: linear-gradient(90deg, rgba(4, 12, 22, 0.5), rgba(4, 12, 22, 0.18));
   border-left: 3px solid var(--sp);
   pointer-events: none;
@@ -251,6 +250,13 @@
   color: #fff;
   background: rgba(4, 12, 22, 0.85);
   border-color: rgba(95, 242, 255, 0.55);
+}
+
+/* yatay telefon: dar sahnede ada ve etikete birlikte yer yok; etiket kutudan taşıyordu */
+@container (max-width: 279px) {
+  .dlg-tag {
+    display: none;
+  }
 }
 
 /* yazı makinesi: henüz yazılmamış harfler yer tutar ama görünmez */

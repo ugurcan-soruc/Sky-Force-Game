@@ -90,3 +90,9 @@
   color: #dbe6f0;
   text-wrap: pretty;
 }
+/* en uzun başlık bu ekranda: altı haneli Öz sağdan taşmasın */
+@container (max-width: 399px) {
+  .crew .sp-oz .label {
+    display: none;
+  }
+}
