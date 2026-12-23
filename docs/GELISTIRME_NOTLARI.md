@@ -55,7 +55,7 @@ Sonraya bırakılan fikirler ve hatırlatmalar. Bir madde yapılınca `[x]` işa
   _Not: 2026-12-03._
 - [ ] **M2 kara hedefleri yer tutucu:** `tank`, `aa_gun`, `bunker`, `radar`, `depot` için GLB gerekli (prompt'lar `ASSET_PROMPTS.md` içinde). Kurtarma helikopteri maddesi 2026-12-05'te kaldırıldı (sivil kurtarma mekaniği yok).
   _Not: 2026-12-03 (güncellendi 2026-12-05)._
-- [ ] **Görev havuzu dengesi:** Havuz türleri (ör. `noBomb`, `chain`, `destroyAll`) haritalara zorluğa göre dağıtılmalı. `rescueAll` ve `highOnly` türleri kaldırıldı (2026-12-05).
+- [ ] **Görev havuzu dengesi:** Havuz türleri (ör. `chain`, `destroyAll`) haritalara zorluğa göre dağıtılmalı. `rescueAll` ve `highOnly` türleri kaldırıldı (2026-12-05).
   _Not: 2026-12-03 (güncellendi 2026-12-05)._
 
 - [ ] **1-1 elle oynanıp denge onayı:** Simülasyonda takip pilotu (kaçmadan, tamir kullanmadan) haritayı korvete kadar götürüyor. Gerçek oyuncu hissi (zorluk, evre geçişlerinin süresi) kullanıcıdan onay bekliyor.

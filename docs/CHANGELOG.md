@@ -1,5 +1,31 @@
 # Değişiklikler
 
+## Uçak dengesi ve MAM'ın kaldırılması (2026-12-22)
+
+- **Uçağa göre düşman gücü:** haritalar TB2'ye göre ayarlı olduğu için diğer uçaklar her düşmanı tek isabette düşürüyordu. Düşman canı / hasarı artık TB3'te ×2,4 / ×1,2, Akıncı'da ×5 / ×2,4, Kızılelma'da ×8 / ×1,15 (`AIRCRAFT_SCALES`). Kanat topu hasarı da can çarpanıyla büyür. Tablo: `docs/ZORLUK_RAPORU.md`, "Uçak dengesi".
+- **Jet grupları:** jetler artık hep ikili gelmez. Her haritada üçlü jet grupları, 1-4'ten itibaren 4-5 drone ile birlikte gelen jetler var. Normal'de alınan hasar geliştirmesiz uçakta ortalama ~%7 arttı; Tuz Gölü'nde artış geliştirmesizde ~%5, tam geliştirmelide ~%20.
+- **İç içe uçan jetler:** aynı gruptaki jetler ayrı ayrı salınıp kenardan sekince birbirinin içinden geçiyordu. Artık şeritleri en az 4,5 birim aralıklı ve grup birlikte salınıyor (`world.ts`, `JET_LANE`). 0,25 sn'den uzun binen grup Normal'de 338'de 27'den 0'a, Kâbus'ta 478'de 46'dan 1'e indi.
+- **Düğmeler yan yana:** özel güç ve kalkan aynı boyda, yan yana. Ayarlar > "DÜĞMELER: SOL / SAĞ" ikisini ekranın soluna ya da sağına alır; seçim cihazda saklanır (`game/buttonSide.ts`).
+- **Telefonda çakışan yazılar:** telsiz, puan, görevler, boss barı ve bildirim birbirine binmez. Yatay telefonda Öz, telsiz ve görevler sahnenin boş yanlarına çıkar. Klavye ipucu dokunmatikte gösterilmez; ana menüde "KARAKTERLER" kesilmez; kilitli kalkan açık zeminde okunur.
+- **Yatay telefon ve dar ekran:** ana menü, hangar, harita, karakterler, duraklatma ve görev sonucu yatayda pencerenin tamamına yayılır; kesilen kutu ve uçak adı kalmadı. Başlıkta Ö ve Ç kırpılmaz, haritada uzun görev adı ikinci satıra iner, Öz 1.000'i geçince boss barına girmez. Duraklatmadaki AYARLAR alt yazısı "SES VE OYUN" oldu.
+- **Görev raporunda harita kenarı:** rapor ekranı, ana menü ve görev girişindeki yan kamerada zeminin bittiği yer, yeşil şerit ve gri boşluk görünüyordu. Zemin dokusu artık yanlara aynalanarak ufka kadar sürüyor (`terrain.ts`, `setWide`); yalnız bu kamerada çizilir, oyun sırasında yükü yok.
+- **Tuz Gölü'nde kuru tuz adaları:** araçlar, trafolar ve direkler suyun üstünde duruyor gibiydi; altlarına çatlaklı kuru tuz adaları geldi (`3-3.json` `terrain.features`, `groundShader.ts` göl dalı). İki üssün betonu kaydırılıp büyütüldü; trafo, topçu ve boss artık betondan taşmıyor. Boss, düşmanlar vurulmadan geçilip ileride beklediğinde de betonda kalır (`enemies.json` `onBase`). Birliklerin yeri, sayısı ve zorluk aynı.
+- **3-8 boss üssü:** Trafo Kalesi betonun arkasından ve yanlarından taşıyordu; beton boss'un gezdiği alana göre büyüdü (16x34 → 24x54). Boss'un gezdiği alan ve zorluk aynı.
+- **Öz kristali shader hatası:** ekranda Öz varken görevden çıkılınca konsola düşen derleme hatası giderildi (`oz.ts`, `clear`).
+- **MAM kalktı:** elle atılan MAM düğmesi, V / Enter tuşu, 10 sn beklemesi ve "Hiç MAM kullanma" görev türü silindi. Oyuncunun elle kullandıkları: özel yetenek ve kalkan.
+- **Özel güç boşa basılmaz:** yalnız kara/deniz vuran güçler (TB2 Lazer İşaretleme, TB3 İHA-122, Akıncı TOLUN-P & İHA-300) ekranda kara/deniz hedefi yokken, Kızılelma'nın GÖKDOĞAN & TEBER'i ekranda hiç hedef yokken çalışmaz ve bekleme harcamaz; düğme "HEDEF YOK" yazar.
+
+## Kademe dengesi (2026-12-22)
+
+Ölçüm ve tablolar: `docs/ZORLUK_RAPORU.md`, "Kademe dengesi".
+
+- **Kademeye göre düşman sayısı:** harita verisinde `spawns[].tier` (`hard` / `nightmare`): grup o kademeden itibaren doğar. 30 haritada üst üste binen gruplar Zor ve Kâbus'a ayrıldı. Sürü kalabalığı kademe çarpanı 1 / 1,2 / 1,4; harita yoğunluğu en çok 1,2 (eskiden 1,4).
+- **Kademeye göre hareket (`TierScale`):** dron dönüşü 0,5 / 0,7 / 0,85 rad/sn; jet oyuncunun 14 / 10 / 6 birim önünde yana kıvrılır; Kâbus'ta jet geçiş başına 2 salvo. Jet, 3,2 yerine 2,2 sn görününce kıvrılabilir (toplam görünme >= 3 sn).
+- **Can:** sıradan düşman ek çarpanı en çok 1,1 (eskiden 2); kademe çarpanı 1 / 1,25 / 1,5 (eskiden 1 / 1,35 / 1,8). Boss canı varsayılan ×0,7, kademede ayrıca ×1 / 1,35 / 1,5; 20 haritada `bossHp` ayrı ayarlı. Çift boss'lu 3-4 ve 3-7 ile 2-10 ayrıca yumuşatıldı (`bossHp` 0,24 / 0,28 / 0,28); 2-10'un ilk onarım bölgesi ikiz fırkateynin önüne alındı (660 → 555).
+- **Ara boss sonrası yığılma:** dövüşte vakti geçen gruplar boss ölünce aynı karede değil 1,8 sn arayla doğar (1-10'da 3 sn'de 30 düşman giriyordu).
+- **Zincir:** pencere 2 → 2,5 sn; çarpan kademesi 8 yerine 4 / 7 / 8 öldürme (Normal'de "×4" madalyası az düşmanla alınamaz olmuştu; Zor bu madalyayla açılır).
+- **Ekonomi:** `ozPerPoint` 0,017 → 0,0221, `xpPerPoint` 0,0095 → 0,01168: Normal'de harita başına kazanç aynı kalır, Zor ve Kâbus daha çok verir.
+
 ## Mobil görünüm düzeltmeleri (2026-12-22)
 
 - Zemin ek yerleri: telefonda ekran vinyeti her zemin parçasının kendi dokusuna da pişiyordu, komşu parçalar ortak kenarda farklı kararıyordu; pişirmede vinyet düzlendi. Nehir akıntısı, tuz levhaları, tüf, sulama sıraları ve krater desenleri de parça sınırında kesilmiyor.

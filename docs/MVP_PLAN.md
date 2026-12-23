@@ -105,8 +105,8 @@ Ayrıntının kaynağı hikâye sözleşmesidir: [docs/hikaye/gokpence/00_contra
 - Uçak ekranın alt kısmında ileri, geri, sağa ve sola serbest hareket eder.
 - Parmağın göreli hareketini izler; gemi parmağın en az 70 px önünde durur. Masaüstünde WASD, ok tuşları veya fare.
 - Görev gemiye ilk dokunuşla ya da bir hareket tuşuyla başlar.
-- Ateş otomatiktir. Elle kullanılanlar: özel yetenek (çift dokunuş / Space), MAM (V / Enter), kalkan (B); üçünün de ekran düğmesi var.
-- **MAM:** yalnız kara ve deniz hedefine kilitlenir, menzili ekranın yarısı, bekleme 10 sn. Boss olmayan hedefe azami canının 2/3'ü kadar hasar verir.
+- Ateş otomatiktir. Elle kullanılanlar: özel yetenek (çift dokunuş / Space) ve kalkan (B); ikisinin de ekran düğmesi var.
+- **Hedef kilidi:** yalnız kara ve deniz vuran özel güçler (TB2, TB3, Akıncı) ekranda kara/deniz hedefi yokken, Kızılelma'nınki ekranda hiç hedef yokken kullanılamaz; düğmede HEDEF YOK yazar, bekleme harcanmaz.
 
 **Tek irtifa:** Eski iki katmanlı (yüksek/alçak) irtifa tasarımı kaldırıldı.
 
@@ -162,7 +162,7 @@ Her haritada 4 madalya görevi vardır.
   - "Hasar almadan bitir"
 - 2 tanesi haritaya özeldir ve aşağıdaki havuzdan seçilir. Kombinasyonlar haritadan haritaya değişir.
 
-**Oyunda olan havuz görevleri:** yapıların %X'ini yık, bir türün hepsini yok et, zincir çarpanını ×N'e çıkar, tamir noktası kullanmadan bitir, hiç MAM kullanma.
+**Oyunda olan havuz görevleri:** yapıların %X'ini yık, bir türün hepsini yok et, zincir çarpanını ×N'e çıkar, tamir noktası kullanmadan bitir.
 
 **Görev havuzu (ilk plan; yukarıdakiler dışındakiler yapılmadı):**
 
@@ -171,7 +171,7 @@ Her haritada 4 madalya görevi vardır.
 | Yıkım | Yapıların %X'ini yık. Tüm köprüleri yık. Konvoyu kaçırmadan durdur. Tüm radarları kör et. |
 | Koruma | Dost kara konvoyuna eşlik et. |
 | Hedef | Gizli hedefi bul (haritada saklı bir yapı). İstihbarat terminalini indir. Mini-boss'u X sn içinde düşür. |
-| Kısıt | Tamir noktası kullanmadan bitir. Hiç MAM kullanma. |
+| Kısıt | Tamir noktası kullanmadan bitir. |
 | Beceri | Zincir çarpanını ×4'e çıkar. X Öz topla. Hiç Öz kaçırma. |
 
 **Madalyaların sağladıkları:**

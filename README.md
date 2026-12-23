@@ -10,9 +10,10 @@ Dikey (9:16) ekranda, NSosyal mobil WebView'ı hedefleyen 2.5B dikey kaydırmal�
     |---|---|---|
     | Hareket | sürükleme | WASD / oklar |
     | Özel yetenek | çift dokunuş ya da düğme | Space |
-    | MAM (yer mühimmatı) | düğme | V / Enter |
     | Kalkan | düğme | B |
     | Duraklat | düğme | Esc / P |
+
+  - Özel yetenek ve kalkan düğmeleri Ayarlar > Düğmeler'den ekranın soluna ya da sağına alınır (varsayılan sağ).
 
   - Dört uçak var; her birinin özel yeteneği farklıdır (temel bekleme 30 sn):
 
@@ -23,7 +24,7 @@ Dikey (9:16) ekranda, NSosyal mobil WebView'ı hedefleyen 2.5B dikey kaydırmal�
     | AKINCI | seviye 18 + 30.000 Öz | **TOLUN-P & İHA-300**: ekrandaki sığınakları, kara ve deniz birimlerini vurur |
     | KIZILELMA | seviye 30 + 75.000 Öz | **GÖKDOĞAN & TEBER**: 4 GÖKDOĞAN hava hedeflerine, TEBER-82 bir kara/deniz hedefine gider |
 
-  - **MAM** (bekleme 10 sn) yalnız kara ve deniz hedeflerine kilitlenir; menzili ekranın yarısıdır.
+  - Yetenekler ekranda vurabilecekleri hedef yokken basılamaz: TB2, TB3 ve AKINCI kara/deniz hedefi ister, KIZILELMA'ya hava hedefi de yeter; düğme "HEDEF YOK" yazar, bekleme harcanmaz.
   - Düşman düşünce **drop** düşebilir: silah (+1 roket, en çok 3; sonrası atış hızı), overdrive (8 sn güdümlü ve daha seri atış), onarım (azami canın %30'u), güçlendirilmiş mermi (8 sn, 1,5 kat hasar), delici roket (8 sn), Öz mıknatısı (8 sn) ve kalkan.
   - Her haritada 4 görev madalyası ve 3 zorluk kademesi (Normal, Zor, Kâbus) var. Bir kademede 4 madalyanın hepsi alınınca sonraki kademe açılır.
   - Düşmanlar **Öz** kristali saçar; çapı uçağın kanat açıklığı olan çembere giren kristal mıknatısla çekilip toplanır (Destek → Öz Mıknatısı çemberi büyütür). Görev sonunda Öz, pilot XP ve seviye verilir.
