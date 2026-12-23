@@ -825,6 +825,8 @@ const GROUND_IDS = new Set([
   'tank', 'aa_gun', 'bunker', 'radar', 'depot', 'siege_tank', 'sam_site', 'rocket_truck',
   // Bölüm 3 ve ek kara hedefleri (data/enemies.json layer: ground)
   'apc', 'artillery', 'spaa', 'pylon', 'transformer', 'harvester', 'howitzer_base', 'substation', 'walker_fortress',
+  // Bölüm 4 kara hedefleri (data/enemies.json layer: ground)
+  'logging_truck', 'excavator', 'tunnel_gun', 'turbine_house', 'tunnel_borer', 'feller', 'cable_station', 'dam_keeper',
 ]);
 
 export interface EnemyModel {
@@ -1212,7 +1214,16 @@ export type DecorKind =
   | 'juniper'
   | 'fruitTree'
   | 'tamarisk'
-  | 'steppeShrub';
+  | 'steppeShrub'
+  // üs çevresi (dekor_cevre.py; bkz. shared BASE_RING)
+  | 'ruinCoast'
+  | 'ruinIslands'
+  | 'ruinSteppe'
+  | 'ruinForest'
+  | 'outpostCoast'
+  | 'outpostIslands'
+  | 'outpostSteppe'
+  | 'outpostForest';
 /** Kodla çizilen yer tutucusu olan türler. Diğerleri yalnızca modeli eklenince haritada görünür. */
 /** Bu türe manifest'ten (kullanıcının eklediği) model var mı */
 export const hasCustomDecor = (kind: DecorKind): boolean => (decorManifest[kind]?.length ?? 0) > 0;
@@ -1270,6 +1281,14 @@ const DECOR_FIT: Record<DecorKind, { height?: number; length?: number }> = {
   fruitTree: { height: 1.9 },
   tamarisk: { height: 1.1 },
   steppeShrub: { height: 0.35 },
+  ruinCoast: { length: 5 },
+  ruinIslands: { length: 5 },
+  ruinSteppe: { length: 5 },
+  ruinForest: { length: 5 },
+  outpostCoast: { length: 4.5 },
+  outpostIslands: { length: 4.5 },
+  outpostSteppe: { length: 4.5 },
+  outpostForest: { length: 4.5 },
 };
 
 const natureMats = new Map<number, StandardMaterial>();

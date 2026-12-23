@@ -25,8 +25,8 @@
       { "at": 1331, "shift": 6 }
     ],
     "features": [
-      { "kind": "saltpans", "at": 230, "l": 160, "x": 7.8, "w": 7 },
-      { "kind": "field", "at": 630, "l": 120, "x": 7.5, "w": 6 }
+      { "kind": "saltpans", "at": 360, "l": 80, "x": 8, "w": 7 },
+      { "kind": "field", "at": 660, "l": 72, "x": 7.5, "w": 6 }
     ]
   },
   "sections": [

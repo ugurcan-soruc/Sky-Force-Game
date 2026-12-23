@@ -140,8 +140,6 @@ Durum: **Claude yazdı, kullanıcının üslubuyla; kullanıcı onayladı (2026-
 -Ece: Bu kristaller kıyıdakilerden koyu. Deniz dibinde uzun süre büyümüşler.
 - `lowHp` · **Koca:**
 -Koca: Komutanım, gövde zorlanıyor. Görev listesi beklesin, uçak önce gelir!
-- `noDamageBroken` · **Koca:**
--Koca: Yara izleri yiğidin nişanesidir komutanım. Su altından gelen izi de taşırız!
 
 ## Görev sonu raporu
 

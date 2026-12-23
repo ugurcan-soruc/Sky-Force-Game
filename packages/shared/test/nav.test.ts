@@ -292,9 +292,11 @@ function watcher() {
 
 describe('gemi örtüşmesi ve titreme', () => {
   const FLIP_MAX = 4; // 1 sn'de en çok bu kadar yön değişimi
+  // yalnız gemi içeren haritalar (bozkır/orman-dağ gibi saf kara haritalarında gemi yok)
+  const SEA_MAPS = MAPS.filter((m) => m.spawns.some((s) => enemyById(s.enemy).behavior === 'boat'));
 
   it('tüm haritalarda botla (ölümsüz gemi, en sıkı durum) gövdeler örtüşmez, titreme yok', () => {
-    for (const map of MAPS) {
+    for (const map of SEA_MAPS) {
       const w = new World(map, 'tb2', { god: true });
       const wt = watcher();
       for (let i = 0; i < 60 * 600 && !w.finished; i++) {
@@ -307,10 +309,10 @@ describe('gemi örtüşmesi ve titreme', () => {
       expect(r.maxFlipX, `${map.id} x titreme`).toBeLessThanOrEqual(FLIP_MAX);
       expect(r.maxFlipYaw, `${map.id} yaw titreme`).toBeLessThanOrEqual(FLIP_MAX);
     }
-  }, 60_000); // takımadada gemiler artık ekranda doğuyor: tüm haritalar ~25 sn
+  }, 60_000); // takımadada gemiler artık ekranda doğuyor: tüm deniz haritaları ~25 sn
 
   it('tüm haritalarda botla (gemiler vurulabilir) örtüşme ve titreme yok', () => {
-    for (const map of MAPS) {
+    for (const map of SEA_MAPS) {
       const w = new World(map, 'tb2', { god: true });
       const wt = watcher();
       for (let i = 0; i < 60 * 600 && !w.finished; i++) {

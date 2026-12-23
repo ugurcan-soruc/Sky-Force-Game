@@ -174,16 +174,6 @@
           "text": "Komutanım, uçak ölmek üzere, dikkatli olun!"
         }
       ]
-    },
-    {
-      "on": "noDamageBroken",
-      "optional": true,
-      "lines": [
-        {
-          "who": "koca",
-          "text": "Yara izleri yiğidin nişanesidir komutanım. Boğaz bize bir hatıra verdi!"
-        }
-      ]
     }
   ],
   "win": [

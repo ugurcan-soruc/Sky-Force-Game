@@ -154,7 +154,7 @@ import {
   type FieldDef,
 } from './constants';
 import { coastHeight, coastX, featureBlocksGround, ISLAND_STRETCH, landDist, resolveTerrainProfile, setTerrain, setTerrainProfile, SEA_DECOR_REACH, terrainIslands, type TerrainProfile } from './terrain';
-import { LandmarkMap, groundPairDist, groundShoreDist, groundStructRadius, type Clearing } from './landmarks';
+import { LandmarkMap, groundBodyRadius, groundPairDist, groundShoreDist, groundStructRadius, type Clearing } from './landmarks';
 import { LAND_GAP, LAND_SEARCH_DZ, LAND_SEARCH_STEP, findSpotX, treeClearings, zoneSpotX } from './clearings';
 import { setVillageDensity } from './village';
 
@@ -1449,8 +1449,8 @@ export class World {
     setTerrain(map.terrain, this.origin);
     // ağaçsız alanlar (kara birimi şeritleri, mevziler, onarım bölgeleri): harita + arazi verisinden statik; render aynı listeyi alır.
     // Doğum araması yapı ayak izine bakar, ağaçsız (trees 0) bir yapı haritası yeter.
-    this.clearings = treeClearings(map, this.origin, this.field, this.terrain, new LandmarkMap({ village: villageMul, rocks, trees: 0 }));
-    this.landmarks = new LandmarkMap({ village: villageMul, rocks, trees: map.theme?.decor?.trees ?? 1, clearings: this.clearings });
+    this.clearings = treeClearings(map, this.origin, this.field, this.terrain, new LandmarkMap({ village: villageMul, rocks, trees: 0, biome: map.biome }));
+    this.landmarks = new LandmarkMap({ village: villageMul, rocks, trees: map.theme?.decor?.trees ?? 1, conifer: map.theme?.decor?.conifer, biome: map.biome, clearings: this.clearings });
     this.missionTargets = missionTargetIds(map);
     this.pendingTargets = this.missionTargets.size;
     // haritadaki toplamlar (görev ilerlemesi baştan doğru görünsün)
@@ -2717,7 +2717,7 @@ export class World {
         for (let dz = 0; dz <= LAND_SEARCH_DZ && lx === null; dz += LAND_SEARCH_STEP) {
           z = zBase + dz;
           const zz = z;
-          lx = this.findSpot(want, (xx) => landDist(xx, zz, this.terrain) >= margin && !featureBlocksGround(xx, zz, def.radius) && !this.landmarks.blocked(xx, zz, sr) && !this.groundBlocked(null, def.radius, xx, zz), def.radius);
+          lx = this.findSpot(want, (xx) => landDist(xx, zz, this.terrain) >= margin && !featureBlocksGround(xx, zz, groundBodyRadius(def.radius), def.behavior === 'static') && !this.landmarks.blocked(xx, zz, sr) && !this.groundBlocked(null, def.radius, xx, zz), def.radius);
         }
         if (lx === null) {
           // önceden yerleştirmede (başka birim yolu kapatıyor olabilir) asıl anda yeniden denenir; yoksa atlanır
@@ -3620,9 +3620,9 @@ export class World {
     switch (e.bossState) {
       case 'approach': {
         const diff = rel - want;
-        // takılma: gemi boss'u önündeki gövdenin (ikiz boss dar şeritte, sağ kalan gemi) arkasına oturtulursa bekleme çizgisine
-        // hiç varamaz; giriş sayacı yalnız hold'da işlediğinden giriş bitmez ve kimse ateş edemezdi. İlerleyemezse olduğu yerde bekler.
-        if (def.behavior === 'boat') {
+        // takılma: gemi veya kara boss'u önündeki gövdeye/nehre/yapıya takılıp bekleme çizgisine varamazsa
+        // giriş sayacı yalnız hold'da işlediğinden giriş bitmez ve kimse ateş edemezdi. İlerleyemezse olduğu yerde bekler.
+        if (def.behavior === 'boat' || ground) {
           if (e.approachBest === undefined || rel < e.approachBest - BOSS_STALL_EPS) {
             e.approachBest = rel;
             e.approachStallT = 0;
@@ -3803,12 +3803,13 @@ export class World {
     return s;
   }
 
-  /** kara birimi `e`nin (x, z)'de durabilmesi: alan içinde, kıyıdan payı kadar içeride; yapı/ağaç ayak izine ve başka kara birimine girmez */
+  /** kara birimi `e`nin (x, z)'de durabilmesi: alan içinde, kıyıdan payı kadar içeride; nehir/obruk/kervansaray, yapı/ağaç ayak izine ve başka kara birimine girmez */
   private groundFreeAt(e: Enemy, x: number, z: number): boolean {
     const R = e.def.radius;
     return (
       Math.abs(x) <= this.field.halfW - R &&
       landDist(x, z, this.terrain) >= groundShoreDist(R) &&
+      !featureBlocksGround(x, z, groundBodyRadius(R)) &&
       !this.landmarks.blocked(x, z, groundStructRadius(R)) &&
       !this.groundBlocked(e, R, x, z)
     );

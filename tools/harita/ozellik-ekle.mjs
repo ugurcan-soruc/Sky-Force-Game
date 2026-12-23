@@ -46,7 +46,26 @@ const A2 = 0.35;
  * Kısa biçimli (tek satır dizi) ve açık biçimli JSON dosyalarının ikisinde de yalnız bu blok değişir.
  */
 // sim'de kara birimi olan düşman türleri (data/enemies.json layer: ground)
-const GROUND = new Set(JSON.parse(fs.readFileSync(path.join(ROOT, 'data/enemies.json'), 'utf8')).filter((d) => d.layer === 'ground').map((d) => d.id));
+const ENEMIES = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/enemies.json'), 'utf8'));
+const GROUND = new Set(ENEMIES.filter((d) => d.layer === 'ground').map((d) => d.id));
+// sabit kara yapıları (uçaksavar, sığınak, radar, depo...): hiçbir öğenin üstüne kurulmaz
+const STATIC = new Map(ENEMIES.filter((d) => d.layer === 'ground' && d.behavior === 'static').map((d) => [d.id, d.radius]));
+/** doğum olayının yapının durduğu z'ye uzaklığı (constants FIELD.spawnDz) */
+const SPAWN_DZ = 60;
+
+/** öğe (at, l, x) bir sabit yapının ayak izine değiyor mu: değen ilk yapı ya da null */
+function structHit(map, f, at, l, x) {
+  const half = f.w / 2 + (f.amp ?? 0) * (1 + A2);
+  for (const s of map.spawns ?? []) {
+    const r = STATIC.get(s.enemy);
+    if (r === undefined || s.x === undefined || s.pattern === 'sea') continue;
+    const sz = s.at + SPAWN_DZ + ((s.count ?? 1) - 1) * 2;
+    if (sz < at - r - 4 || s.at + SPAWN_DZ > at + l + r + 4) continue;
+    const sw = (s.width ?? 0) / 2 + r + 1.2;
+    if (s.x + sw > x - half && s.x - sw < x + half) return s;
+  }
+  return null;
+}
 
 function insertFeatures(text, list) {
   const t = text.indexOf('"terrain": {');
@@ -82,23 +101,23 @@ const F = (kind, at, l, x, w, extra = {}) => ({ kind, at, l, x, w, ...extra });
 /** harita → öğe listesi */
 const PLAN = {
   // ---------------------------------------------------------------- Bölüm 1: Ege kıyısı (öğeler karada, kıyıya paralel)
-  '1-1': [F('rail', 200, 330, 'kara', 2.4, { amp: 1.2, ph: 0.4 })],
+  '1-1': [F('rail', 200, 330, 'kara', 2.4, { amp: 1.2, ph: 0.4 }), F('field', 560, 110, 'kara', 6)],
   '1-2': [F('saltpans', 290, 130, 'kara', 7)],
-  '1-3': [F('rail', 150, 300, 'kara', 2.4, { amp: 0.8, ph: 1.1 })],
+  '1-3': [F('rail', 150, 300, 'kara', 2.4, { amp: 0.8, ph: 1.1 }), F('saltpans', 500, 120, 'kara', 6)],
   '1-4': [F('field', 90, 130, 'kara', 6), F('field', 430, 140, 'kara', 6)],
-  '1-5': [F('rail', 300, 300, 'kara', 2.4, { amp: 1.0, ph: 2.0 })],
+  '1-5': [F('rail', 300, 300, 'kara', 2.4, { amp: 1.0, ph: 2.0 }), F('saltpans', 560, 110, 'kara', 6)],
   '1-6': [F('saltpans', 230, 140, 'kara', 7)],
   '1-7': [F('saltpans', 180, 160, 'kara', 7), F('field', 620, 120, 'kara', 6)],
   '1-9': [F('rail', 213, 460, 'kara', 2.4, { amp: 1, ph: 0.7 })],
   '1-10': [F('rail', 220, 270, 'kara', 2.4, { amp: 1, ph: 2.4 }), F('field', 860, 110, 'kara', 6)],
   // ---------------------------------------------------------------- Bölüm 2: adalar (öğe büyük adanın üstünde)
-  '2-1': [F('saltpans', 444, 22, 0, 13)],
+  '2-1': [F('saltpans', '@ada', 0, 0, 13)],
   '2-2': [F('field', '@ada', 0, 0, 12)],
   '2-4': [F('saltpans', '@ada', 0, 0, 12)],
   '2-5': [F('runway', 205, 24, 13, 4.5)],
   '2-6': [F('field', '@ada', 0, 0, 12)],
   '2-7': [F('runway', 226, 26, 0, 5)],
-  '2-9': [F('field', 484, 22, 0, 12)],
+  '2-9': [F('field', '@ada', 0, 0, 12)],
   '2-10': [F('runway', '@ada', 0, 0, 5)],
   // ---------------------------------------------------------------- Bölüm 3: bozkır
   '3-1': [F('rail', 0, 940, 6.5, 2.6, { amp: 2, ph: 0.5 }), F('field', 470, 80, -7, 8)],
@@ -124,6 +143,16 @@ const PLAN = {
   '3-8': [F('rail', 0, 600, -7, 2.6, { amp: 1.5, ph: 0.2 })],
   '3-9': [F('river', 0, 1120, 5, 3, { amp: 3, ph: 2.2 }), F('field', 220, 100, -7, 8), F('field', 700, 120, -7, 9)],
   '3-10': [F('river', 0, 600, 3, 4.5, { amp: 4, ph: 0.9 }), F('chimneys', 790, 150, -8, 6), F('chimneys', 800, 140, 8.5, 5)],
+  // ---------------------------------------------------------------- Bölüm 4: Orman-Dağ (dereler, baraj gölleri, viyadük, bahçe terasları)
+  '4-1': [F('river', 700, 260, 6, 3, { amp: 3, ph: 0.5 }), F('bridge', 830, 3, 'nehir', 12)],
+  '4-2': [F('rail', 390, 260, -7, 2.6, { amp: 1.5, ph: 0.3 })],
+  '4-3': [F('river', 0, 620, -5, 4, { amp: 4, ph: 1.3 }), F('river', 420, 120, -5, 14, { amp: 4, ph: 1.3 }), F('bridge', 300, 3, 'nehir', 12)],
+  '4-4': [F('field', 190, 120, -7, 9), F('field', 250, 130, 7, 9), F('field', 340, 60, -7, 8)],
+  '4-5': [F('field', 190, 150, -7, 9), F('field', 210, 140, 7, 9), F('river', 600, 300, 5, 3, { amp: 3, ph: 2 })],
+  '4-7': [F('river', 440, 190, -5, 13, { amp: 2, ph: 0.7 })],
+  '4-8': [F('river', 0, 1320, -7, 3.5, { amp: 2.5, ph: 0.4 })],
+  '4-9': [F('river', 0, 1340, 4, 4, { amp: 4, ph: 1.7 }), F('bridge', 230, 3, 'nehir', 12), F('bridge', 360, 3, 'nehir', 12)],
+  '4-10': [F('river', 0, 700, -4, 4, { amp: 3, ph: 0.9 }), F('river', 180, 190, -4, 15, { amp: 3, ph: 0.9 })],
 };
 
 const yaz = process.argv.includes('--yaz');
@@ -136,7 +165,10 @@ for (const [id, list] of Object.entries(PLAN)) {
     const f = { ...f0 };
     if (f.at === '@ada') {
       // haritanın ortasına en yakın büyük (r >= 14) ada
-      const isl = (map.terrain?.islands ?? []).filter((i) => i.r >= 14).sort((a, b) => Math.abs(a.at - map.length / 2) - Math.abs(b.at - map.length / 2))[0];
+      const half0 = f.kind === 'runway' ? 15 : 11;
+      const isl = (map.terrain?.islands ?? [])
+        .filter((i) => i.r >= 14 && !structHit(map, f, i.at - half0, half0 * 2, i.x))
+        .sort((a, b) => Math.abs(a.at - map.length / 2) - Math.abs(b.at - map.length / 2))[0];
       if (!isl) {
         console.log(`${id}: ${f.kind} atlandı (büyük ada yok)`);
         continue;
@@ -160,10 +192,12 @@ for (const [id, list] of Object.entries(PLAN)) {
         return Math.round((cmax + KUMSAL_PAY + f.w / 2 + (f.amp ?? 0) * (1 + A2)) * 10) / 10;
       };
       let best = null;
-      for (const k of [1, 0.85, 0.7, 0.6]) {
+      for (const k of [1, 0.85, 0.7, 0.6, 0.5, 0.4]) {
         const l = Math.round(f.l * k);
         for (let at = 20; at + l <= map.length - 40; at += 10) {
-          const x = xAt(at, l);
+          // kıyıdan en az pay kadar içeride; yapı varsa daha içeriye (görünür alan sınırına kadar) itilir
+          let x = xAt(at, l);
+          while (x + f.w / 2 <= KARA_X_MAX && structHit(map, f, at, l, x)) x = Math.round((x + 0.5) * 10) / 10;
           if (x + f.w / 2 > KARA_X_MAX) continue;
           // nehir kara birliğini geçirmez: kara doğumunun yanına (z ±25, x payı) konmaz
           if (f.kind === 'river') {
@@ -182,6 +216,8 @@ for (const [id, list] of Object.entries(PLAN)) {
       }
       Object.assign(f, { at: best.at, l: best.l, x: best.x });
     }
+    const hit = structHit(map, f, f.at, f.l, f.x);
+    if (hit) console.log(`  ! ${id}: ${f.kind} (at ${f.at}) yapının üstünde: ${hit.enemy} at ${hit.at} x ${hit.x}`);
     out.push(f);
   }
   console.log(id, map.name, JSON.stringify(out));

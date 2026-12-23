@@ -102,7 +102,7 @@
       { "at": 1331, "shift": 0 }
     ],
     "features": [
-      { "kind": "field", "at": 430, "l": 130, "x": 9, "w": 6 }
+      { "kind": "field", "at": 430, "l": 91, "x": 6.7, "w": 6 }
     ]
   },
   "zones": [

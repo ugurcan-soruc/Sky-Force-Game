@@ -119,8 +119,6 @@ Durum: **Claude yazdı, kullanıcının üslubuyla; kullanıcı kontrol edecek.*
 -Ece: Bu kristaller... Hepsini ayrı bir kutuya koyacağım komutanım. Tartmam gerekiyor.
 - `lowHp` · **Koca:**
 -Koca: Komutanım, gövde zorlanıyor. Biraz geri çekilin, ben etrafı temizleyeyim.
-- `noDamageBroken` · **Koca:**
--Koca: Yara izleri yiğidin nişanesidir komutanım. Devam!
 
 ## Görev sonu raporu
 

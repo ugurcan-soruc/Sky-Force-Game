@@ -14,7 +14,7 @@ import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
 import type { Scene } from '@babylonjs/core/scene';
-import { ALT_HIGH, DECOR_BIG_SCALE, GROUND_BAKE_LEAN, Rng, SEA_DECOR_REACH, chunkLayout, featureAt, featureCenterX, featureKindDist, inBase, isVillageAt, coastHeight, coastX, terrainBases, terrainFeatures, terrainFlora, terrainProps, fbm, keepTwoThirds, landDist, resolveTerrainProfile, setTerrainProfile, terrainVersion, townAt, type Clearing, type DecorTheme, type SteppeTreeKind, type TerrainProfile } from '@gokpence/shared';
+import { ALT_HIGH, DECOR_BIG_SCALE, GROUND_BAKE_LEAN, Rng, SEA_DECOR_REACH, chunkLayout, featureAt, featureCenterX, featureKindDist, inBase, isVillageAt, coastHeight, coastX, terrainBases, terrainFeatures, terrainFlora, terrainProps, fbm, keepTwoThirds, landDist, resolveTerrainProfile, setTerrainProfile, terrainVersion, townAt, type Biome, type Clearing, type DecorTheme, type SteppeTreeKind, type TerrainProfile } from '@gokpence/shared';
 import { PERF_ON, perf } from '../perf/perf';
 import { setBridgeDeck } from './groundShader';
 import { GroundAlbedo, flattenVignette } from './groundTextures';
@@ -96,7 +96,7 @@ const MAIN_LAYER = 0x0fffffff;
 const FLAT_KINDS = new Set<DecorKind>(['baseTile', 'helipad']);
 /** düşman üssü parçaları (kodla çizilir, ışıksız köşe rengi) */
 const BASE_KINDS = new Set<DecorKind>(['hangar', 'baseWall', 'baseTile', 'helipad']);
-const DECOR_KINDS: DecorKind[] = ['cypress', 'olive', 'palm', 'house', 'houseDome', 'mosque', 'tower', 'rock', 'cliff', 'bush', 'pier', 'fishingBoat', 'wreck', 'hangar', 'baseWall', 'baseTile', 'helipad', 'chimney', 'caravanserai', 'bridge_arch', 'poplar', 'balloon', 'wind_turbine', 'lighthouse', 'castle', 'willow', 'oleaster', 'oak', 'juniper', 'fruitTree', 'tamarisk', 'steppeShrub'];
+const DECOR_KINDS: DecorKind[] = ['cypress', 'olive', 'palm', 'house', 'houseDome', 'mosque', 'tower', 'rock', 'cliff', 'bush', 'pier', 'fishingBoat', 'wreck', 'hangar', 'baseWall', 'baseTile', 'helipad', 'chimney', 'caravanserai', 'bridge_arch', 'poplar', 'balloon', 'wind_turbine', 'lighthouse', 'castle', 'willow', 'oleaster', 'oak', 'juniper', 'fruitTree', 'tamarisk', 'steppeShrub', 'ruinCoast', 'ruinIslands', 'ruinSteppe', 'ruinForest', 'outpostCoast', 'outpostIslands', 'outpostSteppe', 'outpostForest'];
 /** Bozkır'da modeli yüklenmemiş ağacın yedekleri (sırayla ilk yüklü olan); zeytin, servi ve palmiyeye asla düşmez */
 const STEPPE_TREE_FALLBACK: readonly SteppeTreeKind[] = ['oak', 'juniper', 'oleaster', 'fruitTree', 'willow', 'poplar'];
 /**
@@ -109,6 +109,13 @@ const ROTOR_RATE = 1.5;
 const spinM = new Matrix();
 const spinR = new Matrix();
 const spinT = new Matrix();
+/** bölge → üs parçası renk çarpanı (bozkır modelin kendi rengi) */
+const BASE_TINT: Partial<Record<Biome, readonly [number, number, number]>> = {
+  coast: [0.94, 0.98, 1.08],
+  islands: [1.1, 1.0, 0.84],
+  steppe: [1, 1, 1],
+  forest: [0.74, 0.9, 0.74],
+};
 /** denizdekiler pişirilmez: su yüzeyi onları örterdi. Az ve hafif oldukları için gerçek 3B kalırlar. */
 const SEA_LIVE_KINDS = new Set<DecorKind>(['pier', 'fishingBoat']);
 /**
@@ -276,6 +283,8 @@ function groundColor(x: number, z: number, h: number): [number, number, number] 
 /** Harita teması: arazi parçalarını etkileyen kısım (kıyı profili, dekor yoğunluğu, zemin tonu). */
 export interface TerrainTheme {
   profile: TerrainProfile;
+  /** harita bölgesi: üs çevresi yapı türü ve üs parçalarının renk tonu */
+  biome?: Biome;
   decor?: DecorTheme;
   /** zemin hava tonu: rgb çarpanı + doygunluk */
   grade?: readonly [number, number, number, number];
@@ -287,6 +296,7 @@ interface DecorMul {
   trees: number;
   rocks: number;
   piers: number;
+  conifer?: number;
 }
 
 /** Parça kurulup silinince haber alan dinleyici (savaş ortamı, render/warAmbience.ts). `decor`: tür → varyant → matris dizisi (16'lık adımlar), salt okunur. */
@@ -320,6 +330,10 @@ export class CoastTerrain {
   /** etkin harita teması (imza + çarpanlar); değişirse arazi baştan kurulup pişirilir */
   private themeKey = '';
   private mul: DecorMul = { village: 1, trees: 1, rocks: 1, piers: 1 };
+  /** harita bölgesi: üs çevresi türü (shared BASE_RING) ve üs parçalarının tonu (BASE_TINT) */
+  private biome: Biome = 'coast';
+  /** üs GLB malzemelerinin özgün rengi (ton her bölgede bundan hesaplanır) */
+  private readonly baseOrig = new WeakMap<object, Color3>();
   /** ağaçsız alanlar (kara birimi şeritleri, mevziler, onarım bölgeleri; World.clearings): ağaç yerleşimi bunlardan kaçınır */
   private clearings: readonly Clearing[] = [];
   private clearKey = '[]';
@@ -352,6 +366,7 @@ export class CoastTerrain {
   ) {
     this.bases = Object.fromEntries(DECOR_KINDS.map((k) => [k, PLACEHOLDER_KINDS.includes(k) ? [[buildDecorBase(scene, k)]] : []])) as Record<DecorKind, DecorVariant[]>;
     this.prepareBases();
+    this.tintBases();
     const cam = new FreeCamera('bakeCam', new Vector3(0, BAKE_CAM_Y, 0), scene, false);
     cam.mode = Camera.ORTHOGRAPHIC_CAMERA;
     // tepeden bakış: ekranda sağ = +x, yukarı = +z
@@ -418,13 +433,15 @@ export class CoastTerrain {
   setTheme(t: TerrainTheme, lightKey = ''): boolean {
     const d = t.decor ?? {};
     const grade = t.grade ?? [1, 1, 1, 1];
-    const key = JSON.stringify([t.profile, d.village ?? 1, d.trees ?? 1, d.rocks ?? 1, d.piers ?? 1, grade, lightKey]);
+    const key = JSON.stringify([t.profile, d.village ?? 1, d.trees ?? 1, d.rocks ?? 1, d.piers ?? 1, d.conifer ?? -1, t.biome ?? 'coast', grade, lightKey]);
     if (key === this.themeKey) return false;
     this.themeKey = key;
     const profile = resolveTerrainProfile(t.profile);
     setTerrainProfile(profile);
-    this.steppe = profile.offset <= STEPPE_OFFSET;
-    this.mul = { village: d.village ?? 1, trees: d.trees ?? 1, rocks: d.rocks ?? 1, piers: d.piers ?? 1 };
+    this.biome = t.biome ?? 'coast';
+    this.steppe = t.biome ? t.biome === 'steppe' : profile.offset <= STEPPE_OFFSET;
+    this.mul = { village: d.village ?? 1, trees: d.trees ?? 1, rocks: d.rocks ?? 1, piers: d.piers ?? 1, conifer: d.conifer };
+    this.tintBases();
     this.grade = grade;
     setVillageDensity(this.mul.village);
     resetLayoutCaches();
@@ -456,6 +473,7 @@ export class CoastTerrain {
     this.prepareBases();
     // taş kemer köprü modeli varsa zemindeki beton tabliye çizilmez (model onun yerini alır)
     setBridgeDeck(!this.bases.bridge_arch.length);
+    this.tintBases();
     perf.mark('bootDecorMain');
     // melez zemin: uzun nesnelerin LOD'ları (canlı çizim kopyaları bunlardan alınır)
     this.lods = await loadDecorVariants(this.scene, [...TALL_KINDS, ...SEA_LIVE_KINDS]);
@@ -526,6 +544,28 @@ export class CoastTerrain {
    * Dekor modelleri kopyalanmaz: her pişirmede aynı model, o parçanın örnek matrisleriyle
    * (thin instance) bir kez çizilir. Pişirme dışında kapalıdır ve yalnızca pişirme kamerasına görünür.
    */
+  /**
+   * Üs parçalarını (hangar, duvar, döşeme, pist) bölgeye göre tonlar: modeller bozkır betonu için boyandı; kıyıda soğuk
+   * gri-mavi, takımadada kum, ormanda yeşilimsi kamuflaj. Dekor pişirildiği için kare başına iş yok (tema değişince bir kez).
+   */
+  private tintBases(): void {
+    const t = BASE_TINT[this.biome] ?? [1, 1, 1];
+    for (const k of PLACEHOLDER_KINDS) {
+      for (const variant of this.bases[k] ?? []) {
+        for (const m of variant) {
+          const mat = m.material as unknown as { albedoColor?: Color3 } | null;
+          if (!mat?.albedoColor) continue;
+          let o = this.baseOrig.get(mat);
+          if (!o) {
+            o = mat.albedoColor.clone();
+            this.baseOrig.set(mat, o);
+          }
+          mat.albedoColor.set(o.r * t[0], o.g * t[1], o.b * t[2]);
+        }
+      }
+    }
+  }
+
   private prepareBases(): void {
     // Üs parçaları kodla çizilir (köşe rengi); pişirme ışıkları StandardMaterial'e ulaşmadığı için kapkara çıkıyorlardı.
     // Işıksız köşe rengi: renkler (çatı, kapı, derz) doğrudan görünür, gölgeyi pişirme gölge haritası verir.
@@ -1343,7 +1383,7 @@ export class CoastTerrain {
      * ızgarası (`occ`, ağaçlar dahil) çalı/kaya için burada devam eder. Komşu parçanın kenara yakın nesneleri bilinmediği
      * için sınırda nadiren çakışma olabilir; parça içinde olmaz.
      */
-    const { list: landmarks, occ, trees } = chunkLayout(index, { village: M.village, rocks: M.rocks, trees: M.trees, clearings: this.clearings }, S);
+    const { list: landmarks, occ, trees } = chunkLayout(index, { village: M.village, rocks: M.rocks, trees: M.trees, conifer: M.conifer, biome: this.biome, clearings: this.clearings }, S);
     for (const lm of landmarks) {
       // kubbeli ev modeli yoksa düz ev çizilir (ayak izi aynı kalır)
       const kind: DecorKind = lm.kind === 'houseDome' && !has('houseDome') ? 'house' : lm.kind;

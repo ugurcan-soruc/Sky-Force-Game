@@ -175,16 +175,6 @@
           "text": "Komutanım, gövde zorlanıyor. Görev listesi beklesin, uçak önce gelir!"
         }
       ]
-    },
-    {
-      "on": "noDamageBroken",
-      "optional": true,
-      "lines": [
-        {
-          "who": "koca",
-          "text": "Yara izleri yiğidin nişanesidir komutanım. Su altından gelen izi de taşırız!"
-        }
-      ]
     }
   ],
   "win": [

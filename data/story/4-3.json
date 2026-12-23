@@ -1,0 +1,171 @@
+{
+  "map": "4-3",
+  "briefing": [
+    {
+      "text": "*Göl kıyısında, eski bir balıkçı lokantasının terasında kurulmuş masa. Kontrol iki haritayı üst üste koymuş: biri bozkır, biri Karadeniz. Kızılırmak ikisinin arasından geçiyor.*"
+    },
+    {
+      "who": "kontrol",
+      "text": "Komutanım, bozkırda üstünden geçtiğimiz Kızılırmak burada Altınkaya Barajı'na doluyor. Barajın santrali Öz'ün elinde ve tam güçle çalışıyor. Bugün santralin türbin binalarını yıkacağız."
+    },
+    {
+      "who": "ece",
+      "text": "Dün parçanın tepkisini ölçtüm. Bu santralin yanından geçerken Zonguldak'takinden daha çok ısınacak; ölçümü tekrarlamak istiyorum."
+    }
+  ],
+  "radio": [
+    {
+      "on": "mapStart",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Kızılırmak'ın ağzındayız komutanım. Nehir boyunca güneye, baraja ilerliyoruz."
+        },
+        {
+          "who": "koca",
+          "text": "Bizim nehrin yanından yürümek ayrı keyif komutanım!"
+        }
+      ]
+    },
+    {
+      "on": "section:Kıyı Ormanı",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Kıyı ormanındayız komutanım. Ağaçların arasında yine dronlar var; sayıları bozkırdakinden fazla."
+        }
+      ]
+    },
+    {
+      "on": "firstSight:excavator",
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Şuna bakın komutanım! Ekskavatör, kepçesini kaldırmış bize sallıyor!"
+        }
+      ]
+    },
+    {
+      "on": "section:Baraj Gölü",
+      "lines": [
+        {
+          "who": "ece",
+          "text": "Göl suyu yeşilimsi. Suyun kendisinde ölçüm temiz; yeşillik barajın beslediği makinelerde."
+        }
+      ]
+    },
+    {
+      "on": "section:Gövde",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "İlk türbin binası yıkıldı komutanım. *kısa bir sessizlik* Bir saniye... Baraj aşağısındaki bütün makineler durdu. Kamyonlar, dronlar, hepsi. Ekranımda hiçbir şey kıpırdamıyor."
+        }
+      ]
+    },
+    {
+      "on": "section:Savak",
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Savağın önüne geldik komutanım! Kapaklar tam açık, su köpürerek akıyor!"
+        }
+      ]
+    },
+    {
+      "on": "section:Onarım",
+      "lines": [
+        {
+          "who": "usta",
+          "text": "Gövdeyi toparlayın çocuklar. Savağın arkasındaki orman kıpırdıyor."
+        }
+      ]
+    },
+    {
+      "on": "bossAppear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Orman Biçeri karşımızda komutanım! Ağaç kesme makinesi bu; uzun kolunun ucunda döner bir testere var, kolu yanlara savuruyor!"
+        },
+        {
+          "who": "caylak",
+          "text": "Testere yere değdiği yerde halka bırakıyor! Kolun gittiği tarafa gitmeyin komutanım!"
+        }
+      ]
+    },
+    {
+      "on": "bossHalf",
+      "lines": [
+        {
+          "who": "ece",
+          "text": "Testere düştü. Kol şimdi daha geniş savruluyor; ağırlığı gitti, hızı arttı."
+        }
+      ]
+    },
+    {
+      "on": "bossDown",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Orman Biçeri durdu komutanım. Kolu göle doğru düştü."
+        }
+      ]
+    },
+    {
+      "on": "mapClear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Santral sustu komutanım. Gövdedeki kapaklar kapanıyor. Komutanım, dönüşte size bir şey göstermem lazım."
+        }
+      ]
+    },
+    {
+      "on": "lowHp",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Komutanım gövde zorlanıyor! Göl kıyısında bir nefes alın, sonra savağa!"
+        }
+      ]
+    },
+    {
+      "on": "chainHigh",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Zincir nehir gibi akıyor komutanım! Kızılırmak gibi, uzun mu uzun!"
+        }
+      ]
+    },
+    {
+      "on": "abilityFirst",
+      "optional": true,
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Özel yetenek gitti! Kanaldan çıkan su gibi, hepsini önüne kattı!"
+        }
+      ]
+    }
+  ],
+  "win": [
+    {
+      "who": "ece",
+      "text": "*defterin iki sayfasına uzun uzun bakıyor* Haklı olabilirsin. Öz bir makinenin kapanmasını kendine yapılmış bir hasar sayıyor. Hasar büyükse oradan elini çeker."
+    }
+  ],
+  "lose": [
+    {
+      "who": "kontrol",
+      "text": "Biçer santralin önünü tutuyor komutanım. Önce testereyi düşürelim; kol hafifleyince savruluşu tahmin edilir oluyor."
+    },
+    {
+      "who": "usta",
+      "text": "Göl yerinde duruyor çocuklar. Biz de buradayız. Bir daha."
+    }
+  ]
+}

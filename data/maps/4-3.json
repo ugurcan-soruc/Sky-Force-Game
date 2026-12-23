@@ -1,0 +1,842 @@
+{
+  "id": "4-3",
+  "chapter": 4,
+  "name": "Altınkaya",
+  "biome": "forest",
+  "length": 1220,
+  "seed": 1403,
+  "tuning": {
+    "hp": 1.85
+  },
+  "theme": {
+    "sky": "morning",
+    "coast": {
+      "offset": -400,
+      "amp": 0.4,
+      "freq": 1,
+      "phase": 3510
+    },
+    "decor": {
+      "village": 0.35,
+      "trees": 1.25,
+      "rocks": 1.2,
+      "piers": 0,
+      "conifer": 0.75
+    }
+  },
+  "terrain": {
+    "coast": [
+      {
+        "at": 0,
+        "shift": -0.4
+      },
+      {
+        "at": 174,
+        "shift": 0
+      },
+      {
+        "at": 349,
+        "shift": 0.4
+      },
+      {
+        "at": 523,
+        "shift": -0.4
+      },
+      {
+        "at": 697,
+        "shift": 0
+      },
+      {
+        "at": 871,
+        "shift": 0.4
+      },
+      {
+        "at": 1046,
+        "shift": -0.4
+      },
+      {
+        "at": 1300,
+        "shift": 0
+      }
+    ],
+    "features": [
+      { "kind": "river", "at": 0, "l": 620, "x": -5, "w": 4, "amp": 4, "ph": 1.3 },
+      { "kind": "river", "at": 420, "l": 120, "x": -5, "w": 14, "amp": 4, "ph": 1.3 },
+      { "kind": "bridge", "at": 300, "l": 3, "x": -9.6, "w": 12 }
+    ]
+  },
+  "sections": [
+    {
+      "at": 0,
+      "name": "Kızılırmak Ağzı",
+      "hint": "ırmak boyunca güneye"
+    },
+    {
+      "at": 248,
+      "name": "Kıyı Ormanı",
+      "hint": "ormandaki ekskavatörler"
+    },
+    {
+      "at": 449,
+      "name": "Baraj Gölü",
+      "hint": "göl kıyısını temizle"
+    },
+    {
+      "at": 649,
+      "name": "Gövde",
+      "hint": "gövdedeki türbin binaları"
+    },
+    {
+      "at": 850,
+      "name": "Savak",
+      "hint": "savak topları"
+    },
+    {
+      "at": 1050,
+      "name": "Onarım",
+      "hint": "canını tazele"
+    },
+    {
+      "at": 1112,
+      "name": "Orman Biçeri",
+      "hint": "orman biçerini durdur"
+    }
+  ],
+  "zones": [
+    {
+      "at": 525,
+      "type": "repair"
+    },
+    {
+      "at": 1062,
+      "type": "repair"
+    }
+  ],
+  "spawns": [
+    {
+      "at": 14,
+      "enemy": "leaf_drone",
+      "pattern": "snake",
+      "count": 5,
+      "width": 10,
+      "x": -3,
+      "drop": "weapon"
+    },
+    {
+      "at": 42,
+      "enemy": "leaf_drone",
+      "pattern": "pair",
+      "count": 4,
+      "width": 10,
+      "x": 0,
+      "entry": "arc"
+    },
+    {
+      "at": 73,
+      "enemy": "fire_plane",
+      "pattern": "stagger",
+      "count": 2,
+      "x": 5,
+      "entry": "arc"
+    },
+    {
+      "at": 106,
+      "enemy": "leaf_drone",
+      "pattern": "v",
+      "count": 4,
+      "width": 10,
+      "x": 5
+    },
+    {
+      "at": 134,
+      "enemy": "leaf_drone",
+      "pattern": "line",
+      "count": 4,
+      "width": 10,
+      "x": -5
+    },
+    {
+      "at": 167,
+      "enemy": "fire_plane",
+      "pattern": "stagger",
+      "count": 2,
+      "x": -5
+    },
+    {
+      "at": 199,
+      "enemy": "leaf_drone",
+      "pattern": "pair",
+      "count": 4,
+      "width": 10,
+      "x": -3
+    },
+    {
+      "at": 225,
+      "enemy": "leaf_drone",
+      "pattern": "stagger",
+      "count": 4,
+      "width": 10,
+      "x": 5
+    },
+    {
+      "at": 254,
+      "enemy": "leaf_drone",
+      "pattern": "v",
+      "count": 5,
+      "width": 10,
+      "x": 3,
+      "entry": "arc"
+    },
+    {
+      "at": 258,
+      "enemy": "excavator",
+      "pattern": "land",
+      "count": 1,
+      "x": 0
+    },
+    {
+      "at": 263,
+      "enemy": "logging_truck",
+      "pattern": "land",
+      "count": 1,
+      "x": -4
+    },
+    {
+      "at": 274,
+      "enemy": "fire_plane",
+      "pattern": "pair",
+      "count": 2,
+      "x": 5
+    },
+    {
+      "at": 294,
+      "enemy": "leaf_drone",
+      "pattern": "snake",
+      "count": 4,
+      "width": 10,
+      "x": 3,
+      "entry": "arc"
+    },
+    {
+      "at": 298,
+      "enemy": "turbine_house",
+      "pattern": "land",
+      "count": 1,
+      "x": 4
+    },
+    {
+      "at": 303,
+      "enemy": "tunnel_gun",
+      "pattern": "land",
+      "count": 1,
+      "x": 0
+    },
+    {
+      "at": 314,
+      "enemy": "fire_plane",
+      "pattern": "stagger",
+      "count": 2,
+      "x": -5
+    },
+    {
+      "at": 324,
+      "enemy": "excavator",
+      "pattern": "land",
+      "count": 1,
+      "x": -4
+    },
+    {
+      "at": 334,
+      "enemy": "leaf_drone",
+      "pattern": "stagger",
+      "count": 5,
+      "width": 10,
+      "x": 3
+    },
+    {
+      "at": 338,
+      "enemy": "logging_truck",
+      "pattern": "land",
+      "count": 1,
+      "x": 4
+    },
+    {
+      "at": 343,
+      "enemy": "turbine_house",
+      "pattern": "land",
+      "count": 1,
+      "x": -4
+    },
+    {
+      "at": 354,
+      "enemy": "fire_plane",
+      "pattern": "line",
+      "count": 2,
+      "x": -3
+    },
+    {
+      "at": 364,
+      "enemy": "tunnel_gun",
+      "pattern": "land",
+      "count": 1,
+      "x": -4
+    },
+    {
+      "at": 374,
+      "enemy": "fire_plane",
+      "pattern": "stagger",
+      "count": 2,
+      "x": 0
+    },
+    {
+      "at": 378,
+      "enemy": "excavator",
+      "pattern": "land",
+      "count": 1,
+      "x": -4
+    },
+    {
+      "at": 383,
+      "enemy": "logging_truck",
+      "pattern": "land",
+      "count": 1,
+      "x": -4
+    },
+    {
+      "at": 394,
+      "enemy": "leaf_drone",
+      "pattern": "snake",
+      "count": 5,
+      "width": 10,
+      "x": 5
+    },
+    {
+      "at": 414,
+      "enemy": "fire_plane",
+      "pattern": "line",
+      "count": 2,
+      "x": 0
+    },
+    {
+      "at": 418,
+      "enemy": "turbine_house",
+      "pattern": "land",
+      "count": 1,
+      "x": -4
+    },
+    {
+      "at": 423,
+      "enemy": "tunnel_gun",
+      "pattern": "land",
+      "count": 1,
+      "x": 0
+    },
+    {
+      "at": 434,
+      "enemy": "leaf_drone",
+      "pattern": "stagger",
+      "count": 5,
+      "width": 10,
+      "x": -3
+    },
+    {
+      "at": 454,
+      "enemy": "leaf_drone",
+      "pattern": "v",
+      "count": 5,
+      "width": 10,
+      "x": 5
+    },
+    {
+      "at": 458,
+      "enemy": "excavator",
+      "pattern": "land",
+      "count": 1,
+      "x": 0
+    },
+    {
+      "at": 463,
+      "enemy": "logging_truck",
+      "pattern": "land",
+      "count": 1,
+      "x": 4
+    },
+    {
+      "at": 474,
+      "enemy": "fire_plane",
+      "pattern": "line",
+      "count": 2,
+      "x": -5,
+      "entry": "arc"
+    },
+    {
+      "at": 494,
+      "enemy": "fire_plane",
+      "pattern": "stagger",
+      "count": 2,
+      "x": -3
+    },
+    {
+      "at": 498,
+      "enemy": "turbine_house",
+      "pattern": "land",
+      "count": 1,
+      "x": 4
+    },
+    {
+      "at": 503,
+      "enemy": "tunnel_gun",
+      "pattern": "land",
+      "count": 1,
+      "x": -4
+    },
+    {
+      "at": 514,
+      "enemy": "leaf_drone",
+      "pattern": "pair",
+      "count": 5,
+      "width": 10,
+      "x": -3
+    },
+    {
+      "at": 534,
+      "enemy": "leaf_drone",
+      "pattern": "stagger",
+      "count": 5,
+      "width": 10,
+      "x": 3
+    },
+    {
+      "at": 538,
+      "enemy": "excavator",
+      "pattern": "land",
+      "count": 1,
+      "x": 4
+    },
+    {
+      "at": 543,
+      "enemy": "logging_truck",
+      "pattern": "land",
+      "count": 1,
+      "x": 4
+    },
+    {
+      "at": 554,
+      "enemy": "fire_plane",
+      "pattern": "stagger",
+      "count": 2,
+      "x": 0
+    },
+    {
+      "at": 564,
+      "enemy": "turbine_house",
+      "pattern": "land",
+      "count": 1,
+      "x": 0
+    },
+    {
+      "at": 574,
+      "enemy": "fire_plane",
+      "pattern": "pair",
+      "count": 2,
+      "x": 0
+    },
+    {
+      "at": 578,
+      "enemy": "tunnel_gun",
+      "pattern": "land",
+      "count": 1,
+      "x": 0
+    },
+    {
+      "at": 583,
+      "enemy": "excavator",
+      "pattern": "land",
+      "count": 1,
+      "x": -4
+    },
+    {
+      "at": 594,
+      "enemy": "leaf_drone",
+      "pattern": "snake",
+      "count": 5,
+      "width": 10,
+      "x": 5,
+      "entry": "arc"
+    },
+    {
+      "at": 614,
+      "enemy": "fire_plane",
+      "pattern": "stagger",
+      "count": 2,
+      "x": 5,
+      "drop": "heal",
+      "entry": "arc"
+    },
+    {
+      "at": 618,
+      "enemy": "logging_truck",
+      "pattern": "land",
+      "count": 1,
+      "x": 0
+    },
+    {
+      "at": 623,
+      "enemy": "turbine_house",
+      "pattern": "land",
+      "count": 1,
+      "x": -4
+    },
+    {
+      "at": 634,
+      "enemy": "leaf_drone",
+      "pattern": "stagger",
+      "count": 5,
+      "width": 10,
+      "x": 5
+    },
+    {
+      "at": 644,
+      "enemy": "tunnel_gun",
+      "pattern": "land",
+      "count": 1,
+      "x": 0
+    },
+    {
+      "at": 654,
+      "enemy": "leaf_drone",
+      "pattern": "v",
+      "count": 4,
+      "width": 10,
+      "x": -3
+    },
+    {
+      "at": 658,
+      "enemy": "excavator",
+      "pattern": "land",
+      "count": 1,
+      "x": -4
+    },
+    {
+      "at": 663,
+      "enemy": "logging_truck",
+      "pattern": "land",
+      "count": 1,
+      "x": 0
+    },
+    {
+      "at": 674,
+      "enemy": "fire_plane",
+      "pattern": "stagger",
+      "count": 2,
+      "x": 0
+    },
+    {
+      "at": 684,
+      "enemy": "turbine_house",
+      "pattern": "land",
+      "count": 1,
+      "x": 4
+    },
+    {
+      "at": 694,
+      "enemy": "fire_plane",
+      "pattern": "pair",
+      "count": 2,
+      "x": -5,
+      "entry": "arc"
+    },
+    {
+      "at": 698,
+      "enemy": "tunnel_gun",
+      "pattern": "land",
+      "count": 1,
+      "x": -4
+    },
+    {
+      "at": 703,
+      "enemy": "excavator",
+      "pattern": "land",
+      "count": 1,
+      "x": -4
+    },
+    {
+      "at": 714,
+      "enemy": "leaf_drone",
+      "pattern": "pair",
+      "count": 4,
+      "width": 10,
+      "x": 3
+    },
+    {
+      "at": 734,
+      "enemy": "fire_plane",
+      "pattern": "stagger",
+      "count": 2,
+      "x": -5,
+      "entry": "arc"
+    },
+    {
+      "at": 738,
+      "enemy": "logging_truck",
+      "pattern": "land",
+      "count": 1,
+      "x": 4
+    },
+    {
+      "at": 743,
+      "enemy": "turbine_house",
+      "pattern": "land",
+      "count": 1,
+      "x": -4
+    },
+    {
+      "at": 754,
+      "enemy": "leaf_drone",
+      "pattern": "v",
+      "count": 4,
+      "width": 10,
+      "x": -3
+    },
+    {
+      "at": 764,
+      "enemy": "tunnel_gun",
+      "pattern": "land",
+      "count": 1,
+      "x": 4
+    },
+    {
+      "at": 774,
+      "enemy": "leaf_drone",
+      "pattern": "line",
+      "count": 5,
+      "width": 10,
+      "x": -3
+    },
+    {
+      "at": 778,
+      "enemy": "excavator",
+      "pattern": "land",
+      "count": 1,
+      "x": 4
+    },
+    {
+      "at": 783,
+      "enemy": "logging_truck",
+      "pattern": "land",
+      "count": 1,
+      "x": 4
+    },
+    {
+      "at": 794,
+      "enemy": "fire_plane",
+      "pattern": "stagger",
+      "count": 2,
+      "x": 3
+    },
+    {
+      "at": 814,
+      "enemy": "fire_plane",
+      "pattern": "pair",
+      "count": 2,
+      "x": 0
+    },
+    {
+      "at": 818,
+      "enemy": "turbine_house",
+      "pattern": "land",
+      "count": 1,
+      "x": 0
+    },
+    {
+      "at": 823,
+      "enemy": "tunnel_gun",
+      "pattern": "land",
+      "count": 1,
+      "x": 4
+    },
+    {
+      "at": 834,
+      "enemy": "leaf_drone",
+      "pattern": "stagger",
+      "count": 4,
+      "width": 10,
+      "x": 0
+    },
+    {
+      "at": 844,
+      "enemy": "excavator",
+      "pattern": "land",
+      "count": 1,
+      "x": -4
+    },
+    {
+      "at": 854,
+      "enemy": "leaf_drone",
+      "pattern": "v",
+      "count": 5,
+      "width": 10,
+      "x": 0,
+      "entry": "arc"
+    },
+    {
+      "at": 858,
+      "enemy": "logging_truck",
+      "pattern": "land",
+      "count": 1,
+      "x": 0
+    },
+    {
+      "at": 863,
+      "enemy": "turbine_house",
+      "pattern": "land",
+      "count": 1,
+      "x": 4
+    },
+    {
+      "at": 874,
+      "enemy": "fire_plane",
+      "pattern": "pair",
+      "count": 2,
+      "x": 0,
+      "entry": "arc"
+    },
+    {
+      "at": 894,
+      "enemy": "fire_plane",
+      "pattern": "line",
+      "count": 2,
+      "x": 5
+    },
+    {
+      "at": 898,
+      "enemy": "tunnel_gun",
+      "pattern": "land",
+      "count": 1,
+      "x": 0
+    },
+    {
+      "at": 903,
+      "enemy": "excavator",
+      "pattern": "land",
+      "count": 1,
+      "x": 0
+    },
+    {
+      "at": 914,
+      "enemy": "leaf_drone",
+      "pattern": "pair",
+      "count": 5,
+      "width": 10,
+      "x": -5
+    },
+    {
+      "at": 934,
+      "enemy": "leaf_drone",
+      "pattern": "stagger",
+      "count": 5,
+      "width": 10,
+      "x": -5
+    },
+    {
+      "at": 938,
+      "enemy": "logging_truck",
+      "pattern": "land",
+      "count": 1,
+      "x": 0
+    },
+    {
+      "at": 943,
+      "enemy": "turbine_house",
+      "pattern": "land",
+      "count": 1,
+      "x": 0
+    },
+    {
+      "at": 954,
+      "enemy": "fire_plane",
+      "pattern": "line",
+      "count": 2,
+      "x": 0
+    },
+    {
+      "at": 974,
+      "enemy": "leaf_drone",
+      "pattern": "line",
+      "count": 5,
+      "width": 10,
+      "x": 3,
+      "entry": "arc"
+    },
+    {
+      "at": 978,
+      "enemy": "tunnel_gun",
+      "pattern": "land",
+      "count": 1,
+      "x": 0
+    },
+    {
+      "at": 983,
+      "enemy": "excavator",
+      "pattern": "land",
+      "count": 1,
+      "x": 4
+    },
+    {
+      "at": 994,
+      "enemy": "fire_plane",
+      "pattern": "pair",
+      "count": 2,
+      "x": 5,
+      "entry": "arc"
+    },
+    {
+      "at": 1004,
+      "enemy": "logging_truck",
+      "pattern": "land",
+      "count": 1,
+      "x": -4
+    },
+    {
+      "at": 1062,
+      "enemy": "leaf_drone",
+      "pattern": "pair",
+      "count": 4,
+      "width": 10,
+      "x": 3,
+      "entry": "arc"
+    },
+    {
+      "at": 1090,
+      "enemy": "leaf_drone",
+      "pattern": "stagger",
+      "count": 4,
+      "width": 10,
+      "x": 5
+    },
+    {
+      "at": 1116,
+      "enemy": "feller",
+      "pattern": "line",
+      "count": 1,
+      "x": 0
+    }
+  ],
+  "missions": [
+    {
+      "type": "killPct",
+      "value": 1
+    },
+    {
+      "type": "noDamage"
+    },
+    {
+      "type": "destroyAll",
+      "enemy": "turbine_house"
+    },
+    {
+      "type": "destroyAll",
+      "enemy": "excavator"
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-import { FEAT_A2, FEAT_K1, FEAT_K2, FEAT_PH2, ISLAND_STRETCH, featureIsBand, terrainFeatures, terrainIslands, terrainKeys, terrainProfile, type TerrainFeatureKind, type TerrainProfile } from '@gokpence/shared';
+import { FEAT_A2, FEAT_K1, FEAT_K2, FEAT_PH2, ISLAND_STRETCH, RIVER_BEND_D, RIVER_BEND_L, RIVER_BEND_MIN, featureIsBand, terrainFeatures, terrainIslands, terrainKeys, terrainProfile, type TerrainFeatureKind, type TerrainProfile } from '@gokpence/shared';
 import {
   BEACH_W,
   GROUND_CHUNK_L,
@@ -381,7 +381,14 @@ vec2 rot(vec2 v, float c, float s) {
 
 // arazi öğesinin kıvrımlı orta çizgisi ve işaretli mesafesi (shared featureCenterX / featureDist ile aynı)
 float featCX(vec4 a, vec4 b, float y) {
-  return a.x + b.y * (sin(y * ${f(FEAT_K1)} + b.z) + ${f(FEAT_A2)} * sin(y * ${f(FEAT_K2)} + b.w));
+  float cx = a.x + b.y * (sin(y * ${f(FEAT_K1)} + b.z) + ${f(FEAT_A2)} * sin(y * ${f(FEAT_K2)} + b.w));
+  // uzun nehir uçlarda görünür alanın dışına kıvrılır (shared riverBend ile aynı)
+  if (a.w < 1.5 && a.z - a.y >= ${f(RIVER_BEND_MIN)}) {
+    float e0 = 1.0 - smoothstep(0.0, ${f(RIVER_BEND_L)}, y - a.y);
+    float e1 = 1.0 - smoothstep(0.0, ${f(RIVER_BEND_L)}, a.z - y);
+    cx += (a.x >= 0.0 ? 1.0 : -1.0) * ${f(RIVER_BEND_D)} * (e0 * e0 + e1 * e1);
+  }
+  return cx;
 }
 // çeşitli nehrin (Kızılırmak) yarı genişliği: uçlara doğru sıfıra incelir (shared terrain riverTaperHalfW ile aynı)
 float riverHW(vec4 a, vec4 b, float y) {

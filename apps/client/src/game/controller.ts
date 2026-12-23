@@ -1004,6 +1004,16 @@ export class Controller {
         this.partTags.destroyed(ev.uid, ev.part, ev.x, ev.y, ev.z);
         if (typeof rr.bossPartDestroyed === 'function') rr.bossPartDestroyed.call(this.r, ev);
         break;
+      case 'kill': {
+        const w = this.world;
+        if (w && !w.finished && enemyById(ev.enemy).boss !== undefined) {
+          const bossAlive = w.enemies.some((e) => e.hp > 0 && e.def.boss !== undefined);
+          const moreBoss = w.map.spawns.some((s) => s.at > w.distance && enemyById(s.enemy).boss !== undefined);
+          // ara boss düştüyse ve sahnede başka boss kalmadıysa görev müziğine yumuşakça dön
+          if (!bossAlive && moreBoss) sfx.playMusic('game');
+        }
+        break;
+      }
       case 'bossPhase': {
         if (typeof rr.bossPhase === 'function') rr.bossPhase.call(this.r, ev);
         if (ev.phase === 'hold') {
@@ -1013,6 +1023,7 @@ export class Controller {
           const w = this.world;
           const last = !w || !w.map.spawns.some((s) => s.at > w.distance && enemyById(s.enemy).boss !== undefined);
           ui.set({ bossBand: { id: ++this.bandId, name: bossBandName(def.name), sub: bossBandSub(last ? 'final' : 'mini'), kind: def.boss === 'final' ? 'final' : 'mini' } });
+          sfx.playMusic('boss');
         } else if (ev.phase === 'core') {
           this.toast(ARMOR_BROKEN_TEXT, 'lose');
         } else if (ev.phase === 'stage' && ev.stage !== undefined) {

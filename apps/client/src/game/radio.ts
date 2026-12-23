@@ -39,7 +39,6 @@ export class RadioDirector {
   private readonly bossKills = new Map<string, number>();
   private readonly bossHalfDone = new Set<number>();
   private bossUid = 0;
-  private hit = false;
 
   constructor(
     private readonly story: StoryDef,
@@ -76,12 +75,6 @@ export class RadioDirector {
       case 'barrelRoll':
       case 'ability':
         this.trigger('abilityFirst');
-        break;
-      case 'playerHit':
-        if (!this.hit) {
-          this.hit = true;
-          this.trigger('noDamageBroken');
-        }
         break;
     }
   }

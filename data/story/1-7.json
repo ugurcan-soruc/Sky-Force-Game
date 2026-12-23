@@ -133,16 +133,6 @@
           "text": "Komutanım, gövde zorlanıyor. Biraz geri çekilin, ben etrafı temizleyeyim."
         }
       ]
-    },
-    {
-      "on": "noDamageBroken",
-      "optional": true,
-      "lines": [
-        {
-          "who": "koca",
-          "text": "Yara izleri yiğidin nişanesidir komutanım. Devam!"
-        }
-      ]
     }
   ],
   "win": [

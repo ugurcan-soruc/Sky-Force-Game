@@ -12,6 +12,7 @@ import { makeSilhouetteShadow } from './silhouette';
 import { ColorCurves } from '@babylonjs/core/Materials/colorCurves';
 import { Effect } from '@babylonjs/core/Materials/effect';
 import { ImageProcessingConfiguration } from '@babylonjs/core/Materials/imageProcessingConfiguration';
+import { Material } from '@babylonjs/core/Materials/material';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
@@ -2320,6 +2321,19 @@ export class Renderer {
       void m.material.forceCompilationAsync(m, { useInstances: true }).catch(() => undefined);
       if (m.renderOutline) for (const sm of m.subMeshes ?? []) outline.isReady(sm, true);
     }
+    // Drop rozeti / halka / ışıma shader'larını açılışta derle: mobilde ilk güçlendirme düştüğünde derleme
+    // gecikmesi veya eksik varyant olmasın (standart alfa karışımı + toplamsal alfa karışımı)
+    const pkSample = this.pickupFree[0];
+    if (pkSample) {
+      const pm = this.pickupMats.weapon;
+      pkSample.badge.material = pm.badge;
+      pkSample.ring.material = pm.ring;
+      pkSample.glow.material = pm.glow;
+      for (const m of [pkSample.badge, pkSample.ring, pkSample.glow]) {
+        m.computeWorldMatrix(true);
+        void m.material?.forceCompilationAsync(m).catch(() => undefined);
+      }
+    }
     // Boss blast/beam işaretleri (hazards.ts) malzemelerini ilk patlamada kurar: ölçekli düzlem + saydam doku varyantı
     // (NONUNIFORMSCALING, DIFFUSE + OPACITY, ışıksız) Bozkır 3-2'de boss'ta oyun içinde derleniyordu. Aynı tanımlı vekil
     // derlenir; Effect.PersistentMode ile program önbellekte kalır, vekil atılır. hazardMat değişirse burası da güncellenmeli.
@@ -3333,6 +3347,10 @@ export class Renderer {
         const m = new StandardMaterial(`pk_${name}_${kind}`, s);
         m.diffuseTexture = tex;
         m.useAlphaFromDiffuseTexture = true;
+        // ALPHATEST (varsayılan 0.4 eşiği) kapalı, saf saydam karışım + derinlik yazımı kapalı:
+        // mobil düşük hassasiyetli derinlik tamponunda rozet/halka/ışıma birbirini kesmesin ya da kenarları kırpılmasın
+        m.transparencyMode = Material.MATERIAL_ALPHABLEND;
+        m.disableDepthWrite = true;
         m.diffuseColor = Color3.Black();
         m.specularColor = Color3.Black();
         m.emissiveColor = color;
@@ -3369,6 +3387,15 @@ export class Renderer {
     for (const m of [badge, glow, ring]) {
       m.isPickable = false;
       m.isVisible = false;
+      // Havuzdan taşınan / billboard dönen düzlemlerin sınır kutusu mobilde frustum culling'e takılıp gizlenmesin
+      m.alwaysSelectAsActiveMesh = true;
+      m.ignoreNonUniformScaling = true;
+    }
+    const def = this.pickupMats?.weapon;
+    if (def) {
+      badge.material = def.badge;
+      glow.material = def.glow;
+      ring.material = def.ring;
     }
     return { badge, glow, ring, stamp: 0, t0: 0 };
   }
@@ -3401,11 +3428,11 @@ export class Renderer {
       const age = Math.min(1, (this.time - p.t0) / 0.25);
       const pulse = (0.55 + 0.45 * age) * (1 + 0.06 * Math.sin(this.time * 5 + pk.uid));
       const y = pk.y + Math.sin(this.time * 3 + pk.uid) * 0.2;
-      p.badge.position.set(pk.x, y, pk.z);
+      p.badge.position.set(pk.x, y + 0.04, pk.z);
       p.badge.scaling.setAll(pulse);
       p.glow.position.set(pk.x, y, pk.z);
       p.glow.scaling.setAll(pulse * (1 + 0.1 * Math.sin(this.time * 5 + pk.uid + 1.5)));
-      p.ring.position.set(pk.x, y - 0.05, pk.z);
+      p.ring.position.set(pk.x, y - 0.08, pk.z);
       p.ring.rotation.y = this.time * 1.4 + pk.uid;
       p.ring.scaling.setAll(pulse);
     }
@@ -3458,11 +3485,16 @@ export class Renderer {
 
     const profile = resolveTerrainProfile(theme?.coast);
     this.water.setCoast(profile);
-    // Bozkır tamamen kara (coast.offset <= -100): su ağı kapatılır, GPU'dan kazanılır
-    this.water.mesh.setEnabled(biome !== 'steppe' || profile.offset > -100);
+    // Bozkır ve orman-dağ tamamen kara olabilir (coast.offset <= -100): su ağı kapatılır, GPU'dan kazanılır
+    const inland = biome === 'steppe' || biome === 'forest';
+    this.water.mesh.setEnabled(!inland || profile.offset > -100);
     // Bozkır biyomu: Akdeniz yeşili yerine sıcak Anadolu sarı-toprak bozkır tonu; harita kendi groundGrade'ini verirse üstüne biner
-    const bm: readonly [number, number, number, number] =
-      biome === 'steppe' ? (theme?.groundGrade ?? [1.14, 1.03, 0.76, 0.86]) : (theme?.groundGrade ?? [1, 1, 1, 1]);
+    // Orman-dağ: Karadeniz'in koyu, nemli yeşili (bozkır sarısının tersi); harita groundGrade'i yine üstüne biner
+    const BIOME_GRADE: Partial<Record<Biome, readonly [number, number, number, number]>> = {
+      steppe: [1.14, 1.03, 0.76, 0.86],
+      forest: [0.66, 0.96, 0.6, 1.25],
+    };
+    const bm: readonly [number, number, number, number] = theme?.groundGrade ?? (biome && BIOME_GRADE[biome]) ?? [1, 1, 1, 1];
     const grade: [number, number, number, number] = [
       p.groundGrade[0] * bm[0],
       p.groundGrade[1] * bm[1],
@@ -3470,7 +3502,7 @@ export class Renderer {
       p.groundGrade[3] * bm[3],
     ];
     const lightKey = `${theme?.sky ?? 'day'}:${biome ?? 'coast'}:${bm.join(',')}`;
-    this.terrain.setTheme({ profile, decor: theme?.decor, grade }, lightKey);
+    this.terrain.setTheme({ profile, decor: theme?.decor, grade, biome }, lightKey);
     // savaş ortamı yoğunluğu: temada `warDensity` (sayı) varsa o, yoksa 1 (veri şeması değişmedi)
     this.war.setTheme(theme);
   }

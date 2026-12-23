@@ -142,10 +142,28 @@ export const FEAT_K2 = 0.087;
 export const FEAT_PH2 = 2.1;
 export const FEAT_A2 = 0.35;
 
+/** Uzun nehirler başta ve sonda görünür alanın dışına kıvrılır (kenardan girip kenardan çıkar, ortada birden başlamaz) */
+export const RIVER_BEND_MIN = 200;
+/** kıvrımın uzunluğu ve uçtaki yanal kayma (dünya birimi) */
+export const RIVER_BEND_L = 55;
+export const RIVER_BEND_D = 26;
+
+/** Nehrin ucuna yakınlığa göre yanal kayma; yön nehrin durduğu yana (x ≥ 0 sağ) */
+export function riverBend(f: Feature, z: number): number {
+  if (f.kind !== 'river' || f.z1 - f.z0 < RIVER_BEND_MIN) return 0;
+  const sm = (t: number) => {
+    const u = Math.min(Math.max(t, 0), 1);
+    return u * u * (3 - 2 * u);
+  };
+  const e0 = 1 - sm((z - f.z0) / RIVER_BEND_L);
+  const e1 = 1 - sm((f.z1 - z) / RIVER_BEND_L);
+  return (f.x >= 0 ? 1 : -1) * RIVER_BEND_D * (e0 * e0 + e1 * e1);
+}
+
 /** Kıvrımlı öğenin z'deki orta çizgisi */
 export function featureCenterX(f: Feature, z: number): number {
   const y = z - f.oz;
-  return f.x + f.amp * (Math.sin(y * FEAT_K1 + f.ph) + FEAT_A2 * Math.sin(y * FEAT_K2 + f.ph * FEAT_PH2));
+  return f.x + f.amp * (Math.sin(y * FEAT_K1 + f.ph) + FEAT_A2 * Math.sin(y * FEAT_K2 + f.ph * FEAT_PH2)) + riverBend(f, z);
 }
 
 /** Kıvrımlı öğe mi (orta çizgisi z ile salınan şerit) */
@@ -189,9 +207,10 @@ export function featureKindDist(kind: TerrainFeatureKind, x: number, z: number):
 }
 
 /** Kara birimleri bu öğelerin içinde doğmaz (nehir suyu, kervansaray avlusu, obruk) */
-export function featureBlocksGround(x: number, z: number, r: number): boolean {
+export function featureBlocksGround(x: number, z: number, r: number, structure = false): boolean {
   for (const f of features) {
-    if (f.kind !== 'river' && f.kind !== 'caravanserai' && f.kind !== 'sinkhole') continue;
+    // sabit yapı (uçaksavar, sığınak, radar, depo...) hiçbir öğenin üstüne kurulmaz; araç yalnız nehirden, kervansaraydan ve obruktan geçemez
+    if (!structure && f.kind !== 'river' && f.kind !== 'caravanserai' && f.kind !== 'sinkhole') continue;
     if (z < f.z0 - r - 4 || z > f.z1 + r + 4) continue;
     if (featureDist(f, x, z) < r + 0.6) return true;
   }

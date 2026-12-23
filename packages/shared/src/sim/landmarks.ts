@@ -1,8 +1,8 @@
-import { coastHeight, coastX, FEAT_A2, fbm, featureDist, featureKindDist, landDist, terrainBases, terrainFeatures, terrainFlora, type BaseArea, type Feature } from './terrain';
+import { coastHeight, coastX, FEAT_A2, fbm, featureBlocksGround, featureDist, featureKindDist, landDist, terrainBases, terrainFeatures, terrainFlora, type BaseArea, type Feature } from './terrain';
 import { DECOR_EDGE_MARGIN, fieldTypeAt, orchardPoints, pathCircles } from './layout';
 import { BEACH_W, DECOR_BIG_SCALE, DECOR_CHUNK_L, DECOR_X_MAX, DECOR_X_MIN, houseSpots, isVillageAt, villageField } from './village';
 import { Rng } from '../rng';
-import type { FloraKind } from '../types';
+import type { Biome, FloraKind } from '../types';
 
 /**
  * Karadaki katı yapılar (ev, kubbeli ev, cami, kule, kayalık/uçurum): konum + ayak izi daireleri.
@@ -13,7 +13,35 @@ import type { FloraKind } from '../types';
  * Deterministik: dekor parçası indeksi, harita teması (köy/ağaç/kaya yoğunluğu), açıklıklar ve arazi.
  */
 
-export type LandmarkKind = 'house' | 'houseDome' | 'mosque' | 'tower' | 'cliff' | 'wreck' | 'hangar' | 'chimney' | 'caravanserai';
+export type LandmarkKind =
+  | 'house'
+  | 'houseDome'
+  | 'mosque'
+  | 'tower'
+  | 'cliff'
+  | 'wreck'
+  | 'hangar'
+  | 'chimney'
+  | 'caravanserai'
+  // üs çevresi (dekor_cevre.py): bölgeye göre yıkık bina ve düşman karakolu
+  | 'ruinCoast'
+  | 'ruinIslands'
+  | 'ruinSteppe'
+  | 'ruinForest'
+  | 'outpostCoast'
+  | 'outpostIslands'
+  | 'outpostSteppe'
+  | 'outpostForest';
+
+/** bölge → üs çevresinin yıkık bina / karakol türü (yoksa kıyınınki) */
+export const BASE_RING: Readonly<Record<string, { ruin: LandmarkKind; outpost: LandmarkKind }>> = {
+  coast: { ruin: 'ruinCoast', outpost: 'outpostCoast' },
+  islands: { ruin: 'ruinIslands', outpost: 'outpostIslands' },
+  steppe: { ruin: 'ruinSteppe', outpost: 'outpostSteppe' },
+  forest: { ruin: 'ruinForest', outpost: 'outpostForest' },
+};
+/** yıkık bina (5 × ~4) ve karakol (4,5 × 4,5) yarı köşegeni */
+const RING_FOOT = 3.1;
 
 /** Yerleşim çarpanları (harita teması `decor.village` ve `decor.rocks`; varsayılan 1). */
 export interface LandmarkTheme {
@@ -21,6 +49,10 @@ export interface LandmarkTheme {
   rocks: number;
   /** ağaç yoğunluğu (`decor.trees`; varsayılan 1, 0 = ağaç yok) */
   trees?: number;
+  /** iğne yapraklı payı (`decor.conifer`; verilirse palmiye yok, servi bu oranda) */
+  conifer?: number;
+  /** harita bölgesi: üs çevresindeki yıkık bina / karakol türünü seçer (yoksa kıyı) */
+  biome?: Biome;
   /** ağaçsız bırakılan alanlar (kara birimi güzergâhı, mevzi, onarım bölgesi; bkz. clearings.ts) */
   clearings?: readonly Clearing[];
 }
@@ -75,6 +107,14 @@ export const PLACE_FOOT: Readonly<Record<LandmarkKind, number>> = {
   chimney: 1.2,
   // kervansaray 11 × 11 avlulu yapı
   caravanserai: 5.6,
+  ruinCoast: 2.6,
+  ruinIslands: 2.6,
+  ruinSteppe: 2.6,
+  ruinForest: 2.6,
+  outpostCoast: 2.4,
+  outpostIslands: 2.4,
+  outpostSteppe: 2.4,
+  outpostForest: 2.4,
 };
 
 /**
@@ -97,6 +137,14 @@ export const SOLID_FOOT: Readonly<Record<LandmarkKind, number>> = {
   chimney: 1.25,
   // LANDMARK_MAX_R'den büyük: engel dairesi yerine arazi öğesi engeli (featureBlocksGround) kullanılır
   caravanserai: 0,
+  ruinCoast: RING_FOOT,
+  ruinIslands: RING_FOOT,
+  ruinSteppe: RING_FOOT,
+  ruinForest: RING_FOOT,
+  outpostCoast: RING_FOOT,
+  outpostIslands: RING_FOOT,
+  outpostSteppe: RING_FOOT,
+  outpostForest: RING_FOOT,
 };
 
 /**
@@ -346,6 +394,7 @@ export function chunkLayout(index: number, mul: LandmarkTheme, S = DECOR_BIG_SCA
       if (cz >= z0 && cz < z0 + DECOR_CHUNK_L) put('caravanserai', f.x, coastHeight(f.x, cz) - 0.05, cz, 0, 1);
     }
   }
+  placeBaseRing(z0, mul, occ, put);
 
   // önce büyük yapılar: her köyde en fazla bir cami, arada bir kule/değirmen; kıyıda kayalık ve batık
   const rngBig = new Rng(4242 + index * 104729);
@@ -438,6 +487,45 @@ function placeChimneys(f: Feature, index: number, put: (kind: LandmarkKind, x: n
 }
 
 /**
+ * Üs çevresi: duvarın dışında, girişin iki yanında ve arka köşelerde, yanlarda aralıklı yıkık binalar ve düşman
+ * karakolları (bölgeye göre tür). Yerleşim sabit adaylardan seçilir; arazi öğesine, kıyıya, başka yapıya değen aday atlanır.
+ * Aday parça sınırına göre değil kendi z'sine göre o parçaya düşer (komşu parçada iki kez konmaz).
+ */
+function placeBaseRing(z0: number, mul: LandmarkTheme, occ: Occupancy, put: (kind: LandmarkKind, x: number, y: number, z: number, rotY: number, s: number) => void): void {
+  const ring = BASE_RING[mul.biome ?? 'coast'] ?? BASE_RING.coast!;
+  for (const b of terrainBases()) {
+    if (b.z1 + 12 < z0 || b.z0 - 12 > z0 + DECOR_CHUNK_L) continue;
+    const xa = b.x - b.w / 2;
+    const xb = b.x + b.w / 2;
+    // üs alanı (duvar payıyla) yapılara kapalı: aday dairesi o kapalı şeride değmesin
+    const gap = RING_FOOT + 2.9;
+    const cand: [number, number, 'ruin' | 'outpost'][] = [
+      // girişin iki yanı (alt kenar), arka köşeler
+      [b.x - 6.5, b.z0 - gap, 'outpost'],
+      [b.x + 6.5, b.z0 - gap, 'ruin'],
+      [xa - 1, b.z1 + gap, 'ruin'],
+      [xb + 1, b.z1 + gap, 'outpost'],
+    ];
+    // yanlar: duvar boyunca ~11 birimde bir, sırayla yıkık / karakol
+    let k = 0;
+    for (let z = b.z0 + 4; z < b.z1 - 2; z += 11) {
+      cand.push([xa - gap, z, k % 2 ? 'outpost' : 'ruin']);
+      cand.push([xb + gap, z + 5, k % 2 ? 'ruin' : 'outpost']);
+      k++;
+    }
+    for (const [x, z, t] of cand) {
+      if (z < z0 || z >= z0 + DECOR_CHUNK_L) continue;
+      if (x < DECOR_X_MIN + RING_FOOT || x > DECOR_X_MAX - RING_FOOT) continue;
+      if (landDist(x, z) < RING_FOOT + BEACH_W + 0.5) continue;
+      if (featureBlocksGround(x, z, RING_FOOT, true)) continue;
+      if (!occ.claim(x, z, RING_FOOT)) continue;
+      const rot = ((Math.round(pointHash(x, z) * 4) % 4) * Math.PI) / 2;
+      put(t === 'ruin' ? ring.ruin : ring.outpost, x, coastHeight(x, z) - 0.03, z, rot, 1);
+    }
+  }
+}
+
+/**
  * Parçanın ağaçları (yapılardan sonra, kalan boşluğa). Kurallar eski render yerleşimiyle aynı: zeytinlik parselinde sıra
  * sıra zeytin, kumsal şeridinde palmiye, kalan karada `fbm` yoğunluklu orman (servi / zeytin); köy, tarla, yol/patika/meydan
  * ve yapı ayak izinde ağaç yok. Ek kural: `mul.clearings` içindeki (kara birimi güzergâhı/mevzi/onarım bölgesi) ağaç yok.
@@ -502,11 +590,12 @@ function placeTrees(index: number, mul: LandmarkTheme, occ: Occupancy): Tree[] {
       const forest = fbm(jx * 0.08 + 3, jz * 0.08 + 7);
       // tarlalar ekin/nadas/sürülmüş toprak: ağaç yok; yol, patika, yapı ve kıyı da yok
       if (d <= BEACH_W + 0.2 || isVillageAt(jx, jz, undefined, d, h) || !occ.free(jx, jz, 0.5) || fieldTypeAt(jx, jz, 0.3)) continue;
-      if (d < BEACH_W + 4 && rPalm < 0.16 * T) {
+      const con = mul.conifer;
+      if (con === undefined && d < BEACH_W + 4 && rPalm < 0.16 * T) {
         put('palm', jx, jz, 0.8 + rSize * 0.4, rot);
       } else if (rForest < (0.2 + forest * forest * 0.8) * T) {
         // eski doğa paketinin çamları tepeden yıldız/çarpı gibi görünüyordu: servi (yüksekte çoğunlukla) ya da zeytin
-        const cypress = h > 2 || rCyp < 0.35;
+        const cypress = con === undefined ? h > 2 || rCyp < 0.35 : rCyp < con;
         put(cypress ? 'cypress' : 'olive', jx, jz, cypress ? 0.8 + rSize * 0.45 : 0.75 + rSize * 0.45, rot);
       }
     }

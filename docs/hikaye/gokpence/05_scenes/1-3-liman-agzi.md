@@ -122,7 +122,6 @@ Durum: **Claude yazdı, kullanıcının 1-1/1-2 üslubuyla; kullanıcı kontrol 
 - `ozMilestone` (Ece katıldıktan sonra) · **Ece:** Toplanan kristallerle ilgileniyor.
 -Ece: Bu kadar kristal... Komutanım, bunları hangara getirin. Onlarla neler yapılabileceğini göstereceğim.
 - `lowHp` · 1-1 ve 1-2'deki satırlar.
-- `noDamageBroken` · 1-1'deki satır.
 
 ## Görev sonu raporu
 
@@ -135,7 +134,7 @@ Durum: **Claude yazdı, kullanıcının 1-1/1-2 üslubuyla; kullanıcı kontrol 
 >
 > **ÇAYLAK:** Masa da var, ışık da! Çay da var, Usta demledi! *sonra fısıldayarak* ...ama uçağın altına bakmayın şimdilik.
 >
-> **KOCA:** Ha ha ha! Hoş geldiniz doktor hanım. Önce çorba, sonra Öz.
+> **KOCA:** Ha ha ha! Hoş geldiniz doktor hanım. Önce sıcak pide, sonra Öz.
 
 **Kaybetme**
 > *Uçak yağmurun altında, tek motoruyla öksürerek iniyor. Limanın ağzından hâlâ duman yükseliyor.*
@@ -149,7 +148,7 @@ Durum: **Claude yazdı, kullanıcının 1-1/1-2 üslubuyla; kullanıcı kontrol 
 > **USTA:** İlk fırkateyn bu. İlk seferde batmazsa ayıp değil komutanım.
 
 ## Ara anlatım: Camlı dolap
-> Doktor Ece çorbasını bitirmeden kalktı. Çantasını masaya koydu, içinden yeşil kristallerle dolu cam tüpler çıkardı ve onları hangarın duvarındaki boş dolaba tek tek dizdi.
+> Doktor Ece pidesini yarıda bırakıp kalktı. Çantasını masaya koydu, içinden yeşil kristallerle dolu cam tüpler çıkardı ve onları hangarın duvarındaki boş dolaba tek tek dizdi.
 > Sonra anlattı. Öz bir kraterde bulunmuştu ve ağdan ağa geçip makineleri onarıyordu. Ağ üzerinden yalnızca bir tarif gönderiyordu; her makine çekirdeği o tarifle, kendi metalinden ve kendi pilinden büyütüyordu. Öz'den hep "o" diye söz etti, bir hastadan söz eder gibi.
 > *Yakamoz*'un adı geçtiğinde sesi değişmedi, ama gözlerini cam tüplerden ayırmadı.
 > Konuşma bitince Çaylak uçağın altını göstermek zorunda kaldı. Ece fenerle gövdeye uzun süre baktı. Çatlağa sıkışmış kristal sönük bir yeşille parlıyordu, çevresindeki çizikler kapanmıştı.

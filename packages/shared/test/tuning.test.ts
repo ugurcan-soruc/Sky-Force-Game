@@ -339,12 +339,25 @@ describe('tempo kuralları (tüm haritalar)', () => {
     substation: 32,
     ace_fighter: 34,
     walker_fortress: 45,
+    // Bölüm 4 (Orman-Dağ)
+    leaf_drone: 1,
+    fire_plane: 3,
+    cable_cabin: 4,
+    logging_truck: 3,
+    excavator: 4,
+    tunnel_gun: 3,
+    turbine_house: 2,
+    tunnel_borer: 24,
+    water_bomber: 24,
+    feller: 24,
+    cable_station: 26,
+    dam_keeper: 46,
   };
   /** bölümün sürüsü ve devriye botu (ilk %20 kuralı): Bölüm 1 swarm_drone/patrol_boat, Bölüm 2 dart_drone/torpedo_boat, Bölüm 3 spark_drone */
-  const SWARM = ['swarm_drone', 'dart_drone', 'spark_drone'];
+  const SWARM = ['swarm_drone', 'dart_drone', 'spark_drone', 'leaf_drone'];
   const PATROL = ['patrol_boat', 'torpedo_boat'];
   /** açılıştaki boşluk dolgusu: hızlı geçen jet çifti/üçlüsü (dron dolgusu oyuncuyu hiç zorlamıyordu) */
-  const OPENING_JET = ['jet', 'interceptor', 'old_fighter'];
+  const OPENING_JET = ['jet', 'interceptor', 'old_fighter', 'fire_plane'];
   /** 1-1 PR #2'nin tanıtım haritası: erken gemi evresi ve kara evresi var; kendi kuralları map.test.ts'te */
   const ownTempo = (id: string) => id === '1-1';
   const holdOf = (id: string) => {

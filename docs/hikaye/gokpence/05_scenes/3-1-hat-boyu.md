@@ -125,8 +125,6 @@ Durum: **Claude yazdı, kullanıcının üslubuyla; kullanıcı onayı bekliyor 
 -Usta: Eskiler ağır döner. Dönüşte yakalayın.
 - `lowHp` · **Koca:**
 -Koca: Komutanım, gövde zorlanıyor! Ovada saklanacak yer yok, onarım noktasına kadar dayanın!
-- `noDamageBroken` · **Koca:**
--Koca: Yara izleri yiğidin nişanesidir komutanım. Bozkırın ilk tozu bu!
 
 ## Görev sonu raporu
 

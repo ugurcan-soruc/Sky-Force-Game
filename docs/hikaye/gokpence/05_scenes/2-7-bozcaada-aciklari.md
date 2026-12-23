@@ -145,8 +145,6 @@ Durum: **Claude yazdı, kullanıcının üslubuyla; kullanıcı onayladı (2026-
 -Koca: Heyt be! İşte böyle komutanım, gösterin onlara!
 - `lowHp` · **Koca:**
 -Koca: Komutanım, gövde zorlanıyor. Adaya inip nefeslenelim, sonra devam!
-- `noDamageBroken` · **Çaylak:**
--Çaylak: Ah! Bi çizik... Olsun komutanım, akşam ben kapatırım onu.
 
 ## Görev sonu raporu
 

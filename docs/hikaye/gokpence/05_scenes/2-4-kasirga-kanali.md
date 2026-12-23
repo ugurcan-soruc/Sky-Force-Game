@@ -126,7 +126,7 @@ Durum: **Claude yazdı, kullanıcının üslubuyla; kullanıcı onayladı (2026-
 - **Kontrol:** Görev başarılı.
 -Kontrol: Görünürde düşman birliği yok. Korvet hattı kırıldı, muhrip battı. Fuu... Görev başarılı. Kanal açık.
 - **Koca:** Gür.
--Koca: Hadi komutanım, eve! Bu fırtınada sıcak çorba şart!
+-Koca: Hadi komutanım, eve! Bu fırtınada ocakta kuru fasulye şart!
 - **Çaylak:** Sevinç ve tedirginlik.
 -Çaylak: Fener de kurtuldu komutanım! ...Ece abla, sen iyi misin?
 - **Ece:** Kısa.
@@ -145,8 +145,6 @@ Durum: **Claude yazdı, kullanıcının üslubuyla; kullanıcı onayladı (2026-
 -Koca: Heyt be! Kasırganın içinde zincir! Böyle devam komutanım!
 - `lowHp` · **Çaylak:**
 -Çaylak: Komutanım, uçak ölmek üzere! Adaya inin, lütfen!
-- `noDamageBroken` · **Koca:**
--Koca: Yara izleri yiğidin nişanesidir komutanım. Kasırga hatırası!
 
 ## Görev sonu raporu
 
@@ -159,7 +157,7 @@ Durum: **Claude yazdı, kullanıcının üslubuyla; kullanıcı onayladı (2026-
 >
 > **ÇAYLAK:** Ne dedin Koca abi?
 >
-> **KOCA:** Hiç! Çorba dedim çaylak, çorba! Ha ha!
+> **KOCA:** Hiç! Fasulye dedim çaylak, fasulye! Ha ha!
 >
 > **USTA:** Şükür.
 

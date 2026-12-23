@@ -194,16 +194,6 @@
           "text": "Komutanım, uçağınız zorlanıyor! Kurtarma sizi bekler, siz adaya uğrayın!"
         }
       ]
-    },
-    {
-      "on": "noDamageBroken",
-      "optional": true,
-      "lines": [
-        {
-          "who": "koca",
-          "text": "Yara izleri yiğidin nişanesidir komutanım. Bugünkünü hep hatırlayacağız!"
-        }
-      ]
     }
   ],
   "win": [

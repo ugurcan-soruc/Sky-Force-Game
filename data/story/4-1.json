@@ -1,0 +1,213 @@
+{
+  "map": "4-1",
+  "briefing": [
+    {
+      "text": "*Sundurmanın oluklu çatısında çiseleyen yağmurun sesi. Kontrol haritayı tomruk istifinin üstüne yaymış, kurşun kalemle dağın içinden geçen ince bir çizgi çiziyor.*"
+    },
+    {
+      "who": "kontrol",
+      "text": "Gökpençe filosunun değerli askerleri, burası Orman-Dağ. Bozkırdaki hatların enerjisi buradan, Karadeniz'in barajlarından geliyor. Kuzeye geçmenin tek yolu Bolu Dağı Tüneli ve tünelin ağzı Öz'ün toplarıyla tutulmuş. Bugün o ağzı açıyoruz."
+    },
+    {
+      "who": "koca",
+      "text": "Bir tünel kapısı mı bizi durduracak komutanım! Kapıyı söker, arkasından geçeriz. Ha ha ha ha!"
+    }
+  ],
+  "radio": [
+    {
+      "on": "mapStart",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Kuzey yoluna girdik komutanım. Görüş yüz metre, rüzgâr hafif. Sensörler önümüzde hareket görüyor, ama ne olduğunu sis yüzünden henüz seçemiyorum."
+        },
+        {
+          "who": "koca",
+          "text": "Seçemezsek de vururuz komutanım! Hazırız!"
+        }
+      ]
+    },
+    {
+      "on": "firstSight:leaf_drone",
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Komutanım, ağaçların arasından yeşil yapraklar fırladı! Yaprak değil bunlar... DRON BUNLAR!! Yaprak kılığında dron!"
+        }
+      ]
+    },
+    {
+      "on": "section:Çam Ormanı",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Çam ormanının üstündeyiz komutanım. Yoldaki tomruk kamyonları kuzeye, tünele doğru yük taşıyor. Tünelin ağzına kütük yığıyorlar; Öz orada bir şey inşa ediyor."
+        }
+      ]
+    },
+    {
+      "on": "firstSight:logging_truck",
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Şu kamyonların kasasındaki vince bakın! Kütüğü kaldırdığı gibi bize sallıyor! Heyt be, bu da yeni çıktı!"
+        }
+      ]
+    },
+    {
+      "on": "section:Sis",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Sis yoğunlaştı komutanım. Radar dışında elimizde bir şey yok; ben saat yönleriyle vereceğim, siz kamerayı yakından takip edin."
+        },
+        {
+          "who": "ece",
+          "text": "Sisin içinde parçanın sıcaklığı bir derece arttı. Yakında büyük bir kaynak var."
+        }
+      ]
+    },
+    {
+      "on": "section:Tünel Ağzı",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Tünel ağzı saat 12 istikametinde komutanım. Portalın iki yanına toplar yerleştirilmiş, tünelin içinden de ikinci sıra ateş geliyor. Görev gereği tünel toplarının hepsini susturmalıyız."
+        },
+        {
+          "who": "koca",
+          "text": "Kapının kilidi bunlar demek! Tek tek kırıyoruz komutanım!"
+        }
+      ]
+    },
+    {
+      "on": "firstSight:tunnel_gun",
+      "lines": [
+        {
+          "who": "ece",
+          "text": "Bu topları tünelin havalandırma kapaklarından yapmış. Kapağı açıp namlu takmış; tünel nefes alırken ateş ediyor."
+        }
+      ]
+    },
+    {
+      "on": "section:Viyadük",
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Viyadükteyiz komutanım! Sis açıldı, aşağısı vadi, upuzun! Dur bi, aşağıda bi şey kıpırdıyor... Yamacın içinden bi şey çıkıyor sanki!"
+        }
+      ]
+    },
+    {
+      "on": "section:Onarım",
+      "lines": [
+        {
+          "who": "usta",
+          "text": "İnin, gövdeyi toparlayın çocuklar. Dağ yamacı kıpırdıyorsa önünüzdeki iş büyük demektir."
+        }
+      ]
+    },
+    {
+      "on": "bossAppear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Yamaçtan Tünel Delici çıkıyor komutanım! Dağı delmek için yapılmış bir makine bu; önündeki kesici kafa dönerek ekranı tarıyor!"
+        },
+        {
+          "who": "caylak",
+          "text": "O kafa döndükçe taş saçıyor komutanım! Ö-önünde durmayın, YANLARDAN!"
+        }
+      ]
+    },
+    {
+      "on": "bossHalf",
+      "lines": [
+        {
+          "who": "ece",
+          "text": "Kesici kafa düştü; şimdi destek kollarını açıyor. Kolların arasındaki çekirdek açıkta."
+        }
+      ]
+    },
+    {
+      "on": "bossDown",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Tünel Delici durdu komutanım. Gövdesi tünelin ağzına yığıldı; kuzey yolu açık."
+        }
+      ]
+    },
+    {
+      "on": "mapClear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Bölge temiz komutanım. Fuu... Kameralar tünelin içine bakabiliyor artık."
+        }
+      ]
+    },
+    {
+      "on": "lowHp",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Komutanım gövde sızlıyor! Sisin içinde biraz geri çekilin, toparlanıp yine dalarız!"
+        }
+      ]
+    },
+    {
+      "on": "chainHigh",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Zincir uzadıkça uzuyor komutanım! Bu yokuşu böyle çıkarız!"
+        }
+      ]
+    },
+    {
+      "on": "abilityFirst",
+      "optional": true,
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Özel yetenek kullanıldı komutanım. Sis içinde de etkili; hedefleri sensörden alıyor."
+        }
+      ]
+    }
+  ],
+  "win": [
+    {
+      "who": "ece",
+      "text": "*parçayı masaya, haritanın üstüne bırakıyor; parça haritayı hafifçe buğuluyor* Ne kadar ileri gidersek bu o kadar ısınacak. Öz'ün beslendiği yere doğru gidiyoruz."
+    }
+  ],
+  "lose": [
+    {
+      "who": "kontrol",
+      "text": "Tünel Delici geri çekildi ama kapı hâlâ kapalı komutanım. Önce kesici kafayı düşürürsek kolların arası açılır."
+    },
+    {
+      "who": "usta",
+      "text": "Dağ kaçmaz çocuklar. Sis kalkınca bir daha."
+    }
+  ],
+  "preInterlude": {
+    "title": "Kuzey yolu",
+    "paragraphs": [
+      "Kamyonlar Bolu'dan sonra yokuşa girdi. Bozkırın sarısı bir saat içinde bitti; yolun iki yanı çamla, çamların arası sisle doldu. Camlar buğulandı, Koca silecekleri açtı, sonra kapattı, sonra yine açtı.",
+      "Kontrol'ün bulduğu pist bir orman işletmesinindi. Uzun, ıslak bir toprak şerit, ucunda tomruk istifleri ve yarısı yosun tutmuş bir sundurma. Çaylak kamyondan atladı, botunun yarısı çamura gömüldü. \"Burası sünger gibi,\" dedi, ayağını çekip çıkarırken.",
+      "Usta bu kez sandıkların yanında durmadı. Sundurmanın altına bir sandalye çekti, yer istasyonunun ekranlarının arkasına koydu ve oturdu. Kimse ona yardım teklif etmedi; o da istemedi."
+    ]
+  },
+  "interlude": {
+    "title": "Sundurma",
+    "paragraphs": [
+      "Gece yağmur yeniden başladı. Herkes sundurmanın altına, iki kamyonun arasına gerilmiş brandanın altına sıkışmıştı. Koca'nın kuymağı ikinci kez ısıtıldı; Kontrol tabağını bitirmeden defterine eğildi, Ece parçayı bir bardağın içine koyup izlemeye başladı.",
+      "Çaylak, Pırpır'ı çantasından çıkarıp pervanelerini tek tek kuruladı. \"Burası nemli,\" diye fısıldadı drona. \"Sen kapalı kal, tamam mı?\"",
+      "Usta sandalyesini brandanın ucuna çekmişti. Yağmurun düştüğü karanlık vadiye bakıyor, bir şey söylemiyordu. Bir ara Koca ona da bir tas uzattı. Usta tası aldı, ama dağdan gözünü ayırmadı."
+    ]
+  }
+}

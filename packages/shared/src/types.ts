@@ -343,6 +343,11 @@ export interface DecorTheme {
   trees?: number;
   rocks?: number;
   piers?: number;
+  /**
+   * İğne yapraklı orman payı (0–1): verilirse ormanda servi/çam bu oranda seçilir ve kumsal palmiyesi çıkmaz
+   * (Karadeniz). Verilmezse eski kural (yüksekte servi, alçakta zeytin, kıyıda palmiye).
+   */
+  conifer?: number;
 }
 
 /** Haritanın görünüm teması: kıyı biçimi (sim'i de etkiler), dekor yoğunluğu, gökyüzü, zemin renk tonu. */

@@ -370,7 +370,7 @@ describe('botların dalgalı rotası', () => {
 describe('harita çeşitliliği ve determinizm', () => {
   it('her haritada: birden çok formasyon (line/v/stagger/snake/pair) ve yay girişi; arc girişi olan jet/helikopter/dron', () => {
     for (const m of MAPS) {
-      const air = m.spawns.filter((s) => ['swarm_drone', 'dart_drone', 'spark_drone', 'jet', 'interceptor', 'old_fighter', 'helicopter', 'tiltrotor', 'crop_duster'].includes(s.enemy));
+      const air = m.spawns.filter((s) => ['swarm_drone', 'dart_drone', 'spark_drone', 'jet', 'interceptor', 'old_fighter', 'helicopter', 'tiltrotor', 'crop_duster', 'leaf_drone', 'fire_plane', 'cable_cabin'].includes(s.enemy));
       const patterns = new Set(air.map((s) => s.pattern));
       expect(patterns.size, `${m.id} desen çeşidi`).toBeGreaterThanOrEqual(4);
       expect(patterns.has('stagger') || patterns.has('pair'), `${m.id} kademe/karşılıklı`).toBe(true);

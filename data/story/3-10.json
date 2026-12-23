@@ -124,16 +124,6 @@
           "text": "Komutanım gövde sınırda, onarım noktasına kadar sıkı tutunun!"
         }
       ]
-    },
-    {
-      "on": "noDamageBroken",
-      "optional": true,
-      "lines": [
-        {
-          "who": "koca",
-          "text": "Devle dövüşte tek sıyrık nedir ki komutanım, devam!"
-        }
-      ]
     }
   ],
   "win": [

@@ -519,12 +519,12 @@ describe('veri: kalıp dağılımı ve sınırlar', () => {
 
   it('dağılım: spiral, homing, blast, beam (çekirdek/temel silah dağılımı)', () => {
     const where = (pattern: string) => BOSSES.filter((d) => has(d.id, pattern)).map((d) => d.id).sort();
-    expect(where('spiral')).toEqual(['frigate', 'gunship', 'heavy_lifter']);
+    expect(where('spiral')).toEqual(['frigate', 'gunship', 'heavy_lifter', 'water_bomber']);
     expect(where('homing')).toEqual(['bomber_heavy', 'destroyer', 'sub_boss']);
     expect(where('blast')).toEqual(['ace_fighter', 'bomber', 'bomber_heavy', 'destroyer']);
-    expect(where('beam')).toEqual(['bomber_heavy', 'harvester', 'howitzer_base', 'siege_tank', 'substation', 'walker_fortress']);
-    for (const id of ['frigate', 'gunship', 'heavy_lifter']) expect(has(id, 'spiral', true), id).toBe(true);
-    for (const id of ['siege_tank', 'bomber_heavy', 'harvester', 'howitzer_base', 'substation', 'walker_fortress']) expect(has(id, 'beam', true), id).toBe(true);
+    expect(where('beam')).toEqual(['bomber_heavy', 'cable_station', 'dam_keeper', 'feller', 'harvester', 'howitzer_base', 'siege_tank', 'substation', 'tunnel_borer', 'walker_fortress']);
+    for (const id of ['frigate', 'gunship', 'heavy_lifter', 'water_bomber']) expect(has(id, 'spiral', true), id).toBe(true);
+    for (const id of ['siege_tank', 'bomber_heavy', 'harvester', 'howitzer_base', 'substation', 'walker_fortress', 'tunnel_borer', 'feller', 'cable_station', 'dam_keeper']) expect(has(id, 'beam', true), id).toBe(true);
   });
 
   it('yeni silahlar dizinin sonunda: mevcut silah indeksleri değişmedi (spiral/beam/blast, sub_boss homing; evre/parça kapılı kalıplar en sonda)', () => {

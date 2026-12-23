@@ -349,6 +349,90 @@
       "rotY": 0,
       "y": 0,
       "source": "teber_blender.glb"
+    },
+    "leaf_drone": {
+      "file": "leaf_drone.glb",
+      "size": 1.6,
+      "rotY": 0,
+      "y": 0,
+      "source": "leaf_drone_blender.glb"
+    },
+    "fire_plane": {
+      "file": "fire_plane.glb",
+      "size": 4.4,
+      "rotY": 0,
+      "y": 0,
+      "source": "fire_plane_blender.glb"
+    },
+    "cable_cabin": {
+      "file": "cable_cabin.glb",
+      "size": 2.6,
+      "rotY": 0,
+      "y": 0,
+      "source": "cable_cabin_blender.glb"
+    },
+    "logging_truck": {
+      "file": "logging_truck.glb",
+      "size": 3,
+      "rotY": 0,
+      "y": 0,
+      "source": "logging_truck_blender.glb"
+    },
+    "excavator": {
+      "file": "excavator.glb",
+      "size": 3.4,
+      "rotY": 0,
+      "y": 0,
+      "source": "excavator_blender.glb"
+    },
+    "tunnel_gun": {
+      "file": "tunnel_gun.glb",
+      "size": 3,
+      "rotY": 0,
+      "y": 0,
+      "source": "tunnel_gun_blender.glb"
+    },
+    "turbine_house": {
+      "file": "turbine_house.glb",
+      "size": 3.6,
+      "rotY": 0,
+      "y": 0,
+      "source": "turbine_house_blender.glb"
+    },
+    "tunnel_borer": {
+      "file": "tunnel_borer.glb",
+      "size": 7.4,
+      "rotY": 0,
+      "y": 0,
+      "source": "tunnel_borer_blender.glb"
+    },
+    "water_bomber": {
+      "file": "water_bomber.glb",
+      "size": 12,
+      "rotY": 0,
+      "y": 0,
+      "source": "water_bomber_blender.glb"
+    },
+    "feller": {
+      "file": "feller.glb",
+      "size": 8,
+      "rotY": 0,
+      "y": 0,
+      "source": "feller_blender.glb"
+    },
+    "cable_station": {
+      "file": "cable_station.glb",
+      "size": 9,
+      "rotY": 0,
+      "y": 0,
+      "source": "cable_station_blender.glb"
+    },
+    "dam_keeper": {
+      "file": "dam_keeper.glb",
+      "size": 15,
+      "rotY": 0,
+      "y": 0,
+      "source": "dam_keeper_blender.glb"
     }
   },
   "decor": {
@@ -702,6 +786,70 @@
         "file": "decor/steppeShrub_3.glb",
         "source": "steppeShrub_3_blender.glb",
         "light": 0.96
+      }
+    ],
+    "ruinCoast": [
+      {
+        "file": "decor/ruinCoast_1.glb",
+        "source": "ruinCoast_1_blender.glb"
+      },
+      {
+        "file": "decor/ruinCoast_2.glb",
+        "source": "ruinCoast_2_blender.glb"
+      }
+    ],
+    "outpostCoast": [
+      {
+        "file": "decor/outpostCoast_1.glb",
+        "source": "outpostCoast_1_blender.glb"
+      }
+    ],
+    "ruinIslands": [
+      {
+        "file": "decor/ruinIslands_1.glb",
+        "source": "ruinIslands_1_blender.glb"
+      },
+      {
+        "file": "decor/ruinIslands_2.glb",
+        "source": "ruinIslands_2_blender.glb"
+      }
+    ],
+    "outpostIslands": [
+      {
+        "file": "decor/outpostIslands_1.glb",
+        "source": "outpostIslands_1_blender.glb"
+      }
+    ],
+    "ruinSteppe": [
+      {
+        "file": "decor/ruinSteppe_1.glb",
+        "source": "ruinSteppe_1_blender.glb"
+      },
+      {
+        "file": "decor/ruinSteppe_2.glb",
+        "source": "ruinSteppe_2_blender.glb"
+      }
+    ],
+    "outpostSteppe": [
+      {
+        "file": "decor/outpostSteppe_1.glb",
+        "source": "outpostSteppe_1_blender.glb"
+      }
+    ],
+    "ruinForest": [
+      {
+        "file": "decor/ruinForest_1.glb",
+        "source": "ruinForest_1_blender.glb"
+      },
+      {
+        "file": "decor/ruinForest_2.glb",
+        "source": "ruinForest_2_blender.glb"
+      }
+    ],
+    "outpostForest": [
+      {
+        "file": "decor/outpostForest_1.glb",
+        "source": "outpostForest_1_blender.glb"
       }
     ]
   }

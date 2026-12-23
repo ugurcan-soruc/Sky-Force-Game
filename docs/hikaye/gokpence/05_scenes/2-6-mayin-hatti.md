@@ -145,8 +145,6 @@ Durum: **Claude yazdı, kullanıcının üslubuyla; kullanıcı onayladı (2026-
 -Ece: Kristaller kıyıdakilerden yoğun. Bu sularda uzun zamandır büyüyor.
 - `lowHp` · **Çaylak:**
 -Çaylak: Komutanım, uçak ölmek üzere, dikkatli olun!
-- `noDamageBroken` · **Koca:**
--Koca: Yara izleri yiğidin nişanesidir komutanım. Bir tane daha olsun, ne çıkar!
 
 ## Görev sonu raporu
 

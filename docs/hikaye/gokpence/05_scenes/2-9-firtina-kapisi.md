@@ -149,8 +149,6 @@ Durum: **Claude yazdı, kullanıcının üslubuyla; kullanıcı onayladı (2026-
 -Koca: Heyt be! Fırtınanın içinde zincir! Böyle devam komutanım!
 - `lowHp` · **Çaylak:**
 -Çaylak: Komutanım, uçak ölmek üzere! Adaya inin, lütfen!
-- `noDamageBroken` · **Koca:**
--Koca: Fırtına iz bırakır komutanım. Yara izleri yiğidin nişanesidir.
 
 ## Görev sonu raporu
 

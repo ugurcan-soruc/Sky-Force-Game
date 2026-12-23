@@ -1,12 +1,12 @@
 import { MUSIC, type Playlist } from './bank';
 
 /**
- * Müzik: iki çalma listesi (menü / görev), karışık sırada ve art arda.
+ * Müzik: üç çalma listesi (menü / görev / boss), karışık sırada ve art arda (tek parçalı listede kesintisiz döngü).
  * Parçalar <audio> ile akış hâlinde çalınır (çözülmüş tampon belleği şişirmesin), ses WebAudio
- * GainNode'undan geçer (iOS'ta audio.volume çalışmaz). Liste değişince kısa çapraz geçiş yapılır.
+ * GainNode'undan geçer (iOS'ta audio.volume çalışmaz). Liste değişince yumuşak çapraz geçiş (crossfade) yapılır.
  */
 
-const FADE = 1.2;
+const FADE = 1.6;
 
 /** Android medya bildiriminin düğmeleri: Chrome'un kendiliğinden gösterdikleri boş işleyiciye bağlanır (basınca bir şey olmaz). */
 const LOCKED_ACTIONS = ['play', 'pause', 'stop', 'seekto'] as const;
@@ -34,14 +34,25 @@ function lockMediaSession(): void {
 interface Deck {
   el: HTMLAudioElement;
   gain: GainNode;
+  fadeTimer?: ReturnType<typeof setTimeout>;
+}
+
+/** Ses parametresini zıplatmadan geçerli değerinden hedefe yumuşakça çeker (crossfade / duck). */
+function rampGain(param: AudioParam, now: number, target: number, dur: number): void {
+  const cur = param.value;
+  param.cancelScheduledValues(now);
+  param.setValueAtTime(cur, now);
+  param.linearRampToValueAtTime(target, now + Math.max(0.02, dur));
 }
 
 export class Music {
   private want: Playlist | null = null;
   private cur: { list: Playlist; deck: Deck } | null = null;
+  /** sönmekte olan eski parçalar: arka plana geçilince hemen boşaltılır */
+  private fading = new Set<Deck>();
   /** liste başına karışık sıra ve sıradaki indeks */
-  private order: Record<Playlist, string[]> = { menu: [], game: [] };
-  private pos: Record<Playlist, number> = { menu: 0, game: 0 };
+  private order: Record<Playlist, string[]> = { menu: [], game: [], boss: [] };
+  private pos: Record<Playlist, number> = { menu: 0, game: 0, boss: 0 };
   private duck = 1;
   private timer: ReturnType<typeof setTimeout> | null = null;
   /** sayfa arka planda: müzik tamamen boşaltılır (ses ve Android medya bildirimi kalmasın) */
@@ -78,7 +89,7 @@ export class Music {
   setDuck(k: number): void {
     this.duck = k;
     const ctx = this.ctx();
-    if (ctx && this.cur) this.cur.deck.gain.gain.setTargetAtTime(k, ctx.currentTime, 0.15);
+    if (ctx && this.cur) rampGain(this.cur.deck.gain.gain, ctx.currentTime, k, 0.25);
   }
 
   /**
@@ -89,6 +100,8 @@ export class Music {
     if (h === this.hidden) return;
     this.hidden = h;
     if (h) {
+      for (const d of this.fading) this.unload(d);
+      this.fading.clear();
       if (this.cur) {
         const { list, deck } = this.cur;
         if (deck.el.src) this.resumeAt = { list, url: deck.el.src, t: deck.el.currentTime };
@@ -105,14 +118,16 @@ export class Music {
     const ctx = this.ctx();
     const bus = this.bus();
     if (this.hidden || !ctx || !bus || ctx.state !== 'running') return;
-    if (this.cur?.list === this.want && this.want) return;
+    // boss listesi boşsa (ses dosyası yoksa) normal görev müziğini kesmeden sürdür
+    const target: Playlist | null = this.want === 'boss' && !MUSIC.boss.length ? 'game' : this.want;
+    if (this.cur?.list === target && target) return;
     if (this.cur) this.fadeOut(this.cur.deck);
     this.cur = null;
     const r = this.resumeAt;
     this.resumeAt = null;
-    if (this.want && MUSIC[this.want].length) {
-      if (r && r.list === this.want) this.start(this.want, r.url, r.t);
-      else this.start(this.want);
+    if (target && MUSIC[target].length) {
+      if (r && r.list === target) this.start(target, r.url, r.t);
+      else this.start(target);
     }
   }
 
@@ -137,9 +152,11 @@ export class Music {
     const ctx = this.ctx()!;
     const el = new Audio(url ?? this.nextUrl(list));
     el.preload = 'auto';
+    // tek parçalı listeler (ör. boss savaşı müziği) yeniden yükleme boşluğu olmadan kesintisiz döner
+    el.loop = MUSIC[list].length === 1;
     if (offset > 0) el.currentTime = offset;
     const gain = ctx.createGain();
-    gain.gain.value = 0;
+    gain.gain.setValueAtTime(0, ctx.currentTime);
     ctx.createMediaElementSource(el).connect(gain);
     gain.connect(this.bus()!);
     const deck: Deck = { el, gain };
@@ -155,8 +172,9 @@ export class Music {
     });
     void el.play().then(
       () => {
+        if (this.cur?.deck !== deck) return;
         lockMediaSession();
-        gain.gain.setTargetAtTime(this.duck, ctx.currentTime, FADE / 3);
+        rampGain(gain.gain, ctx.currentTime, this.duck, FADE);
       },
       () => {
         // tarayıcı engelledi: bir sonraki jestte yeniden denenir
@@ -167,13 +185,23 @@ export class Music {
 
   private fadeOut(d: Deck): void {
     const ctx = this.ctx();
-    if (!ctx) return;
-    d.gain.gain.cancelScheduledValues(ctx.currentTime);
-    d.gain.gain.setTargetAtTime(0, ctx.currentTime, FADE / 4);
-    setTimeout(() => this.unload(d), FADE * 1000 + 200);
+    if (!ctx) {
+      this.unload(d);
+      return;
+    }
+    this.fading.add(d);
+    rampGain(d.gain.gain, ctx.currentTime, 0, FADE);
+    d.fadeTimer = setTimeout(() => {
+      this.fading.delete(d);
+      this.unload(d);
+    }, FADE * 1000 + 150);
   }
 
   private unload(d: Deck): void {
+    if (d.fadeTimer) {
+      clearTimeout(d.fadeTimer);
+      d.fadeTimer = undefined;
+    }
     d.el.pause();
     d.el.removeAttribute('src');
     d.el.load();

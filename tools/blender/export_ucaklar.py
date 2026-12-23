@@ -69,6 +69,19 @@ MODELS = (
     ('howitzer_base', 'dusman_topcu_batarya'),
     ('substation', 'dusman_trafo_kale'),
     ('ace_fighter', 'dusman_kirlangic'),
+    # Bölüm 4 "Orman-Dağ" (yalnız assets/raw'a üretilir; oyuna eklenmedi, manifest'e girmez)
+    ('leaf_drone', 'dusman_yaprak'),
+    ('fire_plane', 'dusman_yangin'),
+    ('cable_cabin', 'dusman_teleferik'),
+    ('logging_truck', 'dusman_tomruk'),
+    ('excavator', 'dusman_ekskavator'),
+    ('tunnel_gun', 'dusman_tunel_topu'),
+    ('turbine_house', 'dusman_turbin'),
+    ('tunnel_borer', 'dusman_tunel_delici'),
+    ('water_bomber', 'dusman_su_bombaci'),
+    ('feller', 'dusman_orman_bicer'),
+    ('cable_station', 'dusman_teleferik_istasyon'),
+    ('dam_keeper', 'dusman_baraj'),
     # zemin dekoru: 'betik:varyant' (betikte build(varyant); kök adı NAME_varyant)
     ('olive_1', 'dekor_zeytin:1'), ('olive_2', 'dekor_zeytin:2'), ('olive_3', 'dekor_zeytin:3'),
     ('cypress_1', 'dekor_servi:1'), ('cypress_2', 'dekor_servi:2'),
@@ -104,6 +117,19 @@ MODELS = (
     ('fruitTree_1', 'dekor_bozkir:13'), ('fruitTree_2', 'dekor_bozkir:14'),
     ('tamarisk_1', 'dekor_bozkir:15'), ('tamarisk_2', 'dekor_bozkir:16'), ('tamarisk_3', 'dekor_bozkir:17'),
     ('steppeShrub_1', 'dekor_bozkir:18'), ('steppeShrub_2', 'dekor_bozkir:19'), ('steppeShrub_3', 'dekor_bozkir:20'),
+    # üs çevresi: bölgeye göre yıkık bina ve düşman karakolu (dekor_cevre.py)
+    ('ruinCoast_1', 'dekor_cevre:1'),
+    ('ruinCoast_2', 'dekor_cevre:2'),
+    ('outpostCoast_1', 'dekor_cevre:3'),
+    ('ruinIslands_1', 'dekor_cevre:4'),
+    ('ruinIslands_2', 'dekor_cevre:5'),
+    ('outpostIslands_1', 'dekor_cevre:6'),
+    ('ruinSteppe_1', 'dekor_cevre:7'),
+    ('ruinSteppe_2', 'dekor_cevre:8'),
+    ('outpostSteppe_1', 'dekor_cevre:9'),
+    ('ruinForest_1', 'dekor_cevre:10'),
+    ('ruinForest_2', 'dekor_cevre:11'),
+    ('outpostForest_1', 'dekor_cevre:12'),
 )
 
 

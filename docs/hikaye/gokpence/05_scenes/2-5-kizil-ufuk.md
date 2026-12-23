@@ -148,8 +148,6 @@ Durum: **Claude yazdı, kullanıcının üslubuyla; kullanıcı onayladı (2026-
 -Koca: Heyt be! Gösterin onlara komutanım!
 - `lowHp` · **Koca:**
 -Koca: Komutanım, gövde zorlanıyor. Adaya uğrayalım, akşam kaçmaz!
-- `noDamageBroken` · **Koca:**
--Koca: Yara izleri yiğidin nişanesidir komutanım. Akşam ışığında daha da güzel görünür!
 
 ## Görev sonu raporu
 

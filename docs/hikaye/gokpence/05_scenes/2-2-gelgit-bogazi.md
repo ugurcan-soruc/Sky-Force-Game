@@ -140,8 +140,6 @@ Durum: **Claude yazdı, kullanıcının üslubuyla; kullanıcı onayladı (2026-
 -Koca: Heyt be! Konvoyu dizi dizi götürüyorsunuz komutanım!
 - `lowHp` · **Çaylak:**
 -Çaylak: Komutanım, uçak ölmek üzere, dikkatli olun!
-- `noDamageBroken` · **Koca:**
--Koca: Yara izleri yiğidin nişanesidir komutanım. Boğaz bize bir hatıra verdi!
 
 ## Görev sonu raporu
 

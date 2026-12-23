@@ -1,0 +1,166 @@
+{
+  "map": "4-6",
+  "briefing": [
+    {
+      "text": "*Sis sundurmanın içine kadar girmiş. Kontrol haritayı lambanın altına çekmiş; Altındere vadisini parmağıyla izliyor.*"
+    },
+    {
+      "who": "kontrol",
+      "text": "Komutanım, Deriner'e giden yol Altındere vadisinden geçiyor. Vadiyi yangın uçakları tutuyor: ortada yangın yok, ama ormanı durmadan ıslatıyorlar. Görev gereği vadideki yangın uçaklarının hepsini indireceğiz; büyüklerine hasarsız yaklaşmamız gerekiyor."
+    },
+    {
+      "who": "ece",
+      "text": "Yangın uçakları yangını söndürmek için yapılmış. Öz onları uçurmaya devam ediyor, çünkü durmaları arıza. Yangın olmasa da su döküyorlar."
+    }
+  ],
+  "radio": [
+    {
+      "on": "mapStart",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Maçka yolundayız komutanım. Görüş elli metre. Saat yönleriyle vereceğim."
+        },
+        {
+          "who": "koca",
+          "text": "Hazırız komutanım!"
+        }
+      ]
+    },
+    {
+      "on": "section:Orman İçi",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Orman içindeyiz komutanım. Ağaçların üstü sırılsıklam; yangın uçakları buradan geçmiş."
+        }
+      ]
+    },
+    {
+      "on": "section:Kaya Manastırı",
+      "lines": [
+        {
+          "who": "ece",
+          "text": "Saat 3 istikametinde, kayalığın içinde eski bir manastır var. Öz ona dokunmamış: taşta ağa bağlanacak bir şey yok."
+        }
+      ]
+    },
+    {
+      "on": "section:Uçurum",
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Uçurumun kenarındayız! Aşağısı sis dolu, dibini görmek mümkün değil!"
+        }
+      ]
+    },
+    {
+      "on": "section:Yangın Şeridi",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Yangın şeridindeyiz komutanım. Yangın uçakları burayı tek bir koridor gibi kullanıyor; sırayla geçip su bırakıyorlar."
+        }
+      ]
+    },
+    {
+      "on": "section:Onarım",
+      "lines": [
+        {
+          "who": "usta",
+          "text": "İnin, kanadı silin çocuklar. Sisin arkasında büyük bir motor sesi var; dört motorlu."
+        }
+      ]
+    },
+    {
+      "on": "bossAppear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Su Bombacısı uçurumun üstünden geliyor komutanım! Zonguldak'takinden büyük, perdeleri daha geniş. Hasarsız yaklaşmamız gerekiyor!"
+        },
+        {
+          "who": "caylak",
+          "text": "Perde uçurumdan aşağı şelale gibi akıyor komutanım! İçinden geçmeyin, kenarından!"
+        }
+      ]
+    },
+    {
+      "on": "bossHalf",
+      "lines": [
+        {
+          "who": "ece",
+          "text": "Motorları gitti, tank açıkta. Alçalıyor; uçurumun kenarına çok yaklaşıyor."
+        }
+      ]
+    },
+    {
+      "on": "bossDown",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Su Bombacısı düştü komutanım. Uçurumun dibindeki dereye indi."
+        },
+        {
+          "who": "koca",
+          "text": "*bir nefes gecikiyor* ...Ha. Ha ha ha ha! Vadiyi temizledik komutanım!"
+        }
+      ]
+    },
+    {
+      "on": "mapClear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Altındere temiz komutanım. Yangın şeridi sustu; vadinin yolu Çoruh'a açık."
+        }
+      ]
+    },
+    {
+      "on": "lowHp",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Komutanım gövde ağırlaştı, su almış gibi! Biraz geri, toparlanalım!"
+        }
+      ]
+    },
+    {
+      "on": "chainHigh",
+      "optional": true,
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Zincir sisin içinde bile kopmuyor komutanım! He he..."
+        }
+      ]
+    },
+    {
+      "on": "abilityFirst",
+      "optional": true,
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Özel yetenek! Sis bir anlığına aydınlandı komutanım, ağaçların gölgesi bile göründü!"
+        }
+      ]
+    }
+  ],
+  "win": [
+    {
+      "who": "ece",
+      "text": "Yangın uçaklarının depoları bomboştu. Su bitmiş, ama yine de kalkıp boş depoyla uçuyorlarmış."
+    }
+  ],
+  "lose": [
+    {
+      "who": "kontrol",
+      "text": "Su Bombacısı geçidi tutuyor komutanım. Önce motorlar; motorsuz kalınca perdeleri seyrekleşiyor."
+    },
+    {
+      "who": "usta",
+      "text": "Sis kalkmaz, biz de kalkmayız sanmasın. Bir daha çocuklar."
+    }
+  ]
+}

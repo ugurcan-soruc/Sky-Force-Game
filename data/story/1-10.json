@@ -162,16 +162,6 @@
           "text": "Komutanım, gövde zorlanıyor. Şimşeği bekleyin, sonra vurun."
         }
       ]
-    },
-    {
-      "on": "noDamageBroken",
-      "optional": true,
-      "lines": [
-        {
-          "who": "koca",
-          "text": "Yara izleri yiğidin nişanesidir komutanım. Bugün taşıyacak çok izimiz olacak!"
-        }
-      ]
     }
   ],
   "win": [

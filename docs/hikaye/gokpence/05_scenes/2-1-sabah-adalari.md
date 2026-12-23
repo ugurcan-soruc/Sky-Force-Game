@@ -147,8 +147,6 @@ Durum: **Claude yazdı, kullanıcının üslubuyla; kullanıcı onayladı (2026-
 -Çaylak: Onarım paketi! Alın komutanım, uçak teşekkür ediyor!
 - `lowHp` · **Koca:**
 -Koca: Komutanım, gövde zorlanıyor. Adaya inip nefeslenelim!
-- `noDamageBroken` · **Koca:**
--Koca: Yara izleri yiğidin nişanesidir komutanım. Takımada'nın ilk izi bu!
 
 ## Görev sonu raporu
 
@@ -159,7 +157,7 @@ Durum: **Claude yazdı, kullanıcının üslubuyla; kullanıcı onayladı (2026-
 >
 > **ÇAYLAK:** *eğik rotorlunun kameradaki görüntüsünü tableti üstünde büyütüyor* Komutanım, bakın, pervanenin dönüş açısı... Neyse, akşam anlatırım! He he...
 >
-> **KOCA:** Akşam çorba var, anlatırsın çaylak!
+> **KOCA:** Akşam ızgara balık var, anlatırsın çaylak!
 >
 > **USTA:** Şükür.
 
@@ -176,7 +174,7 @@ Durum: **Claude yazdı, kullanıcının üslubuyla; kullanıcı onayladı (2026-
 > Yeni hangarın ilk akşamında Koca, kıyıdaki gibi uzun bir sofra kurdu. Pencereden adaların ışıksız siluetleri görünüyordu.
 > Çaylak eğik rotorluları anlattı, Koca kahkaha attı, Usta herkesin bardağını doldurdu. Sonra Kontrol, yemeğin ortasında kalemini bıraktı ve Ece'ye döndü.
 > "Defterde ne var doktor?" dedi. "Bu kadar önemli olan ne?"
-> Ece bir süre çorbasına baktı. "Örneklerin nereden kesildiği," dedi. "Hangisi nereden geldi, ne kadar büyük bir parçadan alındı. Kazı ekibinin bütün notları o defterin arkasına yapıştırılmıştı. Ben geminin kaydını da kendi elimle tutuyordum."
+> Ece bir süre tabağındaki balığa baktı. "Örneklerin nereden kesildiği," dedi. "Hangisi nereden geldi, ne kadar büyük bir parçadan alındı. Kazı ekibinin bütün notları o defterin arkasına yapıştırılmıştı. Ben geminin kaydını da kendi elimle tutuyordum."
 > "Peki kraterde ne var?" diye sordu Çaylak.
 > Ece cevap vermedi. Kaşığını tabağın kenarına bıraktı, hizaladı, yeniden hizaladı.
-> "Defteri bulunca konuşuruz," dedi Usta. Sonra Çaylak'ın tabağına bir kepçe daha çorba koydu.
+> "Defteri bulunca konuşuruz," dedi Usta. Sonra Çaylak'ın tabağına bir balık daha koydu.
