@@ -110,14 +110,13 @@ export const GROUND_PALETTE = {
   KIZIL_BANK: '#877d5b',
   IRRIG: '#5f8a3a',
   IRRIG_B: '#7f9a48',
-  // Tuz Gölü: kabuk ekranda ~ #e8e6e0 (eski renk pozlamayla 1'i aşıp kırpılıyordu: çatlak, levha, kenar hepsi tek düz beyaz, pus gibi);
-  // çatlak #aca699, Dunaliella pembesi #d29490 / #b5706f, sığ tuzlu su #a3bdbb, çamur #7f705a
-  TUZ_A: '#b4b8a2',
-  TUZ_B: '#919484',
-  TUZ_CRACK: '#6a6c60',
-  TUZ_PINK: '#8e5f5a',
-  TUZ_PINK_DEEP: '#724e4b',
-  TUZ_BRINE: '#637d77',
+  // Tuz Gölü: gerçek gölün havadan görünüşü (yılın çoğunda ~40 cm su): beyaz tuz bankı, süt beyazı sığlık, soluk turkuaz su,
+  // Dunaliella pembesi, leylak-mavi gökyüzü yansıması; TUZ_MUD yalnız göl kıyısındaki ıslak şerit
+  TUZ_BANK: '#b9c0b8',
+  TUZ_MILK: '#93a7a2',
+  TUZ_BRINE: '#6c8e92',
+  TUZ_PINK: '#9c8081',
+  TUZ_SKY: '#7f8da0',
   TUZ_MUD: '#534f42',
   // Kapadokya tüfü: krem (Kavak ignimbiriti) ve pembe (Zelve), ekranda ~ #ecdcc8 / #ddbaa3, bozkırdan açık (eskisi kırpılıp beyaz)
   TUFF_CREAM: '#bfbe8e',
@@ -706,13 +705,22 @@ void main() {
   // nehir suyu: hava tonu/bölge tonundan kısmen muaf tutulur (kızıl bozkır tonunda su kahveye dönmesin)
   vec3 riverCol = vec3(0.0);
   float riverK = 0.0;
+  // Tuz Gölü suyu: krater ve yanık izi taşımaz, toz pusuyla sararmaz
+  float lakeK = 0.0;
   // Kızılırmak yatakları üst üste biner (geniş yatak + ana kol): kıyı uzaklığı ve derinlik birleşimden, iç kenar çizgisi oluşmaz
   float kzFd = 99.0;
   float kzDepth = 0.0;
   float kzK = 0.0;
   float kzDone = 0.0;
+  // Tuz Gölü adaları (göl içindeki çeşit 0 tuz): kıyı uzaklığı yumuşak birleşimden, üst üste binen elipsler tek düzensiz ada olur
+  float isFd = 99.0;
   for (int i = 0; i < NF; i++) {
     vec4 fa = uFeat[i];
+    if (fa.w > 1.95 && fa.w < 2.05) {
+      float sd = featDist(fa, uFeatB[i], p);
+      float sm = max(2.5 - abs(isFd - sd), 0.0);
+      isFd = min(isFd, sd) - sm * sm * 0.1;
+    }
     if (fa.w < 1.05 || fa.w > 1.5) continue;
     float kd = featDist(fa, uFeatB[i], p);
     kzFd = min(kzFd, kd);
@@ -721,6 +729,8 @@ void main() {
   for (int i = 0; i < NF; i++) {
     vec4 fa = uFeat[i];
     if (fa.w < 0.5) continue;
+    // göl içindeki ada göl dalında çizildi
+    if (lakeK > 0.0 && fa.w > 1.95 && fa.w < 2.05) continue;
     vec4 fb = uFeatB[i];
     // görünüm çeşidi (TerrainFeature.style): tür kodunun ondalığı; 0 = varsayılan görünüm
     float sty = floor(fract(fa.w) * 10.0 + 0.5);
@@ -789,28 +799,46 @@ void main() {
       // tuz gölü: beyaz kabuk, çokgen çatlaklar, kenarda pembe tuzlu su lekeleri, çevresinde kabuklanmış toprak
       float inS = 1.0 - smoothstep(-0.3, 0.3, fd + (n2.r - 0.5) * 1.4);
       if (sty > 0.5) {
-        // Tuz Gölü (çeşit 1): bembeyaz kabuk, ince çokgen çatlak ağı, düzensiz pembe-macenta (alg) sığ havuzlar (ıslak parlaklık),
-        // kenarda süt-turkuaz tuzlu su, beyaz kenarlı zeytin-kahve çamur adacıkları; hava tonundan kısmen muaf (sararmasın)
-        vec3 tz = mix(C_TUZ_B, C_TUZ_A, clamp(n1.r * 0.7 + n3.g * 0.5, 0.0, 1.0));
-        vec2 tp = saltPlates(p * 0.9 + (n1.rg - 0.5) * 0.6, 0.9 * GCL, kk);
-        tz *= 0.97 + 0.04 * tp.y;
-        tz = mix(tz, C_TUZ_CRACK, (1.0 - smoothstep(0.015, 0.05, tp.x)) * 0.8);
-        float inner = smoothstep(2.0, 7.0, -fd);
-        // pembe alg havuzları: geniş ölçekli fbm'den birkaç büyük, düzensiz havuz (eski hücresel gürültü ~1 birimlik sık benek yapıyordu)
-        float pinkF = n0.g * 0.6 + n1.g * 0.45 + (n2.r - 0.5) * 0.1;
-        float pink = smoothstep(0.62, 0.67, pinkF) * inner;
-        vec3 pool = mix(C_TUZ_PINK, C_TUZ_PINK_DEEP, smoothstep(0.68, 0.8, pinkF));
-        pool *= 1.0 + 0.1 * (n3.g - 0.5);
-        tz = mix(tz, pool, pink);
-        // çamur adacıkları: seyrek, büyük, beyaz tuz halkalı
-        float mudR = n0.r * 0.6 + n1.r * 0.5;
-        float mud = smoothstep(0.84, 0.88, mudR) * inner * (1.0 - pink);
-        tz = mix(tz, C_TUZ_A, smoothstep(0.79, 0.84, mudR) * inner * (1.0 - pink) * 0.8);
-        tz = mix(tz, C_TUZ_MUD * (0.9 + 0.2 * n3.g), mud);
-        tz = mix(tz, C_TUZ_BRINE, (1.0 - smoothstep(0.5, 4.0, -fd + (n2.r - 0.5) * 2.0)) * smoothstep(0.38, 0.6, n1.g) * 0.85);
+        // Tuz Gölü (çeşit 1): kurumuş kabuk değil, tuz tabanlı sığ göl. Geniş ve yumuşak renk geçişleri (süt beyazı sığlık, turkuaz su,
+        // pembe alg), gökyüzü yansıması, hafif dalgacık ve su üstünde kalan beyaz tuz bankları; çatlak ve levha yok.
+        // lf: gürültü dokusunun 37 birimlik tekrarını kıran çok geniş dalgalar (~135 ve ~78 birim; KP parçada tam tur, ek yerinde sürekli)
+        float ly = 6.2831853 * (kk + p.y / GCL) / KP;
+        float lf1 = sin(ly * 11.0 + p.x * 0.13 + n0.r * 2.5);
+        float lf2 = sin(ly * 17.0 - p.x * 0.1 + 1.7 + n0.g * 2.5);
+        float dep = 0.57 + lf1 * 0.12 + (n0.g - 0.5) * 0.55 + (n1.g - 0.5) * 0.18 + (n2.r - 0.5) * 0.03;
+        vec3 tz = mix(C_TUZ_MILK, C_TUZ_BRINE, smoothstep(0.34, 0.72, dep));
+        tz = mix(tz, C_TUZ_PINK, smoothstep(0.15, 1.05, lf2 * 0.75 + (n0.r - 0.5) * 1.1 + (n1.r - 0.5) * 0.25) * 0.6);
+        // gökyüzü yansıması: yatay uzayan yumuşak şeritler (v parça boyunda tam tur atar)
+        vec4 fl = texture2D(uNoise, vec2(p.x * 0.035 + (n1.r - 0.5) * 0.1, p.y * 2.0 / GCL));
+        tz = mix(tz, C_TUZ_SKY, smoothstep(0.4, 0.75, fl.r * 0.7 + n1.b * 0.3) * 0.22);
+        // dalgacık: ince, düşük karşıtlık (düşman mermisi okunur kalsın), esintili yamalarda belirgin
+        float rip = sin(p.y * YK * 46.0 + p.x * 0.7 + n1.r * 9.0 + n2.g * 5.0);
+        float gust = smoothstep(0.4, 0.65, fl.g * 0.6 + n2.b * 0.4);
+        tz *= 1.0 + rip * (0.015 + 0.045 * gust);
+        // tuz bankı: sığ yerde su üstüne çıkan beyaz tuz; suya doğru yumuşak sığlaşma, kenarında ince parlak köpük çizgisi
+        float bk = dep + (n2.g - 0.5) * 0.07 + (n3.g - 0.5) * 0.03;
+        tz = mix(tz, C_TUZ_BANK, (1.0 - smoothstep(0.33, 0.43, bk)) * 0.4);
+        // bankın hemen dışında ıslak, bir ton koyu kıyı: beyaz leke bulut değil kıyı okunsun
+        tz *= 1.0 - 0.16 * smoothstep(0.338, 0.35, bk) * (1.0 - smoothstep(0.355, 0.4, bk));
+        tz = mix(tz, C_TUZ_BANK * (0.88 + 0.12 * n3.g + 0.1 * n2.b), 1.0 - smoothstep(0.322, 0.334, bk));
+        tz = mix(tz, C_TUZ_BANK * 1.12, (1.0 - smoothstep(0.004, 0.014, abs(bk - 0.338))) * 0.7);
+        if (isFd < 4.5) {
+          // kuru ada: çokgen çatlaklı beyaz kabuk; kıyısı gürültüyle girintili, suya sütbeyaz sığlıkla iner, kenarı ıslak (bir ton koyu)
+          float ie = isFd + (n1.r - 0.5) * 1.6 + (n2.r - 0.5) * 1.6 + (n3.g - 0.5) * 0.5;
+          tz = mix(tz, C_TUZ_MILK * 1.05, (1.0 - smoothstep(0.2, 2.4, ie)) * 0.5);
+          tz *= 1.0 - 0.2 * (1.0 - smoothstep(0.15, 0.9, ie));
+          vec2 pl = saltPlates(p * 0.6 + (n1.rg - 0.5) * 0.6, 0.6 * GCL, kk);
+          float dry = 1.0 - smoothstep(-1.5, -0.1, ie);
+          vec3 crustC = C_TUZ_BANK * vec3(1.0, 0.97, 0.9) * (0.76 + 0.14 * pl.y + 0.1 * n2.b);
+          crustC *= 1.0 - 0.5 * (1.0 - smoothstep(0.02, 0.1, pl.x)) * (0.3 + 0.7 * dry);
+          crustC *= 0.74 + 0.26 * dry;
+          tz = mix(tz, crustC, 1.0 - smoothstep(-0.12, 0.1, ie));
+          tz = mix(tz, C_TUZ_BANK * 1.12, (1.0 - smoothstep(0.03, 0.12, abs(ie - 0.1))) * 0.7);
+        }
+        lakeK = max(lakeK, inS);
         // kıyı: dar tuz kabuğu geçişi (eskisi 3,5 birimlik soluk hâle, sis gibi) ve kabuğun hemen dışında ıslak koyu çamur şeridi
         float crustT = (1.0 - smoothstep(0.0, 1.8, fd)) * (1.0 - inS);
-        col = mix(col, mix(col, C_TUZ_B, 0.5), crustT * 0.4);
+        col = mix(col, mix(col, C_TUZ_BANK, 0.5), crustT * 0.4);
         col = mix(col, C_TUZ_MUD, (1.0 - smoothstep(0.1, 0.9, abs(fd - 0.5))) * (1.0 - inS) * 0.45);
         col = mix(col, tz, inS);
         if (inS > riverK) {
@@ -939,7 +967,7 @@ void main() {
 
   // ------------------------------------------------ savaş izleri: bomba kraterleri (kümeli) ve yanık lekeleri
   // yanık alanlar: geniş, düzensiz kararmış toprak/kül yamaları (kenarı gürültüyle tırtıklı, çekirdek daha koyu)
-  float bn = smoothstep(BURN_LO, BURN_HI, burnF + (n3.g - 0.5) * 0.10) * landW * (1.0 - road * 0.7);
+  float bn = smoothstep(BURN_LO, BURN_HI, burnF + (n3.g - 0.5) * 0.10) * landW * (1.0 - road * 0.7) * (1.0 - lakeK);
   float bcore = smoothstep(BURN_HI - 0.02, BURN_HI + 0.10, burnF + (n2.g - 0.5) * 0.10);
   vec3 burnCol = mix(C_BURN, C_ASH, smoothstep(0.55, 0.92, n2.b) * 0.55) * (0.80 + 0.40 * n3.g) * (1.0 - 0.30 * bcore);
   // Bozkır: açık zeminde siyah yanık/is lekeleri ekranı benekliyor, koyu düşmanla karışıyordu; yarı şiddette ve küllü
@@ -974,7 +1002,7 @@ void main() {
   // bomba kraterleri: seyrek ama büyük (çap ~3-7); koyu çukur, açık püskürme halkası/ışınları, çevresinde yanık is hâlesi, yanında uydu kraterler
   float crDeep;
   vec4 cf = craterField(p, kk, (n1.rg - 0.5) * 0.9, (n2.r - 0.5) * 0.30 + (n3.g - 0.5) * 0.12, crDeep);
-  float cg = mix(0.25, 1.0, smoothstep(0.20, 0.45, n0.r)) * landW;
+  float cg = mix(0.25, 1.0, smoothstep(0.20, 0.45, n0.r)) * landW * (1.0 - lakeK);
   col = mix(col, C_SOOT * (0.85 + 0.30 * n3.g), cf.w * CR_SOOT * cg * warK);
   col = mix(col, C_EJECTA * (0.85 + 0.30 * n2.r), cf.z * CR_EJECTA * cg);
   col = mix(col, C_EJECTA * 1.15, cf.y * 0.55 * cg);
@@ -991,7 +1019,7 @@ void main() {
   float wLum = dot(col, vec3(0.299, 0.587, 0.114));
   col = mix(vec3(wLum), col, WAR_SAT) * WAR_TINT;
   col = mix(col, C_HAZE / max(dot(C_HAZE, vec3(0.299, 0.587, 0.114)), 0.001) * max(wLum, 0.02), WAR_HAZE);
-  col = mix(col, riverCol * mix(vec3(1.0), uGrade.xyz, 0.3), riverK * 0.65);
+  col = mix(col, riverCol * mix(vec3(1.0), uGrade.xyz, 0.3), riverK * mix(0.65, 0.9, lakeK));
 
   // ------------------------------------------------ tepe gölgelendirmesi (hillshade x vadi AO)
   // Kızılırmak su yüzeyi düzdür: yatağın yamaç gölgesi suya binmez (iki kıyı boyunca koyu bant tekerlek izi gibi duruyordu)

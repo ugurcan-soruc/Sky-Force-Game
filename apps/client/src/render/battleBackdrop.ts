@@ -1,6 +1,6 @@
 import type { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import type { Scene } from '@babylonjs/core/scene';
-import { Rng, coastHeight, landDist } from '@gokpence/shared';
+import { Rng, coastHeight, featureKindDist, landDist } from '@gokpence/shared';
 import { blobTexture, dyn, finish, flush, fract, makeLayer, smooth, type ChunkListener, type Layer } from './warAmbience';
 
 /**
@@ -61,7 +61,8 @@ export interface ScorchEnv {
   height: (x: number, z: number) => number;
 }
 
-const DEFAULT_ENV: ScorchEnv = { land: (x, z) => landDist(x, z), height: (x, z) => coastHeight(x, z) };
+// Tuz Gölü'nün suyu (3-3) ne kara ne açık deniz sayılır: 0 döner, üstüne krater, yer ateşi ya da yağ lekesi konmaz
+const DEFAULT_ENV: ScorchEnv = { land: (x, z) => (featureKindDist('salt', x, z) < 0 ? 0 : landDist(x, z)), height: (x, z) => coastHeight(x, z) };
 
 /**
  * Parçanın leke planı: karada 2-4 krater, denizde 0-1 yağ lekesi. Aynı indeks = aynı liste; z parça aralığında,

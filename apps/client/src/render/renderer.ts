@@ -3127,6 +3127,8 @@ export class Renderer {
     this.hemiLight.intensity = hemiI;
     if (PERF_ON) tf = perfLap('frame.terrain', tf);
     this.water.setWide(this.camMode === 'menu');
+    // menüden oyuna geçerken kamera hâlâ eğik: uzatma geçiş bitene kadar kalır
+    this.terrain.setWide(this.camMode === 'menu' || (this.camMode === 'game' && this.blend < 1));
     this.water.update(this.anchorZ, this.time, this.camera.position, FOG, 0);
     if (PERF_ON) tf = perfLap('frame.water', tf);
     this.clouds.update(this.anchorZ, devFlags.clouds * this.sky.cloudDensity, dt, this.occ, this.occN);

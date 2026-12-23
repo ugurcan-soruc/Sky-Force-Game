@@ -6,7 +6,7 @@ import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
 import type { Scene } from '@babylonjs/core/scene';
-import { Rng, coastHeight, landDist } from '@gokpence/shared';
+import { Rng, coastHeight, featureKindDist, landDist } from '@gokpence/shared';
 
 /**
  * Savaş bölgesi ortamı: yanan enkaz/ev/kule/tekne üstünde alev + yükselen duman sütunu, karada yer ateşleri,
@@ -152,7 +152,8 @@ export interface WarEnv {
   height: (x: number, z: number) => number;
 }
 
-const DEFAULT_ENV: WarEnv = { land: (x, z) => landDist(x, z), height: (x, z) => coastHeight(x, z) };
+// Tuz Gölü'nün suyu (3-3) ne kara ne açık deniz sayılır: 0 döner, üstüne krater, yer ateşi ya da yağ lekesi konmaz
+const DEFAULT_ENV: WarEnv = { land: (x, z) => (featureKindDist('salt', x, z) < 0 ? 0 : landDist(x, z)), height: (x, z) => coastHeight(x, z) };
 
 /** Bir parçanın en çok kaç kaynak üretebileceği (yoğunluğa göre). */
 export function warChunkCap(density: number): number {
