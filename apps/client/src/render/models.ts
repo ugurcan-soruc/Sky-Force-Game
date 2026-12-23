@@ -1215,6 +1215,40 @@ export type DecorKind =
   | 'fruitTree'
   | 'tamarisk'
   | 'steppeShrub'
+  // Karadeniz (Bölüm 4; dekor_karadeniz.py): ladin, kayın, kızılağaç, fındık, ormangülü ve yer yapıları (shared ForestPropKind)
+  | 'spruce'
+  | 'beech'
+  | 'alder'
+  | 'hazel'
+  | 'rhododendron'
+  | 'yayla_house'
+  | 'serender'
+  | 'monastery'
+  | 'dam_wall'
+  | 'cable_pylon'
+  | 'mine_tower'
+  | 'tea_factory'
+  // Bölüm 4 gerçek yer işaretleri (dekor_karadeniz_yer.py; shared ForestLandmarkKind)
+  | 'mine_adit'
+  | 'coal_cart'
+  | 'coal_pier'
+  | 'tea_hill'
+  | 'tea_harvest'
+  | 'tea_cableway'
+  | 'tunnel_portal'
+  | 'viaduct'
+  | 'hazel_harvest'
+  | 'paraglider'
+  | 'twin_mosque'
+  | 'lake_pier'
+  | 'aqueduct'
+  | 'log_pile'
+  | 'fire_tower'
+  | 'switchyard'
+  | 'dam_rockfill'
+  | 'dam_arch'
+  | 'cable_wreck'
+  | 'yayla_herd'
   // üs çevresi (dekor_cevre.py; bkz. shared BASE_RING)
   | 'ruinCoast'
   | 'ruinIslands'
@@ -1281,6 +1315,40 @@ const DECOR_FIT: Record<DecorKind, { height?: number; length?: number }> = {
   fruitTree: { height: 1.9 },
   tamarisk: { height: 1.1 },
   steppeShrub: { height: 0.35 },
+  spruce: { height: 3.8 },
+  beech: { height: 2.9 },
+  alder: { height: 2.6 },
+  hazel: { height: 1.4 },
+  rhododendron: { height: 0.6 },
+  // taban ölçüleri shared terrain.ts PROP_HALF ile aynı
+  yayla_house: { length: 3.4 },
+  serender: { length: 2.4 },
+  monastery: { length: 13 },
+  dam_wall: { length: 18 },
+  // teleferik: kablo boyu direk aralığıdır (haritada 12 birimde bir), hat kesintisiz görünür
+  cable_pylon: { length: 12 },
+  mine_tower: { length: 8 },
+  tea_factory: { length: 8 },
+  mine_adit: { length: 9 },
+  coal_cart: { length: 6.5 },
+  coal_pier: { length: 12 },
+  tea_hill: { length: 13 },
+  tea_harvest: { length: 4.2 },
+  tea_cableway: { length: 9 },
+  tunnel_portal: { length: 14 },
+  viaduct: { length: 12 },
+  hazel_harvest: { length: 6 },
+  paraglider: { length: 2.8 },
+  twin_mosque: { length: 6.5 },
+  lake_pier: { length: 5.5 },
+  aqueduct: { length: 13 },
+  log_pile: { length: 4 },
+  fire_tower: { length: 4 },
+  switchyard: { length: 7 },
+  dam_rockfill: { length: 20 },
+  dam_arch: { length: 22 },
+  cable_wreck: { length: 10 },
+  yayla_herd: { length: 5.5 },
   ruinCoast: { length: 5 },
   ruinIslands: { length: 5 },
   ruinSteppe: { length: 5 },

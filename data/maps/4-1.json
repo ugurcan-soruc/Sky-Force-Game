@@ -10,6 +10,7 @@
   },
   "theme": {
     "sky": "morning",
+    "mist": true,
     "coast": {
       "offset": -400,
       "amp": 0.4,
@@ -22,9 +23,16 @@
       "rocks": 1.2,
       "piers": 0,
       "conifer": 0.75
-    }
+    },
+    "groundGrade": [
+      0.8,
+      0.94,
+      0.84,
+      0.94
+    ]
   },
   "terrain": {
+    "flora": "blacksea",
     "coast": [
       {
         "at": 0,
@@ -60,8 +68,192 @@
       }
     ],
     "features": [
-      { "kind": "river", "at": 700, "l": 260, "x": 6, "w": 3, "amp": 3, "ph": 0.5 },
-      { "kind": "bridge", "at": 830, "l": 3, "x": 7.8, "w": 12 }
+      {
+        "kind": "river",
+        "at": 700,
+        "l": 260,
+        "x": 6,
+        "w": 3,
+        "amp": 3,
+        "ph": 0.5,
+        "style": 2
+      },
+      {
+        "kind": "bridge",
+        "at": 830,
+        "l": 3,
+        "x": 7.8,
+        "w": 12
+      }
+    ],
+    "props": [
+      {
+        "kind": "yayla_house",
+        "at": 118,
+        "x": 9
+      },
+      {
+        "kind": "serender",
+        "at": 126,
+        "x": 10.5
+      },
+      {
+        "kind": "yayla_house",
+        "at": 262,
+        "x": -9.5
+      },
+      {
+        "kind": "log_pile",
+        "at": 300,
+        "x": 9.5
+      },
+      {
+        "kind": "log_pile",
+        "at": 420,
+        "x": -9.5
+      },
+      {
+        "kind": "log_pile",
+        "at": 500,
+        "x": 10
+      },
+      {
+        "kind": "tunnel_portal",
+        "at": 540,
+        "x": -8.5,
+        "rot": 3.1416
+      },
+      {
+        "kind": "viaduct",
+        "at": 550,
+        "x": -8.5
+      },
+      {
+        "kind": "viaduct",
+        "at": 562,
+        "x": -8.5
+      },
+      {
+        "kind": "viaduct",
+        "at": 574,
+        "x": -8.5
+      },
+      {
+        "kind": "viaduct",
+        "at": 586,
+        "x": -8.5
+      },
+      {
+        "kind": "viaduct",
+        "at": 598,
+        "x": -8.5
+      },
+      {
+        "kind": "viaduct",
+        "at": 610,
+        "x": -8.5
+      },
+      {
+        "kind": "viaduct",
+        "at": 622,
+        "x": -8.5
+      },
+      {
+        "kind": "tunnel_portal",
+        "at": 632,
+        "x": -8.5
+      },
+      {
+        "kind": "tunnel_portal",
+        "at": 740,
+        "x": -8.5,
+        "rot": 3.1416
+      },
+      {
+        "kind": "viaduct",
+        "at": 750,
+        "x": -8.5
+      },
+      {
+        "kind": "viaduct",
+        "at": 762,
+        "x": -8.5
+      },
+      {
+        "kind": "viaduct",
+        "at": 774,
+        "x": -8.5
+      },
+      {
+        "kind": "viaduct",
+        "at": 786,
+        "x": -8.5
+      },
+      {
+        "kind": "viaduct",
+        "at": 798,
+        "x": -8.5
+      },
+      {
+        "kind": "viaduct",
+        "at": 810,
+        "x": -8.5
+      },
+      {
+        "kind": "viaduct",
+        "at": 822,
+        "x": -8.5
+      },
+      {
+        "kind": "viaduct",
+        "at": 834,
+        "x": -8.5
+      },
+      {
+        "kind": "viaduct",
+        "at": 846,
+        "x": -8.5
+      },
+      {
+        "kind": "viaduct",
+        "at": 858,
+        "x": -8.5
+      },
+      {
+        "kind": "viaduct",
+        "at": 870,
+        "x": -8.5
+      },
+      {
+        "kind": "viaduct",
+        "at": 882,
+        "x": -8.5
+      },
+      {
+        "kind": "viaduct",
+        "at": 894,
+        "x": -8.5
+      },
+      {
+        "kind": "viaduct",
+        "at": 906,
+        "x": -8.5
+      },
+      {
+        "kind": "viaduct",
+        "at": 918,
+        "x": -8.5
+      },
+      {
+        "kind": "viaduct",
+        "at": 930,
+        "x": -8.5
+      },
+      {
+        "kind": "tunnel_portal",
+        "at": 940,
+        "x": -8.5
+      }
     ]
   },
   "sections": [

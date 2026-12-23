@@ -25,6 +25,7 @@
     }
   },
   "terrain": {
+    "flora": "blacksea",
     "coast": [
       {
         "at": 0,
@@ -60,9 +61,51 @@
       }
     ],
     "features": [
-      { "kind": "river", "at": 0, "l": 620, "x": -5, "w": 4, "amp": 4, "ph": 1.3 },
-      { "kind": "river", "at": 420, "l": 120, "x": -5, "w": 14, "amp": 4, "ph": 1.3 },
-      { "kind": "bridge", "at": 300, "l": 3, "x": -9.6, "w": 12 }
+      {
+        "kind": "river",
+        "at": 0,
+        "l": 760,
+        "x": -5,
+        "w": 4,
+        "amp": 4,
+        "ph": 1.3,
+        "style": 2
+      },
+      {
+        "kind": "river",
+        "at": 480,
+        "l": 132,
+        "x": -5,
+        "w": 14,
+        "amp": 4,
+        "ph": 1.3,
+        "style": 3
+      },
+      {
+        "kind": "bridge",
+        "at": 300,
+        "l": 3,
+        "x": -9.6,
+        "w": 12
+      }
+    ],
+    "props": [
+      {
+        "kind": "log_pile",
+        "at": 360,
+        "x": 9.5
+      },
+      {
+        "kind": "dam_rockfill",
+        "at": 612,
+        "x": -2.3,
+        "rot": 3.1416
+      },
+      {
+        "kind": "switchyard",
+        "at": 690,
+        "x": 8.5
+      }
     ]
   },
   "sections": [

@@ -24,13 +24,14 @@
       "conifer": 0.75
     },
     "groundGrade": [
-      0.78,
-      1.1,
-      0.74,
-      1.22
+      0.86,
+      1.04,
+      0.8,
+      1.14
     ]
   },
   "terrain": {
+    "flora": "tea",
     "coast": [
       {
         "at": 0,
@@ -66,9 +67,144 @@
       }
     ],
     "features": [
-      { "kind": "field", "at": 190, "l": 150, "x": -7, "w": 9 },
-      { "kind": "field", "at": 210, "l": 140, "x": 7, "w": 9 },
-      { "kind": "river", "at": 600, "l": 300, "x": 5, "w": 3, "amp": 3, "ph": 2 }
+      {
+        "kind": "field",
+        "at": 190,
+        "l": 150,
+        "x": -7,
+        "w": 9,
+        "style": 2
+      },
+      {
+        "kind": "field",
+        "at": 210,
+        "l": 140,
+        "x": 7,
+        "w": 9,
+        "style": 2
+      },
+      {
+        "kind": "field",
+        "at": 400,
+        "l": 80,
+        "x": -7.5,
+        "w": 8,
+        "style": 2
+      },
+      {
+        "kind": "river",
+        "at": 600,
+        "l": 300,
+        "x": 5,
+        "w": 3,
+        "amp": 3,
+        "ph": 2,
+        "style": 2
+      },
+      {
+        "kind": "bridge",
+        "at": 760,
+        "l": 3,
+        "x": 7.4,
+        "w": 12
+      }
+    ],
+    "props": [
+      {
+        "kind": "tea_hill",
+        "at": 100,
+        "x": 10.5
+      },
+      {
+        "kind": "tea_hill",
+        "at": 158,
+        "x": -10.5
+      },
+      {
+        "kind": "serender",
+        "at": 180,
+        "x": 9
+      },
+      {
+        "kind": "tea_harvest",
+        "at": 230,
+        "x": -8
+      },
+      {
+        "kind": "tea_cableway",
+        "at": 262,
+        "x": 8
+      },
+      {
+        "kind": "tea_harvest",
+        "at": 305,
+        "x": 8
+      },
+      {
+        "kind": "yayla_house",
+        "at": 350,
+        "x": 9.5
+      },
+      {
+        "kind": "tea_hill",
+        "at": 366,
+        "x": -10.5
+      },
+      {
+        "kind": "tea_hill",
+        "at": 385,
+        "x": 10.5
+      },
+      {
+        "kind": "tea_cableway",
+        "at": 425,
+        "x": 8
+      },
+      {
+        "kind": "tea_harvest",
+        "at": 445,
+        "x": -6
+      },
+      {
+        "kind": "tea_harvest",
+        "at": 500,
+        "x": 8.5
+      },
+      {
+        "kind": "tea_factory",
+        "at": 520,
+        "x": 8.5
+      },
+      {
+        "kind": "tea_hill",
+        "at": 575,
+        "x": -10.5
+      },
+      {
+        "kind": "tea_hill",
+        "at": 700,
+        "x": -10.5
+      },
+      {
+        "kind": "tea_cableway",
+        "at": 740,
+        "x": -8
+      },
+      {
+        "kind": "switchyard",
+        "at": 930,
+        "x": 8.5
+      },
+      {
+        "kind": "tea_hill",
+        "at": 985,
+        "x": 10.5
+      },
+      {
+        "kind": "tea_hill",
+        "at": 1030,
+        "x": -10.5
+      }
     ]
   },
   "sections": [
@@ -272,10 +408,11 @@
     },
     {
       "at": 362,
-      "enemy": "fire_plane",
+      "enemy": "leaf_drone",
       "pattern": "pair",
-      "count": 2,
-      "x": -3
+      "count": 4,
+      "x": -3,
+      "width": 10
     },
     {
       "at": 382,
@@ -347,10 +484,11 @@
     },
     {
       "at": 462,
-      "enemy": "fire_plane",
+      "enemy": "leaf_drone",
       "pattern": "stagger",
-      "count": 2,
+      "count": 4,
       "x": 0,
+      "width": 10,
       "entry": "arc"
     },
     {
@@ -422,10 +560,11 @@
     },
     {
       "at": 542,
-      "enemy": "fire_plane",
+      "enemy": "leaf_drone",
       "pattern": "pair",
-      "count": 2,
-      "x": 3
+      "count": 4,
+      "x": 3,
+      "width": 10
     },
     {
       "at": 546,
@@ -487,10 +626,11 @@
     },
     {
       "at": 622,
-      "enemy": "fire_plane",
+      "enemy": "leaf_drone",
       "pattern": "line",
-      "count": 2,
-      "x": 5
+      "count": 4,
+      "x": 5,
+      "width": 10
     },
     {
       "at": 626,
@@ -515,11 +655,12 @@
     },
     {
       "at": 662,
-      "enemy": "fire_plane",
+      "enemy": "leaf_drone",
       "pattern": "pair",
-      "count": 2,
+      "count": 4,
       "x": 5,
-      "drop": "heal"
+      "drop": "heal",
+      "width": 10
     },
     {
       "at": 666,
@@ -583,10 +724,11 @@
     },
     {
       "at": 742,
-      "enemy": "fire_plane",
+      "enemy": "leaf_drone",
       "pattern": "line",
-      "count": 2,
-      "x": -5
+      "count": 4,
+      "x": -5,
+      "width": 10
     },
     {
       "at": 746,
@@ -619,10 +761,11 @@
     },
     {
       "at": 782,
-      "enemy": "fire_plane",
+      "enemy": "leaf_drone",
       "pattern": "pair",
-      "count": 2,
+      "count": 4,
       "x": 5,
+      "width": 10,
       "entry": "arc"
     },
     {
@@ -655,10 +798,11 @@
     },
     {
       "at": 822,
-      "enemy": "fire_plane",
+      "enemy": "leaf_drone",
       "pattern": "stagger",
-      "count": 2,
+      "count": 4,
       "x": -5,
+      "width": 10,
       "entry": "arc"
     },
     {
@@ -713,11 +857,11 @@
     },
     {
       "at": 882,
-      "enemy": "fire_plane",
+      "enemy": "leaf_drone",
       "pattern": "stagger",
-      "count": 2,
+      "count": 4,
       "x": -5,
-      "entry": "arc"
+      "width": 10
     },
     {
       "at": 902,
@@ -751,10 +895,11 @@
     },
     {
       "at": 942,
-      "enemy": "fire_plane",
+      "enemy": "leaf_drone",
       "pattern": "stagger",
-      "count": 2,
+      "count": 4,
       "x": -3,
+      "width": 10,
       "entry": "arc"
     },
     {
@@ -780,11 +925,11 @@
     },
     {
       "at": 982,
-      "enemy": "fire_plane",
+      "enemy": "leaf_drone",
       "pattern": "line",
-      "count": 2,
+      "count": 4,
       "x": 5,
-      "entry": "arc"
+      "width": 10
     },
     {
       "at": 986,

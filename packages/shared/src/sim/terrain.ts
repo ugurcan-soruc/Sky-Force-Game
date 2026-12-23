@@ -214,6 +214,50 @@ export function featureBlocksGround(x: number, z: number, r: number, structure =
     if (z < f.z0 - r - 4 || z > f.z1 + r + 4) continue;
     if (featureDist(f, x, z) < r + 0.6) return true;
   }
+  return propBlocks(x, z, r + 0.3);
+}
+
+/**
+ * Karadeniz yapılarının taban dikdörtgeni [yarı en (x), yarı boy (z)] (birim; models.ts DECOR_FIT ölçüsünde, rot 0 ya da π).
+ * Yalnız burada geçen görünüm dekoru engeldir: ağaç, ev ve kara birimi üstüne gelmez (eski türler yalnız görünüm).
+ */
+const PROP_HALF: Partial<Record<TerrainPropKind, readonly [number, number]>> = {
+  yayla_house: [1.7, 1.4],
+  serender: [1.1, 1.2],
+  monastery: [6.5, 3],
+  dam_wall: [9, 2.7],
+  cable_pylon: [0.9, 0.9],
+  mine_tower: [3.6, 4],
+  tea_factory: [4, 3.1],
+  mine_adit: [4.5, 3.4],
+  coal_cart: [0.6, 3.3],
+  coal_pier: [6, 2.3],
+  tea_hill: [6.5, 5.6],
+  tea_harvest: [2.2, 1.7],
+  tea_cableway: [4.5, 0.9],
+  tunnel_portal: [7, 4.6],
+  viaduct: [3.4, 6],
+  hazel_harvest: [3, 2.4],
+  twin_mosque: [3.3, 2.8],
+  lake_pier: [2.8, 1.2],
+  aqueduct: [6.5, 2.6],
+  log_pile: [2, 1.8],
+  fire_tower: [2, 1.3],
+  switchyard: [3.5, 2.8],
+  dam_rockfill: [10, 5.2],
+  dam_arch: [11, 4],
+  cable_wreck: [5, 2.6],
+  yayla_herd: [2.8, 1.9],
+};
+/** (x, z) çevresindeki r yarıçaplı daire bir yapının tabanına değiyor mu */
+export function propBlocks(x: number, z: number, r: number): boolean {
+  for (const p of props) {
+    const h = PROP_HALF[p.kind];
+    if (!h) continue;
+    const dx = Math.max(0, Math.abs(x - p.x) - h[0]);
+    const dz = Math.max(0, Math.abs(z - p.z) - h[1]);
+    if (dx * dx + dz * dz < r * r) return true;
+  }
   return false;
 }
 
@@ -245,10 +289,11 @@ function featureFlat(kind: TerrainFeatureKind): [number, number, number] | null 
 
 /**
  * Çeşitli nehrin (style > 0) z'deki yarı genişliği: uçlardan min(2,5·w, boy·0,3) içeride sıfırdan tam genişliğe yumuşakça açılır
- * (geniş yatak dar nehre düz kesik yerine sivrilerek bağlanır). Zemin shader'ı (`riverHW`) aynı formülü kullanır.
+ * (geniş yatak dar nehre düz kesik yerine sivrilerek bağlanır). Göl (style 3) küt ve yuvarlak uçludur: min(0,6·w, boy·0,3).
+ * Zemin shader'ı (`riverHW`) aynı formülü kullanır.
  */
 function riverTaperHalfW(f: Feature, z: number): number {
-  return (f.w / 2) * smooth(Math.min(z - f.z0, f.z1 - z) / Math.min(f.w * 2.5, (f.z1 - f.z0) * 0.3));
+  return (f.w / 2) * smooth(Math.min(z - f.z0, f.z1 - z) / Math.min(f.w * (f.style === 3 ? 0.6 : 2.5), (f.z1 - f.z0) * 0.3));
 }
 /** çeşitli nehrin yükseklik için işaretli mesafesi: daralan yatak, uçlarda yuvarlak (shader `featDist` ile aynı) */
 function riverTaperDist(f: Feature, x: number, z: number): number {

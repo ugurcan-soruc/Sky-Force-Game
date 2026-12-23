@@ -3489,10 +3489,10 @@ export class Renderer {
     const inland = biome === 'steppe' || biome === 'forest';
     this.water.mesh.setEnabled(!inland || profile.offset > -100);
     // Bozkır biyomu: Akdeniz yeşili yerine sıcak Anadolu sarı-toprak bozkır tonu; harita kendi groundGrade'ini verirse üstüne biner
-    // Orman-dağ: Karadeniz'in koyu, nemli yeşili (bozkır sarısının tersi); harita groundGrade'i yine üstüne biner
+    // Orman-dağ: yeşil çayır rengi shader'da (CAYIR_*); ton yalnız hafif soğutur, harita groundGrade'i bunun yerine geçer
     const BIOME_GRADE: Partial<Record<Biome, readonly [number, number, number, number]>> = {
       steppe: [1.14, 1.03, 0.76, 0.86],
-      forest: [0.66, 0.96, 0.6, 1.25],
+      forest: [0.86, 0.96, 0.84, 1.02],
     };
     const bm: readonly [number, number, number, number] = theme?.groundGrade ?? (biome && BIOME_GRADE[biome]) ?? [1, 1, 1, 1];
     const grade: [number, number, number, number] = [

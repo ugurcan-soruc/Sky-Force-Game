@@ -3256,7 +3256,18 @@ export class World {
         // boss bekleme konumunda sabittir ve ölene kadar ateş eder; oyuncu ekranın üstüne çıkıp önüne geçse de ateş sürer (kayan düşman yalnız arkada kalana ateş eder)
         // kara boss'u yaklaşırken ateş etmez: bekleme girişinde kaydırma durur, uçuştaki mermiler için kaçış öngörüsü ancak hold'da kesin olur
         const st = e.bossState;
-        if (st === undefined ? e.z - p.z > 2 && Math.hypot(e.x - p.x, e.z - p.z) >= ENEMY_FIRE_MIN_DIST : st === 'hold' || e.def.behavior !== 'ground') this.fireWeapons(e, dt);
+        // çok silahlı jet (yangın uçağı) da tek silahlı jetle aynı kurala uyar: geçiş başına JET_MAX_SALVOS, JET_SALVO_GAP, JET_FIRE_MIN_DIST
+        const jetW = e.def.behavior === 'pass';
+        const wait = jetW && ((e.salvos ?? 0) >= JET_MAX_SALVOS || this.time - this.jetSalvoAt < JET_SALVO_GAP);
+        const minD = jetW ? JET_FIRE_MIN_DIST : ENEMY_FIRE_MIN_DIST;
+        if (!wait && (st === undefined ? e.z - p.z > 2 && Math.hypot(e.x - p.x, e.z - p.z) >= minD : st === 'hold' || e.def.behavior !== 'ground')) {
+          const before = this.fireStats.salvos;
+          this.fireWeapons(e, dt);
+          if (jetW && this.fireStats.salvos > before) {
+            e.salvos = (e.salvos ?? 0) + 1;
+            this.jetSalvoAt = this.time;
+          }
+        }
       } else if (!silenced && fire && !e.def.weapons && p.alive && visible) {
         const tgt = p;
         const ax = tgt.x - e.x;

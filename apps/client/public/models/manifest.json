@@ -851,6 +851,246 @@
         "file": "decor/outpostForest_1.glb",
         "source": "outpostForest_1_blender.glb"
       }
+    ],
+    "spruce": [
+      {
+        "file": "decor/spruce_1.glb",
+        "source": "spruce_1_blender.glb"
+      },
+      {
+        "file": "decor/spruce_2.glb",
+        "source": "spruce_2_blender.glb"
+      },
+      {
+        "file": "decor/spruce_3.glb",
+        "source": "spruce_3_blender.glb"
+      }
+    ],
+    "beech": [
+      {
+        "file": "decor/beech_1.glb",
+        "source": "beech_1_blender.glb"
+      },
+      {
+        "file": "decor/beech_2.glb",
+        "source": "beech_2_blender.glb"
+      },
+      {
+        "file": "decor/beech_3.glb",
+        "source": "beech_3_blender.glb"
+      }
+    ],
+    "alder": [
+      {
+        "file": "decor/alder_1.glb",
+        "source": "alder_1_blender.glb"
+      },
+      {
+        "file": "decor/alder_2.glb",
+        "source": "alder_2_blender.glb"
+      }
+    ],
+    "hazel": [
+      {
+        "file": "decor/hazel_1.glb",
+        "source": "hazel_1_blender.glb"
+      },
+      {
+        "file": "decor/hazel_2.glb",
+        "source": "hazel_2_blender.glb"
+      }
+    ],
+    "rhododendron": [
+      {
+        "file": "decor/rhododendron_1.glb",
+        "source": "rhododendron_1_blender.glb"
+      },
+      {
+        "file": "decor/rhododendron_2.glb",
+        "source": "rhododendron_2_blender.glb"
+      }
+    ],
+    "yayla_house": [
+      {
+        "file": "decor/yayla_house_1.glb",
+        "source": "yayla_house_1_blender.glb"
+      },
+      {
+        "file": "decor/yayla_house_2.glb",
+        "source": "yayla_house_2_blender.glb"
+      }
+    ],
+    "serender": [
+      {
+        "file": "decor/serender_1.glb",
+        "source": "serender_1_blender.glb"
+      }
+    ],
+    "monastery": [
+      {
+        "file": "decor/monastery_1.glb",
+        "source": "monastery_1_blender.glb"
+      }
+    ],
+    "dam_wall": [
+      {
+        "file": "decor/dam_wall_1.glb",
+        "source": "dam_wall_1_blender.glb"
+      }
+    ],
+    "cable_pylon": [
+      {
+        "file": "decor/cable_pylon_1.glb",
+        "source": "cable_pylon_1_blender.glb"
+      }
+    ],
+    "mine_tower": [
+      {
+        "file": "decor/mine_tower_1.glb",
+        "source": "mine_tower_1_blender.glb"
+      }
+    ],
+    "tea_factory": [
+      {
+        "file": "decor/tea_factory_1.glb",
+        "source": "tea_factory_1_blender.glb"
+      }
+    ],
+    "mine_adit": [
+      {
+        "file": "decor/mine_adit_1.glb",
+        "source": "mine_adit_1_blender.glb"
+      }
+    ],
+    "coal_cart": [
+      {
+        "file": "decor/coal_cart_1.glb",
+        "source": "coal_cart_1_blender.glb"
+      }
+    ],
+    "coal_pier": [
+      {
+        "file": "decor/coal_pier_1.glb",
+        "source": "coal_pier_1_blender.glb"
+      }
+    ],
+    "tea_hill": [
+      {
+        "file": "decor/tea_hill_1.glb",
+        "source": "tea_hill_1_blender.glb"
+      },
+      {
+        "file": "decor/tea_hill_2.glb",
+        "source": "tea_hill_2_blender.glb"
+      }
+    ],
+    "tea_harvest": [
+      {
+        "file": "decor/tea_harvest_1.glb",
+        "source": "tea_harvest_1_blender.glb"
+      },
+      {
+        "file": "decor/tea_harvest_2.glb",
+        "source": "tea_harvest_2_blender.glb"
+      }
+    ],
+    "tea_cableway": [
+      {
+        "file": "decor/tea_cableway_1.glb",
+        "source": "tea_cableway_1_blender.glb"
+      }
+    ],
+    "tunnel_portal": [
+      {
+        "file": "decor/tunnel_portal_1.glb",
+        "source": "tunnel_portal_1_blender.glb"
+      }
+    ],
+    "viaduct": [
+      {
+        "file": "decor/viaduct_1.glb",
+        "source": "viaduct_1_blender.glb"
+      }
+    ],
+    "paraglider": [
+      {
+        "file": "decor/paraglider_1.glb",
+        "source": "paraglider_1_blender.glb"
+      },
+      {
+        "file": "decor/paraglider_2.glb",
+        "source": "paraglider_2_blender.glb"
+      },
+      {
+        "file": "decor/paraglider_3.glb",
+        "source": "paraglider_3_blender.glb"
+      }
+    ],
+    "twin_mosque": [
+      {
+        "file": "decor/twin_mosque_1.glb",
+        "source": "twin_mosque_1_blender.glb"
+      }
+    ],
+    "lake_pier": [
+      {
+        "file": "decor/lake_pier_1.glb",
+        "source": "lake_pier_1_blender.glb"
+      }
+    ],
+    "aqueduct": [
+      {
+        "file": "decor/aqueduct_1.glb",
+        "source": "aqueduct_1_blender.glb"
+      }
+    ],
+    "log_pile": [
+      {
+        "file": "decor/log_pile_1.glb",
+        "source": "log_pile_1_blender.glb"
+      }
+    ],
+    "fire_tower": [
+      {
+        "file": "decor/fire_tower_1.glb",
+        "source": "fire_tower_1_blender.glb"
+      }
+    ],
+    "switchyard": [
+      {
+        "file": "decor/switchyard_1.glb",
+        "source": "switchyard_1_blender.glb"
+      }
+    ],
+    "dam_rockfill": [
+      {
+        "file": "decor/dam_rockfill_1.glb",
+        "source": "dam_rockfill_1_blender.glb"
+      }
+    ],
+    "dam_arch": [
+      {
+        "file": "decor/dam_arch_1.glb",
+        "source": "dam_arch_1_blender.glb"
+      }
+    ],
+    "cable_wreck": [
+      {
+        "file": "decor/cable_wreck_1.glb",
+        "source": "cable_wreck_1_blender.glb"
+      }
+    ],
+    "yayla_herd": [
+      {
+        "file": "decor/yayla_herd_1.glb",
+        "source": "yayla_herd_1_blender.glb"
+      }
+    ],
+    "hazel_harvest": [
+      {
+        "file": "decor/hazel_harvest_1.glb",
+        "source": "hazel_harvest_1_blender.glb"
+      }
     ]
   }
 }

@@ -143,7 +143,7 @@ export class GroundAlbedo {
    * @param detail   [çimen, kum, çakıl] detay şiddeti (1 = varsayılan)
    * @param bakeScale pişirme ışık kısması S (terrain.ts BAKE_LIGHT_SCALE); ekran doğrusal değeri = renk × pozlama
    * @param grade    hava tonu: rgb çarpanı + doygunluk (gökyüzü teması; [1,1,1,1] = gün ışığı)
-   * @param steppe   Bozkır biyomu (shader uDetail.w): hafif yanık izleri, açık setli tuzla
+   * @param landKind biyom zemini (shader uDetail.w): 1 Bozkır (hafif yanık izleri, açık setli tuzla), 2 Orman-Dağ (nemli çayır), 0 diğer
    */
   render(
     data: GroundData,
@@ -151,7 +151,7 @@ export class GroundAlbedo {
     detail: [number, number, number],
     bakeScale: number,
     grade: readonly [number, number, number, number] = [1, 1, 1, 1],
-    steppe = false,
+    landKind: 0 | 1 | 2 = 0,
   ): void {
     this.terr.update(data.terr);
     this.zone.update(data.zone);
@@ -175,7 +175,7 @@ export class GroundAlbedo {
     m.setFloat('uZoff', u.uZoff);
     m.setArray4('uLane', u.uLane);
     m.setArray4('uPlaza', u.uPlaza);
-    m.setVector4('uDetail', { x: detail[0], y: detail[1], z: detail[2], w: steppe ? 1 : 0 });
+    m.setVector4('uDetail', { x: detail[0], y: detail[1], z: detail[2], w: landKind });
     m.setVector3('uLight', { x: invLight[0], y: invLight[1], z: invLight[2] });
     m.setVector2('uTone', { x: GROUND_EXPOSURE, y: bakeScale });
     this.rt.render();

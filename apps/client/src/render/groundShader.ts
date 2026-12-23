@@ -101,6 +101,19 @@ export const GROUND_PALETTE = {
   // (hepsi yalnız Bozkır'da; hex'ler harita tonuyla çarpılınca ekranda yorumdaki rengi verir)
   // Kızılırmak: koyu kızıl-kahve bulanık su (ekranda ~ #8c5c46 / #6b4335), gökyüzü yansıması açık gri-pembe (#b59e8e).
   // Eski kiremit turuncusu kıyı kiliyle aynı tondaydı: nehir toprak yol gibi okunuyordu.
+  // Karadeniz deresi ve gölü (river çeşit 2 ve 3): berrak yeşil su, derinde koyu, akıntıda beyaz köpük, kıyıda gri çakıl
+  DERE_SHALLOW: '#6f9a8c',
+  DERE_DEEP: '#2c5a5c',
+  DERE_SKY: '#8fa9b0',
+  DERE_FOAM: '#dfe8e4',
+  DERE_BANK: '#9a978c',
+  // Orman-Dağ zemini: nemli çayır ve koyu orman altı
+  CAYIR_A: '#7f9650',
+  CAYIR_B: '#58753f',
+  ORMAN_ALTI: '#3a5030',
+  // çay terası (field çeşit 2): yuvarlak budanmış sıralar ve aralarındaki koyu gölge
+  TEA: '#6fa03c',
+  TEA_DARK: '#2f5226',
   KIZIL_SHALLOW: '#665040',
   KIZIL_DEEP: '#4a372f',
   KIZIL_FOAM: '#8f867a',
@@ -264,7 +277,7 @@ uniform vec4 uLane[${MAX_LANES}];
 uniform vec4 uPlaza[${MAX_PLAZAS}];
 uniform vec4 uFeat[${MAX_FEAT}];   // arazi öğesi: (x, z0 - pz, z1 - pz, tür kodu + 0,1 × görünüm çeşidi), tür 0 boş
 uniform vec4 uFeatB[${MAX_FEAT}];  // (genişlik, kıvrım genliği, faz1, faz2) — faz yerel y'ye göre (tuzda faz1 = dalga fazı)
-uniform vec4 uDetail;   // ot, kum, çakıl detayı, w = 1 Bozkır biyomu
+uniform vec4 uDetail;   // ot, kum, çakıl detayı, w = 1 Bozkır, 2 Orman-Dağ biyomu
 uniform vec3 uLight;
 uniform vec2 uTone;
 
@@ -392,7 +405,7 @@ float featCX(vec4 a, vec4 b, float y) {
 }
 // çeşitli nehrin (Kızılırmak) yarı genişliği: uçlara doğru sıfıra incelir (shared terrain riverTaperHalfW ile aynı)
 float riverHW(vec4 a, vec4 b, float y) {
-  return b.x * 0.5 * smoothstep(0.0, min(b.x * 2.5, (a.z - a.y) * 0.3), min(y - a.y, a.z - y));
+  return b.x * 0.5 * smoothstep(0.0, min(b.x * (a.w > 1.25 && a.w < 1.5 ? 0.6 : 2.5), (a.z - a.y) * 0.3), min(y - a.y, a.z - y));
 }
 float featDist(vec4 a, vec4 b, vec2 p) {
   float zOut = max(a.y - p.y, p.y - a.z);
@@ -506,7 +519,8 @@ void main() {
   float gK = uDetail.x;
   float sK = uDetail.y;
   float pK = uDetail.z;
-  float ST = step(0.5, uDetail.w);
+  float ST = step(0.5, uDetail.w) * step(uDetail.w, 1.5);
+  float FR = step(1.5, uDetail.w);
 
   vec4 n0 = texture2D(uNoise, vec2(p.x * S0, p.y * S0) + uNOa.xy);
   vec4 n1 = texture2D(uNoise, vec2(p.x * S1, p.y * S1) + uNOa.zw);
@@ -592,6 +606,13 @@ void main() {
     land = mix(land, mix(C_DUNE_DARK, C_DUNE, clamp(0.5 - gd.y / gr * 0.4 + (n3.g - 0.5) * 0.6, 0.0, 1.0)), gon * (1.0 - smoothstep(0.7, 1.0, gt)) * 0.6);
   }
 
+  if (FR > 0.5) {
+    // Orman-Dağ: kuru Akdeniz otu yerine nemli çayır; maki yamaları koyu orman altı, toprak yer yer görünür
+    vec3 cay = mix(C_CAYIR_A, C_CAYIR_B, dryMix) * (1.0 + (n3.g - 0.5) * 0.4 * gK + (n2.r - 0.5) * 0.2 * gK);
+    cay = mix(cay, mix(C_ORMAN_ALTI, C_CAYIR_B, ml * 0.7), mk * 0.9);
+    land = mix(cay, land, 0.12 + 0.4 * sl);
+  }
+
   // köy: evlerin arası çıplak, tozlu zemin
   float vil = smoothstep(0.50, 0.57, Z.r);
   vec3 dust = mix(C_VILLAGE_A, C_VILLAGE_B, n2.r);
@@ -645,6 +666,8 @@ void main() {
     c4 = mix(C_VINE_SOIL, C_VINE, smoothstep(0.4, 0.65, fr) * (0.7 + 0.3 * n2.g)) * (0.9 + 0.18 * n3.g);
     c5 = mix(c5, mix(C_DRY_B, C_SOIL_A, 0.35) * (0.94 + 0.12 * n3.g), strip * 0.7);
   }
+  // Orman-Dağ ekini: sık, dolgun yeşil sıralar (mısır, çay)
+  if (FR > 0.5) c3 = mix(C_TEA_DARK, C_TEA, smoothstep(0.15, 0.6, fr)) * (0.86 + 0.16 * tone + 0.2 * (n3.g - 0.5));
   vec3 fcol = c1 * w1 + c2 * w2 + c3 * w3 + c4 * w4 + c5 * w5;
   fcol *= 0.90 + 0.18 * n1.r + (n3.g - 0.5) * 0.10;
   // parsel kenarı: hafif koyulaşma ve çevresinde çit/ağaçlık şeridi
@@ -718,11 +741,13 @@ void main() {
   float kzDepth = 0.0;
   float kzK = 0.0;
   float kzDone = 0.0;
+  float kzLake = 0.0; // Karadeniz gölünün (çeşit 3) içi: durgun su, köpük yok
   for (int i = 0; i < NF; i++) {
     vec4 fa = uFeat[i];
     if (fa.w < 1.05 || fa.w > 1.5) continue;
     float kd = featDist(fa, uFeatB[i], p);
     kzFd = min(kzFd, kd);
+    if (fa.w > 1.25) kzLake = max(kzLake, smoothstep(-0.2, 1.2, -kd));
     kzDepth = max(kzDepth, clamp(-kd / max(riverHW(fa, uFeatB[i], p.y), 0.5), 0.0, 1.0));
   }
   for (int i = 0; i < NF; i++) {
@@ -745,7 +770,18 @@ void main() {
       // nehir: bulanık su, akıntı çizgileri, çamurlu kıyı ve sazlık
       float rx = p.x - featCX(fa, fb, p.y);
       vec3 water;
-      if (sty > 0.5) {
+      if (sty > 1.5) {
+        // Karadeniz deresi (çeşit 2) ve gölü (çeşit 3): kıyıda açık, ortada koyu yeşil su; derede akış boyunca beyaz köpük, gölde sakin yansıma
+        vec4 fl = texture2D(uNoise, vec2(rx * 0.13 + (n1.r - 0.5) * 0.12, p.y / GCL));
+        float lake = kzLake;
+        water = mix(C_DERE_SHALLOW, C_DERE_DEEP, smoothstep(0.0, 0.55, kzDepth + (n1.r - 0.5) * 0.25));
+        float sky = smoothstep(0.42, 0.8, fl.r * 0.5 + n1.g * 0.5) * smoothstep(0.1, 0.5, kzDepth);
+        water = mix(water, C_DERE_SKY, sky * mix(0.3, 0.45, lake));
+        float white = smoothstep(0.62, 0.78, fl.g * 0.65 + n3.g * 0.4) * smoothstep(0.1, 0.4, kzDepth) * (1.0 - lake);
+        water = mix(water, C_DERE_FOAM, white * 0.6);
+        float lap = 1.0 - smoothstep(0.02, 0.16 + 0.14 * n2.g, abs(fd + 0.25 + (n2.r - 0.5) * 0.4));
+        water = mix(water, C_DERE_FOAM, lap * (0.2 + 0.35 * n1.g));
+      } else if (sty > 0.5) {
         // Kızılırmak (çeşit 1): kızıl-kahve bulanık su. Kıyıda sığ ve açık, ortada koyu. Üstünde akış yönünde uzayan soğuk gökyüzü
         // yansıması, akışa dik yay biçimli dalgacıklar, kum sığlıkları ve kıyıda ince kesik köpük
         // akışla uzayan gürültü: u nehir eksenine göre, v parça boyunda tam tur atar (ek yerinde sürekli)
@@ -777,7 +813,11 @@ void main() {
       float reeds = (1.0 - smoothstep(0.9, 2.6 + n1.r, fd)) * smoothstep(0.52, 0.72, n3.g + (n2.r - 0.5) * 0.4) * smoothstep(0.3, 0.7, fd);
       col = mix(col, C_MUD * (0.85 + 0.3 * n3.g), bank * 0.85);
       col = mix(col, mix(C_REED, C_REED_DARK, n2.b), reeds * 0.85);
-      if (sty > 0.5) {
+      if (sty > 1.5) {
+        // dere kıyısı: gri çakıl şeridi ve suya değen ıslak koyu çizgi
+        col = mix(col, C_DERE_BANK * (0.75 + 0.45 * n3.g), (1.0 - smoothstep(0.35, 1.3 + n2.g * 0.7, fd)) * 0.75);
+        col = mix(col, C_MUD * 0.7, (1.0 - smoothstep(0.0, 0.35, fd)) * 0.5);
+      } else if (sty > 0.5) {
         // Kızılırmak: kıyıda açık silt/kum yatağı ve suya değen ince ıslak koyu çizgi, gerisinde yer yer sulanan yeşil tarla yamaları (ekim sıralı)
         float irr = smoothstep(2.4, 3.2, fd) * (1.0 - smoothstep(5.0, 7.5 + n1.r * 0.5, fd)) * smoothstep(0.48, 0.58, n1.g + (n2.r - 0.5) * 0.25);
         vec3 crop = mix(C_IRRIG, C_IRRIG_B, step(0.5, fract(p.y * 28.0 / GCL + n3.g * 0.15))) * (0.88 + 0.22 * n3.g);
@@ -865,8 +905,16 @@ void main() {
       float inF = 1.0 - smoothstep(-0.2, 0.2, fd + (n2.r - 0.5) * 0.5);
       float band = step(0.5, fract((p.x - fa.x) / 2.6));
       vec3 wheat = mix(C_GRAIN, C_GRAIN_CUT, band * 0.65) * (0.9 + 0.1 * sin(p.x * 13.0)) * (0.92 + 0.14 * n3.g);
-      // bağ (çeşit 1): toprak üstünde z boyunca asma sıraları
-      if (sty > 0.5) wheat = mix(C_VINE_SOIL, C_VINE, smoothstep(0.3, 0.5, 0.5 + 0.5 * sin((p.x - fa.x) * 8.0)) * (0.75 + 0.25 * n2.g)) * (0.9 + 0.18 * n3.g);
+      // çay terası (çeşit 2): yamaca paralel dalgalı kalın sıralar, arada koyu gölge, seyrek toprak patika
+      if (sty > 1.5) {
+        float tr = p.y * YK * 18.0 + sin(p.x * 0.55 + fa.x) * 2.6 + (n1.g - 0.5) * 3.0;
+        float row = 0.5 + 0.5 * sin(tr);
+        wheat = mix(C_TEA_DARK, C_TEA, smoothstep(0.12, 0.55, row)) * (0.86 + 0.28 * n3.g);
+        float path = 1.0 - smoothstep(0.1, 0.22, abs(fract((p.x - fa.x + (n1.r - 0.5) * 1.5) / 4.5) - 0.5) * 4.5);
+        wheat = mix(wheat, C_VINE_SOIL * 0.9, path * 0.7);
+      } else if (sty > 0.5)
+        // bağ (çeşit 1): toprak üstünde z boyunca asma sıraları
+        wheat = mix(C_VINE_SOIL, C_VINE, smoothstep(0.3, 0.5, 0.5 + 0.5 * sin((p.x - fa.x) * 8.0)) * (0.75 + 0.25 * n2.g)) * (0.9 + 0.18 * n3.g);
       col = mix(col, wheat, inF);
     } else if (fa.w < 6.5) {
       // tuzla: toprak setlerle ayrılmış havuz ızgarası (yeşil su / pembe tuzlu su / beyaz tuz)

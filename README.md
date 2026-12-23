@@ -20,8 +20,8 @@ Dikey (9:16) ekranda, NSosyal mobil WebView'ı hedefleyen 2.5B dikey kaydırmal�
     |---|---|---|
     | TB2 | baştan açık | **Lazer İşaretleme**: zırhlı kara araçlarını işaretler, 2 MAM-L bırakır |
     | TB3 | seviye 8 + 7.500 Öz | **İHA-122 Süpersonik Vuruş**: 2 İHA-122 en kalabalık kara/deniz kümelerini vurur |
-    | AKINCI | seviye 18 + 30.000 Öz | **TOLUN-P & İHA-300**: ekrandaki sığınakları, kara ve deniz birimlerini vurur |
-    | KIZILELMA | seviye 30 + 75.000 Öz | **GÖKDOĞAN & TEBER**: 4 GÖKDOĞAN hava hedeflerine, TEBER-82 bir kara/deniz hedefine gider |
+    | AKINCI | seviye 13 + 18.000 Öz | **TOLUN-P & İHA-300**: ekrandaki sığınakları, kara ve deniz birimlerini vurur |
+    | KIZILELMA | seviye 18 + 28.000 Öz | **GÖKDOĞAN & TEBER**: 4 GÖKDOĞAN hava hedeflerine, TEBER-82 bir kara/deniz hedefine gider |
 
   - **MAM** (bekleme 10 sn) yalnız kara ve deniz hedeflerine kilitlenir; menzili ekranın yarısıdır.
   - Düşman düşünce **drop** düşebilir: silah (+1 roket, en çok 3; sonrası atış hızı), overdrive (8 sn güdümlü ve daha seri atış), onarım (azami canın %30'u), güçlendirilmiş mermi (8 sn, 1,5 kat hasar), delici roket (8 sn), Öz mıknatısı (8 sn) ve kalkan.

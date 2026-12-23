@@ -249,3 +249,24 @@ Ham çıktılar: ölçüm sırasında geçici dizinde tutuldu (A: `once_*`, B: `
 | 3-3 | 3/3 → 3/3 | 79 → 79 | %36 → %36 | - | aynı |
 
 Denenen tekil ayarlar (yalnız 2-10): `bossAggro` 0,45 → 1/3; 0,25 → 0/3; `bossHp` 0,8 → 0/3; 0,65 → 1/3; `bossHp` 0,8 + `bossAggro` 0,3 → 2/3 (hasar 201). Seçilen en az hasarlı 2/3. 2-10 hâlâ 3-1/3-3'ten zor (hasar 153 / 92 / 79; bir koşu frigate'te %74'te ölüyor).
+
+## Orman-Dağ zorluk ayarı (2026-12-23)
+
+`node tools/balans/zorluk.mjs --bots insan --focus --up iyi --maps 4-1,...,4-10` (3 kayma). Toplam bitirme 10/30 → 28/30.
+
+| Harita | Bitti önce → sonra | Hasar ort önce → sonra | En düşük can (sonra) |
+|---|---|---|---|
+| 4-1 | 1/3 → 3/3 | 187 → 109 | %58 |
+| 4-2 | 3/3 → 3/3 | 241 → 207 | %25 |
+| 4-3 | 1/3 → 3/3 | 273 → 245 | %26 |
+| 4-4 | 1/3 → 3/3 | 289 → 189 | %7 |
+| 4-5 | 1/3 → 3/3 | 313 → 112 | %54 |
+| 4-6 | 2/3 → 3/3 | 269 → 167 | %25 |
+| 4-7 | 0/3 → 2/3 | 337 → 251 | %0 |
+| 4-8 | 1/3 → 3/3 | 332 → 312 | %14 |
+| 4-9 | 0/3 → 2/3 | 283 → 198 | %0 |
+| 4-10 | 0/3 → 3/3 | 253 → 286 | %11 |
+
+Ayarlar: `fire_plane` can 7 → 5; `cable_cabin` can 14 → 7, aralık 3,6 → 5; `tunnel_gun` aralık 2,5 → 3; Bölüm 4 boss canları ×0,8, kara boss'larının mayını 3 → 2. Harita ayarı: 4-7 `bossHp` 0,6 / `bossAggro` 0,4; 4-9 0,7 / 0,6; 4-10 0,85 / 0,75. 4-4..4-10'da yangın uçağı dalgalarının yarısı yaprak dronu; 4-8'de tünel topu payı azaldı.
+
+Kalan: 4-7 (ikiz biçer, %94) ve 4-9 (ilk boss, %78) üç koşudan birinde kaybediliyor. 4-4 bitiyor ama can bir koşuda %7'ye iniyor.

@@ -1,5 +1,26 @@
 # Değişiklikler
 
+## Karadeniz yapıları, uçak fiyatları ve sefer haritası (2026-12-23)
+
+- **Bölüm 4 yapıları** (`tools/blender/dekor_karadeniz_yer.py`, 24 model): 4-1 Bolu tüneli ve viyadük; 4-2 kemerli kömür iskelesi, maden galerileri, raylar ve kömür dolu arabalar; 4-3 kaya dolgu baraj; 4-4 fındık harmanı ve yamaç paraşütleri; 4-5 çay tepeleri, toplama sepetleri ve varangel; 4-6 kayaya yaslı su kemeri ve yangın kuleleri; 4-7 iki minareli cami, göl iskeleleri, yayla sürüsü; 4-8 tünel ağızları; 4-9 kopmuş teleferik; 4-10 kemer baraj. Santral haritalarında şalt sahaları, orman haritalarında tomruk yığınları.
+- `ekle.mjs` modeli en uzun tür adına bağlar: `hazel_harvest_1` fındık çalısının çeşidi sayılıp her çalının yerine çiziliyordu.
+- **Öz:** her harita kazancı %3 yerine %12 artar (`dropGrowthPerMap`). **Uçaklar:** Akıncı Sv 13 + 18.000 Öz (Sv 18 + 30.000), Kızılelma Sv 18 + 28.000 Öz (Sv 30 + 75.000); TB3 aynı.
+- **Denge simülasyonu:** `tools/balans/kazanc-olc.mjs` harita kazançlarını bir kez ölçer, `npm run ilerleme` 5 bölüm boyunca hangi uçağın ve geliştirmenin nerede alındığını hesaplar (`docs/ILERLEME_RAPORU.md`). Bölüm 5 kazancı tahminidir.
+- **Sefer haritası** yalnız oynanabilir bölümleri gösterir; "Yakında" ve "Veri yok" işaretleri kalktı.
+
+## Bölüm 4: Karadeniz kimliği ve zorluk ayarı (2026-12-23)
+
+Bölüm 3'e yapılan bitki örtüsü, gerçek yer ve zorluk çalışmasının Orman-Dağ karşılığı.
+
+- Bitki örtüsü (`terrain.flora`: `blacksea`, `hazelnut`, `tea`, `yayla`, `gorge`): servi ve zeytin yerine ladin, kayın, dere boyunda kızılağaç, 4-4'te fındık ocakları, çalı olarak ormangülü.
+- Zemin: kuru Akdeniz otu yerine nemli çayır ve koyu orman altı; ekili parseller az ve yeşil. Haritaların `groundGrade` değerleri buna göre yenilendi.
+- Yeni öğe görünümleri: `river` 2 = berrak, köpüklü dere, 3 = durgun göl; `field` 2 = çay terası.
+- Yer yapıları (`terrain.props`): 4-2 kömür ocağı, 4-3 / 4-9 / 4-10 baraj gövdesi, 4-4 ve 4-9 teleferik hattı, 4-5 çay fabrikası, 4-6 kaya manastırı, yayla evleri ve serenderler. Bu yapılar ağaca, eve ve kara birimine kapalıdır.
+- Hava: 4-1 açılış pusuyla başlar, 4-6 sislidir.
+- Yangın uçağı artık diğer jetlerle aynı ateş kuralına uyar (geçiş başına bir salvo, salvolar arası bekleme, yakından ateş yok) ve çarpması 2 hasar verir. 4-4..4-10'da yangın uçağı dalgalarının yarısı yaprak dronuna döndü.
+- Can ve ateş ayarları `docs/ZORLUK_RAPORU.md` "Orman-Dağ zorluk ayarı" bölümünde. Tomruk kamyonu, ekskavatör ve tünel topu TB2 lazeri için zırhlı sayılır.
+- Bölüm 4 öğeleri artık `tools/harita/bolum4-harita.mjs` içindeki `YER` tablosunda (`ozellik-ekle.mjs` bunlara dokunmaz). Modeller: `tools/blender/dekor_karadeniz.py`.
+
 ## Mobil görünüm düzeltmeleri (2026-12-22)
 
 - Zemin ek yerleri: telefonda ekran vinyeti her zemin parçasının kendi dokusuna da pişiyordu, komşu parçalar ortak kenarda farklı kararıyordu; pişirmede vinyet düzlendi. Nehir akıntısı, tuz levhaları, tüf, sulama sıraları ve krater desenleri de parça sınırında kesilmiyor.

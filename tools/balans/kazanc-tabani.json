@@ -1,0 +1,922 @@
+{
+ "1-1": {
+  "puan": 179200,
+  "ozTaban": 31647,
+  "madalya": [
+   [
+    "killPct:1",
+    false
+   ],
+   [
+    "noDamage",
+    true
+   ],
+   [
+    "structuresPct:0.6",
+    true
+   ],
+   [
+    "destroyAll:radar",
+    true
+   ]
+  ],
+  "sure": 254
+ },
+ "1-2": {
+  "puan": 193000,
+  "ozTaban": 28612,
+  "madalya": [
+   [
+    "killPct:1",
+    true
+   ],
+   [
+    "noDamage",
+    true
+   ],
+   [
+    "destroyAll:gunboat",
+    true
+   ],
+   [
+    "structuresPct:0.6",
+    true
+   ]
+  ],
+  "sure": 243
+ },
+ "1-3": {
+  "puan": 255750,
+  "ozTaban": 32020,
+  "madalya": [
+   [
+    "killPct:1",
+    true
+   ],
+   [
+    "noDamage",
+    true
+   ],
+   [
+    "destroyAll:corvette",
+    true
+   ],
+   [
+    "structuresPct:0.6",
+    true
+   ]
+  ],
+  "sure": 257
+ },
+ "1-4": {
+  "puan": 142950,
+  "ozTaban": 50297,
+  "madalya": [
+   [
+    "killPct:1",
+    false
+   ],
+   [
+    "noDamage",
+    true
+   ],
+   [
+    "destroyAll:corvette",
+    true
+   ],
+   [
+    "chain:4",
+    false
+   ]
+  ],
+  "sure": 287
+ },
+ "1-5": {
+  "puan": 434400,
+  "ozTaban": 107721,
+  "madalya": [
+   [
+    "killPct:1",
+    false
+   ],
+   [
+    "noDamage",
+    true
+   ],
+   [
+    "destroyAll:corvette",
+    true
+   ],
+   [
+    "structuresPct:0.6",
+    true
+   ]
+  ],
+  "sure": 385
+ },
+ "1-6": {
+  "puan": 184800,
+  "ozTaban": 33402,
+  "madalya": [
+   [
+    "killPct:1",
+    false
+   ],
+   [
+    "noDamage",
+    true
+   ],
+   [
+    "structuresPct:0.6",
+    true
+   ],
+   [
+    "destroyAll:radar",
+    true
+   ]
+  ],
+  "sure": 297
+ },
+ "1-7": {
+  "puan": 214800,
+  "ozTaban": 41874,
+  "madalya": [
+   [
+    "killPct:1",
+    false
+   ],
+   [
+    "noDamage",
+    true
+   ],
+   [
+    "chain:3",
+    true
+   ],
+   [
+    "structuresPct:0.8",
+    true
+   ]
+  ],
+  "sure": 303
+ },
+ "1-8": {
+  "puan": 281000,
+  "ozTaban": 47885,
+  "madalya": [
+   [
+    "killPct:1",
+    false
+   ],
+   [
+    "noDamage",
+    true
+   ],
+   [
+    "destroyAll:radar",
+    true
+   ],
+   [
+    "structuresPct:0.6",
+    true
+   ]
+  ],
+  "sure": 313
+ },
+ "1-9": {
+  "puan": 304200,
+  "ozTaban": 59725,
+  "madalya": [
+   [
+    "killPct:1",
+    false
+   ],
+   [
+    "noDamage",
+    true
+   ],
+   [
+    "structuresPct:0.9",
+    true
+   ],
+   [
+    "chain:4",
+    true
+   ]
+  ],
+  "sure": 363
+ },
+ "1-10": {
+  "puan": 392600,
+  "ozTaban": 78694,
+  "madalya": [
+   [
+    "killPct:1",
+    false
+   ],
+   [
+    "noDamage",
+    true
+   ],
+   [
+    "destroyAll:destroyer",
+    true
+   ],
+   [
+    "structuresPct:0.6",
+    true
+   ]
+  ],
+  "sure": 382
+ },
+ "2-1": {
+  "puan": 348800,
+  "ozTaban": 37873,
+  "madalya": [
+   [
+    "killPct:1",
+    false
+   ],
+   [
+    "noDamage",
+    true
+   ],
+   [
+    "destroyAll:sam_site",
+    true
+   ],
+   [
+    "structuresPct:0.6",
+    true
+   ]
+  ],
+  "sure": 218
+ },
+ "2-2": {
+  "puan": 186450,
+  "ozTaban": 36931,
+  "madalya": [
+   [
+    "killPct:1",
+    false
+   ],
+   [
+    "noDamage",
+    true
+   ],
+   [
+    "destroyAll:corvette",
+    false
+   ],
+   [
+    "structuresPct:0.6",
+    true
+   ]
+  ],
+  "sure": 224
+ },
+ "2-3": {
+  "puan": 253640,
+  "ozTaban": 35597,
+  "madalya": [
+   [
+    "killPct:1",
+    false
+   ],
+   [
+    "noDamage",
+    true
+   ],
+   [
+    "noRepair",
+    true
+   ],
+   [
+    "structuresPct:0.5",
+    true
+   ]
+  ],
+  "sure": 220
+ },
+ "2-4": {
+  "puan": 294570,
+  "ozTaban": 64579,
+  "madalya": [
+   [
+    "killPct:1",
+    false
+   ],
+   [
+    "noDamage",
+    true
+   ],
+   [
+    "destroyAll:corvette",
+    false
+   ],
+   [
+    "structuresPct:0.6",
+    true
+   ]
+  ],
+  "sure": 260
+ },
+ "2-5": {
+  "puan": 557600,
+  "ozTaban": 67440,
+  "madalya": [
+   [
+    "killPct:1",
+    false
+   ],
+   [
+    "noDamage",
+    true
+   ],
+   [
+    "destroyAll:radar",
+    true
+   ],
+   [
+    "structuresPct:0.6",
+    true
+   ]
+  ],
+  "sure": 326
+ },
+ "2-6": {
+  "puan": 238680,
+  "ozTaban": 41866,
+  "madalya": [
+   [
+    "killPct:1",
+    false
+   ],
+   [
+    "noDamage",
+    true
+   ],
+   [
+    "destroyAll:torpedo_boat",
+    false
+   ],
+   [
+    "structuresPct:0.6",
+    true
+   ]
+  ],
+  "sure": 254
+ },
+ "2-7": {
+  "puan": 435920,
+  "ozTaban": 51192,
+  "madalya": [
+   [
+    "killPct:1",
+    false
+   ],
+   [
+    "noDamage",
+    true
+   ],
+   [
+    "destroyAll:radar",
+    true
+   ],
+   [
+    "structuresPct:0.6",
+    true
+   ]
+  ],
+  "sure": 262
+ },
+ "2-8": {
+  "puan": 310980,
+  "ozTaban": 48695,
+  "madalya": [
+   [
+    "killPct:1",
+    false
+   ],
+   [
+    "noDamage",
+    true
+   ],
+   [
+    "destroyAll:submarine",
+    false
+   ],
+   [
+    "structuresPct:0.5",
+    true
+   ]
+  ],
+  "sure": 239
+ },
+ "2-9": {
+  "puan": 260130,
+  "ozTaban": 50229,
+  "madalya": [
+   [
+    "killPct:1",
+    false
+   ],
+   [
+    "noDamage",
+    true
+   ],
+   [
+    "destroyAll:sam_site",
+    false
+   ],
+   [
+    "structuresPct:0.6",
+    true
+   ]
+  ],
+  "sure": 273
+ },
+ "2-10": {
+  "puan": 453840,
+  "ozTaban": 89697,
+  "madalya": [
+   [
+    "killPct:1",
+    false
+   ],
+   [
+    "noDamage",
+    true
+   ],
+   [
+    "destroyAll:frigate",
+    true
+   ],
+   [
+    "structuresPct:0.6",
+    true
+   ]
+  ],
+  "sure": 377
+ },
+ "3-1": {
+  "puan": 524650,
+  "ozTaban": 44926,
+  "madalya": [
+   [
+    "killPct:1",
+    true
+   ],
+   [
+    "noDamage",
+    true
+   ],
+   [
+    "destroyAll:pylon",
+    true
+   ],
+   [
+    "structuresPct:0.7",
+    true
+   ]
+  ],
+  "sure": 238
+ },
+ "3-2": {
+  "puan": 335960,
+  "ozTaban": 50704,
+  "madalya": [
+   [
+    "killPct:1",
+    false
+   ],
+   [
+    "noDamage",
+    true
+   ],
+   [
+    "destroyAll:apc",
+    true
+   ],
+   [
+    "structuresPct:0.7",
+    true
+   ]
+  ],
+  "sure": 240
+ },
+ "3-3": {
+  "puan": 420300,
+  "ozTaban": 41106,
+  "madalya": [
+   [
+    "killPct:1",
+    true
+   ],
+   [
+    "noDamage",
+    true
+   ],
+   [
+    "destroyAll:artillery",
+    true
+   ],
+   [
+    "chain:4",
+    true
+   ]
+  ],
+  "sure": 251
+ },
+ "3-4": {
+  "puan": 335520,
+  "ozTaban": 54995,
+  "madalya": [
+   [
+    "killPct:1",
+    false
+   ],
+   [
+    "noDamage",
+    true
+   ],
+   [
+    "destroyAll:spaa",
+    true
+   ],
+   [
+    "structuresPct:0.7",
+    true
+   ]
+  ],
+  "sure": 267
+ },
+ "3-5": {
+  "puan": 412100,
+  "ozTaban": 50479,
+  "madalya": [
+   [
+    "killPct:1",
+    true
+   ],
+   [
+    "noDamage",
+    true
+   ],
+   [
+    "destroyAll:old_fighter",
+    true
+   ],
+   [
+    "destroyAll:pylon",
+    true
+   ]
+  ],
+  "sure": 256
+ },
+ "3-6": {
+  "puan": 330160,
+  "ozTaban": 54521,
+  "madalya": [
+   [
+    "killPct:1",
+    false
+   ],
+   [
+    "noDamage",
+    true
+   ],
+   [
+    "destroyAll:apc",
+    true
+   ],
+   [
+    "structuresPct:0.75",
+    true
+   ]
+  ],
+  "sure": 258
+ },
+ "3-7": {
+  "puan": 502200,
+  "ozTaban": 63582,
+  "madalya": [
+   [
+    "killPct:1",
+    true
+   ],
+   [
+    "noDamage",
+    true
+   ],
+   [
+    "destroyAll:crop_duster",
+    true
+   ],
+   [
+    "chain:4",
+    true
+   ]
+  ],
+  "sure": 278
+ },
+ "3-8": {
+  "puan": 392160,
+  "ozTaban": 57621,
+  "madalya": [
+   [
+    "killPct:1",
+    false
+   ],
+   [
+    "noDamage",
+    true
+   ],
+   [
+    "destroyAll:transformer",
+    true
+   ],
+   [
+    "destroyAll:pylon",
+    true
+   ]
+  ],
+  "sure": 285
+ },
+ "3-9": {
+  "puan": 496300,
+  "ozTaban": 66656,
+  "madalya": [
+   [
+    "killPct:1",
+    true
+   ],
+   [
+    "noDamage",
+    true
+   ],
+   [
+    "destroyAll:old_fighter",
+    true
+   ],
+   [
+    "noRepair",
+    true
+   ]
+  ],
+  "sure": 280
+ },
+ "3-10": {
+  "puan": 537150,
+  "ozTaban": 65178,
+  "madalya": [
+   [
+    "killPct:1",
+    true
+   ],
+   [
+    "noDamage",
+    true
+   ],
+   [
+    "destroyAll:artillery",
+    true
+   ],
+   [
+    "structuresPct:0.75",
+    true
+   ]
+  ],
+  "sure": 294
+ },
+ "4-1": {
+  "puan": 337500,
+  "ozTaban": 40836,
+  "madalya": [
+   [
+    "killPct:1",
+    true
+   ],
+   [
+    "noDamage",
+    true
+   ],
+   [
+    "destroyAll:tunnel_gun",
+    true
+   ],
+   [
+    "destroyAll:logging_truck",
+    true
+   ]
+  ],
+  "sure": 290
+ },
+ "4-2": {
+  "puan": 328700,
+  "ozTaban": 45565,
+  "madalya": [
+   [
+    "killPct:1",
+    true
+   ],
+   [
+    "noDamage",
+    true
+   ],
+   [
+    "destroyAll:turbine_house",
+    true
+   ],
+   [
+    "structuresPct:0.75",
+    true
+   ]
+  ],
+  "sure": 297
+ },
+ "4-3": {
+  "puan": 349750,
+  "ozTaban": 51230,
+  "madalya": [
+   [
+    "killPct:1",
+    true
+   ],
+   [
+    "noDamage",
+    true
+   ],
+   [
+    "destroyAll:turbine_house",
+    true
+   ],
+   [
+    "destroyAll:excavator",
+    true
+   ]
+  ],
+  "sure": 302
+ },
+ "4-4": {
+  "puan": 355900,
+  "ozTaban": 51227,
+  "madalya": [
+   [
+    "killPct:1",
+    true
+   ],
+   [
+    "noDamage",
+    true
+   ],
+   [
+    "destroyAll:cable_cabin",
+    true
+   ],
+   [
+    "noRepair",
+    true
+   ]
+  ],
+  "sure": 308
+ },
+ "4-5": {
+  "puan": 428150,
+  "ozTaban": 49738,
+  "madalya": [
+   [
+    "killPct:1",
+    true
+   ],
+   [
+    "noDamage",
+    true
+   ],
+   [
+    "destroyAll:turbine_house",
+    true
+   ],
+   [
+    "structuresPct:0.75",
+    true
+   ]
+  ],
+  "sure": 311
+ },
+ "4-6": {
+  "puan": 447250,
+  "ozTaban": 51420,
+  "madalya": [
+   [
+    "killPct:1",
+    true
+   ],
+   [
+    "noDamage",
+    true
+   ],
+   [
+    "destroyAll:fire_plane",
+    true
+   ],
+   [
+    "noBomb",
+    true
+   ]
+  ],
+  "sure": 317
+ },
+ "4-7": {
+  "puan": 431400,
+  "ozTaban": 64762,
+  "madalya": [
+   [
+    "killPct:1",
+    true
+   ],
+   [
+    "noDamage",
+    true
+   ],
+   [
+    "destroyAll:excavator",
+    true
+   ],
+   [
+    "destroyAll:cable_cabin",
+    true
+   ]
+  ],
+  "sure": 334
+ },
+ "4-8": {
+  "puan": 442450,
+  "ozTaban": 66462,
+  "madalya": [
+   [
+    "killPct:1",
+    true
+   ],
+   [
+    "noDamage",
+    true
+   ],
+   [
+    "destroyAll:turbine_house",
+    true
+   ],
+   [
+    "destroyAll:tunnel_gun",
+    true
+   ]
+  ],
+  "sure": 327
+ },
+ "4-9": {
+  "puan": 392150,
+  "ozTaban": 65146,
+  "madalya": [
+   [
+    "killPct:1",
+    true
+   ],
+   [
+    "noDamage",
+    true
+   ],
+   [
+    "destroyAll:turbine_house",
+    true
+   ],
+   [
+    "structuresPct:0.75",
+    true
+   ]
+  ],
+  "sure": 343
+ },
+ "4-10": {
+  "puan": 391000,
+  "ozTaban": 86202,
+  "madalya": [
+   [
+    "killPct:1",
+    false
+   ],
+   [
+    "noDamage",
+    true
+   ],
+   [
+    "destroyAll:turbine_house",
+    true
+   ],
+   [
+    "structuresPct:0.8",
+    true
+   ]
+  ],
+  "sure": 346
+ }
+}

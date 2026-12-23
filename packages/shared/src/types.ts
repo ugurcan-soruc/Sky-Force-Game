@@ -389,11 +389,42 @@ export interface MapTerrain {
  *  - plain: Konya ovası, ağaçsız, birleşik büyük tarlalar
  *  - river: nehir boyunda kavak, söğüt, iğde (çalı olarak ılgın), geride açık bozkır
  *  - caravan: kervansaray çevresinde birkaç kavak, gerisi açık bozkır
+ * Karadeniz (Orman-Dağ, Bölüm 4) örtüsü; dere boyunda her zaman kızılağaç:
+ *  - blacksea: sık ladin ve kayın ormanı
+ *  - hazelnut: Ordu yamaçları, fındık bahçeleri ve arada orman
+ *  - tea: Rize sırtları, çay tarlaları ve seyrek ağaç
+ *  - yayla: açık çayır, öbek öbek ladin
+ *  - gorge: Çoruh vadisi, kayalık yamaçta orta sıklıkta karışık orman
  */
-export type FloraKind = 'steppe' | 'salt' | 'vineyard' | 'plain' | 'river' | 'caravan';
+export type FloraKind = 'steppe' | 'salt' | 'vineyard' | 'plain' | 'river' | 'caravan' | ForestFloraKind;
+export type ForestFloraKind = 'blacksea' | 'hazelnut' | 'tea' | 'yayla' | 'gorge';
 
 /** Görünüm dekoru türleri (istemci dekor modeli adlarıyla aynı): rüzgâr türbini, deniz feneri, kale, sıcak hava balonu */
-export type TerrainPropKind = 'wind_turbine' | 'lighthouse' | 'castle' | 'balloon';
+export type TerrainPropKind = 'wind_turbine' | 'lighthouse' | 'castle' | 'balloon' | ForestPropKind;
+/** Karadeniz yapıları: yayla evi, serender, kaya manastırı, baraj gövdesi, teleferik direği, maden kulesi, çay fabrikası. Kara birimine ve ağaca kapalı. */
+export type ForestPropKind = 'yayla_house' | 'serender' | 'monastery' | 'dam_wall' | 'cable_pylon' | 'mine_tower' | 'tea_factory' | ForestLandmarkKind;
+/** Bölüm 4 haritalarının gerçek yer işaretleri (tools/blender/dekor_karadeniz_yer.py); yamaç paraşütü havada süzülür, engel değildir. */
+export type ForestLandmarkKind =
+  | 'mine_adit'
+  | 'coal_cart'
+  | 'coal_pier'
+  | 'tea_hill'
+  | 'tea_harvest'
+  | 'tea_cableway'
+  | 'tunnel_portal'
+  | 'viaduct'
+  | 'hazel_harvest'
+  | 'paraglider'
+  | 'twin_mosque'
+  | 'lake_pier'
+  | 'aqueduct'
+  | 'log_pile'
+  | 'fire_tower'
+  | 'switchyard'
+  | 'dam_rockfill'
+  | 'dam_arch'
+  | 'cable_wreck'
+  | 'yayla_herd';
 
 /** (`x`, `at`) noktasındaki görünüm dekoru; `rot`: y dönüşü (radyan, varsayılan 0). Balon zeminden yukarıda, uçuş irtifasının altında süzülür. */
 export interface TerrainProp {

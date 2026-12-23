@@ -24,13 +24,14 @@
       "conifer": 0.75
     },
     "groundGrade": [
-      0.8,
       0.84,
-      0.8,
-      0.72
+      0.84,
+      0.84,
+      0.66
     ]
   },
   "terrain": {
+    "flora": "gorge",
     "coast": [
       {
         "at": 0,
@@ -76,7 +77,98 @@
       }
     ],
     "features": [
-      { "kind": "rail", "at": 390, "l": 260, "x": -7, "w": 2.6, "amp": 1.5, "ph": 0.3 }
+      {
+        "kind": "river",
+        "at": 30,
+        "l": 170,
+        "x": -13,
+        "w": 15,
+        "amp": 1,
+        "ph": 0.6,
+        "style": 3
+      },
+      {
+        "kind": "rail",
+        "at": 290,
+        "l": 306,
+        "x": -7,
+        "w": 2.6,
+        "amp": 1.5,
+        "ph": 0.3
+      }
+    ],
+    "props": [
+      {
+        "kind": "coal_pier",
+        "at": 110,
+        "x": -8.5,
+        "rot": 3.1416
+      },
+      {
+        "kind": "mine_tower",
+        "at": 318,
+        "x": 9
+      },
+      {
+        "kind": "mine_adit",
+        "at": 262,
+        "x": -9.5
+      },
+      {
+        "kind": "mine_adit",
+        "at": 375,
+        "x": 9.5
+      },
+      {
+        "kind": "mine_tower",
+        "at": 432,
+        "x": 9.5
+      },
+      {
+        "kind": "mine_adit",
+        "at": 500,
+        "x": 9.5
+      },
+      {
+        "kind": "mine_tower",
+        "at": 560,
+        "x": 9
+      },
+      {
+        "kind": "coal_cart",
+        "at": 330,
+        "x": -8.8
+      },
+      {
+        "kind": "coal_cart",
+        "at": 395,
+        "x": -7.3
+      },
+      {
+        "kind": "coal_cart",
+        "at": 450,
+        "x": -5.1
+      },
+      {
+        "kind": "coal_cart",
+        "at": 530,
+        "x": -8.1
+      },
+      {
+        "kind": "coal_cart",
+        "at": 575,
+        "x": -7.8
+      },
+      {
+        "kind": "mine_adit",
+        "at": 599,
+        "x": -6.7
+      },
+      {
+        "kind": "switchyard",
+        "at": 760,
+        "x": 9
+      }
     ]
   },
   "sections": [

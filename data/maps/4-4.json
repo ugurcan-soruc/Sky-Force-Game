@@ -22,9 +22,16 @@
       "rocks": 1.2,
       "piers": 0,
       "conifer": 0.75
-    }
+    },
+    "groundGrade": [
+      0.96,
+      1.02,
+      0.8,
+      1.06
+    ]
   },
   "terrain": {
+    "flora": "hazelnut",
     "coast": [
       {
         "at": 0,
@@ -70,9 +77,165 @@
       }
     ],
     "features": [
-      { "kind": "field", "at": 190, "l": 120, "x": -7, "w": 9 },
-      { "kind": "field", "at": 250, "l": 130, "x": 7, "w": 9 },
-      { "kind": "field", "at": 340, "l": 60, "x": -7, "w": 8 }
+      {
+        "kind": "river",
+        "at": 20,
+        "l": 170,
+        "x": -13,
+        "w": 15,
+        "amp": 1,
+        "ph": 1.2,
+        "style": 3
+      }
+    ],
+    "props": [
+      {
+        "kind": "lake_pier",
+        "at": 80,
+        "x": -7,
+        "rot": 3.1416
+      },
+      {
+        "kind": "lake_pier",
+        "at": 140,
+        "x": -7,
+        "rot": 3.1416
+      },
+      {
+        "kind": "hazel_harvest",
+        "at": 270,
+        "x": 9
+      },
+      {
+        "kind": "hazel_harvest",
+        "at": 345,
+        "x": -9
+      },
+      {
+        "kind": "hazel_harvest",
+        "at": 405,
+        "x": 9
+      },
+      {
+        "kind": "paraglider",
+        "at": 690,
+        "x": -7
+      },
+      {
+        "kind": "paraglider",
+        "at": 728,
+        "x": 6
+      },
+      {
+        "kind": "paraglider",
+        "at": 775,
+        "x": -3
+      },
+      {
+        "kind": "paraglider",
+        "at": 820,
+        "x": 8
+      },
+      {
+        "kind": "paraglider",
+        "at": 915,
+        "x": -8
+      },
+      {
+        "kind": "paraglider",
+        "at": 980,
+        "x": 4
+      },
+      {
+        "kind": "paraglider",
+        "at": 1030,
+        "x": -6
+      },
+      {
+        "kind": "yayla_house",
+        "at": 210,
+        "x": 9.5
+      },
+      {
+        "kind": "serender",
+        "at": 218,
+        "x": 7.5
+      },
+      {
+        "kind": "yayla_house",
+        "at": 300,
+        "x": -9.5
+      },
+      {
+        "kind": "cable_pylon",
+        "at": 500,
+        "x": 9
+      },
+      {
+        "kind": "cable_pylon",
+        "at": 512,
+        "x": 9
+      },
+      {
+        "kind": "cable_pylon",
+        "at": 524,
+        "x": 9
+      },
+      {
+        "kind": "cable_pylon",
+        "at": 536,
+        "x": 9
+      },
+      {
+        "kind": "cable_pylon",
+        "at": 548,
+        "x": 9
+      },
+      {
+        "kind": "cable_pylon",
+        "at": 560,
+        "x": 9
+      },
+      {
+        "kind": "cable_pylon",
+        "at": 572,
+        "x": 9
+      },
+      {
+        "kind": "cable_pylon",
+        "at": 584,
+        "x": 9
+      },
+      {
+        "kind": "cable_pylon",
+        "at": 596,
+        "x": 9
+      },
+      {
+        "kind": "cable_pylon",
+        "at": 608,
+        "x": 9
+      },
+      {
+        "kind": "cable_pylon",
+        "at": 620,
+        "x": 9
+      },
+      {
+        "kind": "cable_pylon",
+        "at": 632,
+        "x": 9
+      },
+      {
+        "kind": "cable_pylon",
+        "at": 644,
+        "x": 9
+      },
+      {
+        "kind": "cable_pylon",
+        "at": 656,
+        "x": 9
+      }
     ]
   },
   "sections": [
@@ -219,10 +382,11 @@
     },
     {
       "at": 298,
-      "enemy": "fire_plane",
+      "enemy": "leaf_drone",
       "pattern": "stagger",
-      "count": 2,
-      "x": 0
+      "count": 4,
+      "x": 0,
+      "width": 10
     },
     {
       "at": 302,
@@ -254,10 +418,11 @@
     },
     {
       "at": 338,
-      "enemy": "fire_plane",
+      "enemy": "leaf_drone",
       "pattern": "line",
-      "count": 2,
+      "count": 4,
       "x": 3,
+      "width": 10,
       "entry": "arc"
     },
     {
@@ -305,10 +470,11 @@
     },
     {
       "at": 398,
-      "enemy": "fire_plane",
+      "enemy": "leaf_drone",
       "pattern": "line",
-      "count": 2,
-      "x": -3
+      "count": 4,
+      "x": -3,
+      "width": 10
     },
     {
       "at": 418,
@@ -342,10 +508,11 @@
     },
     {
       "at": 458,
-      "enemy": "fire_plane",
+      "enemy": "leaf_drone",
       "pattern": "line",
-      "count": 2,
-      "x": -5
+      "count": 4,
+      "x": -5,
+      "width": 10
     },
     {
       "at": 462,
@@ -423,10 +590,11 @@
     },
     {
       "at": 558,
-      "enemy": "fire_plane",
+      "enemy": "leaf_drone",
       "pattern": "pair",
-      "count": 2,
-      "x": -5
+      "count": 4,
+      "x": -5,
+      "width": 10
     },
     {
       "at": 578,
@@ -489,10 +657,11 @@
     },
     {
       "at": 638,
-      "enemy": "fire_plane",
+      "enemy": "leaf_drone",
       "pattern": "line",
-      "count": 2,
-      "x": -3
+      "count": 4,
+      "x": -3,
+      "width": 10
     },
     {
       "at": 658,
@@ -527,10 +696,11 @@
     },
     {
       "at": 698,
-      "enemy": "fire_plane",
+      "enemy": "leaf_drone",
       "pattern": "line",
-      "count": 2,
-      "x": 0
+      "count": 4,
+      "x": 0,
+      "width": 10
     },
     {
       "at": 702,
@@ -577,11 +747,11 @@
     },
     {
       "at": 758,
-      "enemy": "fire_plane",
+      "enemy": "leaf_drone",
       "pattern": "line",
-      "count": 2,
+      "count": 4,
       "x": 0,
-      "entry": "arc"
+      "width": 10
     },
     {
       "at": 778,
@@ -607,10 +777,11 @@
     },
     {
       "at": 798,
-      "enemy": "fire_plane",
+      "enemy": "leaf_drone",
       "pattern": "pair",
-      "count": 2,
+      "count": 4,
       "x": 3,
+      "width": 10,
       "entry": "arc"
     },
     {
@@ -673,10 +844,11 @@
     },
     {
       "at": 878,
-      "enemy": "fire_plane",
+      "enemy": "leaf_drone",
       "pattern": "line",
-      "count": 2,
-      "x": 5
+      "count": 4,
+      "x": 5,
+      "width": 10
     },
     {
       "at": 898,
@@ -731,10 +903,11 @@
     },
     {
       "at": 958,
-      "enemy": "fire_plane",
+      "enemy": "leaf_drone",
       "pattern": "stagger",
-      "count": 2,
-      "x": 3
+      "count": 4,
+      "x": 3,
+      "width": 10
     },
     {
       "at": 978,
@@ -759,10 +932,11 @@
     },
     {
       "at": 998,
-      "enemy": "fire_plane",
+      "enemy": "leaf_drone",
       "pattern": "line",
-      "count": 2,
-      "x": 3
+      "count": 4,
+      "x": 3,
+      "width": 10
     },
     {
       "at": 1018,

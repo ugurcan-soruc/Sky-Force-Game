@@ -1,6 +1,6 @@
 {
   "ozPerPoint": 0.017,
-  "dropGrowthPerMap": 0.03,
+  "dropGrowthPerMap": 0.12,
   "maxCrystalsPerKill": 5,
   "dropSpread": 0.6,
   "scatterSpeed": 3.5,

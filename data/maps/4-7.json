@@ -6,7 +6,9 @@
   "length": 1300,
   "seed": 1407,
   "tuning": {
-    "hp": 1.97
+    "hp": 1.97,
+    "bossHp": 0.6,
+    "bossAggro": 0.4
   },
   "theme": {
     "sky": "dusk",
@@ -22,9 +24,16 @@
       "rocks": 1.2,
       "piers": 0,
       "conifer": 0.75
-    }
+    },
+    "groundGrade": [
+      0.92,
+      1.02,
+      0.78,
+      1.08
+    ]
   },
   "terrain": {
+    "flora": "yayla",
     "coast": [
       {
         "at": 0,
@@ -60,7 +69,105 @@
       }
     ],
     "features": [
-      { "kind": "river", "at": 440, "l": 190, "x": -5, "w": 13, "amp": 2, "ph": 0.7 }
+      {
+        "kind": "river",
+        "at": 520,
+        "l": 190,
+        "x": -5,
+        "w": 14,
+        "amp": 2,
+        "ph": 0.7,
+        "style": 3
+      }
+    ],
+    "props": [
+      {
+        "kind": "yayla_herd",
+        "at": 170,
+        "x": 9
+      },
+      {
+        "kind": "yayla_herd",
+        "at": 240,
+        "x": -9
+      },
+      {
+        "kind": "twin_mosque",
+        "at": 512,
+        "x": -6.2
+      },
+      {
+        "kind": "lake_pier",
+        "at": 590,
+        "x": 1.2999999999999998,
+        "rot": 3.1416
+      },
+      {
+        "kind": "lake_pier",
+        "at": 655,
+        "x": 2.8999999999999995,
+        "rot": 3.1416
+      },
+      {
+        "kind": "yayla_herd",
+        "at": 790,
+        "x": 9
+      },
+      {
+        "kind": "yayla_herd",
+        "at": 870,
+        "x": -9
+      },
+      {
+        "kind": "yayla_house",
+        "at": 296,
+        "x": 9
+      },
+      {
+        "kind": "yayla_house",
+        "at": 310,
+        "x": -9
+      },
+      {
+        "kind": "serender",
+        "at": 318,
+        "x": 10
+      },
+      {
+        "kind": "yayla_house",
+        "at": 332,
+        "x": 9.5
+      },
+      {
+        "kind": "yayla_house",
+        "at": 352,
+        "x": -9.5
+      },
+      {
+        "kind": "serender",
+        "at": 366,
+        "x": -8.5
+      },
+      {
+        "kind": "yayla_house",
+        "at": 420,
+        "x": 9.5
+      },
+      {
+        "kind": "yayla_house",
+        "at": 552,
+        "x": 9.5
+      },
+      {
+        "kind": "yayla_house",
+        "at": 575,
+        "x": 9
+      },
+      {
+        "kind": "serender",
+        "at": 588,
+        "x": 10
+      }
     ]
   },
   "sections": [
@@ -242,10 +349,11 @@
     },
     {
       "at": 350,
-      "enemy": "fire_plane",
+      "enemy": "leaf_drone",
       "pattern": "line",
-      "count": 2,
+      "count": 4,
       "x": 3,
+      "width": 10,
       "entry": "arc"
     },
     {
@@ -293,11 +401,11 @@
     },
     {
       "at": 410,
-      "enemy": "fire_plane",
+      "enemy": "leaf_drone",
       "pattern": "line",
-      "count": 2,
+      "count": 4,
       "x": -3,
-      "entry": "arc"
+      "width": 10
     },
     {
       "at": 430,
@@ -331,10 +439,11 @@
     },
     {
       "at": 470,
-      "enemy": "fire_plane",
+      "enemy": "leaf_drone",
       "pattern": "line",
-      "count": 2,
-      "x": 0
+      "count": 4,
+      "x": 0,
+      "width": 10
     },
     {
       "at": 474,
@@ -389,10 +498,11 @@
     },
     {
       "at": 530,
-      "enemy": "fire_plane",
+      "enemy": "leaf_drone",
       "pattern": "line",
-      "count": 2,
-      "x": -5
+      "count": 4,
+      "x": -5,
+      "width": 10
     },
     {
       "at": 550,
@@ -448,10 +558,11 @@
     },
     {
       "at": 610,
-      "enemy": "fire_plane",
+      "enemy": "leaf_drone",
       "pattern": "stagger",
-      "count": 2,
-      "x": 5
+      "count": 4,
+      "x": 5,
+      "width": 10
     },
     {
       "at": 630,
@@ -514,10 +625,11 @@
     },
     {
       "at": 690,
-      "enemy": "fire_plane",
+      "enemy": "leaf_drone",
       "pattern": "pair",
-      "count": 2,
-      "x": -3
+      "count": 4,
+      "x": -3,
+      "width": 10
     },
     {
       "at": 700,
@@ -580,11 +692,11 @@
     },
     {
       "at": 770,
-      "enemy": "fire_plane",
+      "enemy": "leaf_drone",
       "pattern": "line",
-      "count": 2,
+      "count": 4,
       "x": -5,
-      "entry": "arc"
+      "width": 10
     },
     {
       "at": 790,
@@ -618,10 +730,11 @@
     },
     {
       "at": 830,
-      "enemy": "fire_plane",
+      "enemy": "leaf_drone",
       "pattern": "line",
-      "count": 2,
+      "count": 4,
       "x": -3,
+      "width": 10,
       "entry": "arc"
     },
     {
@@ -654,10 +767,11 @@
     },
     {
       "at": 870,
-      "enemy": "fire_plane",
+      "enemy": "leaf_drone",
       "pattern": "pair",
-      "count": 2,
+      "count": 4,
       "x": 5,
+      "width": 10,
       "entry": "arc"
     },
     {
@@ -712,11 +826,11 @@
     },
     {
       "at": 930,
-      "enemy": "fire_plane",
+      "enemy": "leaf_drone",
       "pattern": "pair",
-      "count": 2,
+      "count": 4,
       "x": 3,
-      "entry": "arc"
+      "width": 10
     },
     {
       "at": 950,
@@ -749,10 +863,11 @@
     },
     {
       "at": 990,
-      "enemy": "fire_plane",
+      "enemy": "leaf_drone",
       "pattern": "pair",
-      "count": 2,
-      "x": -3
+      "count": 4,
+      "x": -3,
+      "width": 10
     },
     {
       "at": 994,
@@ -777,10 +892,11 @@
     },
     {
       "at": 1030,
-      "enemy": "fire_plane",
+      "enemy": "leaf_drone",
       "pattern": "stagger",
-      "count": 2,
-      "x": -3
+      "count": 4,
+      "x": -3,
+      "width": 10
     },
     {
       "at": 1034,
@@ -805,10 +921,11 @@
     },
     {
       "at": 1070,
-      "enemy": "fire_plane",
+      "enemy": "leaf_drone",
       "pattern": "line",
-      "count": 2,
+      "count": 4,
       "x": 3,
+      "width": 10,
       "entry": "arc"
     },
     {

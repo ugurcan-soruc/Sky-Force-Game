@@ -8,11 +8,13 @@ import { dodge } from './escape.helpers';
  * ve aynı anda füze yağdırıyordu.
  */
 describe('jet ateşi', () => {
-  for (const id of ['2-8', '3-3', '3-9']) {
+  for (const id of ['2-8', '3-3', '3-9', '4-7']) {
     it(`${id}: geçiş başına salvo, yakın atış, eşzamanlı salvo, ekran dışı atış`, () => {
       const w = new World(MAPS.find((m) => m.id === id)!, 'tb2');
       const p = w.player;
       const per = new Map<number, number>();
+      /** uçağın son mermi olayı: seri atışın (sweep, burstGap) izleyen mermileri yeni salvo sayılmaz */
+      const shotAt = new Map<number, number>();
       let last = -Infinity;
       let salvos = 0;
       for (let f = 0; f < 60 * 400 && !w.finished; f++) {
@@ -22,6 +24,10 @@ describe('jet ateşi', () => {
           if (ev.type !== 'enemyFire') continue;
           const e = w.enemies.find((x) => x.uid === ev.uid);
           if (!e || e.def.behavior !== 'pass') continue;
+          const burst = Math.max(0, ...(e.def.weapons ?? []).map((k) => k.burstGap ?? 0));
+          const cont = burst > 0 && w.time - (shotAt.get(e.uid) ?? -Infinity) <= burst + 0.05;
+          shotAt.set(e.uid, w.time);
+          if (cont) continue;
           salvos++;
           per.set(e.uid, (per.get(e.uid) ?? 0) + 1);
           expect(per.get(e.uid), `${id} jet ${e.uid}`).toBeLessThanOrEqual(JET_MAX_SALVOS);

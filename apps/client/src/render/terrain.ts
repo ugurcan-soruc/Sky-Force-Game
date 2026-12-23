@@ -14,7 +14,7 @@ import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
 import type { Scene } from '@babylonjs/core/scene';
-import { ALT_HIGH, DECOR_BIG_SCALE, GROUND_BAKE_LEAN, Rng, SEA_DECOR_REACH, chunkLayout, featureAt, featureCenterX, featureKindDist, inBase, isVillageAt, coastHeight, coastX, terrainBases, terrainFeatures, terrainFlora, terrainProps, fbm, keepTwoThirds, landDist, resolveTerrainProfile, setTerrainProfile, terrainVersion, townAt, type Biome, type Clearing, type DecorTheme, type SteppeTreeKind, type TerrainProfile } from '@gokpence/shared';
+import { ALT_HIGH, DECOR_BIG_SCALE, GROUND_BAKE_LEAN, Rng, SEA_DECOR_REACH, chunkLayout, featureAt, featureCenterX, featureKindDist, inBase, isVillageAt, coastHeight, coastX, terrainBases, terrainFeatures, terrainFlora, terrainProps, fbm, keepTwoThirds, landDist, resolveTerrainProfile, setTerrainProfile, terrainVersion, townAt, type Biome, type Clearing, type DecorTheme, type FloraKind, type SteppeTreeKind, type TerrainProfile } from '@gokpence/shared';
 import { PERF_ON, perf } from '../perf/perf';
 import { setBridgeDeck } from './groundShader';
 import { GroundAlbedo, flattenVignette } from './groundTextures';
@@ -96,14 +96,19 @@ const MAIN_LAYER = 0x0fffffff;
 const FLAT_KINDS = new Set<DecorKind>(['baseTile', 'helipad']);
 /** düşman üssü parçaları (kodla çizilir, ışıksız köşe rengi) */
 const BASE_KINDS = new Set<DecorKind>(['hangar', 'baseWall', 'baseTile', 'helipad']);
-const DECOR_KINDS: DecorKind[] = ['cypress', 'olive', 'palm', 'house', 'houseDome', 'mosque', 'tower', 'rock', 'cliff', 'bush', 'pier', 'fishingBoat', 'wreck', 'hangar', 'baseWall', 'baseTile', 'helipad', 'chimney', 'caravanserai', 'bridge_arch', 'poplar', 'balloon', 'wind_turbine', 'lighthouse', 'castle', 'willow', 'oleaster', 'oak', 'juniper', 'fruitTree', 'tamarisk', 'steppeShrub', 'ruinCoast', 'ruinIslands', 'ruinSteppe', 'ruinForest', 'outpostCoast', 'outpostIslands', 'outpostSteppe', 'outpostForest'];
+const DECOR_KINDS: DecorKind[] = ['cypress', 'olive', 'palm', 'house', 'houseDome', 'mosque', 'tower', 'rock', 'cliff', 'bush', 'pier', 'fishingBoat', 'wreck', 'hangar', 'baseWall', 'baseTile', 'helipad', 'chimney', 'caravanserai', 'bridge_arch', 'poplar', 'balloon', 'wind_turbine', 'lighthouse', 'castle', 'willow', 'oleaster', 'oak', 'juniper', 'fruitTree', 'tamarisk', 'steppeShrub', 'spruce', 'beech', 'alder', 'hazel', 'rhododendron', 'yayla_house', 'serender', 'monastery', 'dam_wall', 'cable_pylon', 'mine_tower', 'tea_factory', 'mine_adit', 'coal_cart', 'coal_pier', 'tea_hill', 'tea_harvest', 'tea_cableway', 'tunnel_portal', 'viaduct', 'hazel_harvest', 'paraglider', 'twin_mosque', 'lake_pier', 'aqueduct', 'log_pile', 'fire_tower', 'switchyard', 'dam_rockfill', 'dam_arch', 'cable_wreck', 'yayla_herd', 'ruinCoast', 'ruinIslands', 'ruinSteppe', 'ruinForest', 'outpostCoast', 'outpostIslands', 'outpostSteppe', 'outpostForest'];
 /** Bozkır'da modeli yüklenmemiş ağacın yedekleri (sırayla ilk yüklü olan); zeytin, servi ve palmiyeye asla düşmez */
 const STEPPE_TREE_FALLBACK: readonly SteppeTreeKind[] = ['oak', 'juniper', 'oleaster', 'fruitTree', 'willow', 'poplar'];
+/** Orman-Dağ'da modeli yüklenmemiş ağacın yedekleri: önce Karadeniz ağaçları, hiçbiri yoksa servi */
+const FOREST_TREE_FALLBACK: readonly DecorKind[] = ['spruce', 'beech', 'alder', 'hazel', 'cypress'];
+const FOREST_FLORA: ReadonlySet<FloraKind | null> = new Set<FloraKind>(['blacksea', 'hazelnut', 'tea', 'yayla', 'gorge']);
 /**
  * Havada süzülen sıcak hava balonu ve uzun rüzgâr türbini pişirilmez: her zaman gerçek 3B (asıl modelle) çizilir.
  * Balonun pişmiş gölgesi de yok (yerden yüksekte, eğik pişirmede gölgesi yanlış yere düşerdi).
  */
-const PROP_LIVE_KINDS = new Set<DecorKind>(['balloon', 'wind_turbine']);
+const PROP_LIVE_KINDS = new Set<DecorKind>(['balloon', 'paraglider', 'wind_turbine']);
+/** havada süzülen görünüm dekoru: yavaşça sürüklenir, zemine gölgesi pişmez */
+const FLOAT_KINDS = new Set<DecorKind>(['balloon', 'paraglider']);
 /** türbin rotorunun dönme hızı (rad/sn; ~14 dev/dk) */
 const ROTOR_RATE = 1.5;
 const spinM = new Matrix();
@@ -182,7 +187,7 @@ export const DECOR_DEFAULTS: DecorOptions = { shadowDarkness: 0.7, blob: true, b
 /** boyutu `bigScale` ile büyüyen türler (uzak kamerada seçilsin diye) */
 const BIG_KINDS = new Set<DecorKind>(['olive', 'cypress', 'palm', 'house', 'houseDome', 'mosque', 'tower']);
 /** taban gölgesi alan türler (denizdekiler ve yassı kayalıklar hariç) */
-const BLOB_KINDS = new Set<DecorKind>(['olive', 'cypress', 'palm', 'house', 'houseDome', 'mosque', 'tower', 'bush', 'rock', 'willow', 'oleaster', 'oak', 'juniper', 'fruitTree', 'tamarisk', 'steppeShrub']);
+const BLOB_KINDS = new Set<DecorKind>(['olive', 'cypress', 'palm', 'house', 'houseDome', 'mosque', 'tower', 'bush', 'rock', 'willow', 'oleaster', 'oak', 'juniper', 'fruitTree', 'tamarisk', 'steppeShrub', 'spruce', 'beech', 'alder', 'hazel', 'rhododendron']);
 /** taban gölgesinin model ayak izine oranı ve koyuluğu */
 const BLOB_SIZE = 1.35;
 const BLOB_ALPHA = 0.75;
@@ -340,6 +345,8 @@ export class CoastTerrain {
   private grade: readonly [number, number, number, number] = [1, 1, 1, 1];
   /** Bozkır biyomu (kıyı profili ekran dışında): zemin shader'ı, kaya boyu, pişirme güneşi buna göre */
   private steppe = false;
+  /** Orman-Dağ biyomu: zemin nemli yeşil çayır (shader uDetail.w = 2) */
+  private forest = false;
   /** Bozkırda kaya varyantı başına ölçek düzeltmesi (STEPPE_ROCK_R; prepareBases) */
   private steppeRockFit: number[] = [];
   /** canlı 3B için LOD varyantları (tür → varyant; varyant sırası `bases` ile aynı olmayabilir, yerleşim ona göre eşlenir) */
@@ -439,6 +446,7 @@ export class CoastTerrain {
     const profile = resolveTerrainProfile(t.profile);
     setTerrainProfile(profile);
     this.biome = t.biome ?? 'coast';
+    this.forest = t.biome === 'forest';
     this.steppe = t.biome ? t.biome === 'steppe' : profile.offset <= STEPPE_OFFSET;
     this.mul = { village: d.village ?? 1, trees: d.trees ?? 1, rocks: d.rocks ?? 1, piers: d.piers ?? 1, conifer: d.conifer };
     this.tintBases();
@@ -992,7 +1000,7 @@ export class CoastTerrain {
           if (spin) this.spinners.set(m, spin);
           m.thinInstanceSetBuffer('matrix', spin ? spin.buf : data, 16, !crush && !spin);
           m.thinInstanceRefreshBoundingInfo();
-          if (k === 'balloon') {
+          if (FLOAT_KINDS.has(k)) {
             m.metadata = { ...(m.metadata ?? {}), floatPh: index * 1.7 };
             this.floaters.add(m);
           } else m.freezeWorldMatrix();
@@ -1004,7 +1012,7 @@ export class CoastTerrain {
           yield;
         }
       }
-      if (!SEA_LIVE_KINDS.has(k) && k !== 'balloon') shadowOnly[k] = decor[k];
+      if (!SEA_LIVE_KINDS.has(k) && !FLOAT_KINDS.has(k)) shadowOnly[k] = decor[k];
       decor[k] = decor[k].map(() => new Float32Array(0));
     }
     if (PERF_ON) perf.section('terrain.build.live', performance.now() - tLive);
@@ -1185,7 +1193,7 @@ export class CoastTerrain {
         [this.opts.grass / D.grass, this.opts.sand / D.sand, this.opts.pebbles / D.pebbles],
         BAKE_LIGHT_SCALE,
         this.grade,
-        this.steppe,
+        this.steppe ? 1 : this.forest ? 2 : 0,
       );
       if (PERF_ON) perf.section('bake.albedo', performance.now() - tA);
       c.bakeStep = 2;
@@ -1248,7 +1256,7 @@ export class CoastTerrain {
         [this.opts.grass / D.grass, this.opts.sand / D.sand, this.opts.pebbles / D.pebbles],
         BAKE_LIGHT_SCALE,
         this.grade,
-        this.steppe,
+        this.steppe ? 1 : this.forest ? 2 : 0,
       );
       if (PERF_ON) perf.section('bake.albedo', performance.now() - tA);
     }
@@ -1427,8 +1435,9 @@ export class CoastTerrain {
     // Tür shared'da seçilir; modeli yüklenmemiş tür yedeğe düşer (palmiye/servi yoksa zeytin, zeytin yoksa servi).
     // Bozkır (`flora`): yedek yalnız İç Anadolu ağaçlarından; hiçbiri yoksa ağaç çizilmez.
     const flora = terrainFlora();
+    const forestFlora = FOREST_FLORA.has(flora);
     for (const t of trees) {
-      const kind: DecorKind | undefined = has(t.kind) ? t.kind : flora ? STEPPE_TREE_FALLBACK.find(has) : has('olive') ? 'olive' : 'cypress';
+      const kind: DecorKind | undefined = has(t.kind) ? t.kind : forestFlora ? FOREST_TREE_FALLBACK.find(has) : flora ? STEPPE_TREE_FALLBACK.find(has) : has('olive') ? 'olive' : 'cypress';
       if (!kind) continue;
       push(kind, t.x, t.y, t.z, t.rotY, t.s);
     }
@@ -1439,11 +1448,12 @@ export class CoastTerrain {
 
     // Bozkır çalısı: nehir boyunda ılgın, gerisinde alçak bozkır çalısı (modeli yoksa çalı); öbek öbek, tuz gölü kıyısında sık
     const shrubKind = (x: number, z: number): DecorKind => {
-      const k: DecorKind = !flora ? 'bush' : featureKindDist('river', x, z) < 5 ? 'tamarisk' : 'steppeShrub';
+      const k: DecorKind = !flora ? 'bush' : forestFlora ? 'rhododendron' : featureKindDist('river', x, z) < 5 ? 'tamarisk' : 'steppeShrub';
       return has(k) ? k : 'bush';
     };
     const shrubP = (x: number, z: number): number => {
       if (!flora) return 0.12;
+      if (forestFlora) return 0.05 + 0.22 * Math.min(1, Math.max(0, (fbm(x * 0.09 + 23, z * 0.09 + 57) - 0.48) / 0.12));
       if (flora === 'salt' && featureKindDist('salt', x, z) < 6) return 0.4;
       return 0.05 + 0.35 * Math.min(1, Math.max(0, (fbm(x * 0.09 + 23, z * 0.09 + 57) - 0.48) / 0.12));
     };
@@ -1551,7 +1561,7 @@ export class CoastTerrain {
       if (p.z < z0 || p.z >= z1 || !has(p.kind)) continue;
       const h = coastHeight(p.x, p.z);
       // balon: zeminden ~4,5 birim yukarıda, tepesi uçuş irtifasının (ALT_HIGH) altında kalır
-      const y = p.kind === 'balloon' ? Math.min(Math.max(h, 0) + 4.5, ALT_HIGH - 4) : h - 0.05;
+      const y = FLOAT_KINDS.has(p.kind) ? Math.min(Math.max(h, 0) + 4.5, ALT_HIGH - 4) : h - 0.05;
       push(p.kind, p.x, y, p.z, p.rot, 1);
     }
   }

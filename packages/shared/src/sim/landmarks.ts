@@ -1,8 +1,8 @@
-import { coastHeight, coastX, FEAT_A2, fbm, featureBlocksGround, featureDist, featureKindDist, landDist, terrainBases, terrainFeatures, terrainFlora, type BaseArea, type Feature } from './terrain';
+import { coastHeight, coastX, FEAT_A2, fbm, featureBlocksGround, featureDist, featureKindDist, landDist, propBlocks, terrainBases, terrainFeatures, terrainFlora, terrainProps, type BaseArea, type Feature } from './terrain';
 import { DECOR_EDGE_MARGIN, fieldTypeAt, orchardPoints, pathCircles } from './layout';
 import { BEACH_W, DECOR_BIG_SCALE, DECOR_CHUNK_L, DECOR_X_MAX, DECOR_X_MIN, houseSpots, isVillageAt, villageField } from './village';
 import { Rng } from '../rng';
-import type { Biome, FloraKind } from '../types';
+import type { Biome, FloraKind, ForestFloraKind } from '../types';
 
 /**
  * Karadaki katı yapılar (ev, kubbeli ev, cami, kule, kayalık/uçurum): konum + ayak izi daireleri.
@@ -155,8 +155,10 @@ export const SOLID_FOOT: Readonly<Record<LandmarkKind, number>> = {
 export const FACADE_PAD: Readonly<Partial<Record<LandmarkKind, number>>> = { house: 0.25, houseDome: 0.25 };
 
 /** Akdeniz (Kıyı, Takımada) ve İç Anadolu (Bozkır, `terrain.flora`) ağaçları; iki küme karışmaz */
-export type TreeKind = 'olive' | 'cypress' | 'palm' | SteppeTreeKind;
+export type TreeKind = 'olive' | 'cypress' | 'palm' | SteppeTreeKind | ForestTreeKind;
 export type SteppeTreeKind = 'poplar' | 'willow' | 'oleaster' | 'oak' | 'juniper' | 'fruitTree';
+/** Karadeniz: doğu ladini, kayın, kızılağaç, fındık ocağı */
+export type ForestTreeKind = 'spruce' | 'beech' | 'alder' | 'hazel';
 
 /**
  * Ağaç yerleşim ayak izi (ölçek 1): modelin yataydaki yarı genişliği. Render'ın eski `footprint[kind]` ölçümüyle aynı
@@ -174,6 +176,10 @@ export const TREE_PLACE_FOOT: Readonly<Record<TreeKind, number>> = {
   oak: 0.9,
   juniper: 0.6,
   fruitTree: 0.75,
+  spruce: 0.8,
+  beech: 1.15,
+  alder: 0.8,
+  hazel: 0.8,
 };
 /**
  * Taç yarıçapı (ölçek 1): tepeden görünen yaprak dairesi. `apps/client/public/models/decor/{olive,cypress,palm}_*.glb`
@@ -183,9 +189,9 @@ export const TREE_PLACE_FOOT: Readonly<Record<TreeKind, number>> = {
  * olive 1,39 / 1,45 / 1,61; cypress 0,65 / 0,42; palm 1,06 / 1,00. poplar GLB sınır kutusundan (4,2 boyda ≤ 0,69);
  * willow 1,30; oleaster 0,80; oak 0,90; juniper 0,60; fruitTree 0,75 (bunların taç yüksekliği: taç tabanı ile tepenin ortası).
  */
-export const TREE_CROWN: Readonly<Record<TreeKind, number>> = { olive: 1.65, cypress: 0.66, palm: 1.08, poplar: 0.7, willow: 1.3, oleaster: 0.8, oak: 0.9, juniper: 0.6, fruitTree: 0.75 };
+export const TREE_CROWN: Readonly<Record<TreeKind, number>> = { olive: 1.65, cypress: 0.66, palm: 1.08, poplar: 0.7, willow: 1.3, oleaster: 0.8, oak: 0.9, juniper: 0.6, fruitTree: 0.75, spruce: 0.8, beech: 1.15, alder: 0.8, hazel: 0.8 };
 /** taç yaprağının ağırlık merkezi yüksekliği (ölçek 1; aynı ölçüm: yüksekliğin %30'u üstü köşelerin ortalaması) */
-export const TREE_CROWN_H: Readonly<Record<TreeKind, number>> = { olive: 2.2, cypress: 2.3, palm: 2.3, poplar: 2.6, willow: 2, oleaster: 1.73, oak: 1.71, juniper: 1, fruitTree: 1.3 };
+export const TREE_CROWN_H: Readonly<Record<TreeKind, number>> = { olive: 2.2, cypress: 2.3, palm: 2.3, poplar: 2.6, willow: 2, oleaster: 1.73, oak: 1.71, juniper: 1, fruitTree: 1.3, spruce: 1.9, beech: 2, alder: 1.8, hazel: 1 };
 /** gövde tabanı yarıçapı (ölçek 1): taban noktası da engel dairesinin içinde kalsın */
 export const TREE_TRUNK = 0.25;
 /**
@@ -229,6 +235,39 @@ function groveAt(x: number, z: number, lo: number): number {
  * İç Anadolu örtüsünde (x, z) hücresinin ağaç türü ve olasılığı (`decor.trees` ile çarpılır). Ağaçlar öbek öbek; öbeklerin
  * arası açık bozkır. `h`: zemin yüksekliği, `u`: 0..1 tür zarı.
  */
+function floraTree(flora: FloraKind, x: number, z: number, h: number, u: number): [SteppeTreeKind | ForestTreeKind, number] {
+  switch (flora) {
+    case 'blacksea':
+    case 'hazelnut':
+    case 'tea':
+    case 'yayla':
+    case 'gorge':
+      return forestTree(flora, x, z, h, u);
+    default:
+      return steppeTree(flora, x, z, h, u);
+  }
+}
+
+/** Karadeniz örtüsü: dere boyunda kızılağaç, yüksekte ladin; bahçe ve yaylada açıklıklar kalır */
+function forestTree(flora: ForestFloraKind, x: number, z: number, h: number, u: number): [ForestTreeKind, number] {
+  if (featureKindDist('river', x, z) < 4.5) return ['alder', 0.25 + 0.6 * groveAt(x, z, 0.42)];
+  const mix: ForestTreeKind = h > 2.8 || u < 0.6 ? 'spruce' : 'beech';
+  switch (flora) {
+    case 'hazelnut': {
+      const g = groveAt(x, z, 0.42);
+      return g > 0.2 ? ['hazel', 0.85] : [mix, 0.3];
+    }
+    case 'tea':
+      return [mix, 0.06 + 0.6 * groveAt(x, z, 0.52)];
+    case 'yayla':
+      return ['spruce', 0.03 + 0.8 * groveAt(x, z, 0.5)];
+    case 'gorge':
+      return [mix, 0.08 + 0.55 * groveAt(x, z, 0.48)];
+    default:
+      return [mix, 0.3 + 0.55 * groveAt(x, z, 0.42)];
+  }
+}
+
 function steppeTree(flora: FloraKind, x: number, z: number, h: number, u: number): [SteppeTreeKind, number] {
   if (flora === 'plain') return ['poplar', 0];
   if (flora === 'salt') return ['oleaster', 0.12 * groveAt(x, z, 0.55)];
@@ -392,6 +431,12 @@ export function chunkLayout(index: number, mul: LandmarkTheme, S = DECOR_BIG_SCA
     if (f.kind === 'caravanserai') {
       const cz = (f.z0 + f.z1) / 2;
       if (cz >= z0 && cz < z0 + DECOR_CHUNK_L) put('caravanserai', f.x, coastHeight(f.x, cz) - 0.05, cz, 0, 1);
+    }
+  }
+  // Karadeniz yapıları (manastır, baraj, teleferik direği...): tabanı eve, ağaca ve çalıya kapalı
+  if (terrainProps().length) {
+    for (let z = z0 - DECOR_EDGE_MARGIN; z <= z0 + DECOR_CHUNK_L + DECOR_EDGE_MARGIN; z += 1.5) {
+      for (let x = DECOR_X_MIN; x <= DECOR_X_MAX; x += 1.5) if (propBlocks(x, z, 0.8)) occ.add(x, z, 1.2);
     }
   }
   placeBaseRing(z0, mul, occ, put);
@@ -561,7 +606,7 @@ function placeTrees(index: number, mul: LandmarkTheme, occ: Occupancy): Tree[] {
         const s = 0.85 + rng.next() * 0.3;
         const rot = rng.next() * 6.28;
         const h = coastHeight(jx, jz);
-        const [kind, p] = steppeTree(flora, jx, jz, h, u);
+        const [kind, p] = floraTree(flora, jx, jz, h, u);
         if (roll >= p * T || isVillageAt(jx, jz, undefined, undefined, h) || !occ.free(jx, jz, 0.5) || fieldTypeAt(jx, jz, 0.3)) continue;
         put(kind, jx, jz, s, rot);
       }

@@ -6,7 +6,9 @@
   "length": 1400,
   "seed": 1410,
   "tuning": {
-    "hp": 2.06
+    "hp": 2.06,
+    "bossHp": 0.85,
+    "bossAggro": 0.75
   },
   "theme": {
     "sky": "morning",
@@ -22,9 +24,16 @@
       "rocks": 1.2,
       "piers": 0,
       "conifer": 0.75
-    }
+    },
+    "groundGrade": [
+      0.94,
+      0.94,
+      0.84,
+      0.96
+    ]
   },
   "terrain": {
+    "flora": "gorge",
     "coast": [
       {
         "at": 0,
@@ -70,8 +79,58 @@
       }
     ],
     "features": [
-      { "kind": "river", "at": 0, "l": 700, "x": -4, "w": 4, "amp": 3, "ph": 0.9 },
-      { "kind": "river", "at": 180, "l": 190, "x": -4, "w": 15, "amp": 3, "ph": 0.9 }
+      {
+        "kind": "river",
+        "at": 0,
+        "l": 760,
+        "x": -4,
+        "w": 4,
+        "amp": 3,
+        "ph": 0.9,
+        "style": 2
+      },
+      {
+        "kind": "river",
+        "at": 180,
+        "l": 190,
+        "x": -4,
+        "w": 15,
+        "amp": 3,
+        "ph": 0.9,
+        "style": 3
+      },
+      {
+        "kind": "river",
+        "at": 700,
+        "l": 110,
+        "x": -4,
+        "w": 13,
+        "amp": 3,
+        "ph": 0.9,
+        "style": 3
+      }
+    ],
+    "props": [
+      {
+        "kind": "dam_arch",
+        "at": 700,
+        "x": -5.8
+      },
+      {
+        "kind": "switchyard",
+        "at": 800,
+        "x": 9
+      },
+      {
+        "kind": "switchyard",
+        "at": 860,
+        "x": 9
+      },
+      {
+        "kind": "log_pile",
+        "at": 330,
+        "x": 9.5
+      }
     ]
   },
   "sections": [
@@ -255,10 +314,11 @@
     },
     {
       "at": 370,
-      "enemy": "fire_plane",
+      "enemy": "leaf_drone",
       "pattern": "stagger",
-      "count": 2,
-      "x": 5
+      "count": 4,
+      "x": 5,
+      "width": 10
     },
     {
       "at": 374,
@@ -366,10 +426,11 @@
     },
     {
       "at": 510,
-      "enemy": "fire_plane",
+      "enemy": "leaf_drone",
       "pattern": "pair",
-      "count": 2,
-      "x": -3
+      "count": 4,
+      "x": -3,
+      "width": 10
     },
     {
       "at": 520,
@@ -471,10 +532,11 @@
     },
     {
       "at": 630,
-      "enemy": "fire_plane",
+      "enemy": "leaf_drone",
       "pattern": "pair",
-      "count": 2,
+      "count": 4,
       "x": -5,
+      "width": 10,
       "entry": "arc"
     },
     {
@@ -510,10 +572,11 @@
     },
     {
       "at": 690,
-      "enemy": "fire_plane",
+      "enemy": "leaf_drone",
       "pattern": "pair",
-      "count": 2,
+      "count": 4,
       "x": -3,
+      "width": 10,
       "entry": "arc"
     },
     {
@@ -601,10 +664,11 @@
     },
     {
       "at": 790,
-      "enemy": "fire_plane",
+      "enemy": "leaf_drone",
       "pattern": "stagger",
-      "count": 2,
-      "x": 5
+      "count": 4,
+      "x": 5,
+      "width": 10
     },
     {
       "at": 810,
@@ -661,11 +725,11 @@
     },
     {
       "at": 870,
-      "enemy": "fire_plane",
+      "enemy": "leaf_drone",
       "pattern": "pair",
-      "count": 2,
+      "count": 4,
       "x": -3,
-      "entry": "arc"
+      "width": 10
     },
     {
       "at": 880,
@@ -729,10 +793,11 @@
     },
     {
       "at": 950,
-      "enemy": "fire_plane",
+      "enemy": "leaf_drone",
       "pattern": "line",
-      "count": 2,
+      "count": 4,
       "x": 0,
+      "width": 10,
       "entry": "arc"
     },
     {
@@ -796,10 +861,11 @@
     },
     {
       "at": 1030,
-      "enemy": "fire_plane",
+      "enemy": "leaf_drone",
       "pattern": "stagger",
-      "count": 2,
-      "x": -5
+      "count": 4,
+      "x": -5,
+      "width": 10
     },
     {
       "at": 1040,
@@ -868,10 +934,11 @@
     },
     {
       "at": 1110,
-      "enemy": "fire_plane",
+      "enemy": "leaf_drone",
       "pattern": "pair",
-      "count": 2,
-      "x": -5
+      "count": 4,
+      "x": -5,
+      "width": 10
     },
     {
       "at": 1130,
@@ -912,10 +979,11 @@
     },
     {
       "at": 1170,
-      "enemy": "fire_plane",
+      "enemy": "leaf_drone",
       "pattern": "pair",
-      "count": 2,
-      "x": 3
+      "count": 4,
+      "x": 3,
+      "width": 10
     },
     {
       "at": 1174,

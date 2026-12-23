@@ -75,6 +75,8 @@ Uzunluklar Bölüm 3'ün sonundan (1160) devam eder. Her harita boss'la biter. O
 
 ## 5. Orman-Dağ biyomu: gereken dekor ve zemin (Blender + kod)
 
+> Uygulandı (2026-12-23): bitki örtüsü, zemin ve yer yapıları `tools/harita/bolum4-harita.mjs` `YER` tablosunda, modeller `tools/blender/dekor_karadeniz.py` içinde.
+
 - **Zemin:** koyu yeşil orman örtüsü, çay terasları (yamaç boyunca kıvrılan sık yeşil şeritler), yayla çayırı, yağmurdan ıslak koyu toprak, dere yatağı çakılı. `[new]`
 - **Arazi öğeleri (Bölüm 3'te eklenen `MapTerrain.features`):** `river` (dere, baraj gölü), `bridge` (taş kemer köprü, viyadük), `rail` (sahil demiryolu, Zonguldak kömür bandı). Yeni öneriler: `terrace` (çay terası), `lake` (Uzungöl için `river` geniş kesit yeterli olabilir). `[new]`
 - **Dekor (Blender betikleri):** çam ve ladin (ağaç sistemi var, tür eklenir), Karadeniz ahşap evi (taş temel, ahşap üst kat, kırma çatı), serender (ayaklı ahşap ambar), taş kemer köprü, tünel ağzı portalı, HES türbin binası (düşmanla aynı siluet, dekor sürümü), teleferik direği, çay fabrikası. `[new]`

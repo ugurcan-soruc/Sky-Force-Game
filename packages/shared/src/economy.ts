@@ -8,7 +8,7 @@ export function mapIndex(mapId: string): number {
   return Math.max(0, all.indexOf(mapId));
 }
 
-/** Haritaya göre Öz düşüş çarpanı: her harita tabana %3 ekler (doğrusal). */
+/** Haritaya göre Öz düşüş çarpanı: her harita tabana %12 ekler (doğrusal; docs/ILERLEME_RAPORU.md). */
 export function dropMultiplier(mapId: string): number {
   return 1 + mapIndex(mapId) * ECONOMY.dropGrowthPerMap;
 }
