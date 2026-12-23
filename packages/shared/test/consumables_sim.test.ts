@@ -369,7 +369,6 @@ describe('rastgelelik ve tekrar edilebilirlik', () => {
       hp: w.player.hp,
       cons: w.player.consumables,
       sh: w.player.shieldTimer,
-      bombs: w.bombsUsed,
       en: w.enemies.map((e) => [e.uid, +e.hp.toFixed(6), +e.x.toFixed(6), +e.z.toFixed(6)]),
       eb: w.enemyBullets.length,
       b: w.bullets.length,

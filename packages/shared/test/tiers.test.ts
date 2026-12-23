@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyRunRewards, applyTier, createProfile, ECONOMY, isTierUnlocked, mapById, migrateProfile, missionId, PROFILE_VERSION, stageTotal, tierScale, TIERS, type RunResult } from '../src';
+import { applyRunRewards, applyTier, createProfile, ECONOMY, isTierUnlocked, mapById, migrateProfile, missionId, PROFILE_VERSION, stageTotal, tierScale, TIERS, type RunResult, type TierScale } from '../src';
 
 const order = ['1-1', '1-2', '1-3'];
 const ids = (mapId: string) => mapById(mapId).missions.map(missionId);
@@ -7,14 +7,24 @@ const ids = (mapId: string) => mapById(mapId).missions.map(missionId);
 describe('kademe çarpanları', () => {
   it('sıra ve değerler', () => {
     expect(TIERS).toEqual(['normal', 'hard', 'nightmare']);
-    expect(tierScale('normal')).toEqual({ hp: 1, fireInterval: 1, bulletSpeed: 1 });
-    expect(tierScale('hard')).toEqual({ hp: 1.35, fireInterval: 0.85, bulletSpeed: 1.12 });
-    expect(tierScale('nightmare')).toEqual({ hp: 1.8, fireInterval: 0.72, bulletSpeed: 1.25 });
+    expect(tierScale('normal')).toMatchObject({ hp: 1, bossHp: 1, fireInterval: 1, bulletSpeed: 1, density: 1 });
+    expect(tierScale('hard')).toMatchObject({ hp: 1.25, bossHp: 1.35, fireInterval: 0.85, bulletSpeed: 1.12, density: 1.2 });
+    expect(tierScale('nightmare')).toMatchObject({ hp: 1.5, bossHp: 1.5, fireInterval: 0.72, bulletSpeed: 1.25, density: 1.4 });
+  });
+  it('düşman hareketi kademeyle sertleşir: dron daha keskin döner, jet daha geç kıvrılır, salvo artar', () => {
+    const [n, h, k] = TIERS.map(tierScale) as [TierScale, TierScale, TierScale];
+    for (const [a, b] of [[n, h], [h, k]] as const) {
+      expect(b.droneTurn).toBeGreaterThan(a.droneTurn);
+      expect(b.jetExitAt).toBeLessThan(a.jetExitAt);
+      expect(b.jetSalvos).toBeGreaterThanOrEqual(a.jetSalvos);
+    }
   });
   it('applyTier saf; easeIn/easeLen değişmez', () => {
     const t = { hp: 2, fireInterval: 1, bulletSpeed: 1.5, easeIn: 1.3, easeLen: 400, density: 1, unitHp: 1, damage: 1, bossAggro: 0, bossHp: 1 };
     const o = applyTier(t, 'nightmare');
-    expect(o.hp).toBeCloseTo(3.6);
+    expect(o.hp).toBeCloseTo(3);
+    expect(o.bossHp).toBeCloseTo(1.5);
+    expect(o.density).toBeCloseTo(1.4);
     expect(o.fireInterval).toBeCloseTo(0.72);
     expect(o.bulletSpeed).toBeCloseTo(1.875);
     expect(o.easeIn).toBe(1.3);

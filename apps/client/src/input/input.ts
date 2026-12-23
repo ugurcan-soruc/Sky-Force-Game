@@ -21,7 +21,7 @@ export const TOUCH_SETTLE_MS = 280;
 export const SHIP_HIT_PX = 50;
 
 /**
- * Ekran eylem düğmesi (yetenek, MAM, kalkan) işleyicileri. Eylem pointerdown'da tetiklenir: mobil tarayıcılar ekranda başka
+ * Ekran eylem düğmesi (yetenek, kalkan) işleyicileri. Eylem pointerdown'da tetiklenir: mobil tarayıcılar ekranda başka
  * parmak varken (gemi sürülürken) ikinci parmağın dokunuşuna click üretmez. Dokunuş/farenin ardından gelen click (detail >= 1)
  * yok sayılır; klavyeyle (odaklı düğmede Enter/Boşluk) gelen click (detail 0) eylemi tetikler.
  */
@@ -53,7 +53,7 @@ export interface InputHooks {
 }
 
 /**
- * Girdi: göreli takip (dokunmatik ve fare) + klavye (WASD/oklar, Boşluk, V = MAM, B = kalkan, Esc).
+ * Girdi: göreli takip (dokunmatik ve fare) + klavye (WASD/oklar, Boşluk, B = kalkan, Esc).
  * - Dokunuş anında parmak-gemi ekran ofseti alınır; hedef = parmak + ofset (dünya koordinatına çevrilmiş). Gemi dokunuşla
  *   yerinden sıçramaz, parmak ne kadar giderse o kadar gider. Parmak gemiye TOUCH_OFFSET_PX'ten yakın ya da önündeyse ofsetin
  *   dikey payı TOUCH_SETTLE_MS içinde yumuşakça TOUCH_OFFSET_PX'e açılır: parmak geminin arkasında kalır.
@@ -73,7 +73,6 @@ export class Input {
   /** tek seferlik komutlar: bir sonraki adımda tüketilir */
   /** sıradaki sarf kullanımları (kalkan) */
   private consumablePending = new Set<ConsumableKind>();
-  private bombPending = false;
   private abilityQueued = false;
   private tapStart = { x: 0, y: 0, t: 0 };
   private tapMaxDist = 0;
@@ -144,7 +143,7 @@ export class Input {
     window.addEventListener('keydown', (e) => {
       this.keys.add(e.code);
       if (!this.enabled || e.repeat) return;
-      // başlama kapısı: hareket tuşu görevi başlatır; Boşluk/B/V kapı açılana dek yok sayılır
+      // başlama kapısı: hareket tuşu görevi başlatır; Boşluk/B kapı açılana dek yok sayılır
       if (this.gate) {
         if (MOVE_KEYS.includes(e.code)) this.start();
         return;
@@ -155,7 +154,6 @@ export class Input {
         e.preventDefault();
       }
       if (e.code === 'KeyB') this.consumablePending.add('shield');
-      if (e.code === 'KeyV' || e.code === 'Enter') this.bombPending = true;
     });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
     window.addEventListener('blur', () => this.keys.clear());
@@ -181,7 +179,7 @@ export class Input {
     return (pos.some((k) => this.keys.has(k)) ? 1 : 0) - (neg.some((k) => this.keys.has(k)) ? 1 : 0);
   }
 
-  /** Bu adımın girişi. Hedef parmağın o anki ekran konumu + dokunuş ofsetinden türetilir; yetenek/bomba tüketilir. */
+  /** Bu adımın girişi. Hedef parmağın o anki ekran konumu + dokunuş ofsetinden türetilir; yetenek tüketilir. */
   frame(): InputFrame {
     const f: InputFrame = {
       dragX: 0,
@@ -189,7 +187,6 @@ export class Input {
       axisX: this.axis(['KeyA', 'ArrowLeft'], ['KeyD', 'ArrowRight']),
       axisZ: this.axis(['KeyS', 'ArrowDown'], ['KeyW', 'ArrowUp']),
       shield: this.consumablePending.has('shield'),
-      bomb: this.bombPending,
       ability: this.abilityQueued,
     };
     if (this.finger) {
@@ -203,7 +200,6 @@ export class Input {
       }
     }
     this.consumablePending.clear();
-    this.bombPending = false;
     this.abilityQueued = false;
     return f;
   }
@@ -213,17 +209,11 @@ export class Input {
     if (this.enabled) this.consumablePending.add(kind);
   }
 
-  /** Ekrandaki bomba düğmesi */
-  dropBomb(): void {
-    if (this.enabled) this.bombPending = true;
-  }
-
   reset(): void {
     this.pointerId = null;
     this.finger = null;
     this.startedTap = false;
     this.consumablePending.clear();
-    this.bombPending = false;
     this.abilityQueued = false;
     this.lastTapAt = 0;
     this.keys.clear();

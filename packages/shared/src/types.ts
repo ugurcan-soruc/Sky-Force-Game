@@ -270,6 +270,8 @@ export interface SpawnEvent {
   side?: -1 | 1;
   /** gruptan ilk öldürülen düşman bu pickup'ı kesin bırakır (rastgele zar atılmaz) */
   drop?: PickupKind;
+  /** grup bu kademeden itibaren doğar (yoksa hepsinde): kolay kademede üst üste binen dalgalar seyrelir (bkz. difficulty.tierSpawns) */
+  tier?: 'hard' | 'nightmare';
 }
 
 /** Harita zorluk çarpanları (hepsi çarpan; verilmeyen alan bölüm/harita sırasından türetilir). */
@@ -292,7 +294,7 @@ export interface MapTuning {
   unitHp?: number;
   /** boss saldırganlığı 0..1 (dinlenme, ateş temposu, manevra sıklığı, atılma/takip, erken desen); can ve uyarı sürelerine dokunmaz */
   bossAggro?: number;
-  /** boss can çarpanı (`hp` üstüne; boss ve parçaları); yalnız haritaya özel boss yumuşatması için (ör. 2-10 ikiz fırkateyn) */
+  /** boss can çarpanı (`hp` üstüne; boss ve parçaları); varsayılan 0,7, haritaya özel yumuşatma için ezilir (ör. 2-10 ikiz fırkateyn) */
   bossHp?: number;
 }
 
@@ -317,7 +319,6 @@ export type MissionDef =
   | { type: 'structuresPct'; value: number }
   | { type: 'destroyAll'; enemy: string }
   | { type: 'noRepair' }
-  | { type: 'noBomb' }
   | { type: 'chain'; value: number };
 
 export type Biome = 'coast' | 'islands' | 'steppe' | 'forest' | 'city' | 'canyon' | 'snow' | 'spore' | 'crater' | 'hive';
@@ -496,7 +497,6 @@ export interface EconomyConfig {
 
 export interface ScoringConfig {
   chainWindow: number;
-  chainPerStep: number;
   maxMultiplier: number;
   mapClearBonus: number;
   noDamageBonus: number;

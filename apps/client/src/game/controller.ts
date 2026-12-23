@@ -1,4 +1,4 @@
-import { AIRCRAFT, K2_SPLASH_R, CHAPTERS, CONSUMABLE_KINDS, CONSUMABLE_NAMES, SHIELD_DURATION, BOMB_COOLDOWN, MAPS, OVERDRIVE_DURATION, PIERCE_DURATION, POWER_DURATION, MAGNET_DURATION, SIM_DT, World, aircraftById, applyRunRewards, SCORING, botInput, buyUpgrade as purchaseUpgrade, enemyById, isMapUnlocked, isTierUnlocked, mapById, markCleared, setTerrain, storyFor, unlockAircraft, unlockBlocker, upgradesUnlocked, HANGAR_TUTORIAL, type ConsumableKind, type PickupKind, type RunResult, type StoryLine, type Tier, type UpgradeKey, type WorldEvent } from '@gokpence/shared';
+import { AIRCRAFT, K2_SPLASH_R, CHAPTERS, CONSUMABLE_KINDS, CONSUMABLE_NAMES, SHIELD_DURATION, MAPS, OVERDRIVE_DURATION, PIERCE_DURATION, POWER_DURATION, MAGNET_DURATION, SIM_DT, World, aircraftById, applyRunRewards, SCORING, botInput, buyUpgrade as purchaseUpgrade, enemyById, isMapUnlocked, isTierUnlocked, mapById, markCleared, setTerrain, storyFor, unlockAircraft, unlockBlocker, upgradesUnlocked, HANGAR_TUTORIAL, type ConsumableKind, type PickupKind, type RunResult, type StoryLine, type Tier, type UpgradeKey, type WorldEvent } from '@gokpence/shared';
 import { sfx, type BoomSize, type Volumes } from '../audio/sfx';
 import { RESULT_MUSIC_DELAY } from '../audio/tuning';
 import { DEV_AVAILABLE, devBus, devFlags, devUpgradeLevels, gameSpeed, isUnlockAll, type DevCommand } from '../dev/dev';
@@ -14,6 +14,7 @@ import { ShipOverlay, hpPercent } from '../ui/shipOverlay';
 import { field } from './layout';
 import { BOOT_SPAN, bootSpan } from './bootProgress';
 import { FramePacer, loadFpsMode, saveFpsMode, type FpsMode } from './framePacer';
+import { saveButtonsLeft } from './buttonSide';
 import { loadStoryPref, saveStoryPref, type StoryPref } from './storyPrefs';
 import { RadioDirector } from './radio';
 import { ui, type StoryItem, type StoryView, type UiState } from './uiStore';
@@ -218,6 +219,12 @@ export class Controller {
     saveStoryPref(p, on);
     // görev sürerken telsiz kapatılırsa ekrandaki satır da kalkar; yönetmen izlemeyi sürdürür, açılınca sıradaki satır gelir
     if (p === 'radio' && !on && this.radioOn) this.radioLine(null);
+  }
+
+  /** Özel yetenek ve kalkan düğmelerinin tarafı (Ayarlar); HUD'a anında yansır */
+  setButtonsLeft(left: boolean): void {
+    ui.set({ buttonsLeft: left });
+    saveButtonsLeft(left);
   }
 
   /** Ölçülen ekran yenileme hızı (Hz: 60, 90, 120, 144...) */
@@ -510,11 +517,6 @@ export class Controller {
     return true;
   }
 
-  /** Ekrandaki bomba düğmesi */
-  dropBomb(): void {
-    if (this.phase === 'playing' && !ui.get().paused) this.input.dropBomb();
-  }
-
   /** Ekrandaki sarf düğmeleri (kalkan) */
   useConsumable(kind: ConsumableKind): void {
     if (this.phase === 'playing' && !ui.get().paused) this.input.useConsumable(kind);
@@ -786,7 +788,8 @@ export class Controller {
     this.setPhase('playing');
     this.acc = 0;
     ui.set({ screen: 'game', banner: null });
-    this.toast(`BOŞLUK: ${aircraftById(this.world.aircraftId ?? ui.get().aircraft).ability.name.toLocaleLowerCase('tr')} · V: MAM · B: kalkan`);
+    // klavye ipucu: dokunmatik cihazda gösterilmez
+    if (!window.matchMedia('(pointer: coarse)').matches) this.toast(`BOŞLUK: ${aircraftById(this.world.aircraftId ?? ui.get().aircraft).ability.name.toLocaleLowerCase('tr')} · B: kalkan`);
     this.radio?.trigger('mapStart');
     if (PERF_ON) perf.playing();
   }
@@ -958,11 +961,11 @@ export class Controller {
       abilityCdFrac: p.abilityCdTotal > 0 ? Math.max(0, Math.min(1, p.abilityCd / p.abilityCdTotal)) : 0,
       abilityLocked: p.abilityLocked && p.abilityCd > 0,
       abilityActive: p.rollTimer > 0 || p.abilityTimer > 0,
+      abilityNoTarget: w.abilityNoTarget,
       overdriveFrac: Math.max(0, Math.min(1, p.overdriveTimer / OVERDRIVE_DURATION)),
       powerFrac: Math.max(0, Math.min(1, p.powerTimer / POWER_DURATION)),
       pierceFrac: Math.max(0, Math.min(1, p.pierceTimer / PIERCE_DURATION)),
       magnetFrac: Math.max(0, Math.min(1, p.magnetTimer / MAGNET_DURATION)),
-      bombCd: p.bombCd / BOMB_COOLDOWN,
       consumables: {
         shield: { count: p.consumables.shield, cap: w.caps.shield, active: Math.max(0, Math.min(1, p.shieldTimer / SHIELD_DURATION)) },
       },

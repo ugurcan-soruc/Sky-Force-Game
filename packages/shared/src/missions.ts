@@ -16,7 +16,6 @@ export interface MissionStats {
   /** düşman kimliği → [imha, toplam] */
   byEnemy: Record<string, [number, number]>;
   repairUsed: boolean;
-  bombsUsed: number;
   bestMultiplier: number;
 }
 
@@ -56,8 +55,6 @@ export function missionLabel(m: MissionDef): string {
       return `Tüm ${enemyById(m.enemy).name.toLocaleLowerCase('tr')} hedeflerini yok et`;
     case 'noRepair':
       return 'Tamir noktası kullanmadan bitir';
-    case 'noBomb':
-      return 'Hiç MAM kullanma';
     case 'chain':
       return `Zincir çarpanını ×${m.value}'e çıkar`;
   }
@@ -91,10 +88,6 @@ export function evaluateMission(m: MissionDef, s: MissionStats): MissionResult {
     }
     case 'noRepair':
       ok = !s.repairUsed;
-      progress = ok ? 'tutuyor' : 'bozuldu';
-      break;
-    case 'noBomb':
-      ok = s.bombsUsed === 0;
       progress = ok ? 'tutuyor' : 'bozuldu';
       break;
     case 'chain':

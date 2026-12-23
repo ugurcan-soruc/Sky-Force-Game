@@ -15,11 +15,12 @@ import {
   groundBodyRadius,
   landDist,
   type Landmark,
+  tierSpawns,
 } from '../src';
 
 const TOL = 1e-6;
 /** harita başına doğması gereken kara birimi sayısı: harita verisindeki kara katmanı (layer ground) grupları toplamı (kara araçları + sabit mevziler + yapılar) */
-const planned = (map: (typeof MAPS)[number]) => map.spawns.filter((s) => enemyById(s.enemy).layer === 'ground').reduce((n, s) => n + s.count, 0);
+const planned = (map: (typeof MAPS)[number]) => tierSpawns(map.spawns, 1, 'normal').filter((s) => enemyById(s.enemy).layer === 'ground').reduce((n, s) => n + s.count, 0);
 
 describe('kara birimleri: birbirine, yapılara ve kıyıya taşmaz', () => {
   it('tüm haritalarda her karede: çift mesafesi, yapı payı ve kıyı payı korunur; planlanan birimlerin hepsi doğar', () => {

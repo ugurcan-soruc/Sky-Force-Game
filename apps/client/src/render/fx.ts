@@ -126,7 +126,7 @@ function buildWingGunMesh(scene: Scene): Mesh {
  * Süzülme bombası (MAM-L/C/T): motorsuz, lazer güdümlü. Gri gövde, pembe-mor arayıcı burun, ortada 4 dar kanat
  * (artı biçimli), kuyrukta küçük kanatçıklar. Alev YOK. +z'ye bakar, boy ~0.95.
  */
-export function buildGlideMesh(scene: Scene): Mesh {
+function buildGlideMesh(scene: Scene): Mesh {
   const parts: Mesh[] = [];
   const body = MeshBuilder.CreateCylinder('gBody', { diameter: 0.24, height: 0.8, tessellation: 8 }, scene);
   body.rotation.x = Math.PI / 2;

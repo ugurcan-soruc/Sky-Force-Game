@@ -25,7 +25,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { ParticleSystem } from '@babylonjs/core/Particles/particleSystem';
 import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline';
 import { Scene } from '@babylonjs/core/scene';
-import { ALT_HIGH, K2_SPLASH_R, screenEdgeDz, screenHalfW, BEAM_PLANE_Y, BARREL_ROLL_DURATION, PLAYER_VISUAL_SCALE, BOMB_FALL, MAM_DROP, LAND_CLEARANCE, aircraftById, VIEW_CENTER_DZ, SCROLL_SPEED, VIEW_ZOOM, ZONE_RADIUS, coastHeight, coastX, landDist, type Bomb, type Bullet, type Enemy, type EnemyDef, type Pickup, type PickupKind, type World, type WorldEvent, type Zone } from '@gokpence/shared';
+import { ALT_HIGH, K2_SPLASH_R, screenEdgeDz, screenHalfW, BEAM_PLANE_Y, BARREL_ROLL_DURATION, PLAYER_VISUAL_SCALE, BOMB_FALL, LAND_CLEARANCE, aircraftById, VIEW_CENTER_DZ, SCROLL_SPEED, VIEW_ZOOM, ZONE_RADIUS, coastHeight, coastX, landDist, type Bomb, type Bullet, type Enemy, type EnemyDef, type Pickup, type PickupKind, type World, type WorldEvent, type Zone } from '@gokpence/shared';
 import { devFlags } from '../dev/dev';
 import { VISIBLE_WIDTH } from '../game/layout';
 import { CHAPTERS, ENEMIES, resolveTerrainProfile, type Biome, type Clearing, type MapTheme } from '@gokpence/shared';
@@ -36,7 +36,7 @@ import { Clouds } from './clouds';
 import { HAZE_HOLES, Haze } from './haze';
 import { buildPartViews, createDetachedPart, isSplitPartNode, partRingColor, stepDetachedPart, type DetachedPartState, type PartView } from './bossParts';
 import { buildBossCoreRing, clonePartMeshesIntoDetached, decoratePartViews } from './bossPartVisuals';
-import { Fx, buildGlideMesh, type EnemyShotCtx, type Trail } from './fx';
+import { Fx, type EnemyShotCtx, type Trail } from './fx';
 import { HazardFx } from './hazards';
 import { BossCues } from './bossCues';
 import { entryHeading } from './entryHeading';
@@ -60,10 +60,6 @@ const SHOT_OUTLINE_PX = 2;
 /** tamir alanı işaretinin zeminden kaldırıldığı yükseklik (dekorun en yükseğinin üstü, uçuş irtifasının altı; bkz. syncZones) */
 const ZONE_LIFT = 6;
 const BOMB_OUTLINE_COLOR = new Color3(1, 0.78, 0.16);
-/** MAM yön hesabı için geçici vektör */
-const MAM_TMP = new Vector3();
-/** MAM-C kanatçıklarının süzülmeye geçişte açılma süresi (sn) */
-const MAM_FIN_OPEN = 0.15;
 let FOG_DENSITY = 0.0055;
 
 type CamMode = 'menu' | 'game' | 'hangar';
@@ -397,12 +393,6 @@ export class Renderer {
   private zoneViews = new Map<number, ZoneView>();
   private bombViews = new Map<number, Mesh>();
   private bombPool: Mesh[] = [];
-  /** MAM (oyuncunun güdümlü füzesi): model havuzu, duman izi, egzoz alevi ve hedefteki lazer işaretçisi */
-  private mamPool: Mesh[] = [];
-  private mamTrails = new Map<number, Trail>();
-  private mamLaser: Mesh | null = null;
-  /** kilitli MAM: uçaktan hedefe kırmızı lazer ışını ve hedefte nabız atan nişangâh (MAM-L işaretlemesi gibi) */
-  private mamLock: { beam: Mesh; reticle: Mesh } | null = null;
   /** oyuncu roket/bomba ve düşman mühimmatı konturu kalınlığı (dünya birimi): ekranda SHOT_OUTLINE_PX kalsın diye kameradan hesaplanır */
   private shotOutlineW = 0.12;
 
@@ -2901,150 +2891,27 @@ export class Renderer {
 
   private syncBombs(list: readonly Bomb[]): void {
     const seen = new Set<number>();
-    let laserOn = false;
-    let lockOn = false;
     for (const b of list) {
       seen.add(b.id);
-      const mam = !b.carpet;
       let m = this.bombViews.get(b.id);
       if (!m) {
-        m = (mam ? this.mamPool.pop() ?? this.makeMamMesh() : this.bombPool.pop() ?? this.makeBombMesh());
+        m = this.bombPool.pop() ?? this.makeBombMesh();
         m.setEnabled(true);
         this.bombViews.set(b.id, m);
       }
       const gy = Math.max(0, coastHeight(b.x, b.z));
-      if (!mam) {
-        // halı bombası: bırakıldığı yerden hedefe hafif yay çizerek iner
-        const k = Math.min(1, b.t / BOMB_FALL);
-        m.position.set(b.x0 + (b.x - b.x0) * k, b.y0 + (gy - b.y0) * k * k + Math.sin(k * Math.PI) * 0.6, b.z0 + (b.z - b.z0) * k);
-        m.rotation.x = 0.4 + k * 1.1;
-        continue;
-      }
-      // MAM füzesi: sim konumu, burnu hız yönüne dönük
-      m.position.set(b.px!, b.py!, b.pz!);
-      m.rotation.y = Math.atan2(b.vx!, b.vz!);
-      m.rotation.x = Math.atan2(-b.vy!, Math.hypot(b.vx!, b.vz!));
-      // MAM-C motorsuz: pilondan düşerken kanatçıklar kapalı, izsiz; süzülmeye geçince kanatçıklar MAM_FIN_OPEN sn'de
-      // açılır ve kuyruktan ince, soluk bir süzülme izi kalır (alev yok; havuz doluysa izsiz)
-      const open = b.phase === 'drop' ? 0 : Math.min(1, (b.t - MAM_DROP) / MAM_FIN_OPEN);
-      const fins = m.getChildMeshes(true, (n) => n.name === 'mamFins')[0];
-      if (fins) {
-        fins.setEnabled(open > 0);
-        fins.scaling.set(open, open, 1);
-      }
-      if (open > 0) {
-        let tr = this.mamTrails.get(b.id);
-        if (!tr) {
-          const got = this.fx.acquireTrail(false);
-          if (got) this.mamTrails.set(b.id, (tr = got));
-        }
-        // iz noktası: gövdenin kuyruğu (hız yönünün tersi)
-        const sp = Math.hypot(b.vx!, b.vy!, b.vz!) || 1;
-        const tail = MAM_TMP.set(b.px! - (b.vx! / sp) * 0.6, b.py! - (b.vy! / sp) * 0.6, b.pz! - (b.vz! / sp) * 0.6);
-        if (tr) this.fx.setTrail(tr, tail, 28, 0.16);
-      }
-      // lazer işaretçisi: hedeflenen yer noktası (tek ağ; aynı anda tek MAM havada)
-      if (!laserOn) {
-        laserOn = true;
-        const laser = (this.mamLaser ??= this.makeMamLaser());
-        laser.setEnabled(true);
-        laser.position.set(b.x, gy + 0.06, b.z);
-        const s = 1 + 0.25 * Math.sin(b.t * 30);
-        laser.scaling.set(s, s, s);
-        // kilitli MAM (TB2 lazer işaretlemesi gibi): uçaktan hedefe ışın + hedefte nişangâh; kilit hedef ölünce söner
-        if (b.targetUid !== undefined && this.playerAlive) {
-          lockOn = true;
-          const lk = (this.mamLock ??= this.makeMamLock());
-          const v = this.views.get(b.targetUid);
-          const tgt = this.tmpV.set(b.x, (v ? v.y : gy) + 0.3, b.z);
-          lk.beam.position.set(this.playerPos.x, this.playerPos.y - 0.4, this.playerPos.z + 0.6);
-          lk.beam.scaling.z = Vector3.Distance(lk.beam.position, tgt);
-          lk.beam.lookAt(tgt);
-          lk.reticle.position.copyFrom(tgt);
-          lk.reticle.scaling.setAll(Math.max(1.6, (v?.radius ?? 0.8) * 2.2) * (1 + 0.18 * Math.sin(this.time * 18)));
-        }
-      }
-    }
-    if (!laserOn) this.mamLaser?.setEnabled(false);
-    if (this.mamLock) {
-      this.mamLock.beam.isVisible = lockOn;
-      this.mamLock.reticle.isVisible = lockOn;
+      // halı bombası: bırakıldığı yerden hedefe hafif yay çizerek iner
+      const k = Math.min(1, b.t / BOMB_FALL);
+      m.position.set(b.x0 + (b.x - b.x0) * k, b.y0 + (gy - b.y0) * k * k + Math.sin(k * Math.PI) * 0.6, b.z0 + (b.z - b.z0) * k);
+      m.rotation.x = 0.4 + k * 1.1;
     }
     for (const [id, m] of this.bombViews) {
       if (!seen.has(id)) {
         m.setEnabled(false);
-        (m.name === 'mam' ? this.mamPool : this.bombPool).push(m);
+        this.bombPool.push(m);
         this.bombViews.delete(id);
-        const tr = this.mamTrails.get(id);
-        if (tr) {
-          this.fx.releaseTrail(tr);
-          this.mamTrails.delete(id);
-        }
       }
     }
-  }
-
-  /** MAM-C: mevcut MAM modeli (fx ile aynı), altın sarısı kontur; süzülmede açılan artı biçimli kanatçıklar (motorsuz, alev yok) */
-  private makeMamMesh(): Mesh {
-    const m = buildGlideMesh(this.scene);
-    m.name = 'mam';
-    m.isPickable = false;
-    m.outlineColor = BOMB_OUTLINE_COLOR;
-    m.outlineWidth = this.shotOutlineW;
-    const h = MeshBuilder.CreateBox('mamFinH', { width: 0.85, height: 0.02, depth: 0.12 }, this.scene);
-    const v = MeshBuilder.CreateBox('mamFinV', { width: 0.02, height: 0.85, depth: 0.12 }, this.scene);
-    const fins = Mesh.MergeMeshes([h, v], true)!;
-    fins.name = 'mamFins';
-    fins.position.z = 0.08;
-    const mat = new StandardMaterial('mamFinMat', this.scene);
-    mat.diffuseColor = Color3.Black();
-    mat.emissiveColor = new Color3(0.5, 0.53, 0.58);
-    mat.disableLighting = true;
-    fins.material = mat;
-    fins.isPickable = false;
-    fins.parent = m;
-    fins.setEnabled(false);
-    return m;
-  }
-
-  /** MAM lazer işaretçisi: yerde küçük, parlak pembe nokta (toplamalı) */
-  private makeMamLaser(): Mesh {
-    const m = MeshBuilder.CreateDisc('mamLaser', { radius: 0.32, tessellation: 12 }, this.scene);
-    m.rotation.x = Math.PI / 2;
-    const mat = new StandardMaterial('mamLaserMat', this.scene);
-    mat.diffuseColor = Color3.Black();
-    mat.emissiveColor = new Color3(1, 0.25, 0.55);
-    mat.disableLighting = true;
-    mat.alphaMode = Constants.ALPHA_ADD;
-    mat.alpha = 0.9;
-    m.material = mat;
-    m.isPickable = false;
-    return m;
-  }
-
-  /** MAM kilit lazeri: MAM-L işaretlemesiyle aynı ışın (+z boyunca 0..1) ve nişangâh simidi */
-  private makeMamLock(): { beam: Mesh; reticle: Mesh } {
-    const s = this.scene;
-    const mat = new StandardMaterial('mamLockMat', s);
-    mat.diffuseColor = Color3.Black();
-    mat.specularColor = Color3.Black();
-    mat.emissiveColor = LASER_RED;
-    mat.disableLighting = true;
-    mat.backFaceCulling = false;
-    mat.fogEnabled = false;
-    mat.alpha = 0.85;
-    const beam = MeshBuilder.CreateCylinder('mamLockBeam', { height: 1, diameter: 0.07, tessellation: 6 }, s);
-    beam.rotation.x = Math.PI / 2;
-    beam.position.z = 0.5;
-    beam.bakeCurrentTransformIntoVertices();
-    const reticle = MeshBuilder.CreateTorus('mamLockReticle', { diameter: 1, thickness: 0.07, tessellation: 20 }, s);
-    for (const m of [beam, reticle]) {
-      m.material = mat;
-      m.isPickable = false;
-      m.isVisible = false;
-      m.alwaysSelectAsActiveMesh = true;
-    }
-    return { beam, reticle };
   }
 
   private makeBombMesh(): Mesh {
@@ -3088,7 +2955,6 @@ export class Renderer {
     this.fx.enemyBullets.setOutlineWidth(ow);
     for (const m of this.bombViews.values()) m.outlineWidth = ow;
     for (const m of this.bombPool) m.outlineWidth = ow;
-    for (const m of this.mamPool) m.outlineWidth = ow;
   }
 
   /** lift > 0: kara birimi (tank, bina, radar); gövde yüksekliği kadar güneş yönünde kayan yer gölgesi (gemide gölge yok) */

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { reapBosses } from './boss.helpers';
-import { CHAPTERS, MAPS, World, coastX, createProfile, enemyById, isMapUnlocked, mapById, migrateProfile, resolveTuning, scaledCount, setTerrain, setTerrainProfile, validateMissions, type InputFrame } from '../src';
+import { CHAPTERS, MAPS, World, coastX, createProfile, enemyById, isMapUnlocked, mapById, migrateProfile, resolveTuning, setTerrain, setTerrainProfile, tierSpawns, validateMissions, type InputFrame } from '../src';
 
 const idle: InputFrame = { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
 const IDS = ['1-1', '1-2', '1-3', '1-4', '1-5', '1-6', '1-7', '1-8', '1-9', '1-10'];
@@ -274,11 +274,11 @@ describe('Bölüm 1 ve 2 haritaları', () => {
           reapBosses(w);
         }
         expect(w.finished, id).toBe(true);
-        // hava sürüleri haritanın yoğunluk çarpanıyla büyür (scaledCount)
+        // hava sürüleri haritanın yoğunluk çarpanıyla büyür; üst kademeye ayrılan gruplar Normal'de yok (tierSpawns)
         const density = resolveTuning(m).density;
-        expect(w.spawned + w.structuresTotal, id).toBe(m.spawns.reduce((n, s) => n + scaledCount(s, density), 0));
+        expect(w.spawned + w.structuresTotal, id).toBe(tierSpawns(m.spawns, density, 'normal').reduce((n, s) => n + s.count, 0));
         // yapılar ayrı sayılır
-        const structures = m.spawns.filter((s) => enemyById(s.enemy).structure).reduce((n, s) => n + s.count, 0);
+        const structures = tierSpawns(m.spawns, density, 'normal').filter((s) => enemyById(s.enemy).structure).reduce((n, s) => n + s.count, 0);
         expect(w.structuresTotal, id).toBe(structures);
       }
     }, 60000); // 19 haritanın tam koşusu: tek başına ~10 sn
@@ -325,7 +325,7 @@ describe('Bölüm 1 ve 2 haritaları', () => {
       expect(w.result!.cleared).toBe(true);
       // yapılar ayrı sayılır (structuresTotal); 1-1'de kara bulunamayan kara grubu atlanabilir, diğer haritalarda her kara hedefi karaya oturur
       const density = resolveTuning(mapById(id)).density;
-      const total = mapById(id).spawns.reduce((n, s) => n + scaledCount(s, density), 0);
+      const total = tierSpawns(mapById(id).spawns, density, 'normal').reduce((n, s) => n + s.count, 0);
       if (id === '1-1') expect(w.spawned + w.structuresTotal).toBeLessThanOrEqual(total);
       else expect(w.spawned + w.structuresTotal).toBe(total);
     });
@@ -547,7 +547,7 @@ describe('Bölüm 3 (Bozkır) haritaları', () => {
       expect(w.finished, id).toBe(true);
       expect(w.result!.cleared, id).toBe(true);
       const density = resolveTuning(m).density;
-      const total = m.spawns.reduce((n, s) => n + scaledCount(s, density), 0);
+      const total = tierSpawns(m.spawns, density, 'normal').reduce((n, s) => n + s.count, 0);
       expect(w.spawned + w.structuresTotal, id).toBe(total);
     });
   }

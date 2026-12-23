@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { World, coastX, enemyById, landDist, mapById, setTerrain, setTerrainProfile, validateMissions, type InputFrame } from '../src';
+import { World, coastX, enemyById, landDist, mapById, setTerrain, setTerrainProfile, tierSpawns, validateMissions, type InputFrame } from '../src';
 
 const idle: InputFrame = { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
 
@@ -62,7 +62,7 @@ describe('1-1 bölüm tasarımı', () => {
     }
     expect(w.finished).toBe(true);
     const want: Record<string, number> = {};
-    for (const s of map.spawns) want[s.enemy] = (want[s.enemy] ?? 0) + s.count;
+    for (const s of tierSpawns(map.spawns, w.tuning.density, 'normal')) want[s.enemy] = (want[s.enemy] ?? 0) + s.count;
     const got = w.missionStats().byEnemy;
     for (const [id, n] of Object.entries(want)) expect(got[id]?.[1], id).toBe(n);
     expect(both / frames).toBeLessThan(0.1);

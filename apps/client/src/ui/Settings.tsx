@@ -4,6 +4,7 @@ import type { Volumes } from '../audio/sfx';
 import type { Controller } from '../game/controller';
 import type { FpsMode } from '../game/framePacer';
 import type { StoryPref } from '../game/storyPrefs';
+import { useUi } from '../game/uiStore';
 import './settings.css';
 
 /** Hikâye ayarları: her biri AÇIK / KAPALI seçimli bir satır */
@@ -31,6 +32,7 @@ export function SettingsBody({ c }: { c: Controller }) {
   }));
   const [fpsMode, setFpsMode] = useState<FpsMode>(() => c.fpsMode());
   const [prefs, setPrefs] = useState<Record<StoryPref, boolean>>(() => ({ story: c.storyPref('story'), radio: c.storyPref('radio') }));
+  const buttonsLeft = useUi((s) => s.buttonsLeft);
   const hz = c.detectedHz();
   const autoLocked60 = c.fpsAutoLocked60();
   const fpsOptions: { key: FpsMode; label: string }[] = [
@@ -106,6 +108,26 @@ export function SettingsBody({ c }: { c: Controller }) {
               }}
             >
               {o.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="fps-setting">
+        <div className="fps-head">
+          <span className="fps-label">DÜĞMELER</span>
+          <span className="fps-hint">Özel yetenek ve kalkan ekranın {buttonsLeft ? 'solunda' : 'sağında'}</span>
+        </div>
+        <div className="fps-seg two" role="radiogroup" aria-label="Düğmelerin yeri">
+          {[true, false].map((left) => (
+            <button
+              key={String(left)}
+              type="button"
+              role="radio"
+              aria-checked={buttonsLeft === left}
+              className={`fps-opt mono${buttonsLeft === left ? ' active' : ''}`}
+              onClick={() => c.setButtonsLeft(left)}
+            >
+              {left ? 'SOL' : 'SAĞ'}
             </button>
           ))}
         </div>

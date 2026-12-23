@@ -6,7 +6,8 @@
   "length": 1020,
   "seed": 1305,
   "tuning": {
-    "hp": 1.61
+    "hp": 1.61,
+    "bossHp": 0.63
   },
   "theme": {
     "sky": "dusk",
@@ -149,7 +150,8 @@
       "pattern": "stagger",
       "count": 5,
       "x": 0,
-      "width": 10
+      "width": 10,
+      "tier": "nightmare"
     },
     {
       "at": 18,
@@ -172,7 +174,7 @@
       "at": 44,
       "enemy": "old_fighter",
       "pattern": "line",
-      "count": 2,
+      "count": 3,
       "x": -5,
       "entry": "arc"
     },
@@ -246,7 +248,8 @@
       "enemy": "artillery",
       "pattern": "land",
       "count": 1,
-      "x": -4
+      "x": -4,
+      "tier": "hard"
     },
     {
       "at": 254,
@@ -298,7 +301,8 @@
       "pattern": "line",
       "count": 5,
       "x": -4,
-      "width": 10
+      "width": 10,
+      "tier": "hard"
     },
     {
       "at": 310,
@@ -318,7 +322,7 @@
       "at": 325,
       "enemy": "old_fighter",
       "pattern": "pair",
-      "count": 2,
+      "count": 3,
       "x": 0,
       "entry": "arc"
     },
@@ -327,7 +331,8 @@
       "enemy": "apc",
       "pattern": "land",
       "count": 1,
-      "x": 0
+      "x": 0,
+      "tier": "hard"
     },
     {
       "at": 332,
@@ -335,7 +340,8 @@
       "pattern": "snake",
       "count": 4,
       "x": 0,
-      "width": 10
+      "width": 10,
+      "tier": "hard"
     },
     {
       "at": 350,
@@ -364,14 +370,16 @@
       "pattern": "line",
       "count": 5,
       "x": -3,
-      "width": 10
+      "width": 10,
+      "tier": "hard"
     },
     {
       "at": 376,
       "enemy": "artillery",
       "pattern": "land",
       "count": 1,
-      "x": -4
+      "x": -4,
+      "tier": "hard"
     },
     {
       "at": 398,
@@ -414,7 +422,8 @@
       "enemy": "spaa",
       "pattern": "land",
       "count": 1,
-      "x": 4
+      "x": 4,
+      "tier": "hard"
     },
     {
       "at": 425,
@@ -422,7 +431,8 @@
       "pattern": "stagger",
       "count": 4,
       "x": 5,
-      "width": 10
+      "width": 10,
+      "tier": "hard"
     },
     {
       "at": 446,
@@ -446,7 +456,8 @@
       "enemy": "apc",
       "pattern": "land",
       "count": 1,
-      "x": 0
+      "x": 0,
+      "tier": "hard"
     },
     {
       "at": 477,
@@ -460,7 +471,7 @@
       "at": 489,
       "enemy": "old_fighter",
       "pattern": "pair",
-      "count": 2,
+      "count": 3,
       "x": -4
     },
     {
@@ -541,7 +552,8 @@
       "pattern": "stagger",
       "count": 4,
       "x": 3,
-      "width": 10
+      "width": 10,
+      "tier": "hard"
     },
     {
       "at": 582,
@@ -579,7 +591,8 @@
       "enemy": "apc",
       "pattern": "land",
       "count": 1,
-      "x": 0
+      "x": 0,
+      "tier": "hard"
     },
     {
       "at": 617,
@@ -587,13 +600,14 @@
       "pattern": "snake",
       "count": 4,
       "x": 5,
-      "width": 10
+      "width": 10,
+      "tier": "hard"
     },
     {
       "at": 634,
       "enemy": "old_fighter",
       "pattern": "line",
-      "count": 2,
+      "count": 3,
       "x": 5
     },
     {
@@ -617,14 +631,16 @@
       "count": 5,
       "x": 0,
       "width": 10,
-      "entry": "arc"
+      "entry": "arc",
+      "tier": "hard"
     },
     {
       "at": 657,
       "enemy": "artillery",
       "pattern": "land",
       "count": 1,
-      "x": -4
+      "x": -4,
+      "tier": "hard"
     },
     {
       "at": 678,
@@ -713,7 +729,8 @@
       "pattern": "snake",
       "count": 4,
       "x": 3,
-      "width": 10
+      "width": 10,
+      "tier": "hard"
     },
     {
       "at": 774,
@@ -733,7 +750,7 @@
       "at": 781,
       "enemy": "old_fighter",
       "pattern": "pair",
-      "count": 2,
+      "count": 3,
       "x": -3
     },
     {
@@ -749,14 +766,16 @@
       "pattern": "line",
       "count": 5,
       "x": -5,
-      "width": 10
+      "width": 10,
+      "tier": "hard"
     },
     {
       "at": 802,
       "enemy": "artillery",
       "pattern": "land",
       "count": 1,
-      "x": -4
+      "x": -4,
+      "tier": "hard"
     },
     {
       "at": 817,
@@ -800,7 +819,8 @@
       "pattern": "stagger",
       "count": 4,
       "x": 0,
-      "width": 10
+      "width": 10,
+      "tier": "hard"
     },
     {
       "at": 864,

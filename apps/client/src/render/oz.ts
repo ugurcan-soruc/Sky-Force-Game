@@ -218,6 +218,7 @@ export class OzCrystals {
 
   clear(): void {
     this.mesh.thinInstanceCount = 0;
+    this.mesh.isVisible = false;
     for (const g of this.glints) {
       g.on = false;
       g.mesh.isVisible = false;

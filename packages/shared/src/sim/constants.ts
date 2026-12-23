@@ -215,8 +215,7 @@ export const RAM_DAMAGE: Readonly<Record<string, number>> = {
 export const HIT_INVULN = 1.0;
 
 // ---- M2: bomba, bekleme bölgeleri ----
-/** bomba: bekleme (sn), düşüş süresi (sn), ileri kayma (birim), etki yarıçapı ve hasarı */
-export const BOMB_COOLDOWN = 10;
+/** halı bombası: düşüş süresi (sn), ileri kayma (birim), etki yarıçapı ve hasarı */
 export const BOMB_FALL = 0.8;
 /**
  * bomba uçağın bu kadar önüne düşer (dünya birimi; düşüş sırasında harita SCROLL_SPEED × BOMB_FALL kadar akar).
@@ -226,38 +225,6 @@ export const BOMB_FALL = 0.8;
 export const BOMB_LEAD = 10;
 export const BOMB_RADIUS = 3.4;
 export const BOMB_DAMAGE = 14;
-/**
- * MAM (oyuncunun güdümlü füzesi; içte "bomb"): bırakma anında, TB2 lazer işaretlemesi gibi, kilit alanındaki (MAM_LOCK_SCREEN)
- * en yakın kara/deniz düşmanına lazer kilidi atar; hedef yoksa varsayılan iniş noktasına (MAM_LEAD önü) iner.
- * Kanat pilonları uçağın ekseninden ±MAM_PYLON_X yanda (sol/sağ dönüşümlü).
- * Uçuş (MAM-C gibi, motorsuz): pilondan MAM_DROP sn serbest düşer; kanatçık açıp hedefe doğru MAM_GLIDE_SLOPE eğimle
- * süzülür (MAM_GLIDE_SPEED, dönüş MAM_GLIDE_TURN rad/sn); hedefe bakış açısı MAM_DIVE_ANGLE'ı geçince lazer güdümüyle
- * hedefe dik dalar (MAM_DIVE_SPEED, dönüş MAM_DIVE_TURN). Hız MAM_ACCEL ile değişir. Hedefe/yere değince ya da MAM_LIFE dolunca patlar.
- */
-/**
- * MAM kilit alanı (kullanıcı: "menzil ekranın yarısı"): hedefin ekran yüksekliği (screenPoint sy) uçağınkinden en çok bu kadar
- * yukarıda (sy aralığı [-1, 1]; 1 = ekran boyunun yarısı) ve hedef uçağın hizasının altında değil; yanlarda ekran içi.
- * Dünya birimiyle (yerdeki hedef, uçak görev başı konumunda PLAYER_START_DZ): uçağın ~2,3 ile ~38,5 birim önü
- * (ekranın görünen yer boyu ~67,5 birim); uçak ekranın en altındayken ~-1,2..27,5, üst yarısında alan ekranın üst kenarında biter.
- * Eskiden MAM_LEAD önündeki 8 birimlik daire (en çok ~21 birim önü) — kullanıcı düşmanın dibine kadar gidiyordu.
- */
-export const MAM_LOCK_SCREEN = 1;
-/** MAM varsayılan iniş noktası uçağın bu kadar önü (dünya birimi; halı bombası BOMB_LEAD'de kalır) */
-export const MAM_LEAD = 13;
-export const MAM_PYLON_X = 0.9;
-export const MAM_DROP = 0.25;
-export const MAM_GLIDE_SPEED = 13;
-export const MAM_GLIDE_SLOPE = 0.27;
-export const MAM_GLIDE_TURN = 3;
-/** dalışa geçiş: hedefe bakış açısı (radyan, yataydan aşağı; ~65°) */
-export const MAM_DIVE_ANGLE = 1.13;
-export const MAM_DIVE_SPEED = 22;
-export const MAM_DIVE_TURN = 9;
-export const MAM_ACCEL = 25;
-/** 3 → 4: kilit alanının uzak ucundaki (~38 birim önde) hedefe süzülme ~3,3 sn sürer (yakın hedef ~1-1,5 sn) */
-export const MAM_LIFE = 4;
-/** MAM hasarı: boss olmayan hedefin azami canının oranı (hasarsız hedef tek MAM'la ölmez, ikincisi öldürür); boss'a BOMB_DAMAGE */
-export const MAM_DAMAGE_FRAC = 2 / 3;
 /** bölge yarıçapı (birim) */
 export const ZONE_RADIUS = 3.2;
 /** tamir noktası: saniyede yenilenen can (azami canın oranı; boştan doluya ~3 sn). Bölge haritayla akar, kaydırma durmaz. */
@@ -371,6 +338,8 @@ export const ABILITY_COOLDOWN: Readonly<Record<string, number>> = {
   tolun_iha300: TOLUN_IHA300_COOLDOWN,
   gokdogan_bvr: GOKDOGAN_BVR_COOLDOWN,
 };
+/** yalnız kara/deniz vuran özel güçler: ekranda kara/deniz hedefi yokken kullanılamaz */
+export const GROUND_ONLY_ABILITIES: readonly string[] = ['mam_l_lazer', 'iha_122', 'tolun_iha300'];
 /** bölüm başında yeteneğin kilitli kaldığı başlangıç şarj süresi (sn; abilityCdMul ile çarpılır, bekleme kısaltması uygulanmaz) */
 export const ABILITY_START_CHARGE = 15;
 /**

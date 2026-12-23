@@ -117,7 +117,7 @@ function OzCounter({ oz }: { oz: number }) {
     prev.current = oz;
   }, [oz]);
   return (
-    <div className="oz-counter panel" aria-label="Öz">
+    <div className={`oz-counter panel${oz >= 1000 ? ' wide' : ''}`} aria-label="Öz">
       <span ref={icon} className="oz-icon" />
       <span ref={val} className="oz-counter-val mono">{fmt.format(oz)}</span>
     </div>
@@ -138,8 +138,6 @@ function goalLabel(id: string): string {
       return arg ? enemyById(arg).name.toLocaleUpperCase('tr') : 'HEDEF';
     case 'noRepair':
       return 'TAMİRSİZ';
-    case 'noBomb':
-      return "MAM'SIZ";
     case 'chain':
       return 'ZİNCİR';
     default:
@@ -174,8 +172,9 @@ const q = (v: number, n = 100) => Math.round(v * n) / n;
 export function Hud({ c }: { c: Controller }) {
   const hasBoss = useUi((s) => s.boss !== null);
   const outro = useUi((s) => s.screen === 'outro');
+  const buttonsLeft = useUi((s) => s.buttonsLeft);
   return (
-    <motion.div className={`hud${hasBoss ? ' has-boss' : ''}${outro ? ' outro' : ''}`} initial="hidden" animate="show" exit="exit">
+    <motion.div className={`hud${buttonsLeft ? ' buttons-left' : ''}${hasBoss ? ' has-boss' : ''}${outro ? ' outro' : ''}`} initial="hidden" animate="show" exit="exit">
       <motion.div
         className="hud-top"
         variants={{
@@ -216,15 +215,16 @@ export function Hud({ c }: { c: Controller }) {
         <div className="hud-right">
           <AbilityButton c={c} />
           <div className="hud-actions">
-            <BombButton c={c} />
             {CONSUMABLE_KINDS.map((k) => (
               <ConsumableButton key={k} kind={k} c={c} />
             ))}
           </div>
         </div>
       </motion.div>
-      <Toasts />
-      <RadioBox />
+      <div className="hud-mid">
+        <RadioBox />
+        <Toasts />
+      </div>
     </motion.div>
   );
 }
@@ -358,6 +358,8 @@ function AbilityButton({ c }: { c: Controller }) {
   const active = useUi((s) => s.hud.abilityActive);
   const locked = useUi((s) => s.hud.abilityLocked);
   const ready = useUi((s) => s.hud.abilityReady);
+  // şarj dolu ama gücün vurabileceği hedef yok: düğme pasif
+  const noTarget = useUi((s) => s.hud.abilityReady && s.hud.abilityNoTarget);
   const barEl = useRef<HTMLSpanElement>(null);
   useUiDom(
     (s) => q(s.hud.abilityCdFrac),
@@ -368,42 +370,16 @@ function AbilityButton({ c }: { c: Controller }) {
   if (!name) return null;
   return (
     <button
-      className={`ability-btn panel interactive ${active ? "active" : locked ? "locked cooling" : ready ? "ready" : "cooling"}`}
+      className={`ability-btn panel interactive ${active ? "active" : locked ? "locked cooling" : noTarget ? "no-target" : ready ? "ready" : "cooling"}`}
       {...pressAction(() => c.triggerAbility())}
       aria-label={name}
+      aria-disabled={noTarget}
     >
-      <span className="ability-tag">{active ? "AKTİF" : locked ? "ŞARJ" : ready ? "HAZIR" : "DOLUYOR"}</span>
+      <span className="ability-tag">{active ? "AKTİF" : locked ? "ŞARJ" : noTarget ? "HEDEF YOK" : ready ? "HAZIR" : "DOLUYOR"}</span>
       <span className="ability-name">{name}</span>
       <span className="ability-bar">
         <span ref={barEl} style={{ transform: `scaleX(${1 - q(ui.get().hud.abilityCdFrac)})` }} />
       </span>
-    </button>
-  );
-}
-
-function BombButton({ c }: { c: Controller }) {
-  const cooling = useUi((s) => s.hud.bombCd > 0);
-  const fill = useRef<HTMLSpanElement>(null);
-  const level = useRef<HTMLSpanElement>(null);
-  useUiDom(
-    (s) => q(s.hud.bombCd),
-    (v) => {
-      if (fill.current) fill.current.style.transform = `scaleY(${1 - v})`;
-      // dolum çizgisi: dolan sıvının üst kenarı (ölçeklenmeden, kalınlığı sabit)
-      if (level.current) level.current.style.bottom = `${(1 - v) * 100}%`;
-    },
-  );
-  return (
-    <button
-      className={`act bomb interactive ${cooling ? "cooling" : "ready"}`}
-      {...pressAction(() => c.dropBomb())}
-      aria-label="MAM"
-    >
-      <span ref={fill} className="act-fill" />
-      <span ref={level} className="act-level" />
-      <span className="act-icon">●</span>
-      <small>MAM</small>
-      <span className="sarf-key kbd-hint">V</span>
     </button>
   );
 }
@@ -554,7 +530,7 @@ export function PauseOverlay({ c }: { c: Controller }) {
   );
 }
 
-/** Duraklatma menüsünde açılır ses ayarları */
+/** Duraklatma menüsünde açılır ayarlar */
 function PauseSettings({ c }: { c: Controller }) {
   const [open, setOpen] = useState(false);
   return open ? (
@@ -562,7 +538,7 @@ function PauseSettings({ c }: { c: Controller }) {
   ) : (
     <button className="btn" onClick={() => setOpen(true)}>
       <span>AYARLAR</span>
-      <small>SES</small>
+      <small>SES VE OYUN</small>
     </button>
   );
 }

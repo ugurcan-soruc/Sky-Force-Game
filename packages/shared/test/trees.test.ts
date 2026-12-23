@@ -30,6 +30,7 @@ import {
   type LandmarkKind,
   type MapDef,
   type Tree,
+  tierSpawns,
 } from '../src';
 import { setTerrain } from '../src/sim/terrain';
 
@@ -190,7 +191,7 @@ describe('açıklıklar: harita verisinden statik, sim doğumları ve onarım b�
         }
       }
       expect(bad, `${map.id} açıklık dışında doğan: ${bad[0]}`).toEqual([]);
-      const planned = map.spawns.filter((s) => enemyById(s.enemy).layer === 'ground').reduce((n, s) => n + s.count, 0);
+      const planned = tierSpawns(map.spawns, 1, 'normal').filter((s) => enemyById(s.enemy).layer === 'ground').reduce((n, s) => n + s.count, 0);
       expect(seen.size, `${map.id} doğan kara birimi`).toBe(planned);
     }
   }, 600000);

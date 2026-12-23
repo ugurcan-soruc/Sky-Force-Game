@@ -26,10 +26,7 @@ import {
   BOMB_DAMAGE,
   BOMB_FALL,
   BOMB_LEAD,
-  MAM_LIFE,
-  MAM_LEAD,
-  MAM_DAMAGE_FRAC,
-  BOMB_COOLDOWN,
+  GROUND_ONLY_ABILITIES,
   FIELD,
   PLAYER_MAX_DZ,
   HALI_COUNT,
@@ -100,6 +97,12 @@ function addEnemy(w: World, id: string, x: number, z: number, hp?: number): Enem
   return e;
 }
 
+/** hedefli güç kullanılabilsin diye ekrana tank koyup tetikler */
+const fireAtTank = (w: World) => {
+  if (w.abilityId === 'gokdogan_bvr' || GROUND_ONLY_ABILITIES.includes(w.abilityId)) addEnemy(w, 'tank', 0, w.player.z + 16, 1e6);
+  w.step(fire);
+};
+
 /** oyuncu ateş etmesin (hedef hasarı yalnız yetenekten gelsin) */
 const quiet = (w: World) => {
   w.player.fireCd = 1e9;
@@ -131,7 +134,7 @@ describe('özgün yetenekler: ortak', () => {
       expect(ABILITY_COOLDOWN[id]).toBe(cd);
       expect(w.player.abilityMaxCd).toBeCloseTo(cd, 6);
       expect(w.player.abilityCd).toBe(0);
-      w.step(fire);
+      fireAtTank(w);
       expect(w.player.abilityCd).toBeCloseTo(cd, 6);
       if (id === 'fici_tonosu') {
         expect(w.player.rollTimer).toBeGreaterThan(0);
@@ -150,14 +153,14 @@ describe('özgün yetenekler: ortak', () => {
       expect(w.player.rollTimer).toBe(0);
       expect(w.player.abilityCd).toBeGreaterThan(0);
       const cdBefore = w.player.abilityCd;
-      w.step(fire);
+      fireAtTank(w);
       expect(w.player.abilityTimer).toBe(0);
       expect(w.player.rollTimer).toBe(0);
       expect(w.player.abilityCd).toBeLessThan(cdBefore);
       // bekleme bitince yine tetiklenir
       stepN(w, Math.ceil(cd / SIM_DT));
       expect(w.player.abilityCd).toBe(0);
-      w.step(fire);
+      fireAtTank(w);
       expect(w.player.abilityCd).toBeGreaterThan(0);
     });
 
@@ -166,7 +169,7 @@ describe('özgün yetenekler: ortak', () => {
       const up = openWorld(emptyMap(), ac, { ability: id, upgrades: { abilityCd: 3 } });
       expect(up.player.abilityMaxCd).toBeCloseTo(Math.max(0, cd - 3 * ABILITY_CD_CUT), 6);
       expect(up.player.abilityMaxCd).toBeLessThan(base.player.abilityMaxCd);
-      up.step(fire);
+      fireAtTank(up);
       expect(up.player.abilityCd).toBeCloseTo(Math.max(0, cd - 3 * ABILITY_CD_CUT), 6);
     });
   }
@@ -305,7 +308,7 @@ describe('TB3 Kanat Eri', () => {
 });
 
 describe('Akıncı Halı Bombardımanı', () => {
-  it('7 bomba soldan sağa 0,07 sn arayla bırakılır; bombsUsed artmaz; bombalar BOMB_LEAD önüne düşer', () => {
+  it('7 bomba soldan sağa 0,07 sn arayla bırakılır; bombalar BOMB_LEAD önüne düşer', () => {
     const w = openWorld(emptyMap(), 'akinci', { startX: 0, ability: 'hali_bombardimani' });
     w.step(fire);
     expect(w.bombs.length).toBe(1);
@@ -320,7 +323,6 @@ describe('Akıncı Halı Bombardımanı', () => {
       for (let k = before; k < w.bombs.length; k++) dropTimes.push(t);
     }
     expect(w.bombs.length).toBe(HALI_COUNT);
-    expect(w.bombsUsed).toBe(0);
     const xs = w.bombs.map((b) => b.x);
     for (let i = 1; i < xs.length; i++) expect(xs[i]!).toBeGreaterThan(xs[i - 1]!);
     // eşit aralıklı ve ekran genişliğini kapsar
@@ -328,10 +330,7 @@ describe('Akıncı Halı Bombardımanı', () => {
     for (let i = 2; i < xs.length; i++) expect(xs[i]! - xs[i - 1]!).toBeCloseTo(gap, 6);
     expect(xs[0]!).toBeLessThan(-FIELD.halfW * 0.7);
     expect(xs[6]!).toBeGreaterThan(FIELD.halfW * 0.7);
-    for (const b of w.bombs) {
-      expect(b.carpet).toBe(true);
-      expect(b.z - b.z0).toBeCloseTo(BOMB_LEAD, 6);
-    }
+    for (const b of w.bombs) expect(b.z - b.z0).toBeCloseTo(BOMB_LEAD, 6);
     // ardışık bırakma aralığı ~0,07 sn (kare çözünürlüğü kadar sapma)
     for (let i = 1; i < dropTimes.length; i++) {
       expect(dropTimes[i]! - dropTimes[i - 1]!).toBeGreaterThanOrEqual(HALI_INTERVAL - SIM_DT - 1e-6);
@@ -339,7 +338,7 @@ describe('Akıncı Halı Bombardımanı', () => {
     }
   });
 
-  it('bombaları bırakma olayı üretir ve normal bomba (B) bombsUsed sayar; halı sayısı bundan bağımsız', () => {
+  it('her bomba bir bırakma olayı üretir', () => {
     const w = openWorld(emptyMap(), 'akinci', { ability: 'hali_bombardimani' });
     let drops = 0;
     for (let i = 0; i < 60; i++) {
@@ -347,7 +346,6 @@ describe('Akıncı Halı Bombardımanı', () => {
       drops += w.events.filter((e) => e.type === 'bombDrop').length;
     }
     expect(drops).toBe(HALI_COUNT);
-    expect(w.bombsUsed).toBe(0);
   });
 
   it('hasar BOMB_DAMAGE x 1,2: kara, deniz ve hava hedeflerini vurur', () => {
@@ -365,60 +363,6 @@ describe('Akıncı Halı Bombardımanı', () => {
       expect(e.hp, e.def.id).toBeLessThan(100);
       expect(100 - e.hp, e.def.id).toBeGreaterThanOrEqual(BOMB_DAMAGE * HALI_DAMAGE_MUL - 1e-6);
     }
-  });
-});
-
-describe('Normal bomba (B)', () => {
-  it('bırakılır, bekleme süresinde ikinci bomba atılmaz; yer hedefine hasar verir, hava hedefine (halı değilse) vermez', () => {
-    const w = new World(emptyMap(), 'akinci', { startX: 0 });
-    quiet(w);
-    const zHit = w.player.z + BOMB_LEAD;
-    const ground = addEnemy(w, 'tank', w.player.x, zHit, 100);
-    const air = addEnemy(w, 'jet', w.player.x + 4, zHit, 100);
-    w.step({ ...idle, bomb: true });
-    expect(w.bombs.length).toBe(1);
-    expect(w.bombs[0]!.carpet).toBeUndefined();
-    expect(w.bombsUsed).toBe(1);
-    w.step({ ...idle, bomb: true }); // bekleme
-    expect(w.bombs.length).toBe(1);
-    expect(w.bombsUsed).toBe(1);
-    stepN(w, Math.ceil(MAM_LIFE / SIM_DT) + 4);
-    expect(ground.hp).toBeLessThan(100);
-    expect(air.hp).toBe(100);
-  });
-
-  it('MAM: boss olmayan hedefe (doğrudan ve alanda) azami canın 2/3’ü; hasarsız hedef ölmez, ikinci MAM öldürür', () => {
-    const w = new World(emptyMap(), 'akinci', { startX: 0 });
-    quiet(w);
-    const tank = addEnemy(w, 'tank', w.player.x, w.player.z + MAM_LEAD, 90);
-    const apc = addEnemy(w, 'apc', w.player.x + 1.5, w.player.z + MAM_LEAD, 30);
-    w.step({ ...idle, bomb: true });
-    expect(w.bombs[0]!.targetUid).toBe(tank.uid);
-    stepN(w, Math.ceil(MAM_LIFE / SIM_DT) + 4);
-    expect(w.bombs).toEqual([]);
-    expect(tank.hp).toBeCloseTo(90 - 90 * MAM_DAMAGE_FRAC, 6);
-    expect(apc.hp).toBeCloseTo(30 - 30 * MAM_DAMAGE_FRAC, 6);
-    expect(MAM_DAMAGE_FRAC).toBeCloseTo(2 / 3, 9);
-    // ikinci MAM: hedefler bekleme boyunca iniş noktasında tutulur (harita akıyor)
-    for (let i = 0; i < Math.ceil(BOMB_COOLDOWN / SIM_DT); i++) {
-      tank.z = apc.z = w.player.z + MAM_LEAD;
-      w.step(idle);
-    }
-    tank.z = apc.z = w.player.z + MAM_LEAD;
-    w.step({ ...idle, bomb: true });
-    stepN(w, Math.ceil(MAM_LIFE / SIM_DT) + 4);
-    expect(tank.hp).toBeLessThanOrEqual(0);
-    expect(apc.hp).toBeLessThanOrEqual(0);
-  });
-
-  it('MAM: boss’a hasar sabit BOMB_DAMAGE (2/3 kuralı uygulanmaz)', () => {
-    const w = new World(emptyMap(), 'akinci', { startX: 0 });
-    quiet(w);
-    const boss = addEnemy(w, 'frigate', w.player.x, w.player.z + MAM_LEAD, 190);
-    w.step({ ...idle, bomb: true });
-    expect(w.bombs[0]!.targetUid).toBe(boss.uid);
-    stepN(w, Math.ceil(MAM_LIFE / SIM_DT) + 4);
-    expect(boss.hp).toBeCloseTo(190 - BOMB_DAMAGE, 6);
   });
 });
 
@@ -503,7 +447,7 @@ describe('yetenek başlangıç şarjı', () => {
     for (const ac of planes) {
       const w = new World(emptyMap(), ac);
       expect(w.player.abilityCd).toBeCloseTo(ABILITY_START_CHARGE * w.baseCombat.abilityCdMul, 6);
-      w.step(fire);
+      fireAtTank(w);
       expect(w.player.rollTimer).toBe(0);
       expect(w.player.abilityTimer).toBe(0);
       expect(w.events.some((e) => e.type === 'ability' || e.type === 'barrelRoll')).toBe(false);
@@ -514,10 +458,10 @@ describe('yetenek başlangıç şarjı', () => {
     for (const ac of planes) {
       const w = new World(emptyMap(), ac);
       stepN(w, Math.floor((ABILITY_START_CHARGE - 0.5) / SIM_DT));
-      w.step(fire);
+      fireAtTank(w);
       expect(w.events.some((e) => e.type === 'ability' || e.type === 'barrelRoll')).toBe(false);
       stepN(w, Math.ceil(1 / SIM_DT));
-      w.step(fire);
+      fireAtTank(w);
       // tetiklendi: bekleme baştan kuruldu (K2'nin süresi yok, yalnız bekleme)
       expect(w.player.abilityCd).toBeCloseTo(w.player.abilityMaxCd, 6);
     }
@@ -529,14 +473,14 @@ describe('yetenek başlangıç şarjı', () => {
     expect(up.player.abilityCd).toBeCloseTo(ABILITY_START_CHARGE * ABILITY_CD_STEP ** 3, 6);
     expect(up.player.abilityCd).toBeLessThan(base.player.abilityCd);
     stepN(up, Math.ceil((ABILITY_START_CHARGE * ABILITY_CD_STEP ** 3 + 0.1) / SIM_DT));
-    up.step(fire);
+    fireAtTank(up);
     expect(up.player.abilityCd).toBeCloseTo(up.player.abilityMaxCd, 6);
   });
 
   it('kullanım sonrası abilityCdTotal = abilityMaxCd', () => {
     for (const ac of planes) {
       const w = openWorld(emptyMap(), ac);
-      w.step(fire);
+      fireAtTank(w);
       expect(w.player.abilityCdTotal).toBeCloseTo(w.player.abilityMaxCd, 6);
       expect(w.player.abilityCd).toBeCloseTo(w.player.abilityMaxCd, 6);
     }
@@ -724,7 +668,6 @@ describe('TB2 Lazer İşaretleme (2x MAM-L)', () => {
     expect(apc.hp).toBeLessThanOrEqual(0);
     expect(boat.hp).toBe(1e6);
     expect(bunker.hp).toBe(1e6);
-    expect(w.bombsUsed).toBe(0);
   });
 
   it(`kara/deniz boss'una toplam %${MAM_L_BOSS * 100}; hava boss'una hasar vermez`, () => {
@@ -737,7 +680,9 @@ describe('TB2 Lazer İşaretleme (2x MAM-L)', () => {
     const a = openWorld(emptyMap(), 'tb2', { startX: 0, god: true });
     quiet(a);
     const air = addBoss(a, 'gunship', 0, a.player.z + 16);
+    const tank = addEnemy(a, 'tank', -6, a.player.z + 14, 1e6);
     runFor(a, 3, fire);
+    expect(tank.hp).toBeLessThanOrEqual(0);
     expect(air.hp).toBe(air.maxHp);
   });
 
@@ -793,7 +738,9 @@ describe('TB3 İHA-122', () => {
     const a = openWorld(emptyMap(), 'tb3', { startX: 0, god: true });
     quiet(a);
     const air = addBoss(a, 'gunship', 0, a.player.z + 16);
+    const tank = addEnemy(a, 'tank', 0, a.player.z + 16, 1e6);
     runFor(a, 2, fire);
+    expect(tank.hp).toBeLessThanOrEqual(0);
     expect(air.hp).toBe(air.maxHp);
   });
 });
@@ -849,10 +796,13 @@ describe('Akıncı TOLUN-P & İHA-300', () => {
     for (const e of ground) expect(e.hp, `${e.def.id} ${e.x},${e.z - p.z}`).toBeLessThanOrEqual(0);
   });
 
-  it('hiç hedef yokken tek İHA-300 ileri uçar', () => {
+  it('işaretli hedef fırlatmadan önce ölürse tek İHA-300 ileri uçar', () => {
     const w = openWorld(emptyMap(), 'akinci', { startX: 0, god: true });
     quiet(w);
-    runFor(w, TOLUN_MARK + SIM_DT, fire);
+    const tank = addEnemy(w, 'tank', 0, w.player.z + 16, 1e6);
+    w.step(fire);
+    tank.hp = 0;
+    runFor(w, TOLUN_MARK);
     const iha = w.bullets.filter((b) => b.abil === 'iha300');
     expect(iha.length).toBe(1);
     expect(iha[0]!.lock).toBeUndefined();
@@ -868,7 +818,9 @@ describe('Akıncı TOLUN-P & İHA-300', () => {
     const a = openWorld(emptyMap(), 'akinci', { startX: 0, god: true });
     quiet(a);
     const air = addBoss(a, 'gunship', 0, a.player.z + 16);
+    const tank = addEnemy(a, 'tank', -6, a.player.z + 14, 1e6);
     runFor(a, 2.5, fire);
+    expect(tank.hp).toBeLessThanOrEqual(0);
     expect(air.hp).toBe(air.maxHp);
   });
 
@@ -962,9 +914,75 @@ describe('Kızılelma GÖKDOĞAN & TEBER', () => {
     const idleW = openWorld(emptyMap(), 'kizilelma', { god: true });
     quiet(used);
     quiet(idleW);
+    for (const w of [used, idleW]) addEnemy(w, 'tank', 0, w.player.z + 16, 1e6);
     used.step(fire);
     idleW.step(idle);
+    expect(used.player.abilityCd).toBeGreaterThan(0);
     expect(used.rng.next()).toBe(idleW.rng.next());
+  });
+});
+
+describe('hedef kilidi: özel güç vurabileceği hedef yokken kullanılamaz', () => {
+  const used = (w: World) => w.events.some((e) => e.type === 'ability' || e.type === 'abilityMark' || e.type === 'fire');
+
+  for (const ac of ['tb2', 'tb3', 'akinci']) {
+    it(`${ac}: hedef yokken, yalnız hava hedefi ya da ekran dışı kara hedefi varken bekleme harcanmaz, olay yayılmaz; kara, deniz ve boss hedefinde çalışır`, () => {
+      const w = openWorld(emptyMap(), ac, { startX: 0, god: true });
+      quiet(w);
+      const locked = () => {
+        expect(w.abilityNoTarget).toBe(true);
+        w.step(fire);
+        expect(used(w)).toBe(false);
+        expect(w.player.abilityCd).toBe(0);
+        expect(w.player.abilityTimer).toBe(0);
+        expect(w.abilityMarks).toEqual([]);
+      };
+      locked();
+      addEnemy(w, 'jet', 0, w.player.z + 14, 1e6);
+      addBoss(w, 'gunship', 4, w.player.z + 16);
+      locked();
+      addEnemy(w, 'tank', 0, w.player.z + 120, 1e6);
+      locked();
+
+      for (const id of ['tank', 'patrol_boat', 'frigate']) {
+        const o = openWorld(emptyMap(), ac, { startX: 0, god: true });
+        quiet(o);
+        const e = id === 'frigate' ? addBoss(o, id, 0, o.player.z + 16) : addEnemy(o, id, 0, o.player.z + 16, 1e6);
+        expect(o.abilityNoTarget, id).toBe(false);
+        o.step(fire);
+        expect(o.events.some((ev) => ev.type === 'ability'), id).toBe(true);
+        expect(o.abilityMarks.map((m) => m.uid), id).toEqual([e.uid]);
+        expect(o.player.abilityCd, id).toBeCloseTo(o.player.abilityMaxCd, 6);
+      }
+    });
+  }
+
+  it('kizilelma: ekran boşken ya da düşman ekran dışındayken bekleme harcanmaz, olay yayılmaz; hava, kara, deniz ve boss hedefinde çalışır', () => {
+    const w = openWorld(emptyMap(), 'kizilelma', { startX: 0, god: true });
+    quiet(w);
+    const locked = () => {
+      expect(w.abilityNoTarget).toBe(true);
+      w.step(fire);
+      expect(used(w)).toBe(false);
+      expect(w.player.abilityCd).toBe(0);
+      expect(w.player.abilityTimer).toBe(0);
+      expect(w.abilityMarks).toEqual([]);
+    };
+    locked();
+    addEnemy(w, 'jet', 0, w.player.z + 120, 1e6);
+    addEnemy(w, 'tank', 0, w.player.z + 120, 1e6);
+    locked();
+
+    for (const id of ['jet', 'tank', 'patrol_boat', 'gunship', 'frigate']) {
+      const o = openWorld(emptyMap(), 'kizilelma', { startX: 0, god: true });
+      quiet(o);
+      if (id === 'gunship' || id === 'frigate') addBoss(o, id, 0, o.player.z + 16);
+      else addEnemy(o, id, 0, o.player.z + 16, 1e6);
+      expect(o.abilityNoTarget, id).toBe(false);
+      o.step(fire);
+      expect(o.events.some((ev) => ev.type === 'ability'), id).toBe(true);
+      expect(o.player.abilityCd, id).toBeCloseTo(o.player.abilityMaxCd, 6);
+    }
   });
 });
 

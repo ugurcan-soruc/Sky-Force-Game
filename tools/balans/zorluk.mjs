@@ -3,6 +3,7 @@
 // Kullanım: node tools/balans/zorluk.mjs [--maps 1-1,2-3] [--bots insan,usta,acemi] [--shifts -3,0,3] [--up yok|iyi] [--json cikti.json]
 //   --yetenek hayir : bot özel yeteneği kullanmaz (eski ölçümlerle kıyas)
 //   --ac tb3 : uçak (tb2 varsayılan; tb3, akinci, kizilelma)
+//   --tier normal|hard|nightmare : zorluk kademesi (varsayılan normal)
 //   --up tam : bütün geliştirmeler son seviye
 //   --up iyi : her haritaya, iyi oyuncunun (ilerleme raporu, docs/ILERLEME_RAPORU.md) o haritaya girerken sahip olduğu TB2
 //              geliştirmeleriyle girer (1-3 sonunda açılır). Varsayılan 'yok': geliştirmesiz.
@@ -10,7 +11,7 @@
 //   usta  : World.escapeAim ile kaçan (escape.helpers.dodge) süper-insan bot; isabet beklenmez (kaçış garantisi)
 //   acemi : kaçmaz, yalnız düşmanın hizasına gider (alt sınır)
 // Her bot onarım bölgesine ve güçlendirme/can paketine gider (yaralıysa). Uçağın İHA gücünü hedefi varken kullanır
-// (bkz. wantsAbility; --yetenek hayir ile kapatılır); bomba kullanmaz.
+// (bkz. wantsAbility; --yetenek hayir ile kapatılır).
 // Ölçüm dakikalar sürer; paralel koşma, tek süreç.
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -26,6 +27,8 @@ const S = await vite.ssrLoadModule('/packages/shared/src/index.ts');
 const { World, botInput, MAPS, enemyById, ESCAPE_MARGIN, onScreen, beamHalfWidth, hitsPlayerShape } = S;
 
 const FOCUS = process.argv.includes('--focus');
+/** zorluk kademesi: --tier normal|hard|nightmare */
+const TIER = arg('tier', 'normal');
 const SHIFTS = arg('shifts', '-3,0,3').split(',').map(Number);
 const BOTS = arg('bots', 'insan,usta,acemi').split(',');
 const MAP_IDS = arg('maps', MAPS.map((m) => m.id).join(',')).split(',');
@@ -158,10 +161,10 @@ function wantX(w, shift) {
   return { want: clamp(want, -EDGE, EDGE), az };
 }
 
-/** sim'in DRONE_RAM_DMG, DRONE_RAM_R_K, SWARM_TURN ve SWARM_WEAVE_* değerleri (dışa açık değil): insan botunun dron öngörüsü için */
+/** sim'in DRONE_RAM_DMG, DRONE_RAM_R_K ve SWARM_WEAVE_* değerleri (dışa açık değil), kademenin droneTurn'ü: insan botunun dron öngörüsü için */
 const DRONE_RAM = 1.5;
 const DRONE_R_K = 0.7;
-const DRONE_TURN = 0.7;
+const DRONE_TURN = S.tierScale(TIER).droneTurn;
 const WEAVE_AMP = 2.6;
 const WEAVE_W = 2.4;
 /**
@@ -300,7 +303,7 @@ function acemiInput(w, shift) {
 // ---- tek koşu ----
 
 function run(map, bot, shift) {
-  const w = new World(map, AC, { upgrades: upgradesFor(map.id) });
+  const w = new World(map, AC, { upgrades: upgradesFor(map.id), tier: TIER });
   const p = w.player;
   const st = { f: 0 };
   let minHp = p.hp;
@@ -317,6 +320,12 @@ function run(map, bot, shift) {
   let bossDmg = 0;
   const nHits = []; // normal aşama hasarı: [zaman, harita ilerlemesi (w.distance, spawn `at` birimi), hasar]
   const normalAt = {}; // 50 birimlik ilerleme dilimi -> normal hasar
+  // düşman yükü (boss yokken): ekrandaki canlı hareketli düşman (yapı hariç) ve 3 sn'lik pencerede doğan düşman
+  const load = []; // kare başına sayı
+  const births = []; // [zaman, uid]
+  const born = new Set();
+  let burst3 = 0;
+  const jetHp = {}; // jet türü -> doğum canı
   let f = 0;
   for (; f < 60 * 900 && !w.finished; f++) {
     const input = bot === 'usta' ? ustaInput(w, shift) : bot === 'insan' ? insanInput(w, st, shift) : acemiInput(w, shift);
@@ -326,6 +335,21 @@ function run(map, bot, shift) {
     for (const e of w.enemies) uidId.set(e.uid, e.def.id);
     w.step(input);
     for (const e of w.enemies) if (!uidId.has(e.uid)) uidId.set(e.uid, e.def.id);
+    let onNow = 0;
+    for (const e of w.enemies) {
+      if (e.def.boss || e.def.structure) continue;
+      if (e.hp > 0 && onScreen(e.x, e.y, e.z - w.scroll)) {
+        onNow++;
+        if (!born.has(e.uid)) {
+          born.add(e.uid);
+          births.push(w.time);
+        }
+      }
+      if (e.def.behavior === 'pass') jetHp[e.def.id] = e.maxHp;
+    }
+    while (births.length && w.time - births[0] > 3) births.shift();
+    burst3 = Math.max(burst3, births.length);
+    if (!bossOn) load.push(onNow);
     const dd = w.damageTaken - prevDmg;
     if (dd > 0) {
       if (bossOn) bossDmg += dd;
@@ -379,6 +403,9 @@ function run(map, bot, shift) {
     }
   }
   const res = w.result;
+  load.sort((a, b) => a - b);
+  const cs = S.effectiveCombatStats(S.aircraftById(AC).stats, upgradesFor(map.id));
+  const rocket = S.aircraftById(AC).stats.bulletDamage * cs.damageMul;
   const fs = w.fireStats;
   const boss = [...bosses.values()].map((r) => {
     const reached = r.hold !== undefined;
@@ -400,6 +427,8 @@ function run(map, bot, shift) {
     diedAt: !p.alive ? w.distance / map.length : null,
     time: w.time,
     damage: w.damageTaken,
+    load: { mean: mean(load), p95: load[Math.floor(load.length * 0.95)] ?? 0, max: load.at(-1) ?? 0, burst3 },
+    jetHits: Object.fromEntries(Object.entries(jetHp).map(([id, hp]) => [id, Math.ceil(hp / rocket - 1e-9)])),
     normalDmg,
     bossDmg,
     worst20,
@@ -460,6 +489,18 @@ for (const bot of BOTS) {
   }
 }
 console.log(out.join('\n'));
+
+// düşman yükü: ekrandaki hareketli düşman (boss yokken; ort / %95 / en çok), 3 sn içinde ekrana giren en çok düşman, jet başına ana roket isabeti
+for (const bot of BOTS) {
+  console.log(`\n### Düşman yükü (${bot}, kademe ${TIER})\n`);
+  console.log('| Harita | Ekranda ort / %95 / en çok | 3 sn\'de giren (en çok) | Jet başına isabet |');
+  console.log('|---|---|---|---|');
+  for (const id of MAP_IDS) {
+    const rs = all[bot][id];
+    const mx = (k) => Math.max(...rs.map((r) => r.load[k]));
+    console.log(`| ${id} | ${mean(rs.map((r) => r.load.mean)).toFixed(1)} / ${mx('p95')} / ${mx('max')} | ${mx('burst3')} | ${Object.entries(Object.assign({}, ...rs.map((r) => r.jetHits))).map(([e, n]) => `${e} ${n}`).join(', ') || '-'} |`);
+  }
+}
 
 // normal / boss aşaması hasarı ve normal hasarın konuma (harita ilerlemesi, spawn `at` birimi) göre dağılımı
 for (const bot of BOTS) {
