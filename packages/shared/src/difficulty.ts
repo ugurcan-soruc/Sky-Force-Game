@@ -1,7 +1,7 @@
-import { mapById } from './data';
+import { enemyById, mapById } from './data';
 import { missionId } from './missions';
 import { isMapUnlocked, TIER_IDS, type Profile, type Tier } from './profile';
-import type { MapTuning } from './types';
+import type { MapTuning, SpawnEvent } from './types';
 
 export type { Tier } from './profile';
 
@@ -12,15 +12,35 @@ export const TIER_NAMES: Record<Tier, string> = { normal: 'Normal', hard: 'Zor',
 
 export interface TierScale {
   hp: number;
+  /** boss ve boss parçası can çarpanı (`hp` üstüne; tuning.bossHp ile çarpılır) */
+  bossHp: number;
   /** küçük = daha sık atış */
   fireInterval: number;
   bulletSpeed: number;
+  /** düşman mermisi / tehlike hasarı çarpanı */
+  damage: number;
+  /** salvoya eklenen mermi: seri ve süpürme bu kadar, halka 2 katı, yelpaze ve çok mermili top yarısı (aşağı yuvarlı); tek mermili nişan ve füze değişmez */
+  extraShots: number;
+  /** aynı anda sahada olabilecek düşman mermisi tavanına eklenen (ENEMY_BULLET_CAP / _BOSS / _BUDGET): fazla düşman sırada beklemesin */
+  extraBullets: number;
+  /** takviye: bu oranda hava grubu (dron, jet, helikopter) kısa süre sonra karşı yandan bir grup daha getirir (0 = yok, 1 = her grup) */
+  reinforce: number;
+  /** hava sürüsü kalabalığı çarpanı (tuning.density üstüne) */
+  density: number;
+  /** kamikaze dronun oyuncuya dönme hızı (rad/sn); küçük = yana kayarak kolay kaçılır */
+  droneTurn: number;
+  /** jet, oyuncunun bu kadar (birim) önünde yana kıvrılıp çıkar; büyük = oyuncunun hattına girmeden döner */
+  jetExitAt: number;
+  /** jet geçiş başına en çok salvo (fazlası oyuncuya giderek yakından, tepki süresi bırakmadan gelir) */
+  jetSalvos: number;
+  /** puan çarpanının bir kademesi için gereken art arda öldürme (Normal'de düşman az olduğu için daha kısa) */
+  chainPerStep: number;
 }
 
 const SCALES: Record<Tier, TierScale> = {
-  normal: { hp: 1, fireInterval: 1, bulletSpeed: 1 },
-  hard: { hp: 1.35, fireInterval: 0.85, bulletSpeed: 1.12 },
-  nightmare: { hp: 1.8, fireInterval: 0.72, bulletSpeed: 1.25 },
+  normal: { hp: 1, bossHp: 1, fireInterval: 1, bulletSpeed: 1, damage: 1, extraShots: 0, extraBullets: 0, reinforce: 0, density: 1, droneTurn: 0.5, jetExitAt: 14, jetSalvos: 1, chainPerStep: 4 },
+  hard: { hp: 1.25, bossHp: 1.35, fireInterval: 0.82, bulletSpeed: 1.16, damage: 1.25, extraShots: 1, extraBullets: 4, reinforce: 0.5, density: 1.3, droneTurn: 0.7, jetExitAt: 10, jetSalvos: 1, chainPerStep: 7 },
+  nightmare: { hp: 1.5, bossHp: 1.75, fireInterval: 0.68, bulletSpeed: 1.3, damage: 1.7, extraShots: 2, extraBullets: 9, reinforce: 0.6, density: 1.5, droneTurn: 0.95, jetExitAt: 6, jetSalvos: 2, chainPerStep: 8 },
 };
 
 export function tierScale(tier: Tier): TierScale {
@@ -30,7 +50,84 @@ export function tierScale(tier: Tier): TierScale {
 /** Harita ayarına kademe çarpanlarını uygular (saf; girdiyi değiştirmez). */
 export function applyTier(tuning: Required<MapTuning>, tier: Tier): Required<MapTuning> {
   const s = SCALES[tier];
-  return { ...tuning, hp: tuning.hp * s.hp, fireInterval: tuning.fireInterval * s.fireInterval, bulletSpeed: tuning.bulletSpeed * s.bulletSpeed };
+  return {
+    ...tuning,
+    hp: tuning.hp * s.hp,
+    bossHp: tuning.bossHp * s.bossHp,
+    fireInterval: tuning.fireInterval * s.fireInterval,
+    bulletSpeed: tuning.bulletSpeed * s.bulletSpeed,
+    damage: tuning.damage * s.damage,
+    density: tuning.density * s.density,
+  };
+}
+
+/**
+ * Uçağa göre düşman gücü. Haritalar TB2'ye göre ayarlı; roket hasarı TB3'te 4,6, Akıncı'da 8,5, Kızılelma'da 17 kat olduğu için
+ * bu uçaklarda her düşman tek isabette düşüyor, zorluk kalmıyordu. Hedef (Normal, geliştirmesiz uçak): jet 2-4 isabette düşer,
+ * oyuncu bölümleri tehdit altında bitirir. Uçak yine de TB2'den güçlüdür. Değerler ölçümle seçildi (docs/ZORLUK_RAPORU.md, "Uçak dengesi").
+ */
+export interface AircraftScale {
+  /** düşman ve boss can çarpanı; kanat topu hasarı da bununla çarpılır (mutlak hasarlı, yoksa ağır uçakta etkisiz kalır) */
+  hp: number;
+  /** düşman mermisinin hasar çarpanı (uçağın büyük canını dengeler) */
+  damage: number;
+  /** Zor ve Kâbus'ta `damage` yerine: o kademelerde mermi sayısı da arttığı için aynı çarpan iki kez katlanırdı (verilmezse `damage`) */
+  tierDamage?: Partial<Record<Tier, number>>;
+}
+
+const AIRCRAFT_SCALES: Record<string, AircraftScale> = {
+  tb3: { hp: 2.4, damage: 1.35 },
+  akinci: { hp: 4.5, damage: 1.8, tierDamage: { hard: 1.45, nightmare: 1.1 } },
+  kizilelma: { hp: 8, damage: 1.15 },
+};
+
+export function aircraftScale(aircraftId: string): AircraftScale {
+  return { ...(AIRCRAFT_SCALES[aircraftId] ?? { hp: 1, damage: 1 }) };
+}
+
+/** Harita ayarına uçağın düşman gücü çarpanlarını uygular (saf; girdiyi değiştirmez). */
+export function applyAircraft(tuning: Required<MapTuning>, aircraftId: string, tier: Tier = 'normal'): Required<MapTuning> {
+  const s = aircraftScale(aircraftId);
+  return { ...tuning, hp: tuning.hp * s.hp, damage: tuning.damage * (s.tierDamage?.[tier] ?? s.damage) };
+}
+
+/** Hava sürüsü grubunun yoğunluk çarpılmış sayısı. Tekil düşmanlar, jetler (en çok üçlü), gemiler, yapılar ve boss'lar değişmez. */
+export function scaledCount(s: SpawnEvent, density: number): number {
+  const def = enemyById(s.enemy);
+  if (s.count < 3 || def.layer !== 'air' || def.behavior === 'pass' || def.boss || def.structure) return s.count;
+  return Math.round(s.count * density);
+}
+
+/** takviye grubu asıl gruptan bu kadar birim sonra girer (~2,5 sn) */
+const REINFORCE_AT = 10;
+/** boss doğumuna bu kadar birimden (~9 sn) yakın takviye konmaz: ekran boşalmadan boss inmez, gecikince üs betonunu kaçırırdı (3-3) */
+const REINFORCE_BOSS_GAP = 36;
+
+/** Her `1 / ratio` hava grubundan birinin ardından karşı yandan aynı grup bir daha gelir. Düşürme taşıyan grubun takviyesi düşürme taşımaz. */
+function withReinforcements(own: SpawnEvent[], ratio: number): SpawnEvent[] {
+  if (ratio <= 0) return own;
+  const bosses = own.filter((s) => enemyById(s.enemy).boss).map((s) => s.at);
+  const out = [...own];
+  let acc = 0;
+  for (const s of own) {
+    const def = enemyById(s.enemy);
+    if (def.layer !== 'air' || def.boss || def.structure || (def.behavior !== 'swarm' && def.behavior !== 'pass' && def.behavior !== 'hover')) continue;
+    acc += ratio;
+    if (acc < 1) continue;
+    acc -= 1;
+    const at = s.at + REINFORCE_AT;
+    if (bosses.some((b) => at > b - REINFORCE_BOSS_GAP && s.at <= b)) continue;
+    const { drop: _drop, ...rest } = s;
+    out.push({ ...rest, at, ...(s.x !== undefined ? { x: s.x === 0 ? 0 : -s.x } : {}) });
+  }
+  return out.sort((a, b) => a.at - b.at);
+}
+
+/** Haritanın `tier` kademesinde doğan grupları: üst kademeye ayrılmış gruplar çıkar, sürüler `density` ile büyür, Zor ve Kâbus'ta takviye grupları eklenir. */
+export function tierSpawns(spawns: readonly SpawnEvent[], density: number, tier: Tier): SpawnEvent[] {
+  const rank = TIERS.indexOf(tier);
+  const own = spawns.filter((s) => !s.tier || TIERS.indexOf(s.tier) <= rank).map((s) => ({ ...s, count: scaledCount(s, density) }));
+  return withReinforcements(own, SCALES[tier].reinforce);
 }
 
 /** Bir kademenin açılması için önceki kademe (normal için yok). */

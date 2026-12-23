@@ -26,7 +26,7 @@ import {
 } from '../src';
 
 /** zorluk çarpanları nötr: silah zamanlama/can testleri harita zorluğundan etkilenmez */
-const NEUTRAL: MapTuning = { hp: 1, fireInterval: 1, bulletSpeed: 1, easeIn: 1, easeLen: 1 };
+const NEUTRAL: MapTuning = { hp: 1, bossHp: 1, fireInterval: 1, bulletSpeed: 1, easeIn: 1, easeLen: 1 };
 const idle: InputFrame = { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
 const DT = 1 / 60;
 type FireEv = Extract<WorldEvent, { type: 'enemyFire' }>;

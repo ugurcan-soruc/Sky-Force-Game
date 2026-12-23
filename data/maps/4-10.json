@@ -6,8 +6,8 @@
   "length": 1400,
   "seed": 1410,
   "tuning": {
-    "hp": 2.06,
-    "bossHp": 0.85,
+    "hp": 1.94,
+    "bossHp": 0.58,
     "bossAggro": 0.75
   },
   "theme": {
@@ -172,7 +172,7 @@
   ],
   "zones": [
     {
-      "at": 602,
+      "at": 560,
       "type": "repair"
     },
     {
@@ -211,7 +211,8 @@
       "pattern": "snake",
       "count": 4,
       "width": 10,
-      "x": 0
+      "x": 0,
+      "tier": "hard"
     },
     {
       "at": 133,
@@ -226,7 +227,8 @@
       "enemy": "fire_plane",
       "pattern": "pair",
       "count": 2,
-      "x": -3
+      "x": -3,
+      "tier": "nightmare"
     },
     {
       "at": 189,
@@ -242,13 +244,14 @@
       "pattern": "line",
       "count": 4,
       "width": 10,
-      "x": -3
+      "x": -3,
+      "tier": "hard"
     },
     {
       "at": 243,
       "enemy": "fire_plane",
       "pattern": "pair",
-      "count": 2,
+      "count": 3,
       "x": 0
     },
     {
@@ -318,7 +321,8 @@
       "pattern": "stagger",
       "count": 4,
       "x": 5,
-      "width": 10
+      "width": 10,
+      "tier": "hard"
     },
     {
       "at": 374,
@@ -340,7 +344,8 @@
       "pattern": "pair",
       "count": 4,
       "width": 10,
-      "x": 5
+      "x": 5,
+      "tier": "nightmare"
     },
     {
       "at": 410,
@@ -355,7 +360,8 @@
       "enemy": "tunnel_gun",
       "pattern": "land",
       "count": 1,
-      "x": 4
+      "x": 4,
+      "tier": "hard"
     },
     {
       "at": 419,
@@ -374,13 +380,6 @@
       "entry": "arc"
     },
     {
-      "at": 450,
-      "enemy": "fire_plane",
-      "pattern": "pair",
-      "count": 2,
-      "x": 3
-    },
-    {
       "at": 454,
       "enemy": "logging_truck",
       "pattern": "land",
@@ -392,7 +391,8 @@
       "enemy": "tunnel_gun",
       "pattern": "land",
       "count": 1,
-      "x": 4
+      "x": 4,
+      "tier": "hard"
     },
     {
       "at": 470,
@@ -418,11 +418,19 @@
       "x": 6
     },
     {
+      "at": 496,
+      "enemy": "fire_plane",
+      "pattern": "pair",
+      "count": 2,
+      "x": 3
+    },
+    {
       "at": 499,
       "enemy": "tunnel_gun",
       "pattern": "land",
       "count": 1,
-      "x": 6
+      "x": 6,
+      "tier": "hard"
     },
     {
       "at": 510,
@@ -430,7 +438,8 @@
       "pattern": "pair",
       "count": 4,
       "x": -3,
-      "width": 10
+      "width": 10,
+      "tier": "hard"
     },
     {
       "at": 520,
@@ -443,7 +452,7 @@
       "at": 530,
       "enemy": "fire_plane",
       "pattern": "line",
-      "count": 2,
+      "count": 3,
       "x": 0
     },
     {
@@ -467,7 +476,8 @@
       "count": 4,
       "width": 10,
       "x": -3,
-      "entry": "arc"
+      "entry": "arc",
+      "tier": "hard"
     },
     {
       "at": 570,
@@ -489,7 +499,8 @@
       "enemy": "tunnel_gun",
       "pattern": "land",
       "count": 1,
-      "x": 6
+      "x": 6,
+      "tier": "nightmare"
     },
     {
       "at": 590,
@@ -505,7 +516,8 @@
       "enemy": "excavator",
       "pattern": "land",
       "count": 1,
-      "x": 0
+      "x": 0,
+      "tier": "hard"
     },
     {
       "at": 610,
@@ -546,7 +558,8 @@
       "count": 5,
       "width": 10,
       "x": -3,
-      "entry": "arc"
+      "entry": "arc",
+      "tier": "hard"
     },
     {
       "at": 654,
@@ -568,7 +581,8 @@
       "pattern": "stagger",
       "count": 2,
       "x": -5,
-      "entry": "arc"
+      "entry": "arc",
+      "tier": "nightmare"
     },
     {
       "at": 690,
@@ -584,7 +598,8 @@
       "enemy": "excavator",
       "pattern": "land",
       "count": 1,
-      "x": 6
+      "x": 6,
+      "tier": "hard"
     },
     {
       "at": 699,
@@ -625,25 +640,18 @@
       "x": 4
     },
     {
-      "at": 750,
-      "enemy": "fire_plane",
-      "pattern": "pair",
-      "count": 2,
-      "x": 5,
-      "entry": "arc"
-    },
-    {
       "at": 760,
       "enemy": "tunnel_gun",
       "pattern": "land",
       "count": 1,
-      "x": 0
+      "x": 0,
+      "tier": "hard"
     },
     {
       "at": 770,
       "enemy": "leaf_drone",
       "pattern": "snake",
-      "count": 5,
+      "count": 4,
       "width": 10,
       "x": -3,
       "entry": "arc"
@@ -653,14 +661,24 @@
       "enemy": "excavator",
       "pattern": "land",
       "count": 1,
-      "x": 4
+      "x": 4,
+      "tier": "nightmare"
+    },
+    {
+      "at": 776,
+      "enemy": "fire_plane",
+      "pattern": "pair",
+      "count": 2,
+      "x": 5,
+      "entry": "arc"
     },
     {
       "at": 779,
       "enemy": "logging_truck",
       "pattern": "land",
       "count": 1,
-      "x": 6
+      "x": 6,
+      "tier": "hard"
     },
     {
       "at": 790,
@@ -668,7 +686,8 @@
       "pattern": "stagger",
       "count": 4,
       "x": 5,
-      "width": 10
+      "width": 10,
+      "tier": "hard"
     },
     {
       "at": 810,
@@ -714,7 +733,8 @@
       "enemy": "tunnel_gun",
       "pattern": "land",
       "count": 1,
-      "x": 0
+      "x": 0,
+      "tier": "hard"
     },
     {
       "at": 859,
@@ -729,7 +749,8 @@
       "pattern": "pair",
       "count": 4,
       "x": -3,
-      "width": 10
+      "width": 10,
+      "tier": "nightmare"
     },
     {
       "at": 880,
@@ -745,7 +766,8 @@
       "count": 5,
       "width": 10,
       "x": -5,
-      "entry": "arc"
+      "entry": "arc",
+      "tier": "hard"
     },
     {
       "at": 894,
@@ -765,7 +787,7 @@
       "at": 910,
       "enemy": "fire_plane",
       "pattern": "stagger",
-      "count": 2,
+      "count": 3,
       "x": 3,
       "entry": "arc"
     },
@@ -789,7 +811,8 @@
       "enemy": "excavator",
       "pattern": "land",
       "count": 1,
-      "x": 0
+      "x": 0,
+      "tier": "hard"
     },
     {
       "at": 950,
@@ -806,7 +829,8 @@
       "pattern": "snake",
       "count": 4,
       "width": 10,
-      "x": 5
+      "x": 5,
+      "tier": "nightmare"
     },
     {
       "at": 974,
@@ -820,14 +844,8 @@
       "enemy": "tunnel_gun",
       "pattern": "land",
       "count": 1,
-      "x": 6
-    },
-    {
-      "at": 990,
-      "enemy": "fire_plane",
-      "pattern": "pair",
-      "count": 2,
-      "x": 3
+      "x": 6,
+      "tier": "hard"
     },
     {
       "at": 1000,
@@ -865,7 +883,8 @@
       "pattern": "stagger",
       "count": 4,
       "x": -5,
-      "width": 10
+      "width": 10,
+      "tier": "hard"
     },
     {
       "at": 1040,
@@ -887,7 +906,15 @@
       "enemy": "tunnel_gun",
       "pattern": "land",
       "count": 1,
-      "x": 4
+      "x": 4,
+      "tier": "hard"
+    },
+    {
+      "at": 1056,
+      "enemy": "fire_plane",
+      "pattern": "pair",
+      "count": 2,
+      "x": 3
     },
     {
       "at": 1059,
@@ -901,7 +928,8 @@
       "enemy": "fire_plane",
       "pattern": "line",
       "count": 2,
-      "x": 5
+      "x": 5,
+      "tier": "hard"
     },
     {
       "at": 1080,
@@ -916,7 +944,8 @@
       "pattern": "pair",
       "count": 5,
       "width": 10,
-      "x": 0
+      "x": 0,
+      "tier": "hard"
     },
     {
       "at": 1094,
@@ -938,7 +967,8 @@
       "pattern": "pair",
       "count": 4,
       "x": -5,
-      "width": 10
+      "width": 10,
+      "tier": "hard"
     },
     {
       "at": 1130,
@@ -953,7 +983,8 @@
       "enemy": "tunnel_gun",
       "pattern": "land",
       "count": 1,
-      "x": 4
+      "x": 4,
+      "tier": "nightmare"
     },
     {
       "at": 1139,
@@ -975,7 +1006,8 @@
       "enemy": "tunnel_gun",
       "pattern": "land",
       "count": 1,
-      "x": 6
+      "x": 6,
+      "tier": "hard"
     },
     {
       "at": 1170,
@@ -1012,7 +1044,8 @@
       "enemy": "tunnel_gun",
       "pattern": "land",
       "count": 1,
-      "x": 0
+      "x": 0,
+      "tier": "hard"
     },
     {
       "at": 1242,
@@ -1028,7 +1061,8 @@
       "pattern": "v",
       "count": 5,
       "width": 10,
-      "x": -5
+      "x": -5,
+      "tier": "nightmare"
     },
     {
       "at": 1296,

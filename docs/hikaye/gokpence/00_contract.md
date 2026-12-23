@@ -177,7 +177,7 @@ Sıra: bölüm adları (`section:`), düşmanların ilk göründüğü sıra (`f
 - **İrtifa mekaniği yok.** `MVP_PLAN.md`'deki alçalma/yükselme oyunda yok; metinlerde alçalma/yükselme talimatı verilmez (kullanıcı kararı, 2026-12-10).
 - **Öz:** ele geçirilmiş makinelerden düşen parlayan kristaller; para birimi (`ozMilestone` olayı). Kökeni öncülle değişebilir ama oyunda "düşmandan düşen yeşil kristal" olarak kalır. [implied]
 - **Pilot seviyesi** ve uçak kilidi: hesaba bağlı ilerleme.
-- Bölüm ipuçları ("bomba için B", "sivil alanında bekle") arayüz metnidir, hikâye değildir.
+- Bölüm ipuçları ("özel güç zamanı", "sivil alanında bekle") arayüz metnidir, hikâye değildir.
 
 ### K8. Görsel kısıtlar (modeller hazır) [notes]
 `docs/GORSEL_TASARIM.md` ve `apps/client/src/render/models.ts`:

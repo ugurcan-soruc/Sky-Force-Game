@@ -41,20 +41,20 @@ const MAPS = [
   { n: 6, name: 'Altındere', len: 1280, sky: 'fog', seyrek: 2, sec: ['Maçka Yolu', 'Orman İçi', 'Kaya Manastırı', 'Uçurum', 'Yangın Şeridi'],
     hints: ['vadiye giriş', 'ağaçların altındaki araçlar', 'manastırın çevresindeki toplar', 'uçurum kenarında dronlar', 'yangın uçaklarını düşür'],
     boss: ['water_bomber'], bossHint: 'su bombacısı geri döndü', air: ['leaf_drone', 'fire_plane', 'fire_plane'], ground: ['logging_truck', 'tunnel_gun', 'excavator', 'turbine_house'],
-    missions: [{ type: 'destroyAll', enemy: 'fire_plane' }, { type: 'noBomb' }] },
-  { n: 7, name: 'Uzungöl', len: 1300, sky: 'dusk', seyrek: 2, tuning: { bossHp: 0.6, bossAggro: 0.4 }, sec: ['Yayla Yolu', 'Ahşap Köy', 'Göl Kıyısı', 'Göl Üstü', 'Yamaç Ormanı'],
+    missions: [{ type: 'destroyAll', enemy: 'fire_plane' }, { type: 'chain', value: 3 }] },
+  { n: 7, name: 'Uzungöl', len: 1300, sky: 'dusk', seyrek: 2, tuning: { bossHp: 0.32, bossAggro: 0.4 }, sec: ['Yayla Yolu', 'Ahşap Köy', 'Göl Kıyısı', 'Göl Üstü', 'Yamaç Ormanı'],
     hints: ['yaylaya tırman', 'köyün çevresindeki makineler', 'kıyı boyunca kabinler', 'gölün üstünde açıkta kalma', 'yamaçtaki son toplar'],
     boss: ['feller'], twin: true, bossHint: 'iki biçer birden', air: ['leaf_drone', 'fire_plane', 'cable_cabin'], ground: ['excavator', 'logging_truck', 'tunnel_gun', 'turbine_house'],
     missions: [{ type: 'destroyAll', enemy: 'excavator' }, { type: 'destroyAll', enemy: 'cable_cabin' }] },
-  { n: 8, name: 'Borçka', len: 1320, sky: 'storm', seyrek: 2, sec: ['Çoruh Vadisi', 'Tünel Dizisi', 'Kilitli Santral', 'Kablo Kanalı', 'Taşkın'],
+  { n: 8, name: 'Borçka', len: 1320, sky: 'storm', seyrek: 2, tuning: { bossHp: 0.58 }, sec: ['Çoruh Vadisi', 'Tünel Dizisi', 'Kilitli Santral', 'Kablo Kanalı', 'Taşkın'],
     hints: ['gece yağmurunda vadiye', 'tünel toplarını tek tek sustur', 'santralin türbinleri', 'kanal boyunca kamyonlar', 'taşkından önce bitir'],
     boss: ['tunnel_borer'], bossHint: 'deliciyi son kez durdur', air: ['leaf_drone', 'fire_plane', 'cable_cabin'], ground: ['tunnel_gun', 'turbine_house', 'excavator', 'logging_truck'],
     missions: [{ type: 'destroyAll', enemy: 'turbine_house' }, { type: 'destroyAll', enemy: 'tunnel_gun' }] },
-  { n: 9, name: 'Çoruh Kapısı', len: 1340, sky: 'storm', seyrek: 2, tuning: { bossHp: 0.7, bossAggro: 0.6 }, sec: ['Taşkın Vadisi', 'Köprüler', 'Baraj Zinciri', 'Kopuk Teleferik', 'Son Kavşak'],
+  { n: 9, name: 'Çoruh Kapısı', len: 1340, sky: 'storm', seyrek: 2, tuning: { bossHp: 0.5, bossAggro: 0.6 }, sec: ['Taşkın Vadisi', 'Köprüler', 'Baraj Zinciri', 'Kopuk Teleferik', 'Son Kavşak'],
     hints: ['fırtınada vadiye', 'köprülerdeki toplar', 'barajların türbinleri', 'kopan hattın kabinleri', 'kavşağı tut'],
     boss: ['cable_station', 'water_bomber'], bossHint: 'kavşağın iki bekçisi', air: ['leaf_drone', 'fire_plane', 'cable_cabin'], ground: ['turbine_house', 'tunnel_gun', 'excavator', 'logging_truck'],
     missions: [{ type: 'destroyAll', enemy: 'turbine_house' }, { type: 'structuresPct', value: 0.75 }] },
-  { n: 10, name: 'Deriner', len: 1400, sky: 'morning', seyrek: 2, tuning: { bossHp: 0.85, bossAggro: 0.75 }, sec: ['Baraj Yolu', 'Göl Kuyruğu', 'Savak Önü', 'Santral Sahası', 'Gövde'],
+  { n: 10, name: 'Deriner', len: 1400, sky: 'morning', seyrek: 2, tuning: { bossHp: 0.58, bossAggro: 0.75 }, sec: ['Baraj Yolu', 'Göl Kuyruğu', 'Savak Önü', 'Santral Sahası', 'Gövde'],
     hints: ['şafakta barajın yoluna', 'gölün kuyruğundaki kamyonlar', 'savak topları', 'santralin türbinleri', 'gövdeye son yaklaşma'],
     boss: ['dam_keeper'], bossHint: 'barajın bekçisini düşür', air: ['leaf_drone', 'fire_plane', 'leaf_drone', 'cable_cabin'], ground: ['turbine_house', 'tunnel_gun', 'excavator', 'logging_truck', 'tunnel_gun'],
     bases: [{ at: 1010, x: -1, w: 15, l: 34, side: -1, hangars: 3 }],
@@ -112,6 +112,52 @@ const AIR = {
   cable_cabin: () => ({ enemy: 'cable_cabin', pattern: cyc(['line', 'pair']), count: 2, width: 10 }),
 };
 const XS_ALL = [-4, 0, 4];
+
+/** görev hedefi / tekil önemli türler Normal'de kalır; yapı ve boss hiç ayrılmaz */
+const SABIT = new Set(['turbine_house', 'tunnel_borer', 'water_bomber', 'feller', 'cable_station', 'dam_keeper']);
+const JETLER = new Set(['fire_plane', 'old_fighter']);
+/**
+ * Kademe grupları (docs/ZORLUK_RAPORU.md "Kademe dengesi"): her 3. jet grubu üçlü; 2-3 yerde jet, dron sürüsünün 6 birim ardından gelir;
+ * kalan hareketli grupların yaklaşık %22'si Zor'a, %12'si Kâbus'a ayrılır. Normal'de 12 birimde en çok 7 düşman doğar.
+ */
+function kademele(spawns, L) {
+  const normalJet = [];
+  let k = 0;
+  // sabit: yapı, boss, düşürmeli grup ve türün Normal'deki ilk örneği
+  const sabit = new Set(spawns.filter((s) => SABIT.has(s.enemy) || s.drop));
+  const gorulen = new Set();
+  for (const s of spawns) if (!gorulen.has(s.enemy)) { gorulen.add(s.enemy); sabit.add(s); }
+  for (const s of spawns) {
+    if (SABIT.has(s.enemy) || sabit.has(s)) continue;
+    k++;
+    if (k % 9 === 2 || k % 9 === 6) s.tier = 'hard';
+    else if (k % 9 === 4) s.tier = 'nightmare';
+  }
+  for (const s of spawns) if (JETLER.has(s.enemy) && !s.tier) normalJet.push(s);
+  normalJet.forEach((s, i) => { if (i % 3 === 1) s.count = 3; });
+  // dron + jet: haritanın %35, %55 ve %75'ine en yakın sürünün ardına en yakın Normal jeti
+  const kullanilan = new Set();
+  for (const f of [0.35, 0.55, 0.75]) {
+    const suru = spawns.filter((s) => s.enemy === 'leaf_drone' && s.count >= 4 && !kullanilan.has(s)).sort((a, b) => Math.abs(a.at - L * f) - Math.abs(b.at - L * f))[0];
+    const jet = normalJet.filter((s) => !kullanilan.has(s) && !s.drop).sort((a, b) => Math.abs(a.at - suru.at) - Math.abs(b.at - suru.at))[0];
+    if (!suru || !jet || Math.abs(jet.at - suru.at) > 60) continue;
+    delete suru.tier;
+    suru.count = 4;
+    jet.at = suru.at + 6;
+    jet.count = 2;
+    kullanilan.add(suru).add(jet);
+    sabit.add(suru).add(jet);
+  }
+  // sıkışan pencere: korunmayan en kalabalık grup Zor'a geçer
+  const agir = (s) => (s.enemy === 'leaf_drone' ? Math.round(s.count * 1.2) : s.count);
+  for (let tur = 0; tur < 200; tur++) {
+    const n = spawns.filter((s) => !s.tier && !SABIT.has(s.enemy));
+    const dolu = n.map((a) => n.filter((b) => b.at >= a.at && b.at < a.at + 12)).filter((g) => g.reduce((q, s) => q + agir(s), 0) > 7);
+    const aday = dolu.flat().filter((s) => !sabit.has(s)).sort((a, b) => agir(b) - agir(a))[0];
+    if (!aday) break;
+    aday.tier = 'hard';
+  }
+}
 
 for (const c of MAPS) {
   const id = `4-${c.n}`;
@@ -184,6 +230,8 @@ for (const c of MAPS) {
   // ardışık iki boss: ilki, ikincisinden (holdTime 45 + 8) × kaydırma hızı 4 = 212'den fazla önce (tuning.test)
   c.boss.forEach((b, i) => spawns.push({ at: bossSec + 4 - (c.boss.length - 1 - i) * 216, enemy: b, pattern: 'line', count: c.twin ? 2 : 1, x: c.bossX ?? 0 }));
   spawns.sort((a, b) => a.at - b.at);
+  kademele(spawns, L);
+  spawns.sort((a, b) => a.at - b.at);
 
   const coast = [];
   for (let i = 0; i < 7; i++) coast.push({ at: Math.round((L / 7) * i), shift: [-0.4, 0, 0.4][i % 3] });
@@ -192,7 +240,7 @@ for (const c of MAPS) {
   const grade = yer.grade ?? c.grade;
   const map = {
     id, chapter: 4, name: c.name, biome: 'forest', length: L, seed: 1400 + c.n,
-    tuning: { hp: Math.round((1.76 + 0.03 * c.n) * 100) / 100, ...c.tuning },
+    tuning: { hp: Math.round((1.76 + 0.02 * (c.n - 1)) * 100) / 100, ...c.tuning },
     theme: {
       sky: c.sky,
       ...(yer.mist ? { mist: true } : {}),
@@ -202,7 +250,7 @@ for (const c of MAPS) {
     },
     terrain: { flora: yer.flora, coast, ...(c.bases ? { bases: c.bases } : {}), ...(yer.features ? { features: yer.features } : {}), ...(yer.props ? { props: yer.props } : {}) },
     sections,
-    zones: [{ at: Math.round(L * 0.43), type: 'repair' }, { at: repairAt + 12, type: 'repair' }],
+    zones: [{ at: Math.round(L * 0.4), type: 'repair' }, { at: repairAt + 12, type: 'repair' }],
     spawns,
     missions: [{ type: 'killPct', value: 1 }, { type: 'noDamage' }, ...c.missions],
   };

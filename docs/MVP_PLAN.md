@@ -105,8 +105,8 @@ Ayrıntının kaynağı hikâye sözleşmesidir: [docs/hikaye/gokpence/00_contra
 - Uçak ekranın alt kısmında ileri, geri, sağa ve sola serbest hareket eder.
 - Parmağın göreli hareketini izler; gemi parmağın en az 70 px önünde durur. Masaüstünde WASD, ok tuşları veya fare.
 - Görev gemiye ilk dokunuşla ya da bir hareket tuşuyla başlar.
-- Ateş otomatiktir. Elle kullanılanlar: özel yetenek (çift dokunuş / Space), MAM (V / Enter), kalkan (B); üçünün de ekran düğmesi var.
-- **MAM:** yalnız kara ve deniz hedefine kilitlenir, menzili ekranın yarısı, bekleme 10 sn. Boss olmayan hedefe azami canının 2/3'ü kadar hasar verir.
+- Ateş otomatiktir. Elle kullanılanlar: özel yetenek (çift dokunuş / Space) ve kalkan (B); ikisinin de ekran düğmesi var.
+- **Hedef kilidi:** yalnız kara ve deniz vuran özel güçler (TB2, TB3, Akıncı) ekranda kara/deniz hedefi yokken, Kızılelma'nınki ekranda hiç hedef yokken kullanılamaz; düğmede HEDEF YOK yazar, bekleme harcanmaz.
 
 **Tek irtifa:** Eski iki katmanlı (yüksek/alçak) irtifa tasarımı kaldırıldı.
 
@@ -134,7 +134,7 @@ Uçak bir bölgenin üzerinde durunca etrafında bir ilerleme halkası dolar. Ha
 ### 4.3 Kampanya yapısı
 - **Yapı:** 10 bölüm. Yapılan 3 bölümün her birinde 10 harita var ve her harita boss'la biter. Boss'lar parçalıdır; canın %66'sında ve %33'ünde evre değiştirir.
 - **Sefer haritası:** Haritalar bir rota üzerinde noktalar olarak gösterilir. Bir noktaya dokununca uçak oraya uçar, altta görev kartı ve UÇ düğmesi çıkar.
-- **Zorluk kademeleri:** Normal, Zor, Kâbus. Bir haritada kademe, önceki kademede o haritanın 4 madalyası da alınınca açılır. Düşman canını, ateş sıklığını ve mermi hızını artırır.
+- **Zorluk kademeleri:** Normal, Zor, Kâbus. Bir haritada kademe, önceki kademede o haritanın 4 madalyası da alınınca açılır. Düşman canını, hasarını, sayısını (takviye gruplarıyla), ateş sıklığını, mermi hızını, salvodaki ve ekrandaki mermi sayısını artırır. Ana menüdeki kademe düğmesiyle seçilir. Hedef: Zor geliştirmesiz uçakla zor, tam geliştirmeyle rahat ama Normal'den belirgin zor; Kâbus tam geliştirmeyle zorlanarak geçilir.
 
 Bölüm 1–3 yapıldı; 4–10 plandır.
 
@@ -162,7 +162,7 @@ Her haritada 4 madalya görevi vardır.
   - "Hasar almadan bitir"
 - 2 tanesi haritaya özeldir ve aşağıdaki havuzdan seçilir. Kombinasyonlar haritadan haritaya değişir.
 
-**Oyunda olan havuz görevleri:** yapıların %X'ini yık, bir türün hepsini yok et, zincir çarpanını ×N'e çıkar, tamir noktası kullanmadan bitir, hiç MAM kullanma.
+**Oyunda olan havuz görevleri:** yapıların %X'ini yık, bir türün hepsini yok et, zincir çarpanını ×N'e çıkar, tamir noktası kullanmadan bitir.
 
 **Görev havuzu (ilk plan; yukarıdakiler dışındakiler yapılmadı):**
 
@@ -171,7 +171,7 @@ Her haritada 4 madalya görevi vardır.
 | Yıkım | Yapıların %X'ini yık. Tüm köprüleri yık. Konvoyu kaçırmadan durdur. Tüm radarları kör et. |
 | Koruma | Dost kara konvoyuna eşlik et. |
 | Hedef | Gizli hedefi bul (haritada saklı bir yapı). İstihbarat terminalini indir. Mini-boss'u X sn içinde düşür. |
-| Kısıt | Tamir noktası kullanmadan bitir. Hiç MAM kullanma. |
+| Kısıt | Tamir noktası kullanmadan bitir. |
 | Beceri | Zincir çarpanını ×4'e çıkar. X Öz topla. Hiç Öz kaçırma. |
 
 **Madalyaların sağladıkları:**
@@ -201,7 +201,7 @@ Her haritanın görevleri `data/maps/<id>.json` içinde tanımlıdır.
 | Haritayı bitirme | 3.000 |
 
 **Çarpan ve geri bildirim:**
-- Zincir çarpanı ×1'den ×4'e çıkar: 2 sn içinde art arda her 8 imha bir kademe ekler.
+- Zincir çarpanı ×1'den ×4'e çıkar: 2,5 sn arayla art arda 4 (Normal) / 7 (Zor) / 8 (Kâbus) imha bir kademe ekler.
 - Yüzen "+2.500" yazıları ve yuvarlanan puan sayacı.
 - Sonuç ekranında kalemler tek tek sayılır; etap sonu çarpanı 1 + kazanılan madalyadır.
 

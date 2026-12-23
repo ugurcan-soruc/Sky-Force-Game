@@ -6,7 +6,8 @@
   "length": 1000,
   "seed": 1304,
   "tuning": {
-    "hp": 1.58
+    "hp": 1.58,
+    "bossHp": 0.24
   },
   "theme": {
     "sky": "dusk",
@@ -132,7 +133,8 @@
       "pattern": "pair",
       "count": 5,
       "x": 0,
-      "width": 10
+      "width": 10,
+      "tier": "hard"
     },
     {
       "at": 18,
@@ -140,7 +142,8 @@
       "pattern": "line",
       "count": 2,
       "x": -3,
-      "entry": "arc"
+      "entry": "arc",
+      "tier": "nightmare"
     },
     {
       "at": 21,
@@ -178,7 +181,7 @@
       "at": 118,
       "enemy": "old_fighter",
       "pattern": "pair",
-      "count": 2,
+      "count": 3,
       "x": 0
     },
     {
@@ -233,7 +236,8 @@
       "count": 2,
       "x": -2.5,
       "width": 10,
-      "entry": "arc"
+      "entry": "arc",
+      "tier": "hard"
     },
     {
       "at": 258,
@@ -247,7 +251,8 @@
       "enemy": "old_fighter",
       "pattern": "line",
       "count": 2,
-      "x": 5
+      "x": 5,
+      "tier": "nightmare"
     },
     {
       "at": 282,
@@ -300,7 +305,8 @@
       "pattern": "pair",
       "count": 2,
       "x": -2,
-      "width": 10
+      "width": 10,
+      "tier": "nightmare"
     },
     {
       "at": 329,
@@ -322,7 +328,8 @@
       "enemy": "old_fighter",
       "pattern": "line",
       "count": 2,
-      "x": 0
+      "x": 0,
+      "tier": "hard"
     },
     {
       "at": 354,
@@ -335,7 +342,7 @@
       "at": 357,
       "enemy": "old_fighter",
       "pattern": "stagger",
-      "count": 2,
+      "count": 3,
       "x": 0
     },
     {
@@ -344,7 +351,8 @@
       "pattern": "stagger",
       "count": 5,
       "x": 4,
-      "width": 10
+      "width": 10,
+      "tier": "hard"
     },
     {
       "at": 376,
@@ -374,7 +382,8 @@
       "enemy": "old_fighter",
       "pattern": "stagger",
       "count": 2,
-      "x": 3
+      "x": 3,
+      "tier": "nightmare"
     },
     {
       "at": 406,
@@ -389,14 +398,16 @@
       "pattern": "pair",
       "count": 2,
       "x": 3,
-      "entry": "arc"
+      "entry": "arc",
+      "tier": "hard"
     },
     {
       "at": 422,
       "enemy": "artillery",
       "pattern": "land",
       "count": 1,
-      "x": 4
+      "x": 4,
+      "tier": "nightmare"
     },
     {
       "at": 425,
@@ -404,7 +415,8 @@
       "pattern": "pair",
       "count": 4,
       "x": -3,
-      "width": 10
+      "width": 10,
+      "tier": "nightmare"
     },
     {
       "at": 446,
@@ -427,7 +439,8 @@
       "enemy": "apc",
       "pattern": "land",
       "count": 1,
-      "x": 0
+      "x": 0,
+      "tier": "hard"
     },
     {
       "at": 477,
@@ -435,14 +448,16 @@
       "pattern": "v",
       "count": 4,
       "x": -5,
-      "width": 10
+      "width": 10,
+      "tier": "hard"
     },
     {
       "at": 489,
       "enemy": "old_fighter",
       "pattern": "stagger",
       "count": 2,
-      "x": 0
+      "x": 0,
+      "tier": "nightmare"
     },
     {
       "at": 493,
@@ -456,7 +471,8 @@
       "enemy": "old_fighter",
       "pattern": "pair",
       "count": 2,
-      "x": 0
+      "x": 0,
+      "tier": "nightmare"
     },
     {
       "at": 497,
@@ -487,7 +503,8 @@
       "count": 2,
       "x": 0,
       "width": 10,
-      "entry": "arc"
+      "entry": "arc",
+      "tier": "hard"
     },
     {
       "at": 540,
@@ -501,7 +518,8 @@
       "enemy": "old_fighter",
       "pattern": "pair",
       "count": 2,
-      "x": 0
+      "x": 0,
+      "tier": "nightmare"
     },
     {
       "at": 562,
@@ -516,7 +534,8 @@
       "enemy": "artillery",
       "pattern": "land",
       "count": 1,
-      "x": 4
+      "x": 4,
+      "tier": "hard"
     },
     {
       "at": 569,
@@ -562,7 +581,8 @@
       "enemy": "apc",
       "pattern": "land",
       "count": 1,
-      "x": 0
+      "x": 0,
+      "tier": "hard"
     },
     {
       "at": 617,
@@ -570,14 +590,16 @@
       "pattern": "v",
       "count": 4,
       "x": -3,
-      "width": 10
+      "width": 10,
+      "tier": "nightmare"
     },
     {
       "at": 634,
       "enemy": "old_fighter",
       "pattern": "pair",
       "count": 2,
-      "x": -5
+      "x": -5,
+      "tier": "nightmare"
     },
     {
       "at": 638,
@@ -599,7 +621,8 @@
       "pattern": "stagger",
       "count": 5,
       "x": 5,
-      "width": 10
+      "width": 10,
+      "tier": "hard"
     },
     {
       "at": 657,
@@ -615,7 +638,8 @@
       "count": 2,
       "x": 0,
       "width": 10,
-      "entry": "arc"
+      "entry": "arc",
+      "tier": "nightmare"
     },
     {
       "at": 682,
@@ -629,7 +653,8 @@
       "enemy": "old_fighter",
       "pattern": "line",
       "count": 2,
-      "x": 0
+      "x": 0,
+      "tier": "nightmare"
     },
     {
       "at": 686,
@@ -689,7 +714,8 @@
       "enemy": "apc",
       "pattern": "land",
       "count": 1,
-      "x": 0
+      "x": 0,
+      "tier": "hard"
     },
     {
       "at": 753,
@@ -697,14 +723,16 @@
       "pattern": "v",
       "count": 4,
       "x": -4,
-      "width": 10
+      "width": 10,
+      "tier": "nightmare"
     },
     {
       "at": 774,
       "enemy": "old_fighter",
       "pattern": "line",
       "count": 2,
-      "x": -3
+      "x": -3,
+      "tier": "nightmare"
     },
     {
       "at": 778,
@@ -717,7 +745,7 @@
       "at": 781,
       "enemy": "old_fighter",
       "pattern": "stagger",
-      "count": 2,
+      "count": 3,
       "x": 3
     },
     {
@@ -733,7 +761,8 @@
       "pattern": "stagger",
       "count": 5,
       "x": 3,
-      "width": 10
+      "width": 10,
+      "tier": "hard"
     },
     {
       "at": 802,
@@ -749,7 +778,8 @@
       "count": 2,
       "x": -2.5,
       "width": 10,
-      "entry": "arc"
+      "entry": "arc",
+      "tier": "nightmare"
     },
     {
       "at": 821,
@@ -763,7 +793,8 @@
       "enemy": "old_fighter",
       "pattern": "stagger",
       "count": 2,
-      "x": 5
+      "x": 5,
+      "tier": "hard"
     },
     {
       "at": 842,
@@ -779,7 +810,8 @@
       "pattern": "pair",
       "count": 4,
       "x": -5,
-      "width": 10
+      "width": 10,
+      "tier": "hard"
     },
     {
       "at": 872,

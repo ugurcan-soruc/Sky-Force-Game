@@ -544,3 +544,34 @@
   text-transform: uppercase;
   animation: coach-bob 0.9s ease-in-out infinite alternate;
 }
+/* dar sahne: başlık ve Öz yan yana sığsın */
+@container (max-width: 359px) {
+  .sp-head {
+    gap: 8px;
+  }
+  .btn.sp-back {
+    padding: 0 12px;
+  }
+  .sp-title {
+    font-size: 18px;
+    letter-spacing: 0.04em;
+  }
+  .sp-oz {
+    gap: 6px;
+    padding: 6px 8px;
+  }
+  .sp-oz .label {
+    display: none;
+  }
+}
+/* yatay telefon: oklar sahnenin dışında, uçak adının üstüne binmez */
+@supports selector(:has(*)) {
+  @media (min-aspect-ratio: 16/10) and (max-height: 500px) {
+    .hg-arrow.left {
+      left: calc(50vw - 50cqw - 60px);
+    }
+    .hg-arrow.right {
+      right: calc(50vw - 50cqw - 60px);
+    }
+  }
+}

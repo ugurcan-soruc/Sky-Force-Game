@@ -6,7 +6,8 @@
   "length": 980,
   "seed": 1303,
   "tuning": {
-    "hp": 1.55
+    "hp": 1.55,
+    "bossHp": 0.63
   },
   "theme": {
     "sky": "day",
@@ -63,25 +64,47 @@
     "bases": [
       {
         "at": 550,
-        "x": 1,
+        "x": -6.2,
         "w": 14,
-        "l": 28,
-        "side": -1,
+        "l": 32,
+        "side": 1,
         "hangars": 2
       },
       {
         "at": 915,
-        "x": 0,
-        "w": 16,
-        "l": 32,
+        "x": -2,
+        "w": 20,
+        "l": 36,
         "side": 1,
         "hangars": 2
       }
     ],
     "features": [
-      { "kind": "salt", "at": 120, "l": 330, "x": 3, "w": 19, "ph": 0.8, "style": 1 },
-      { "kind": "salt", "at": 680, "l": 160, "x": -5, "w": 14, "ph": 2.3, "style": 1 },
-      { "kind": "saltpans", "at": 230, "l": 70, "x": -11, "w": 6 }
+      { "kind": "salt", "at": -3000, "l": 8000, "x": 0, "w": 120, "ph": 0.8, "style": 1 },
+      { "kind": "salt", "at": 263, "l": 22, "x": -1.8, "w": 15, "ph": 0.6 },
+      { "kind": "salt", "at": 281, "l": 24, "x": -4.4, "w": 12.5, "ph": 2.3 },
+      { "kind": "salt", "at": 310, "l": 18, "x": 4.6, "w": 11, "ph": 1.1 },
+      { "kind": "salt", "at": 322, "l": 28, "x": 3.4, "w": 13, "ph": 3.4 },
+      { "kind": "salt", "at": 361, "l": 34, "x": -0.6, "w": 17, "ph": 4.6 },
+      { "kind": "salt", "at": 360, "l": 17, "x": -5, "w": 11, "ph": 1.9 },
+      { "kind": "salt", "at": 406, "l": 17, "x": 4.6, "w": 11.5, "ph": 0.2 },
+      { "kind": "salt", "at": 418, "l": 25, "x": -3.2, "w": 14.5, "ph": 2.9 },
+      { "kind": "salt", "at": 453, "l": 23, "x": -2.4, "w": 17, "ph": 5.2 },
+      { "kind": "salt", "at": 512, "l": 28, "x": 0.6, "w": 13, "ph": 1.5 },
+      { "kind": "salt", "at": 545, "l": 26, "x": 5, "w": 13, "ph": 3.9 },
+      { "kind": "salt", "at": 591, "l": 20, "x": 4.6, "w": 11.5, "ph": 2.2 },
+      { "kind": "salt", "at": 602, "l": 29, "x": 3.6, "w": 13.5, "ph": 0.9 },
+      { "kind": "salt", "at": 636, "l": 22, "x": -2.4, "w": 17, "ph": 3.1 },
+      { "kind": "salt", "at": 650, "l": 30, "x": 0.4, "w": 13, "ph": 5.6 },
+      { "kind": "salt", "at": 689, "l": 19, "x": 4.6, "w": 12, "ph": 1.3 },
+      { "kind": "salt", "at": 699, "l": 26, "x": -3.4, "w": 14.5, "ph": 4.2 },
+      { "kind": "salt", "at": 732, "l": 23, "x": -2.4, "w": 16.5, "ph": 0.3 },
+      { "kind": "salt", "at": 738, "l": 32, "x": 3.4, "w": 14, "ph": 2.6 },
+      { "kind": "salt", "at": 780, "l": 20, "x": 4.4, "w": 12, "ph": 5 },
+      { "kind": "salt", "at": 786, "l": 30, "x": 0.3, "w": 13, "ph": 1.7 },
+      { "kind": "salt", "at": 828, "l": 23, "x": -2.4, "w": 16.5, "ph": 2.4 },
+      { "kind": "salt", "at": 844, "l": 26, "x": -4.2, "w": 13.5, "ph": 4.9 },
+      { "kind": "salt", "at": 927, "l": 33, "x": 3.5, "w": 23, "ph": 2 }
     ]
   },
   "sections": [
@@ -138,7 +161,8 @@
       "pattern": "snake",
       "count": 5,
       "x": 0,
-      "width": 10
+      "width": 10,
+      "tier": "hard"
     },
     {
       "at": 18,
@@ -146,7 +170,8 @@
       "pattern": "pair",
       "count": 2,
       "x": -3,
-      "entry": "arc"
+      "entry": "arc",
+      "tier": "nightmare"
     },
     {
       "at": 21,
@@ -177,7 +202,7 @@
       "at": 90,
       "enemy": "old_fighter",
       "pattern": "line",
-      "count": 2,
+      "count": 3,
       "x": -5,
       "entry": "arc"
     },
@@ -246,7 +271,7 @@
       "at": 234,
       "enemy": "old_fighter",
       "pattern": "stagger",
-      "count": 2,
+      "count": 3,
       "x": -3,
       "entry": "arc"
     },
@@ -278,7 +303,8 @@
       "enemy": "old_fighter",
       "pattern": "line",
       "count": 2,
-      "x": -3
+      "x": -3,
+      "tier": "hard"
     },
     {
       "at": 282,
@@ -301,7 +327,8 @@
       "pattern": "pair",
       "count": 4,
       "x": 5,
-      "width": 10
+      "width": 10,
+      "tier": "hard"
     },
     {
       "at": 306,
@@ -331,7 +358,8 @@
       "pattern": "stagger",
       "count": 2,
       "x": 0,
-      "entry": "arc"
+      "entry": "arc",
+      "tier": "hard"
     },
     {
       "at": 329,
@@ -354,7 +382,8 @@
       "pattern": "snake",
       "count": 5,
       "x": -4,
-      "width": 10
+      "width": 10,
+      "tier": "hard"
     },
     {
       "at": 354,
@@ -376,7 +405,8 @@
       "pattern": "pair",
       "count": 2,
       "x": 0,
-      "entry": "arc"
+      "entry": "arc",
+      "tier": "hard"
     },
     {
       "at": 376,
@@ -418,7 +448,7 @@
       "at": 418,
       "enemy": "old_fighter",
       "pattern": "pair",
-      "count": 2,
+      "count": 3,
       "x": -3,
       "entry": "arc"
     },
@@ -428,7 +458,8 @@
       "pattern": "pair",
       "count": 4,
       "x": 3,
-      "width": 10
+      "width": 10,
+      "tier": "hard"
     },
     {
       "at": 446,
@@ -460,7 +491,8 @@
       "pattern": "v",
       "count": 4,
       "x": 5,
-      "width": 10
+      "width": 10,
+      "tier": "hard"
     },
     {
       "at": 489,
@@ -482,7 +514,8 @@
       "enemy": "old_fighter",
       "pattern": "pair",
       "count": 2,
-      "x": -5
+      "x": -5,
+      "tier": "nightmare"
     },
     {
       "at": 497,
@@ -526,13 +559,14 @@
       "enemy": "old_fighter",
       "pattern": "pair",
       "count": 2,
-      "x": 4
+      "x": 4,
+      "tier": "hard"
     },
     {
       "at": 562,
       "enemy": "old_fighter",
       "pattern": "line",
-      "count": 2,
+      "count": 3,
       "x": 0,
       "entry": "arc"
     },
@@ -541,7 +575,8 @@
       "enemy": "apc",
       "pattern": "land",
       "count": 1,
-      "x": 4
+      "x": 4,
+      "tier": "hard"
     },
     {
       "at": 569,
@@ -618,7 +653,8 @@
       "enemy": "old_fighter",
       "pattern": "line",
       "count": 2,
-      "x": -3
+      "x": -3,
+      "tier": "hard"
     },
     {
       "at": 653,
@@ -626,7 +662,8 @@
       "pattern": "stagger",
       "count": 2,
       "x": -5,
-      "entry": "arc"
+      "entry": "arc",
+      "tier": "nightmare"
     },
     {
       "at": 657,
@@ -655,7 +692,8 @@
       "enemy": "old_fighter",
       "pattern": "line",
       "count": 2,
-      "x": -5
+      "x": -5,
+      "tier": "hard"
     },
     {
       "at": 686,
@@ -685,7 +723,8 @@
       "pattern": "pair",
       "count": 4,
       "x": 0,
-      "width": 10
+      "width": 10,
+      "tier": "hard"
     },
     {
       "at": 726,
@@ -723,7 +762,8 @@
       "pattern": "v",
       "count": 4,
       "x": 0,
-      "width": 10
+      "width": 10,
+      "tier": "hard"
     },
     {
       "at": 774,
@@ -745,7 +785,8 @@
       "enemy": "old_fighter",
       "pattern": "stagger",
       "count": 2,
-      "x": -4
+      "x": -4,
+      "tier": "hard"
     },
     {
       "at": 782,
@@ -758,7 +799,7 @@
       "at": 798,
       "enemy": "old_fighter",
       "pattern": "pair",
-      "count": 2,
+      "count": 3,
       "x": -3,
       "entry": "arc"
     },

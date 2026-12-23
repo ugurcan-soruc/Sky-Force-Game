@@ -1,7 +1,7 @@
 {
  "1-1": {
-  "puan": 179200,
-  "ozTaban": 31647,
+  "puan": 177000,
+  "ozTaban": 30136,
   "madalya": [
    [
     "killPct:1",
@@ -20,15 +20,15 @@
     true
    ]
   ],
-  "sure": 254
+  "sure": 244
  },
  "1-2": {
-  "puan": 193000,
-  "ozTaban": 28612,
+  "puan": 149400,
+  "ozTaban": 20928,
   "madalya": [
    [
     "killPct:1",
-    true
+    false
    ],
    [
     "noDamage",
@@ -43,15 +43,15 @@
     true
    ]
   ],
-  "sure": 243
+  "sure": 225
  },
  "1-3": {
-  "puan": 255750,
-  "ozTaban": 32020,
+  "puan": 180600,
+  "ozTaban": 36710,
   "madalya": [
    [
     "killPct:1",
-    true
+    false
    ],
    [
     "noDamage",
@@ -66,11 +66,11 @@
     true
    ]
   ],
-  "sure": 257
+  "sure": 238
  },
  "1-4": {
-  "puan": 142950,
-  "ozTaban": 50297,
+  "puan": 172000,
+  "ozTaban": 31142,
   "madalya": [
    [
     "killPct:1",
@@ -86,14 +86,14 @@
    ],
    [
     "chain:4",
-    false
+    true
    ]
   ],
-  "sure": 287
+  "sure": 267
  },
  "1-5": {
-  "puan": 434400,
-  "ozTaban": 107721,
+  "puan": 372200,
+  "ozTaban": 72612,
   "madalya": [
    [
     "killPct:1",
@@ -112,11 +112,11 @@
     true
    ]
   ],
-  "sure": 385
+  "sure": 321
  },
  "1-6": {
-  "puan": 184800,
-  "ozTaban": 33402,
+  "puan": 198400,
+  "ozTaban": 26810,
   "madalya": [
    [
     "killPct:1",
@@ -135,11 +135,11 @@
     true
    ]
   ],
-  "sure": 297
+  "sure": 286
  },
  "1-7": {
-  "puan": 214800,
-  "ozTaban": 41874,
+  "puan": 195600,
+  "ozTaban": 32200,
   "madalya": [
    [
     "killPct:1",
@@ -158,15 +158,15 @@
     true
    ]
   ],
-  "sure": 303
+  "sure": 283
  },
  "1-8": {
-  "puan": 281000,
-  "ozTaban": 47885,
+  "puan": 250250,
+  "ozTaban": 33125,
   "madalya": [
    [
     "killPct:1",
-    false
+    true
    ],
    [
     "noDamage",
@@ -181,11 +181,11 @@
     true
    ]
   ],
-  "sure": 313
+  "sure": 289
  },
  "1-9": {
-  "puan": 304200,
-  "ozTaban": 59725,
+  "puan": 254200,
+  "ozTaban": 42502,
   "madalya": [
    [
     "killPct:1",
@@ -204,15 +204,15 @@
     true
    ]
   ],
-  "sure": 363
+  "sure": 331
  },
  "1-10": {
-  "puan": 392600,
-  "ozTaban": 78694,
+  "puan": 389500,
+  "ozTaban": 66394,
   "madalya": [
    [
     "killPct:1",
-    false
+    true
    ],
    [
     "noDamage",
@@ -227,11 +227,11 @@
     true
    ]
   ],
-  "sure": 382
+  "sure": 334
  },
  "2-1": {
-  "puan": 348800,
-  "ozTaban": 37873,
+  "puan": 227600,
+  "ozTaban": 27046,
   "madalya": [
    [
     "killPct:1",
@@ -250,15 +250,15 @@
     true
    ]
   ],
-  "sure": 218
+  "sure": 215
  },
  "2-2": {
-  "puan": 186450,
-  "ozTaban": 36931,
+  "puan": 309000,
+  "ozTaban": 27851,
   "madalya": [
    [
     "killPct:1",
-    false
+    true
    ],
    [
     "noDamage",
@@ -266,22 +266,22 @@
    ],
    [
     "destroyAll:corvette",
-    false
+    true
    ],
    [
     "structuresPct:0.6",
     true
    ]
   ],
-  "sure": 224
+  "sure": 206
  },
  "2-3": {
-  "puan": 253640,
-  "ozTaban": 35597,
+  "puan": 388500,
+  "ozTaban": 42133,
   "madalya": [
    [
     "killPct:1",
-    false
+    true
    ],
    [
     "noDamage",
@@ -296,11 +296,11 @@
     true
    ]
   ],
-  "sure": 220
+  "sure": 196
  },
  "2-4": {
-  "puan": 294570,
-  "ozTaban": 64579,
+  "puan": 292880,
+  "ozTaban": 57374,
   "madalya": [
    [
     "killPct:1",
@@ -312,22 +312,22 @@
    ],
    [
     "destroyAll:corvette",
-    false
+    true
    ],
    [
     "structuresPct:0.6",
     true
    ]
   ],
-  "sure": 260
+  "sure": 211
  },
  "2-5": {
-  "puan": 557600,
-  "ozTaban": 67440,
+  "puan": 448000,
+  "ozTaban": 57810,
   "madalya": [
    [
     "killPct:1",
-    false
+    true
    ],
    [
     "noDamage",
@@ -342,11 +342,11 @@
     true
    ]
   ],
-  "sure": 326
+  "sure": 296
  },
  "2-6": {
-  "puan": 238680,
-  "ozTaban": 41866,
+  "puan": 283880,
+  "ozTaban": 27893,
   "madalya": [
    [
     "killPct:1",
@@ -358,22 +358,22 @@
    ],
    [
     "destroyAll:torpedo_boat",
-    false
+    true
    ],
    [
     "structuresPct:0.6",
     true
    ]
   ],
-  "sure": 254
+  "sure": 252
  },
  "2-7": {
-  "puan": 435920,
-  "ozTaban": 51192,
+  "puan": 401650,
+  "ozTaban": 38074,
   "madalya": [
    [
     "killPct:1",
-    false
+    true
    ],
    [
     "noDamage",
@@ -388,15 +388,15 @@
     true
    ]
   ],
-  "sure": 262
+  "sure": 249
  },
  "2-8": {
-  "puan": 310980,
-  "ozTaban": 48695,
+  "puan": 429950,
+  "ozTaban": 38283,
   "madalya": [
    [
     "killPct:1",
-    false
+    true
    ],
    [
     "noDamage",
@@ -404,18 +404,18 @@
    ],
    [
     "destroyAll:submarine",
-    false
+    true
    ],
    [
     "structuresPct:0.5",
     true
    ]
   ],
-  "sure": 239
+  "sure": 229
  },
  "2-9": {
-  "puan": 260130,
-  "ozTaban": 50229,
+  "puan": 295760,
+  "ozTaban": 37158,
   "madalya": [
    [
     "killPct:1",
@@ -427,18 +427,18 @@
    ],
    [
     "destroyAll:sam_site",
-    false
+    true
    ],
    [
     "structuresPct:0.6",
     true
    ]
   ],
-  "sure": 273
+  "sure": 265
  },
  "2-10": {
-  "puan": 453840,
-  "ozTaban": 89697,
+  "puan": 431560,
+  "ozTaban": 83076,
   "madalya": [
    [
     "killPct:1",
@@ -457,15 +457,15 @@
     true
    ]
   ],
-  "sure": 377
+  "sure": 281
  },
  "3-1": {
-  "puan": 524650,
-  "ozTaban": 44926,
+  "puan": 316960,
+  "ozTaban": 38555,
   "madalya": [
    [
     "killPct:1",
-    true
+    false
    ],
    [
     "noDamage",
@@ -480,11 +480,11 @@
     true
    ]
   ],
-  "sure": 238
+  "sure": 241
  },
  "3-2": {
-  "puan": 335960,
-  "ozTaban": 50704,
+  "puan": 261360,
+  "ozTaban": 32831,
   "madalya": [
    [
     "killPct:1",
@@ -503,15 +503,15 @@
     true
    ]
   ],
-  "sure": 240
+  "sure": 245
  },
  "3-3": {
-  "puan": 420300,
-  "ozTaban": 41106,
+  "puan": 324680,
+  "ozTaban": 40165,
   "madalya": [
    [
     "killPct:1",
-    true
+    false
    ],
    [
     "noDamage",
@@ -526,15 +526,15 @@
     true
    ]
   ],
-  "sure": 251
+  "sure": 262
  },
  "3-4": {
-  "puan": 335520,
-  "ozTaban": 54995,
+  "puan": 359050,
+  "ozTaban": 50183,
   "madalya": [
    [
     "killPct:1",
-    false
+    true
    ],
    [
     "noDamage",
@@ -549,15 +549,15 @@
     true
    ]
   ],
-  "sure": 267
+  "sure": 260
  },
  "3-5": {
-  "puan": 412100,
-  "ozTaban": 50479,
+  "puan": 237510,
+  "ozTaban": 36526,
   "madalya": [
    [
     "killPct:1",
-    true
+    false
    ],
    [
     "noDamage",
@@ -565,22 +565,22 @@
    ],
    [
     "destroyAll:old_fighter",
-    true
+    false
    ],
    [
     "destroyAll:pylon",
     true
    ]
   ],
-  "sure": 256
+  "sure": 260
  },
  "3-6": {
-  "puan": 330160,
-  "ozTaban": 54521,
+  "puan": 302850,
+  "ozTaban": 38428,
   "madalya": [
    [
     "killPct:1",
-    false
+    true
    ],
    [
     "noDamage",
@@ -595,15 +595,15 @@
     true
    ]
   ],
-  "sure": 258
+  "sure": 260
  },
  "3-7": {
-  "puan": 502200,
-  "ozTaban": 63582,
+  "puan": 183930,
+  "ozTaban": 46479,
   "madalya": [
    [
     "killPct:1",
-    true
+    false
    ],
    [
     "noDamage",
@@ -615,14 +615,14 @@
    ],
    [
     "chain:4",
-    true
+    false
    ]
   ],
-  "sure": 278
+  "sure": 269
  },
  "3-8": {
-  "puan": 392160,
-  "ozTaban": 57621,
+  "puan": 256320,
+  "ozTaban": 47319,
   "madalya": [
    [
     "killPct:1",
@@ -641,15 +641,15 @@
     true
    ]
   ],
-  "sure": 285
+  "sure": 294
  },
  "3-9": {
-  "puan": 496300,
-  "ozTaban": 66656,
+  "puan": 270630,
+  "ozTaban": 59249,
   "madalya": [
    [
     "killPct:1",
-    true
+    false
    ],
    [
     "noDamage",
@@ -657,22 +657,22 @@
    ],
    [
     "destroyAll:old_fighter",
-    true
+    false
    ],
    [
     "noRepair",
     true
    ]
   ],
-  "sure": 280
+  "sure": 286
  },
  "3-10": {
-  "puan": 537150,
-  "ozTaban": 65178,
+  "puan": 335720,
+  "ozTaban": 54592,
   "madalya": [
    [
     "killPct:1",
-    true
+    false
    ],
    [
     "noDamage",
@@ -687,11 +687,11 @@
     true
    ]
   ],
-  "sure": 294
+  "sure": 310
  },
  "4-1": {
-  "puan": 337500,
-  "ozTaban": 40836,
+  "puan": 266800,
+  "ozTaban": 32314,
   "madalya": [
    [
     "killPct:1",
@@ -710,11 +710,11 @@
     true
    ]
   ],
-  "sure": 290
+  "sure": 304
  },
  "4-2": {
-  "puan": 328700,
-  "ozTaban": 45565,
+  "puan": 323400,
+  "ozTaban": 40341,
   "madalya": [
    [
     "killPct:1",
@@ -733,11 +733,11 @@
     true
    ]
   ],
-  "sure": 297
+  "sure": 309
  },
  "4-3": {
-  "puan": 349750,
-  "ozTaban": 51230,
+  "puan": 351700,
+  "ozTaban": 39696,
   "madalya": [
    [
     "killPct:1",
@@ -756,11 +756,11 @@
     true
    ]
   ],
-  "sure": 302
+  "sure": 317
  },
  "4-4": {
-  "puan": 355900,
-  "ozTaban": 51227,
+  "puan": 310350,
+  "ozTaban": 41390,
   "madalya": [
    [
     "killPct:1",
@@ -779,15 +779,15 @@
     true
    ]
   ],
-  "sure": 308
+  "sure": 341
  },
  "4-5": {
-  "puan": 428150,
-  "ozTaban": 49738,
+  "puan": 276960,
+  "ozTaban": 42158,
   "madalya": [
    [
     "killPct:1",
-    true
+    false
    ],
    [
     "noDamage",
@@ -802,15 +802,15 @@
     true
    ]
   ],
-  "sure": 311
+  "sure": 325
  },
  "4-6": {
-  "puan": 447250,
-  "ozTaban": 51420,
+  "puan": 238710,
+  "ozTaban": 38975,
   "madalya": [
    [
     "killPct:1",
-    true
+    false
    ],
    [
     "noDamage",
@@ -818,18 +818,18 @@
    ],
    [
     "destroyAll:fire_plane",
-    true
+    false
    ],
    [
-    "noBomb",
+    "chain:3",
     true
    ]
   ],
-  "sure": 317
+  "sure": 328
  },
  "4-7": {
-  "puan": 431400,
-  "ozTaban": 64762,
+  "puan": 398450,
+  "ozTaban": 49519,
   "madalya": [
    [
     "killPct:1",
@@ -848,11 +848,11 @@
     true
    ]
   ],
-  "sure": 334
+  "sure": 346
  },
  "4-8": {
-  "puan": 442450,
-  "ozTaban": 66462,
+  "puan": 422000,
+  "ozTaban": 46422,
   "madalya": [
    [
     "killPct:1",
@@ -871,11 +871,11 @@
     true
    ]
   ],
-  "sure": 327
+  "sure": 338
  },
  "4-9": {
-  "puan": 392150,
-  "ozTaban": 65146,
+  "puan": 346900,
+  "ozTaban": 50547,
   "madalya": [
    [
     "killPct:1",
@@ -894,11 +894,11 @@
     true
    ]
   ],
-  "sure": 343
+  "sure": 388
  },
  "4-10": {
-  "puan": 391000,
-  "ozTaban": 86202,
+  "puan": 344160,
+  "ozTaban": 67730,
   "madalya": [
    [
     "killPct:1",
@@ -917,6 +917,6 @@
     true
    ]
   ],
-  "sure": 346
+  "sure": 356
  }
 }

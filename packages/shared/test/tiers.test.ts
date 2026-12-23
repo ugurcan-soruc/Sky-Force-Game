@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyRunRewards, applyTier, createProfile, ECONOMY, isTierUnlocked, mapById, migrateProfile, missionId, PROFILE_VERSION, stageTotal, tierScale, TIERS, type RunResult } from '../src';
+import { applyRunRewards, applyTier, createProfile, ECONOMY, isTierUnlocked, mapById, migrateProfile, missionId, PROFILE_VERSION, stageTotal, tierScale, TIERS, type RunResult, type TierScale, World } from '../src';
 
 const order = ['1-1', '1-2', '1-3'];
 const ids = (mapId: string) => mapById(mapId).missions.map(missionId);
@@ -7,16 +7,48 @@ const ids = (mapId: string) => mapById(mapId).missions.map(missionId);
 describe('kademe çarpanları', () => {
   it('sıra ve değerler', () => {
     expect(TIERS).toEqual(['normal', 'hard', 'nightmare']);
-    expect(tierScale('normal')).toEqual({ hp: 1, fireInterval: 1, bulletSpeed: 1 });
-    expect(tierScale('hard')).toEqual({ hp: 1.35, fireInterval: 0.85, bulletSpeed: 1.12 });
-    expect(tierScale('nightmare')).toEqual({ hp: 1.8, fireInterval: 0.72, bulletSpeed: 1.25 });
+    expect(tierScale('normal')).toMatchObject({ hp: 1, bossHp: 1, fireInterval: 1, bulletSpeed: 1, damage: 1, extraShots: 0, extraBullets: 0, reinforce: 0, density: 1 });
+    expect(tierScale('hard')).toMatchObject({ hp: 1.25, bossHp: 1.35, fireInterval: 0.82, bulletSpeed: 1.16, damage: 1.25, extraShots: 1, extraBullets: 4, reinforce: 0.5, density: 1.3 });
+    expect(tierScale('nightmare')).toMatchObject({ hp: 1.5, bossHp: 1.75, fireInterval: 0.68, bulletSpeed: 1.3, damage: 1.7, extraShots: 2, extraBullets: 9, reinforce: 0.6, density: 1.5 });
+  });
+  it('düşman hareketi kademeyle sertleşir: dron daha keskin döner, jet daha geç kıvrılır, salvo artar', () => {
+    const [n, h, k] = TIERS.map(tierScale) as [TierScale, TierScale, TierScale];
+    for (const [a, b] of [[n, h], [h, k]] as const) {
+      expect(b.droneTurn).toBeGreaterThan(a.droneTurn);
+      expect(b.jetExitAt).toBeLessThan(a.jetExitAt);
+      expect(b.jetSalvos).toBeGreaterThanOrEqual(a.jetSalvos);
+    }
+  });
+  it('salvodaki mermi sayısı kademeyle artar (4-1 tomruk kamyonu serisi)', () => {
+    const burst = (tier: (typeof TIERS)[number]): number => {
+      const w = new World({ ...mapById('4-1'), spawns: [{ at: 1, enemy: 'logging_truck', pattern: 'land', count: 1, x: 0 }], tuning: { hp: 1000, easeIn: 1, easeLen: 1 } }, 'tb2', { tier, god: true, noEscapeCheck: true });
+      const seen = new Set<unknown>();
+      const born: number[] = [];
+      for (let i = 0; i < 60 * 20; i++) {
+        w.step({ dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 });
+        for (const b of w.enemyBullets) {
+          if (seen.has(b)) continue;
+          seen.add(b);
+          born.push(w.time);
+        }
+      }
+      // en kalabalık salvo: 0,7 sn içinde doğan mermiler
+      return Math.max(...born.map((t0) => born.filter((x) => x >= t0 && x < t0 + 0.7).length));
+    };
+    // Normal'de yavaş serinin bir mermisi üst üste binme kuralıyla elenebilir: sayı değil artış denetlenir
+    const [n, h, k] = TIERS.map(burst) as [number, number, number];
+    expect(h).toBeGreaterThan(n);
+    expect(k).toBeGreaterThan(h);
   });
   it('applyTier saf; easeIn/easeLen değişmez', () => {
     const t = { hp: 2, fireInterval: 1, bulletSpeed: 1.5, easeIn: 1.3, easeLen: 400, density: 1, unitHp: 1, damage: 1, bossAggro: 0, bossHp: 1 };
     const o = applyTier(t, 'nightmare');
-    expect(o.hp).toBeCloseTo(3.6);
-    expect(o.fireInterval).toBeCloseTo(0.72);
-    expect(o.bulletSpeed).toBeCloseTo(1.875);
+    expect(o.hp).toBeCloseTo(3);
+    expect(o.bossHp).toBeCloseTo(1.75);
+    expect(o.damage).toBeCloseTo(1.7);
+    expect(o.density).toBeCloseTo(1.5);
+    expect(o.fireInterval).toBeCloseTo(0.68);
+    expect(o.bulletSpeed).toBeCloseTo(1.95);
     expect(o.easeIn).toBe(1.3);
     expect(t.hp).toBe(2);
     expect(applyTier(t, 'normal')).toEqual(t);

@@ -1,4 +1,6 @@
 import type { ConsumableKind, MissionResult, RunResult, RunRewards, Speaker, Tier } from '@gokpence/shared';
+import { loadButtonsLeft } from './buttonSide';
+import type { TutState } from './tutorial';
 import type { RadioLine } from './radio';
 import { useSyncExternalStore } from 'react';
 
@@ -49,14 +51,14 @@ export interface HudState {
   abilityCdFrac: number;
   abilityLocked: boolean;
   abilityActive: boolean;
+  /** ekranda gücün vurabileceği hedef yok (basılamaz) */
+  abilityNoTarget: boolean;
   overdriveFrac: number;
   /** süreli güçlendirmelerin kalan oranı (0 = kapalı): güçlü mermi, delici, mıknatıs */
   powerFrac: number;
   pierceFrac: number;
   magnetFrac: number;
   /** sarf sayaçları (kalkan) */
-  /** bomba bekleme oranı (0 = hazır, 1 = yeni atıldı) */
-  bombCd: number;
   consumables: Record<ConsumableKind, ConsumableHud>;
   /** bu görevde toplanan Öz */
   oz: number;
@@ -112,6 +114,12 @@ export interface UiState {
   toast: Toast | null;
   /** görev içi telsiz satırı (oyunu durdurmaz) */
   radio: RadioLine | null;
+  /** Ayarlar: özel yetenek ve kalkan düğmeleri solda mı */
+  buttonsLeft: boolean;
+  /** açık eğitim kartları; doluyken oyun donar */
+  tut: TutState | null;
+  /** çalışan görevin kademesi (HUD rozeti) */
+  runTier: Tier;
   /** hikâye ekranı (screen === 'story') */
   story: StoryView | null;
   /** görevlerin anlık durumu (HUD hedefleri ~5 Hz, duraklatma ekranı) */
@@ -143,7 +151,6 @@ let state: UiState = {
     hp: 8,
     maxHp: 80,
     progress: 0,
-    bombCd: 0,
     consumables: { shield: { count: 0, cap: 0, active: 0 } },
     oz: 0,
     abilityName: null,
@@ -151,6 +158,7 @@ let state: UiState = {
     abilityCdFrac: 0,
     abilityLocked: false,
     abilityActive: false,
+    abilityNoTarget: false,
     overdriveFrac: 0,
     powerFrac: 0,
     pierceFrac: 0,
@@ -164,6 +172,9 @@ let state: UiState = {
   rewards: null,
   toast: null,
   radio: null,
+  buttonsLeft: loadButtonsLeft(),
+  tut: null,
+  runTier: 'normal',
   story: null,
   missions: [],
   bestScore: 0,

@@ -57,7 +57,7 @@ const out = [];
 // --- sıradan düşmanlar
 out.push({ ...get('spark_drone'), id: 'leaf_drone', name: 'Yaprak dronu' });
 out.push({
-  ...get('old_fighter'), id: 'fire_plane', name: 'Yangın uçağı', hp: 5, radius: 1.7, fire: null,
+  ...get('old_fighter'), id: 'fire_plane', name: 'Yangın uçağı', hp: 3.4, radius: 1.7, fire: null,
   weapons: [{ at: [0, 0], interval: 2.4, speed: 7.6, damage: 1, pattern: 'sweep', shots: 3, arc: 0.42, burstGap: 0.08, shot: 'tracer', muzzle: 1.2 }],
 });
 out.push({

@@ -280,9 +280,6 @@
 .wm-card-name {
   font: 700 19px var(--f-head);
   letter-spacing: 0.05em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .btn.wm-fly {
   width: auto;
@@ -319,4 +316,33 @@
 .wm-reason {
   font: 13px var(--f-body);
   color: var(--amber);
+}
+/* dar sahne: görev adı bölünmeden sığsın */
+@container (max-width: 359px) {
+  .wm-card-head {
+    gap: 8px;
+  }
+  .wm-card-id {
+    font-size: 20px;
+    min-width: 0;
+  }
+  .wm-card-name {
+    font-size: 17px;
+    line-height: 1.1;
+  }
+  .btn.wm-fly {
+    min-width: 64px;
+  }
+}
+/* yatay telefon: harita solda, görev kartı sağda */
+@supports selector(:has(*)) {
+  @media (min-aspect-ratio: 16/10) and (max-height: 500px) {
+    .wm {
+      flex-direction: row;
+    }
+    .wm-card {
+      width: 320px;
+      overflow-y: auto;
+    }
+  }
 }

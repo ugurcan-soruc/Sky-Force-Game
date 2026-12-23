@@ -209,6 +209,8 @@ export function featureKindDist(kind: TerrainFeatureKind, x: number, z: number):
 /** Kara birimleri bu öğelerin içinde doğmaz (nehir suyu, kervansaray avlusu, obruk) */
 export function featureBlocksGround(x: number, z: number, r: number, structure = false): boolean {
   for (const f of features) {
+    // tuz (Tuz Gölü kabuğu ve kuru adaları) sağlam zemindir: her şey üstünde durur
+    if (f.kind === 'salt') continue;
     // sabit yapı (uçaksavar, sığınak, radar, depo...) hiçbir öğenin üstüne kurulmaz; araç yalnız nehirden, kervansaraydan ve obruktan geçemez
     if (!structure && f.kind !== 'river' && f.kind !== 'caravanserai' && f.kind !== 'sinkhole') continue;
     if (z < f.z0 - r - 4 || z > f.z1 + r + 4) continue;

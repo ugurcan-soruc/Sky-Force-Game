@@ -2,6 +2,29 @@
   position: absolute;
   inset: 0;
   touch-action: none;
+  --hud-t: max(10px, env(safe-area-inset-top));
+  /* puan bloğunun boyu: etiket + puan + çarpan ve zincir çubuğu */
+  --score-h: calc(18px + clamp(28px, 9cqw, 48px) + 1.3 * clamp(18px, 5.5cqw, 28px) + 7px);
+  --radio-top: calc(var(--hud-t) + var(--score-h));
+  /* dört görev satırının altı */
+  --toast-top: max(19cqh, max(12px, env(safe-area-inset-top)) + 156px);
+}
+/* boss: puan barın altına iner ve küçülür; bildirim geminin (ve 38cqh'deki uyarı yazısının) altına iner */
+.hud.has-boss {
+  --radio-top: calc(var(--hud-t) + 48px + 0.6 * var(--score-h));
+  --toast-top: 46cqh;
+}
+/* telsiz ve altında bildirim: uzun telsiz metni bildirimi aşağı iter */
+.hud-mid {
+  position: absolute;
+  top: var(--radio-top);
+  left: 0;
+  right: 0;
+  display: grid;
+  grid-template-columns: 100%;
+  grid-template-rows: minmax(max(0px, var(--toast-top) - var(--radio-top) - 8px), auto) auto;
+  row-gap: 8px;
+  pointer-events: none;
 }
 .hud-top {
   position: absolute;
@@ -132,6 +155,11 @@
   100% { transform: rotate(45deg) scale(1); }
 }
 
+/* 1.000 ve üstü boss barının sırasına sığmaz: sayaç barın altına iner */
+.hud.has-boss .oz-counter.wide {
+  top: calc(max(12px, env(safe-area-inset-top)) + 44px);
+}
+
 /* ---- hedef göstergeleri (sağ üst, duraklat düğmesinin altı) ---- */
 .goals {
   position: absolute;
@@ -143,6 +171,10 @@
   justify-items: stretch;
   gap: 4px;
   pointer-events: none;
+}
+/* uzun görev adı ("ZIRHLI UÇAKSAVAR") iki satıra iner, telsiz kutusuna taşmaz */
+.goals .goal {
+  max-width: max(110px, 31cqw - 16px);
 }
 .goal {
   position: relative;
@@ -163,6 +195,7 @@
   font-family: var(--f-head);
   font-size: 9px;
   font-weight: 700;
+  line-height: 1;
   letter-spacing: 0.12em;
 }
 .goal-val {
@@ -468,24 +501,82 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  gap: 12px;
-}
-
-/* sağ alt: yetenek düğmesi üstte, sarf sayaçları (kalkan) altta */
-.hud-right {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
   gap: 8px;
 }
-.hud-right .ability-btn {
+
+/* sağ alt: yetenek düğmesi ve sarf sayaçları (kalkan) yan yana, aynı boyda */
+.hud-right {
+  display: flex;
+  flex: none;
+  gap: 8px;
   margin-right: 3cqw;
 }
-/* sarf sayaç düğmeleri (sağ alt; 9:16 dikeyde yetenek düğmesinin altında tek sıra) */
 .hud-actions {
   display: flex;
   gap: 6px;
-  margin-right: 3cqw;
+}
+/* Ayarlar > Düğmeler: Sol. Düğmeler sola, can çubuğu sağa geçer */
+.hud.buttons-left .hud-bottom {
+  flex-direction: row-reverse;
+}
+.hud.buttons-left .hud-right {
+  margin-right: 0;
+}
+/* dar sahne: can çubuğu ve iki düğme tek sıraya sığmaz; can çubuğu düğmelerin üstüne çıkar.
+   İki tarafta da solda kalır: sağda ilerleme çizgisine binerdi */
+@container (max-width: 359px) {
+  .hud-bottom,
+  .hud.buttons-left .hud-bottom {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .hud-right {
+    align-self: flex-end;
+  }
+  .hud.buttons-left .hud-right {
+    align-self: flex-start;
+  }
+  /* telsiz görev listesinin yanına sığmaz: altına iner, ilerleme çizgisine kadar genişler */
+  .hud,
+  .hud.has-boss {
+    --radio-top: calc(max(12px, env(safe-area-inset-top)) + 156px);
+  }
+  .hud .radio {
+    width: 90cqw;
+  }
+  .hud .radio-text {
+    font-size: 12px;
+  }
+  /* boss barı Öz sayacı ile duraklat düğmesinin arasında */
+  .hud .boss {
+    left: 104px;
+    right: 62px;
+    width: auto;
+    margin-left: 0;
+  }
+  .hud .progress {
+    top: max(26cqh, max(12px, env(safe-area-inset-top)) + 160px);
+  }
+}
+/* dar dikey telefon (yatayda bunlar sahnenin dışında) */
+@container (max-width: 359px) and (min-height: 481px) {
+  /* bildirim telsizin üstünde, görev listesinin solunda: uzun telsiz metni onu uçağın üstüne itmesin */
+  .hud .toast {
+    position: absolute;
+    grid-area: auto;
+    left: 3cqw;
+    bottom: calc(100% + 6px);
+    max-width: calc(97cqw - 130px);
+    padding: 5px 8px;
+  }
+  /* beş haneli Öz puana değmesin */
+  .hud .oz-counter {
+    gap: 6px;
+    padding: 0 8px;
+  }
+  .hud .oz-counter-val {
+    font-size: 14px;
+  }
 }
 .act {
   position: relative;
@@ -511,84 +602,6 @@
   font-size: 10px;
   letter-spacing: 0.08em;
   opacity: 0.8;
-}
-.act-icon {
-  position: relative;
-  font-size: 22px;
-  line-height: 1;
-  color: var(--cyan);
-  text-shadow: 0 0 8px rgba(95, 242, 255, 0.8);
-}
-/* MAM ve sarf düğmeleri aynı kutu (76×74), kısayol harfi ikisinde de sağ üst köşede */
-.act.bomb .act-icon {
-  color: var(--amber);
-  text-shadow: 0 0 8px rgba(255, 181, 71, 0.9);
-}
-.act-fill {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(0deg, rgba(255, 181, 71, 0.28), rgba(255, 181, 71, 0.06));
-  transform-origin: bottom;
-}
-.act.bomb.cooling .act-icon {
-  opacity: 0.4;
-}
-/* bomba dolumu: dolarken belirgin amber sıvı + parlak üst kenar; dolunca bir kez parlar, sonra hafif nabız */
-.act.bomb.cooling .act-fill {
-  background: linear-gradient(0deg, rgba(255, 181, 71, 0.55), rgba(255, 181, 71, 0.22));
-}
-.act-level {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 2px;
-  margin-bottom: -1px;
-  background: #ffd48a;
-  box-shadow: 0 0 8px rgba(255, 181, 71, 0.95);
-  opacity: 0;
-  pointer-events: none;
-}
-.act.bomb.cooling .act-level {
-  opacity: 1;
-}
-.act.bomb.ready {
-  border-color: var(--amber);
-  animation: bomb-ready 0.5s ease-out, bomb-glow 1.8s ease-in-out 0.5s infinite;
-}
-.act.bomb.ready .act-fill {
-  background: linear-gradient(0deg, rgba(255, 181, 71, 0.34), rgba(255, 181, 71, 0.1));
-}
-@keyframes bomb-ready {
-  0% {
-    transform: scale(1);
-    box-shadow: inset 0 0 0 rgba(255, 181, 71, 0);
-    filter: brightness(1);
-  }
-  35% {
-    transform: scale(1.08);
-    box-shadow: inset 0 0 22px rgba(255, 181, 71, 0.95);
-    filter: brightness(1.6);
-  }
-  100% {
-    transform: scale(1);
-    box-shadow: inset 0 0 10px rgba(255, 181, 71, 0.45);
-    filter: brightness(1);
-  }
-}
-@keyframes bomb-glow {
-  0%,
-  100% {
-    box-shadow: inset 0 0 6px rgba(255, 181, 71, 0.35);
-  }
-  50% {
-    box-shadow: inset 0 0 14px rgba(255, 181, 71, 0.7);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .act.bomb.ready {
-    animation: none;
-    box-shadow: inset 0 0 10px rgba(255, 181, 71, 0.45);
-  }
 }
 /* sarf sayacı: ikon + halka, altında kalan/kapasite ve ad */
 .act.sarf {
@@ -647,8 +660,10 @@
   opacity: 0.45;
 }
 .act.sarf.locked {
-  opacity: 0.3;
-  border-style: dashed;
+  --sarf: rgba(233, 247, 255, 0.55);
+  color: rgba(233, 247, 255, 0.7);
+  background: rgba(6, 16, 28, 0.72);
+  border: 1px dashed rgba(233, 247, 255, 0.45);
   cursor: not-allowed;
 }
 .act.sarf:not(.locked):not(.empty):active {
@@ -662,11 +677,9 @@
 }
 /* oyun içi bildirim */
 .toast {
-  position: absolute;
-  top: 19cqh;
-  left: 50%;
-  translate: -50% 0;
-  max-width: 70%;
+  grid-area: 2 / 1;
+  justify-self: center;
+  max-width: 84%;
   padding: 7px 16px;
   font-family: var(--f-head);
   font-size: clamp(12px, 1.6cqw, 16px);
@@ -675,11 +688,6 @@
   color: var(--ink);
   background: var(--panel);
   border: 1px solid var(--panel-edge);
-  white-space: nowrap;
-}
-/* boss gövdesi ekranın ~%8-40'ını kaplar: bildirim geminin (ve 38cqh'deki uyarı yazısının) altına iner */
-.hud.has-boss .toast {
-  top: 46cqh;
 }
 /* bitiş bandı: sinema şeritleri yalnız üst/alt 11cqh'i örter; şeritten taşan HUD parçaları da söner */
 .hud .goals,
@@ -749,7 +757,6 @@
   opacity: 0.75;
 }
 .ability-btn {
-  /* bomba düğmesiyle aynı ölçü: sağ alttaki iki düğme hizalı */
   box-sizing: border-box;
   width: 96px;
   min-height: 60px;
@@ -782,10 +789,16 @@
   border-color: rgba(255, 255, 255, 0.3);
   cursor: not-allowed;
 }
-.ability-btn.locked .ability-tag {
+/* şarj dolu, kara/deniz hedefi yok */
+.ability-btn.no-target {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.ability-btn.locked .ability-tag,
+.ability-btn.no-target .ability-tag {
   color: rgba(255, 255, 255, 0.6);
 }
-.ability-btn:not(.cooling):active {
+.ability-btn:not(.cooling):not(.no-target):active {
   transform: scale(0.94);
 }
 .ability-tag {
@@ -1037,4 +1050,88 @@
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   background: rgba(6, 16, 28, 0.82);
+}
+
+/*
+ * Yatay telefon: sahne ~210-230 px'e iner, iki yanı boş kalır. Öz sayacı ve telsiz sahnenin soluna, görevler sağına
+ * çıkar; uçağın oynadığı alan açık kalır.
+ */
+@supports selector(:has(*)) {
+  @media (min-aspect-ratio: 16/10) and (max-height: 500px) {
+    #stage:has(.hud) {
+      overflow: visible clip;
+    }
+    #stage:has(.hud) #floaters {
+      overflow: clip;
+    }
+    .hud,
+    .hud.has-boss {
+      --radio-top: 60px;
+      --toast-top: 104px;
+    }
+    .hud .oz-counter,
+    .hud.has-boss .oz-counter.wide {
+      top: 12px;
+      left: auto;
+      right: calc(100% + 8px);
+    }
+    .hud .goals {
+      right: auto;
+      left: calc(100% + 8px);
+      top: 12px;
+    }
+    .hud .goals .goal {
+      max-width: none;
+    }
+    .hud .radio {
+      position: absolute;
+      top: 0;
+      right: calc(100% + 8px);
+      width: min(280px, (100vw - 100cqw) / 2 - 16px - env(safe-area-inset-left));
+    }
+    .hud .radio-text {
+      font-size: 14px;
+    }
+    /* en uzun bildirim iki satırda kalsın, can paneline inmesin */
+    .hud .toast {
+      max-width: 90%;
+      padding: 5px 8px;
+    }
+    .hud .score {
+      font-size: 22px;
+    }
+    /* boss barı küçülen puanın altında, tam genişlik */
+    .hud.has-boss .hud-top {
+      padding-top: var(--hud-t);
+    }
+    .hud .boss {
+      top: calc(var(--hud-t) + 50px);
+      left: 8px;
+      right: 8px;
+    }
+    .hud .progress {
+      top: 26cqh;
+    }
+    /* dört görevle son düğme kesilmesin */
+    .pause-card {
+      gap: 8px;
+    }
+  }
+}
+
+/* kademe rozeti (yalnız Zor ve Kâbus) */
+.tier-tag {
+  width: fit-content;
+  padding: 0 6px;
+  font-family: var(--f-head);
+  font-weight: 700;
+  font-size: 11px;
+  line-height: 16px;
+  letter-spacing: 0.14em;
+  color: #160800;
+  background: #ffb547;
+}
+.tier-tag.tier-nightmare {
+  color: #fff;
+  background: #d92b3e;
 }

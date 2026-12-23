@@ -4,9 +4,6 @@ import {
   REPAIR_RATE,
   ALT_HIGH,
   CAM_Y,
-  BOMB_FALL,
-  MAM_LEAD,
-  MAM_LIFE,
   MAPS,
   SCORING,
   World,
@@ -16,6 +13,7 @@ import {
   type InputFrame,
   type MapDef,
   type MissionStats,
+  tierScale,
 } from '../src';
 
 const idle: InputFrame = { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
@@ -54,29 +52,6 @@ describe('tek irtifa', () => {
       w.step(idle);
     }
     expect(w.structuresDestroyed).toBe(1);
-  });
-});
-
-describe('bomba', () => {
-  it('bomba önüne düşer, kara hedefinin canının 2/3’ünü götürür, bekleme süresi var', () => {
-    const map = testMap({ spawns: [{ at: 1, enemy: 'depot', pattern: 'land', count: 1, x: 6 }] });
-    const w = new World(map, 'tb2', { god: true });
-    w.player.fireCd = 1e9; // yalnız MAM hasarı ölçülsün
-    steps(w, 20);
-    const d = w.enemies.find((e) => e.def.id === 'depot')!;
-    // depo bombanın düşeceği yerde olsun
-    for (let i = 0; i < 60 * 12 && d.z - w.player.z > MAM_LEAD + SCROLL_SPEED * BOMB_FALL; i++) {
-      w.player.x = d.x;
-      w.step(idle);
-    }
-    w.player.x = d.x;
-    w.step({ ...idle, bomb: true });
-    w.step({ ...idle, bomb: true }); // bekleme: ikinci bomba atılmaz
-    expect(w.bombsUsed).toBe(1);
-    steps(w, Math.ceil(MAM_LIFE * 60) + 2);
-    expect(w.bombs).toEqual([]);
-    expect(d.hp).toBeCloseTo(d.maxHp / 3, 5);
-    expect(w.structuresDestroyed).toBe(0);
   });
 });
 
@@ -133,7 +108,6 @@ describe('görevler ve madalyalar', () => {
     structuresTotal: 4,
     byEnemy: { radar: [2, 3] },
     repairUsed: true,
-    bombsUsed: 0,
     bestMultiplier: 3,
   };
 
@@ -143,7 +117,6 @@ describe('görevler ve madalyalar', () => {
     expect(evaluateMission({ type: 'structuresPct', value: 0.75 }, base).done).toBe(true);
     expect(evaluateMission({ type: 'destroyAll', enemy: 'radar' }, base).done).toBe(false);
     expect(evaluateMission({ type: 'noRepair' }, base).done).toBe(false);
-    expect(evaluateMission({ type: 'noBomb' }, base).done).toBe(true);
     expect(evaluateMission({ type: 'chain', value: 4 }, base).done).toBe(false);
     expect(evaluateMission({ type: 'killPct', value: 0.6 }, { ...base, cleared: false }).done).toBe(false);
   });
@@ -170,8 +143,8 @@ describe('görevler ve madalyalar', () => {
     const n = new World(mapById('1-2'), 'tb2');
     const h = new World(mapById('1-2'), 'tb2', { tier: 'hard' });
     const k = new World(mapById('1-2'), 'tb2', { tier: 'nightmare' });
-    expect(h.tuning.hp).toBeCloseTo(n.tuning.hp * 1.35);
-    expect(k.tuning.hp).toBeCloseTo(n.tuning.hp * 1.8);
+    expect(h.tuning.hp).toBeCloseTo(n.tuning.hp * tierScale('hard').hp);
+    expect(k.tuning.hp).toBeCloseTo(n.tuning.hp * tierScale('nightmare').hp);
     expect(h.tuning.fireInterval).toBeLessThan(n.tuning.fireInterval);
     expect(k.tuning.bulletSpeed).toBeGreaterThan(h.tuning.bulletSpeed);
     for (let i = 0; i < 60 * 30; i++) { n.step(idle); h.step(idle); }

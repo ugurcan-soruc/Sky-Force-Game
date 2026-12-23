@@ -6,7 +6,8 @@
   "length": 1060,
   "seed": 1307,
   "tuning": {
-    "hp": 1.67
+    "hp": 1.67,
+    "bossHp": 0.28
   },
   "theme": {
     "sky": "overcast",
@@ -120,7 +121,8 @@
       "pattern": "v",
       "count": 5,
       "x": 0,
-      "width": 10
+      "width": 10,
+      "tier": "hard"
     },
     {
       "at": 18,
@@ -128,7 +130,8 @@
       "pattern": "line",
       "count": 2,
       "x": -3,
-      "entry": "arc"
+      "entry": "arc",
+      "tier": "nightmare"
     },
     {
       "at": 21,
@@ -159,7 +162,7 @@
       "at": 90,
       "enemy": "old_fighter",
       "pattern": "stagger",
-      "count": 2,
+      "count": 3,
       "x": 0,
       "entry": "arc"
     },
@@ -222,7 +225,7 @@
       "at": 254,
       "enemy": "old_fighter",
       "pattern": "pair",
-      "count": 2,
+      "count": 3,
       "x": -4
     },
     {
@@ -237,7 +240,8 @@
       "enemy": "old_fighter",
       "pattern": "line",
       "count": 2,
-      "x": 4
+      "x": 4,
+      "tier": "hard"
     },
     {
       "at": 282,
@@ -260,7 +264,8 @@
       "pattern": "v",
       "count": 4,
       "x": 0,
-      "width": 10
+      "width": 10,
+      "tier": "hard"
     },
     {
       "at": 306,
@@ -268,7 +273,8 @@
       "pattern": "snake",
       "count": 5,
       "x": 4,
-      "width": 10
+      "width": 10,
+      "tier": "nightmare"
     },
     {
       "at": 310,
@@ -297,7 +303,8 @@
       "enemy": "apc",
       "pattern": "land",
       "count": 1,
-      "x": 0
+      "x": 0,
+      "tier": "hard"
     },
     {
       "at": 332,
@@ -328,7 +335,8 @@
       "enemy": "old_fighter",
       "pattern": "stagger",
       "count": 2,
-      "x": -3
+      "x": -3,
+      "tier": "nightmare"
     },
     {
       "at": 372,
@@ -336,14 +344,16 @@
       "pattern": "snake",
       "count": 5,
       "x": -5,
-      "width": 10
+      "width": 10,
+      "tier": "hard"
     },
     {
       "at": 376,
       "enemy": "spaa",
       "pattern": "land",
       "count": 1,
-      "x": -4
+      "x": -4,
+      "tier": "nightmare"
     },
     {
       "at": 398,
@@ -364,7 +374,8 @@
       "enemy": "old_fighter",
       "pattern": "stagger",
       "count": 2,
-      "x": -5
+      "x": -5,
+      "tier": "hard"
     },
     {
       "at": 406,
@@ -386,7 +397,8 @@
       "enemy": "artillery",
       "pattern": "land",
       "count": 1,
-      "x": 4
+      "x": 4,
+      "tier": "nightmare"
     },
     {
       "at": 425,
@@ -394,7 +406,8 @@
       "pattern": "v",
       "count": 4,
       "x": 0,
-      "width": 10
+      "width": 10,
+      "tier": "hard"
     },
     {
       "at": 446,
@@ -402,7 +415,8 @@
       "pattern": "snake",
       "count": 5,
       "x": -4,
-      "width": 10
+      "width": 10,
+      "tier": "hard"
     },
     {
       "at": 450,
@@ -425,7 +439,8 @@
       "pattern": "stagger",
       "count": 4,
       "x": 0,
-      "width": 10
+      "width": 10,
+      "tier": "hard"
     },
     {
       "at": 489,
@@ -448,7 +463,8 @@
       "enemy": "old_fighter",
       "pattern": "pair",
       "count": 2,
-      "x": -4
+      "x": -4,
+      "tier": "nightmare"
     },
     {
       "at": 497,
@@ -463,20 +479,22 @@
       "pattern": "snake",
       "count": 5,
       "x": -3,
-      "width": 10
+      "width": 10,
+      "tier": "hard"
     },
     {
       "at": 518,
       "enemy": "spaa",
       "pattern": "land",
       "count": 1,
-      "x": -4
+      "x": -4,
+      "tier": "nightmare"
     },
     {
       "at": 536,
       "enemy": "old_fighter",
       "pattern": "stagger",
-      "count": 2,
+      "count": 3,
       "x": 3
     },
     {
@@ -491,7 +509,8 @@
       "enemy": "old_fighter",
       "pattern": "pair",
       "count": 2,
-      "x": -3
+      "x": -3,
+      "tier": "hard"
     },
     {
       "at": 562,
@@ -506,7 +525,8 @@
       "enemy": "artillery",
       "pattern": "land",
       "count": 1,
-      "x": 4
+      "x": 4,
+      "tier": "hard"
     },
     {
       "at": 569,
@@ -514,7 +534,8 @@
       "pattern": "v",
       "count": 4,
       "x": 5,
-      "width": 10
+      "width": 10,
+      "tier": "hard"
     },
     {
       "at": 582,
@@ -522,7 +543,8 @@
       "pattern": "snake",
       "count": 5,
       "x": 5,
-      "width": 10
+      "width": 10,
+      "tier": "nightmare"
     },
     {
       "at": 586,
@@ -551,7 +573,8 @@
       "enemy": "apc",
       "pattern": "land",
       "count": 1,
-      "x": 0
+      "x": 0,
+      "tier": "hard"
     },
     {
       "at": 617,
@@ -583,7 +606,8 @@
       "enemy": "old_fighter",
       "pattern": "line",
       "count": 2,
-      "x": 4
+      "x": 4,
+      "tier": "nightmare"
     },
     {
       "at": 653,
@@ -591,14 +615,16 @@
       "pattern": "snake",
       "count": 5,
       "x": 0,
-      "width": 10
+      "width": 10,
+      "tier": "hard"
     },
     {
       "at": 657,
       "enemy": "spaa",
       "pattern": "land",
       "count": 1,
-      "x": -4
+      "x": -4,
+      "tier": "nightmare"
     },
     {
       "at": 678,
@@ -619,7 +645,8 @@
       "enemy": "old_fighter",
       "pattern": "line",
       "count": 2,
-      "x": -4
+      "x": -4,
+      "tier": "hard"
     },
     {
       "at": 686,
@@ -641,7 +668,8 @@
       "enemy": "artillery",
       "pattern": "land",
       "count": 1,
-      "x": 4
+      "x": 4,
+      "tier": "hard"
     },
     {
       "at": 707,
@@ -649,7 +677,8 @@
       "pattern": "v",
       "count": 4,
       "x": 3,
-      "width": 10
+      "width": 10,
+      "tier": "nightmare"
     },
     {
       "at": 726,
@@ -657,7 +686,8 @@
       "pattern": "snake",
       "count": 5,
       "x": 3,
-      "width": 10
+      "width": 10,
+      "tier": "nightmare"
     },
     {
       "at": 730,
@@ -687,7 +717,8 @@
       "pattern": "stagger",
       "count": 4,
       "x": 5,
-      "width": 10
+      "width": 10,
+      "tier": "hard"
     },
     {
       "at": 774,
@@ -710,7 +741,8 @@
       "enemy": "old_fighter",
       "pattern": "stagger",
       "count": 2,
-      "x": -5
+      "x": -5,
+      "tier": "hard"
     },
     {
       "at": 782,
@@ -725,20 +757,22 @@
       "pattern": "snake",
       "count": 5,
       "x": 0,
-      "width": 10
+      "width": 10,
+      "tier": "nightmare"
     },
     {
       "at": 802,
       "enemy": "spaa",
       "pattern": "land",
       "count": 1,
-      "x": -4
+      "x": -4,
+      "tier": "hard"
     },
     {
       "at": 817,
       "enemy": "old_fighter",
       "pattern": "line",
-      "count": 2,
+      "count": 3,
       "x": -4
     },
     {
@@ -753,7 +787,8 @@
       "enemy": "old_fighter",
       "pattern": "stagger",
       "count": 2,
-      "x": 4
+      "x": 4,
+      "tier": "hard"
     },
     {
       "at": 842,
@@ -768,7 +803,8 @@
       "enemy": "artillery",
       "pattern": "land",
       "count": 1,
-      "x": 4
+      "x": 4,
+      "tier": "hard"
     },
     {
       "at": 849,
@@ -776,7 +812,8 @@
       "pattern": "v",
       "count": 4,
       "x": 0,
-      "width": 10
+      "width": 10,
+      "tier": "hard"
     },
     {
       "at": 864,
@@ -784,7 +821,8 @@
       "pattern": "snake",
       "count": 5,
       "x": 4,
-      "width": 10
+      "width": 10,
+      "tier": "nightmare"
     },
     {
       "at": 868,

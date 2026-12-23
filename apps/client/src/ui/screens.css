@@ -119,6 +119,31 @@
 .result-actions .total-val {
   font-size: clamp(30px, 9cqw, 46px);
 }
+/* yatay telefon: toplam ve düğmeler sağda sabit, döküm solda kayar (altta yapışıkken döküme yer kalmıyordu) */
+@supports selector(:has(*)) {
+  @media (min-aspect-ratio: 16/10) and (max-height: 500px) {
+    .result-card {
+      width: min(92%, 720px);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 300px;
+      column-gap: 18px;
+      align-content: start;
+    }
+    .result-card > * {
+      grid-column: 1;
+    }
+    .result-actions {
+      grid-area: 1 / 2 / span 6;
+      align-self: start;
+      top: 0;
+      bottom: auto;
+      margin: 0;
+      padding: 0;
+      background: none;
+      border-top: 0;
+    }
+  }
+}
 .result-title {
   overflow-wrap: anywhere;
   font-family: var(--f-head);

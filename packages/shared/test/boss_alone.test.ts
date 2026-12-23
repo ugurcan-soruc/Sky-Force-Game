@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAPS, World, enemyById, mapById, type Enemy, type InputFrame, type MapDef, type MapTuning, type SpawnEvent } from '../src';
+import { MAPS, World, enemyById, mapById, type Enemy, type InputFrame, type MapDef, type MapTuning, type SpawnEvent, OVERDUE_GAP } from '../src';
 import { refill } from './boss.helpers';
 
 /** boss tek başına gelir: sıradan düşman varken doğmaz; boss sırada/canlıyken sıradan doğum işlenmez; hold'da kaydırma durur */
@@ -92,7 +92,8 @@ describe('boss tek başına gelir', () => {
     // boss ölür: bekleyen doğumlar olay sırasıyla (uid artan) gelir
     b.hp = 0;
     const seen = new Map<number, string>();
-    for (let i = 0; i < 60 * 3; i++) {
+    // (art arda, topluca değil: OVERDUE_GAP)
+    for (let i = 0; i < 60 * (3 + 2 * OVERDUE_GAP); i++) {
       w.step(idle);
       for (const e of w.enemies) if (!e.def.boss) seen.set(e.uid, e.def.id);
     }

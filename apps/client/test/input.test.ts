@@ -240,7 +240,7 @@ describe('Input (başlama kapısı)', () => {
     expect(input.frame().ability).toBe(false);
   });
 
-  it('hareket tuşu başlatır; Boşluk ve bomba kapı açıkken yok sayılır', () => {
+  it('hareket tuşu başlatır; Boşluk ve kalkan kapı açıkken yok sayılır', () => {
     const { input, onStart } = createHarness();
     input.gate = true;
     key('keydown', 'Space');
@@ -304,21 +304,15 @@ describe('Input (yetenek ve komutlar)', () => {
 describe('Input (sarf malzemeleri)', () => {
   const press = (code: string) => key('keydown', code);
 
-  it('B = kalkan, V = MAM; tek karelik; Q/E kalkan ve MAM açmaz', () => {
+  it('B = kalkan; tek karelik; V/Enter/Q/E kalkan ve yetenek açmaz', () => {
     const { input } = createHarness();
     press('KeyB');
     expect(input.frame().shield).toBe(true);
     expect(input.frame().shield).toBe(false);
-    press('KeyV');
-    let f = input.frame();
-    expect(f.bomb).toBe(true);
+    for (const code of ['KeyV', 'Enter', 'KeyQ', 'KeyE']) press(code);
+    const f = input.frame();
     expect(f.shield).toBe(false);
-    expect(input.frame().bomb).toBe(false);
-    press('KeyQ');
-    press('KeyE');
-    f = input.frame();
-    expect(f.shield).toBe(false);
-    expect(f.bomb).toBe(false);
+    expect(f.ability).toBe(false);
   });
 
   it('useConsumable(kind) ekran düğmesi: kalkanı bir kare açar; enabled=false iken yok sayılır', () => {

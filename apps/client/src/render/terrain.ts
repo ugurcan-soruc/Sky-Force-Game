@@ -56,6 +56,9 @@ const X_MIN = -30;
 const X_MAX = 40;
 /** pişirilen bölge: x ∈ [-BAKE_HW, BAKE_HW]. Dışı oyunda görünmez; düz renkli zemin kalır. */
 const BAKE_HW = GROUND_HW;
+/** menü uzatması (yandan bakan kamera) bu |x|'e kadar sürer; WIDE_FADE'den sonra arka plan rengine karışır */
+const WIDE_X = 170;
+const WIDE_FADE = 60;
 /** pişirme çözünürlüğü (dünya birimi başına piksel): kalite katmanından (masaüstü 28, telefon 20) */
 const BAKE_PX = tierSettings().bakePx;
 /** 8 bitlik dokuda parlak kum/çatı patlamasın diye ışık pişirmede bu oranda kısılır, gösterimde geri açılır */
@@ -208,6 +211,8 @@ interface Chunk {
   ground: Mesh;
   /** kenar şeritleri (pişirilmez, düz renk) */
   sides: Mesh[];
+  /** pişmiş dokuyu yanlara aynalayan uzatma; yalnız menü kamerasında var (setWide) */
+  wide: Mesh | null;
   /**
    * Yalnızca pişirmede çizilen, parçanın hemen altındaki ve üstündeki zemin şeritleri. Yoksa dokunun
    * kenarı (eğiklik yüzünden zeminin örtmediği bölge) siyah kalıyor, parça sınırında ince siyah çizgi görünüyordu.
@@ -802,6 +807,7 @@ export class CoastTerrain {
     for (const m of c.live) m.dispose(false, false);
     c.ground.dispose();
     for (const s of c.sides) s.dispose();
+    c.wide?.dispose();
     for (const k of c.skirts) k.dispose();
     c.data = null;
     c.mat?.dispose();
@@ -890,6 +896,93 @@ export class CoastTerrain {
     vd.applyToMesh(m);
     m.material = flat ? this.bakeMat : vertexColorMat(this.scene, 0.04, 8);
     m.isPickable = false;
+    return m;
+  }
+
+  /**
+   * Menü kamerası zemine yandan bakar ve pişen şeridin dışını görür (Water.setWide ile aynı sorun). Açıkken pişmiş her parçaya
+   * uzatma kurulur (kare başına en çok bir), kapanınca silinir: oyunda çizim ve bellek yükü yok.
+   */
+  setWide(on: boolean): void {
+    for (const c of this.chunks.values()) {
+      if (on && c.baked && !c.wide) {
+        c.wide = this.wideMesh(c);
+        return;
+      }
+      if (!on && c.wide) {
+        c.wide.dispose();
+        c.wide = null;
+        for (const s of c.sides) s.setEnabled(true);
+      }
+    }
+  }
+
+  /** Parçanın kara tarafındaki kenarlarından dışarı doğru pişmiş dokuyu ileri geri aynalar: ek yeri ve renk farkı olmaz. */
+  private wideMesh(c: Chunk): Mesh {
+    const z0 = c.index * CHUNK_L;
+    const rows = Math.round(CHUNK_L / STEP_Z) + 1;
+    const vd = new VertexData();
+    const positions: number[] = [];
+    const colors: number[] = [];
+    const uvs: number[] = [];
+    const indices: number[] = [];
+    for (const [i, side] of [-1, 1].entries()) {
+      const base = positions.length / 3;
+      const strip = c.sides[i]!;
+      const pos = strip.getVerticesData('position')!;
+      const sea = coastX(z0) > side * BAKE_HW;
+      // bu kenar açık deniz: uzatmayı su yapar
+      if (sea && !pos.some((x, k) => k % 3 === 0 && landDist(x, pos[k + 2]!) > 0)) continue;
+      strip.setEnabled(false);
+      if (sea) {
+        // kenarı aşan ada: şeridin kendi biçimi kalır, üstüne doku aynalanır
+        for (let k = 0; k < pos.length; k += 3) {
+          const z = pos[k + 2]!;
+          const x = side * 2 * BAKE_HW - pos[k]!;
+          positions.push(pos[k]!, pos[k + 1]!, z);
+          colors.push(1, 1, 1, 1);
+          uvs.push((x + BAKE_HW) / (2 * BAKE_HW), (z + coastHeight(x, z) * BAKE_LEAN - z0 + BAKE_PAD_LO) / BAKE_SPAN);
+        }
+        for (const v of strip.getIndices()!) indices.push(base + v);
+        continue;
+      }
+      // aynalanan bant: kumsaldan (yoksa karşı kenardan) bu kenara kadar
+      const band = (z: number) => Math.min(2 * BAKE_HW, Math.max(8, BAKE_HW - coastX(z) - BEACH_W - COAST_SINK));
+      const n = Math.ceil(band(z0) / 4);
+      const cols = n * Math.ceil((WIDE_X - BAKE_HW) / band(z0)) + 1;
+      for (let r = 0; r < rows; r++) {
+        const z = z0 + (r * CHUNK_L) / (rows - 1);
+        const w = band(z);
+        for (let k = 0; k < cols; k++) {
+          const t = (k / n) % 2;
+          const x = side * (BAKE_HW - w * (t > 1 ? 2 - t : t));
+          const y = coastHeight(x, z);
+          const out = BAKE_HW + (w * k) / n;
+          const f = Math.max(0, Math.min(1, (WIDE_X - out) / (WIDE_X - WIDE_FADE)));
+          positions.push(side * out, y, z);
+          colors.push(1, 1, 1, f * f * (3 - 2 * f));
+          uvs.push((x + BAKE_HW) / (2 * BAKE_HW), (z + y * BAKE_LEAN - z0 + BAKE_PAD_LO) / BAKE_SPAN);
+          if (r && k) {
+            const e = base + r * cols + k;
+            const [a, b] = side > 0 ? [e - 1, e] : [e, e - 1];
+            indices.push(a - cols, b - cols, a, b - cols, b, a);
+          }
+        }
+      }
+    }
+    vd.positions = positions;
+    vd.colors = colors;
+    vd.uvs = uvs;
+    vd.indices = indices;
+    const m = new Mesh(`groundWide_${c.index}`, this.scene);
+    if (indices.length) vd.applyToMesh(m);
+    m.material = c.mat;
+    m.hasVertexAlpha = true;
+    // saydam katmanda ilk: su ve efektler üstüne çizilir
+    m.alphaIndex = 0;
+    m.isPickable = false;
+    m.freezeWorldMatrix();
+    this.onGroundCreated(m);
     return m;
   }
 
@@ -1019,7 +1112,7 @@ export class CoastTerrain {
     const tLis = PERF_ON ? performance.now() : 0;
     this.chunkListener?.onChunkBuilt(index, own);
     if (PERF_ON) perf.section('terrain.build.listener', performance.now() - tLis);
-    return { index, ground, sides, skirts, prep, data, decor, shadowOnly, live, crushable, tex: null, mat: null, baked: false, stage: null, bakeStep: 0 };
+    return { index, ground, sides, skirts, prep, data, decor, shadowOnly, live, crushable, wide: null, tex: null, mat: null, baked: false, stage: null, bakeStep: 0 };
   }
 
   // ------------------------------------------------------------ pişirme

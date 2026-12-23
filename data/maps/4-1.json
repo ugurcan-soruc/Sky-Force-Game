@@ -6,7 +6,7 @@
   "length": 1180,
   "seed": 1401,
   "tuning": {
-    "hp": 1.79
+    "hp": 1.76
   },
   "theme": {
     "sky": "morning",
@@ -295,7 +295,7 @@
   ],
   "zones": [
     {
-      "at": 507,
+      "at": 472,
       "type": "repair"
     },
     {
@@ -335,7 +335,8 @@
       "pattern": "pair",
       "count": 5,
       "width": 10,
-      "x": 0
+      "x": 0,
+      "tier": "hard"
     },
     {
       "at": 140,
@@ -350,7 +351,8 @@
       "enemy": "old_fighter",
       "pattern": "pair",
       "count": 2,
-      "x": 5
+      "x": 5,
+      "tier": "nightmare"
     },
     {
       "at": 193,
@@ -366,7 +368,8 @@
       "pattern": "snake",
       "count": 4,
       "width": 10,
-      "x": 5
+      "x": 5,
+      "tier": "hard"
     },
     {
       "at": 246,
@@ -374,7 +377,8 @@
       "pattern": "pair",
       "count": 5,
       "width": 10,
-      "x": -3
+      "x": -3,
+      "tier": "hard"
     },
     {
       "at": 250,
@@ -394,7 +398,7 @@
       "at": 266,
       "enemy": "old_fighter",
       "pattern": "line",
-      "count": 2,
+      "count": 3,
       "x": 0
     },
     {
@@ -417,7 +421,8 @@
       "enemy": "logging_truck",
       "pattern": "land",
       "count": 1,
-      "x": -4
+      "x": -4,
+      "tier": "hard"
     },
     {
       "at": 295,
@@ -431,7 +436,8 @@
       "enemy": "old_fighter",
       "pattern": "pair",
       "count": 2,
-      "x": -3
+      "x": -3,
+      "tier": "nightmare"
     },
     {
       "at": 326,
@@ -445,7 +451,8 @@
       "enemy": "logging_truck",
       "pattern": "land",
       "count": 1,
-      "x": 4
+      "x": 4,
+      "tier": "hard"
     },
     {
       "at": 335,
@@ -483,21 +490,14 @@
       "enemy": "logging_truck",
       "pattern": "land",
       "count": 1,
-      "x": 0
-    },
-    {
-      "at": 386,
-      "enemy": "old_fighter",
-      "pattern": "line",
-      "count": 2,
-      "x": -3,
-      "entry": "arc"
+      "x": 0,
+      "tier": "hard"
     },
     {
       "at": 406,
       "enemy": "leaf_drone",
       "pattern": "line",
-      "count": 5,
+      "count": 4,
       "width": 10,
       "x": 5
     },
@@ -506,14 +506,24 @@
       "enemy": "logging_truck",
       "pattern": "land",
       "count": 1,
-      "x": 0
+      "x": 0,
+      "tier": "hard"
+    },
+    {
+      "at": 412,
+      "enemy": "old_fighter",
+      "pattern": "line",
+      "count": 2,
+      "x": -3,
+      "entry": "arc"
     },
     {
       "at": 415,
       "enemy": "tunnel_gun",
       "pattern": "land",
       "count": 1,
-      "x": 0
+      "x": 0,
+      "tier": "hard"
     },
     {
       "at": 426,
@@ -534,7 +544,7 @@
       "at": 446,
       "enemy": "old_fighter",
       "pattern": "line",
-      "count": 2,
+      "count": 3,
       "x": -5
     },
     {
@@ -549,7 +559,8 @@
       "enemy": "tunnel_gun",
       "pattern": "land",
       "count": 1,
-      "x": 0
+      "x": 0,
+      "tier": "hard"
     },
     {
       "at": 466,
@@ -565,7 +576,8 @@
       "pattern": "pair",
       "count": 2,
       "x": 3,
-      "entry": "arc"
+      "entry": "arc",
+      "tier": "nightmare"
     },
     {
       "at": 490,
@@ -579,7 +591,8 @@
       "enemy": "logging_truck",
       "pattern": "land",
       "count": 1,
-      "x": -4
+      "x": -4,
+      "tier": "hard"
     },
     {
       "at": 506,
@@ -617,7 +630,8 @@
       "pattern": "pair",
       "count": 5,
       "width": 10,
-      "x": 0
+      "x": 0,
+      "tier": "hard"
     },
     {
       "at": 566,
@@ -632,7 +646,8 @@
       "enemy": "logging_truck",
       "pattern": "land",
       "count": 1,
-      "x": 0
+      "x": 0,
+      "tier": "nightmare"
     },
     {
       "at": 575,
@@ -647,7 +662,8 @@
       "pattern": "v",
       "count": 4,
       "width": 10,
-      "x": -3
+      "x": -3,
+      "tier": "hard"
     },
     {
       "at": 606,
@@ -663,7 +679,8 @@
       "enemy": "logging_truck",
       "pattern": "land",
       "count": 1,
-      "x": 4
+      "x": 4,
+      "tier": "hard"
     },
     {
       "at": 615,
@@ -671,13 +688,6 @@
       "pattern": "land",
       "count": 1,
       "x": 4
-    },
-    {
-      "at": 626,
-      "enemy": "old_fighter",
-      "pattern": "line",
-      "count": 2,
-      "x": 5
     },
     {
       "at": 636,
@@ -700,20 +710,29 @@
       "enemy": "logging_truck",
       "pattern": "land",
       "count": 1,
-      "x": 0
+      "x": 0,
+      "tier": "hard"
+    },
+    {
+      "at": 652,
+      "enemy": "old_fighter",
+      "pattern": "line",
+      "count": 2,
+      "x": 5
     },
     {
       "at": 655,
       "enemy": "logging_truck",
       "pattern": "land",
       "count": 1,
-      "x": -4
+      "x": -4,
+      "tier": "nightmare"
     },
     {
       "at": 666,
       "enemy": "old_fighter",
       "pattern": "pair",
-      "count": 2,
+      "count": 3,
       "x": -3,
       "entry": "arc"
     },
@@ -723,7 +742,8 @@
       "pattern": "v",
       "count": 4,
       "width": 10,
-      "x": -5
+      "x": -5,
+      "tier": "hard"
     },
     {
       "at": 690,
@@ -761,7 +781,8 @@
       "count": 4,
       "width": 10,
       "x": 5,
-      "entry": "arc"
+      "entry": "arc",
+      "tier": "hard"
     },
     {
       "at": 730,
@@ -775,7 +796,8 @@
       "enemy": "logging_truck",
       "pattern": "land",
       "count": 1,
-      "x": 4
+      "x": 4,
+      "tier": "nightmare"
     },
     {
       "at": 746,
@@ -789,7 +811,8 @@
       "enemy": "logging_truck",
       "pattern": "land",
       "count": 1,
-      "x": -4
+      "x": -4,
+      "tier": "hard"
     },
     {
       "at": 766,
@@ -826,7 +849,8 @@
       "enemy": "old_fighter",
       "pattern": "line",
       "count": 2,
-      "x": -5
+      "x": -5,
+      "tier": "hard"
     },
     {
       "at": 810,
@@ -840,7 +864,8 @@
       "enemy": "tunnel_gun",
       "pattern": "land",
       "count": 1,
-      "x": 4
+      "x": 4,
+      "tier": "nightmare"
     },
     {
       "at": 826,
@@ -855,7 +880,8 @@
       "enemy": "old_fighter",
       "pattern": "pair",
       "count": 2,
-      "x": -3
+      "x": -3,
+      "tier": "hard"
     },
     {
       "at": 850,
@@ -892,7 +918,8 @@
       "enemy": "tunnel_gun",
       "pattern": "land",
       "count": 1,
-      "x": 4
+      "x": 4,
+      "tier": "hard"
     },
     {
       "at": 895,
@@ -907,7 +934,8 @@
       "pattern": "line",
       "count": 4,
       "width": 10,
-      "x": 5
+      "x": 5,
+      "tier": "nightmare"
     },
     {
       "at": 916,
@@ -923,7 +951,8 @@
       "count": 5,
       "width": 10,
       "x": -3,
-      "entry": "arc"
+      "entry": "arc",
+      "tier": "hard"
     },
     {
       "at": 930,
@@ -960,7 +989,8 @@
       "enemy": "logging_truck",
       "pattern": "land",
       "count": 1,
-      "x": 4
+      "x": 4,
+      "tier": "hard"
     },
     {
       "at": 975,
@@ -975,7 +1005,8 @@
       "pattern": "v",
       "count": 5,
       "width": 10,
-      "x": -3
+      "x": -3,
+      "tier": "nightmare"
     },
     {
       "at": 996,
@@ -991,7 +1022,8 @@
       "count": 5,
       "width": 10,
       "x": -3,
-      "entry": "arc"
+      "entry": "arc",
+      "tier": "hard"
     },
     {
       "at": 1050,

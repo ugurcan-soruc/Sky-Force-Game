@@ -25,6 +25,8 @@ import {
   type MapTuning,
   type SpawnEvent,
   type WorldEvent,
+  OVERDUE_GAP,
+  tierSpawns,
 } from '../src';
 
 /** hava (hover) ve kara (ground) boss'ları: gemi dışı boss türlerinin ortak boss kuralları (bekleme çizgisi, yön, ateş, puan, kaydırma) */
@@ -417,16 +419,17 @@ describe('boss doğumu: farklı doğum olayları birbirini beklemeden üst üste
       expect(alive.every((e) => e.def.id === bossEvents[0]!.enemy)).toBe(true);
       expect(w.finished).toBe(false);
       // faz 2: ilk boss(lar) ölünce ikincisi 2,5 sn nefes payından sonra doğar (boss tek başına gelir: atlanan mesafedeki sıradan düşmanlar
-      // ilk boss ölünce topluca doğar; sıradaki boss onlar temizlenene dek bekler, burada her karede öldürülür)
+      // ilk boss ölünce OVERDUE_GAP arayla doğar; sıradaki boss onlar temizlenene dek bekler, burada her karede öldürülür)
       for (const e of alive) e.hp = 0;
       let spawnedAfter = -1;
-      for (let i = 0; i < 60 * 10 && spawnedAfter < 0; i++) {
+      for (let i = 0; i < 60 * 60 && spawnedAfter < 0; i++) {
         for (const e of w.enemies) if (!e.def.boss) e.hp = 0;
         w.step(botInput(w));
         if (w.enemies.some((e) => e.def.id === bossEvents[1]!.enemy && e.def.boss && e.hp > 0)) spawnedAfter = i;
       }
       expect(spawnedAfter / 60).toBeGreaterThan(2.3);
-      expect(spawnedAfter / 60).toBeLessThan(3.5);
+      const between = tierSpawns(map.spawns, 1, 'normal').filter((s) => s.at > bossEvents[0]!.at && s.at < bossEvents[1]!.at).length;
+      expect(spawnedAfter / 60).toBeLessThan(3.5 + between * OVERDUE_GAP);
       // faz 3: ikinci boss ölümsüzken harita bitmez, öldürülünce biter
       for (let i = 0; i < 60 * 20; i++) {
         w.step(botInput(w));

@@ -1,3 +1,5 @@
+import { currentDevice } from '../game/tutorial';
+
 /**
  * Geminin ekran konumuna bağlı DOM katmanı (React dışında, her kare konumlanır; Floaters kalıbı):
  * - başlama halkası + "Başlamak için gemiye dokun" yazısı (ready fazı)
@@ -55,6 +57,7 @@ export class ShipOverlay {
   private setRing(on: boolean): void {
     if (this.ringOn === on) return;
     this.ringOn = on;
+    if (on) this.hint.textContent = currentDevice() === 'touch' ? 'Başlamak için gemiye dokun' : 'Başlamak için uçağa tıkla ya da yön tuşuna bas';
     this.ring.style.display = on ? 'block' : 'none';
   }
 

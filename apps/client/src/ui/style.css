@@ -333,3 +333,20 @@ body {
   padding: 3px 6px;
   border-radius: 4px;
 }
+
+/* yatay telefon: sahne ~210-230 px'e iner; menü, paneller, duraklatma ve sonuç pencerenin tamamına yayılır */
+@supports selector(:has(*)) {
+  @media (min-aspect-ratio: 16/10) and (max-height: 500px) {
+    #stage:has(.menu, .screen-panel, .result) {
+      /* dikeyde kırpık kalır: scrollIntoView sahneyi kaydıramasın */
+      overflow: visible clip;
+    }
+    .menu,
+    .screen-panel,
+    .result,
+    .pause:not(.settings-modal) {
+      left: calc((100cqw - 100vw) / 2);
+      right: calc((100cqw - 100vw) / 2);
+    }
+  }
+}
