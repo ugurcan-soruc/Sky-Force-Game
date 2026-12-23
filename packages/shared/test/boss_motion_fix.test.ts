@@ -140,3 +140,30 @@ describe('1-2 kuşatma tankı: geniş alan, sıçramasız hareket', () => {
     });
   }
 });
+
+describe('Tuz Gölü bataryası üs betonunda kalır', () => {
+  // gövdenin ekrandaki yarı eni (model): çarpışma yarıçapından (3,2) geniş
+  const HALF = 4.3;
+  it.each(['normal', 'nightmare'] as const)('%s: düşmanlar vurulmadan geçilse de gövde betondan taşmaz', (tier) => {
+    const m = mapById('3-3');
+    const pad = m.terrain!.bases!.find((b) => b.at === 915)!;
+    const w = new World(m, 'tb2', { god: true, tier });
+    let held = 0;
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (let i = 0; i < 60 * 400 && !w.finished && held < 60 * 90; i++) {
+      w.step(idle);
+      for (const e of w.enemies) refill(e);
+      const b = liveBoss(w);
+      if (b?.bossState !== 'hold') continue;
+      held++;
+      lo = Math.min(lo, b.x);
+      hi = Math.max(hi, b.x);
+    }
+    expect(held).toBe(60 * 90);
+    expect(lo - HALF, 'sol kenar').toBeGreaterThanOrEqual(pad.x - pad.w / 2);
+    expect(hi + HALF, 'sağ kenar').toBeLessThanOrEqual(pad.x + pad.w / 2);
+    // yerinde çakılı kalmasın: dövüş boyunca yana kaymayı sürdürür
+    expect(hi - lo).toBeGreaterThan(5);
+  });
+});

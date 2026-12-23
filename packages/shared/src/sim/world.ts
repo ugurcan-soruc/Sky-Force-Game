@@ -139,7 +139,7 @@ import {
   PLAYER_VISUAL_SCALE,
   type FieldDef,
 } from './constants';
-import { coastHeight, coastX, featureBlocksGround, ISLAND_STRETCH, landDist, resolveTerrainProfile, setTerrain, setTerrainProfile, SEA_DECOR_REACH, terrainIslands, type TerrainProfile } from './terrain';
+import { coastHeight, coastX, featureBlocksGround, inBase, ISLAND_STRETCH, landDist, resolveTerrainProfile, setTerrain, setTerrainProfile, SEA_DECOR_REACH, terrainIslands, type TerrainProfile } from './terrain';
 import { LandmarkMap, groundPairDist, groundShoreDist, groundStructRadius, type Clearing } from './landmarks';
 import { LAND_GAP, LAND_SEARCH_DZ, LAND_SEARCH_STEP, findSpotX, treeClearings, zoneSpotX } from './clearings';
 import { setVillageDensity } from './village';
@@ -219,6 +219,8 @@ const PRESPAWN_LEAD = 20;
 const BOSS_AIR_WEAVE_W = 0.7;
 const BOSS_AIR_BANK = 0.08;
 const BOSS_AIR_BANK_MAX = 0.2;
+/** `onBase` kara boss'u: çarpışma yarıçapına eklenen beton kenarı payı (model yarıçaptan ~1,1 geniş + duvar) */
+const BOSS_BASE_PAD = 1.6;
 /** kara boss'u: bekleme sırasında yana kayma açısal hızı (rad/sn; yanal hız genliği = def.weave x bu) */
 const BOSS_GROUND_WEAVE_W = 0.35;
 /** kara boss'u: bekleyen yana kayma ofsetinin işlenebileceği en büyük yanal hız (birim/sn; slide tepe hızının (~3,3; öfkede ~5) üstünde: normalde birebir izler, engel kalkınca sıçramaz) */
@@ -3662,8 +3664,10 @@ export class World {
   /** kara birimi `e`nin (x, z)'de durabilmesi: alan içinde, kıyıdan payı kadar içeride; yapı/ağaç ayak izine ve başka kara birimine girmez */
   private groundFreeAt(e: Enemy, x: number, z: number): boolean {
     const R = e.def.radius;
+    const base = e.def.onBase ? inBase(e.x, e.z) : null;
     return (
       Math.abs(x) <= this.field.halfW - R &&
+      (!base || Math.abs(x - base.x) <= base.w / 2 - R - BOSS_BASE_PAD) &&
       landDist(x, z, this.terrain) >= groundShoreDist(R) &&
       !this.landmarks.blocked(x, z, groundStructRadius(R)) &&
       !this.groundBlocked(e, R, x, z)

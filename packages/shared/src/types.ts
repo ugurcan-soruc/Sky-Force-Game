@@ -231,6 +231,8 @@ export interface EnemyDef {
   hold?: number;
   /** boss: tasarlanan dövüş süresi (sn): sim'i etkilemez (çıkışı tetiklemez); harita yerleşimi (ardışık boss aralığı) ve zorluk ölçümü referansı */
   holdTime?: number;
+  /** kara boss'u: üs betonunda duruyorsa yana kayarken betondan çıkmaz */
+  onBase?: boolean;
   /** boat: yanal zikzak genliği (birim) */
   weave?: number;
   /** uçaksavar: helikopteri de hedefler, önüne geçen uçağa da ateş eder */
