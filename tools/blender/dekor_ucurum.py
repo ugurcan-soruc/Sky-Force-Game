@@ -5,7 +5,7 @@ import math
 import random
 
 import lib
-from dekor_ortak import begin, finish, blob, tas, duz
+from dekor_ortak import begin, dogal, finish, kaya_rengi, tas, duz
 
 NAME = 'UCURUM'
 
@@ -88,21 +88,10 @@ def build(variant=1):
     for i, (x, y, ax, by, h, L, sd) in enumerate(cfg['kule']):
         ps, ztop, ledges = kule(f'kule{i}', (x, y), ax, by, h, L, sd, (m_acik, m_koyu), col, rt)
         parts += ps
-        # üst yüzde yeşil örtü yaması (üst katmanın içinde kalır)
-        sc_top = ledges[-1][1]
-        tx, ty = ledges[-1][2]
-        parts.append(blob(f'orti{i}', (tx + rnd.uniform(-0.08, 0.08) * ax, ty + rnd.uniform(-0.08, 0.08) * by, ztop + 0.0),
-                          (ax * sc_top * 0.65, by * sc_top * 0.6, 0.06), m_yesil, col, rt, sd * 7, seg=9, rings=4,
-                          gurultu=0.22, yaw=rnd.uniform(0, 3)))
-        # bir alt sekmede ikinci yama
-        if len(ledges) >= 2:
-            z1, s1, (lx, ly) = ledges[-2]
-            a = rnd.uniform(0, 2 * math.pi)
-            rr = 0.85 * s1
-            parts.append(blob(f'orti{i}b', (lx + ax * rr * math.cos(a) * 0.85, ly + by * rr * math.sin(a) * 0.85, z1 - 0.01),
-                              (0.24, 0.18, 0.05), m_yesil, col, rt, sd * 7 + 3, seg=7, rings=4, gurultu=0.2, yaw=a))
     # eteğe dökülmüş taşlar
     for i, (x, y, r) in enumerate(cfg['tas']):
         parts.append(tas(f'etek{i}', (x, y, r * 0.3), (r * 1.2, r, r * 0.8), [m_acik, m_koyu], col, rt, cfg['seed'] * 31 + i,
                          npts=26, zmin=0.0, ztop=r * 0.65, yaw=rnd.uniform(0, 3)))
-    return finish(ad, rt, parts)
+    # basamaklı kütle aşındırılıp yuvarlatılır; yeşil örtü ayrı yama değil, düz üstlere karışan boya
+    renk = kaya_rengi(('#7f7561', '#cfc4ab', '#6f7f48'), 1.5, cfg['seed'], yosun=0.88, yosun_k=0.85)
+    return finish(ad, rt, [dogal('ucurum', parts, col, rt, 0.04, 0.13, 1.7, renk, ucgen=6000, tur=5, solma=0.16)])

@@ -184,8 +184,7 @@ export const GROUND_PALETTE = {
   DEAD_A: '#9a8147', // kavrulmuş bitki: sarı
   DEAD_B: '#6f5a37', // kavrulmuş bitki: kahve
   MUD: '#3a2f25', // yol kenarı çamuru
-  TRENCH: '#241d16', // siper dibi
-  BERM: '#a58d68', // siper sırtı (taze toprak)
+  PIT: '#241d16', // krater dibi
   HAZE: '#b8a98c', // toz/pus: genel hava tonu
 } as const;
 
@@ -195,14 +194,12 @@ export const GROUND_PALETTE = {
  *    çap = 2r); sootAmt = is hâlesi, ejectaAmt = açık toprak püskürmesi, pitAmt = çukur koyuluğu
  *  - burn: lo/hi = yanık yama eşiği (büyük = az alan), amt = koyuluk
  *  - dead: lo/hi = bitkinin kavrulduğu alan eşiği, amt = kavrulma payı
- *  - trench: prob = 20x20 hücrede hendek olasılığı
  *  - grade: sat = ek doygunluk çarpanı, tint = sıcak-tozlu ışık, haze = toz/pus karışımı
  */
 export const WAR_LOOK = {
   crater: { prob: 0.26, rMin: 1.5, rMax: 3.5, sootAmt: 0.55, ejectaAmt: 0.65, pitAmt: 0.94 },
   burn: { lo: 0.56, hi: 0.68, amt: 0.72 },
   dead: { lo: 0.46, hi: 0.6, amt: 0.8 },
-  trench: { prob: 0.45, amp: 0.45, period: 2.6 },
   grade: { sat: 0.88, tint: [1.04, 1.0, 0.93], haze: 0.05 },
 } as const;
 
@@ -225,11 +222,9 @@ const vec3 = (a: readonly number[]) => `vec3(${a.map(f).join(', ')})`;
 const cellOf = (len: number, target: number) => len / Math.max(1, Math.round(len / target));
 /** krater hücresi: 3x3 komşuluk taraması yeter (tüm etki yarıçapları <= 0.74 hücre) */
 const CCELL = cellOf(GROUND_CHUNK_L, 10);
-/** hendek hücresi */
-const TCELL = cellOf(GROUND_CHUNK_L, 20);
 /**
  * Parça numarasını (k mod P) olarak geri çözmek için: uNOa.y = fract(z0 / P), z0 = k * GROUND_CHUNK_L.
- * (z0 mod P) = (k * L) mod P  =>  k mod P = ((z0 mod P) * L^-1) mod P. Krater/hendek ızgarasına dünya-tutarlı satır anahtarı verir
+ * (z0 mod P) = (k * L) mod P  =>  k mod P = ((z0 mod P) * L^-1) mod P. Krater ızgarasına dünya-tutarlı satır anahtarı verir
  * (uniform eklemeden); 37 parçalık (>1400 birim) periyot bölüm uzunluklarından büyüktür.
  */
 const KP = Math.round(1 / NS[0]);
@@ -238,8 +233,6 @@ const KINV = (() => {
   for (let i = 1; i < KP; i++) if ((c * i) % KP === 1) return i;
   return 0;
 })();
-/** hendek zikzakı: dik uzaklık düzeltmesi (eğimli çizgide kalınlık sabit kalsın) */
-const TZS = 1 / Math.sqrt(1 + Math.pow((4 * WAR_LOOK.trench.amp) / WAR_LOOK.trench.period, 2));
 
 export const GROUND_VERTEX = /* glsl */ `
 precision highp float;
@@ -326,12 +319,6 @@ const float BURN_AMT = ${f(WAR_LOOK.burn.amt)};
 const float DEAD_LO = ${f(WAR_LOOK.dead.lo)};
 const float DEAD_HI = ${f(WAR_LOOK.dead.hi)};
 const float DEAD_AMT = ${f(WAR_LOOK.dead.amt)};
-const float TCELL = ${f(TCELL)};
-const float TROWS = ${f(GROUND_CHUNK_L / TCELL)};
-const float TR_PROB = ${f(WAR_LOOK.trench.prob)};
-const float TR_AMP = ${f(WAR_LOOK.trench.amp)};
-const float TR_PER = ${f(WAR_LOOK.trench.period)};
-const float TR_ZS = ${f(TZS)};
 const float KP = ${f(KP)};
 const float KINV = ${f(KINV)};
 // yerel y (p.y) ile tekrar eden desenlerin birim açısal hızı: katları parça boyunu tam böler, desen parça ek yerinde kesilmez
@@ -629,12 +616,16 @@ void main() {
   float hasP = step(0.5, ptype);
   vec2 lo = vec2(PB.r, PB.b) * 2.0;
   vec2 hi = vec2(PW - PB.g * 2.0, PL - PB.a * 2.0);
-  vec2 inr = smoothstep(lo - 0.03, lo + 0.03, cuv) * (1.0 - smoothstep(hi - 0.03, hi + 0.03, cuv));
+  // el ile sürülmüş tarla: kenarı hafif dalgalı, köşeleri yuvarlak (cetvelle çizilmiş dikdörtgen değil)
+  vec2 cw = cuv + (n1.rg - 0.5) * 0.9 + (n2.rg - 0.5) * 0.35;
+  vec2 cq0 = abs(cw - (lo + hi) * 0.5) - (hi - lo) * 0.5 + 1.1;
+  float fsd = length(max(cq0, 0.0)) + min(max(cq0.x, cq0.y), 0.0) - 0.85;
+  float inr = 1.0 - smoothstep(-0.16, 0.10, fsd);
   float fgate = hasP * smoothstep(BEACH + 1.0, BEACH + 2.2, d);
-  float fMask = inr.x * inr.y * fgate;
+  float fMask = inr * fgate;
   vec2 q = cuv - lo;
   float tone = PA.g;
-  float rowC = PA.b > 0.5 ? q.x : q.y;
+  float rowC = (PA.b > 0.5 ? q.x : q.y) + (n1.g - 0.5) * 0.9;
   float fr = 0.5 + 0.5 * cos(rowC * (6.2831853 / ROW_P));
   float tv = 0.88 + 0.24 * tone;
   float w1 = 1.0 - clamp(abs(ptype - 1.0), 0.0, 1.0);
@@ -670,10 +661,8 @@ void main() {
   vec3 fcol = c1 * w1 + c2 * w2 + c3 * w3 + c4 * w4 + c5 * w5;
   fcol *= 0.90 + 0.18 * n1.r + (n3.g - 0.5) * 0.10;
   // parsel kenarı: hafif koyulaşma ve çevresinde çit/ağaçlık şeridi
-  vec2 dq = min(cuv - lo, hi - cuv);
-  fcol *= 0.80 + 0.20 * smoothstep(0.0, 0.22, min(dq.x, dq.y));
-  float od2 = max(max(lo.x - cuv.x, cuv.x - hi.x), max(lo.y - cuv.y, cuv.y - hi.y));
-  float hedge = (1.0 - smoothstep(0.04, 0.20, od2)) * (1.0 - inr.x * inr.y) * fgate;
+  fcol *= 0.80 + 0.20 * smoothstep(0.0, 0.35, -fsd);
+  float hedge = (1.0 - smoothstep(0.04, 0.30, fsd)) * (1.0 - inr) * fgate;
   // Bozkır'da çit yok, tarla sınırı kuru ot
   land = mix(land, mix(mix(C_HEDGE, C_MAKI_DARK, n3.r), C_DEAD_B, ST * 0.8), hedge * mix(0.85, 0.6, ST));
   land = mix(land, fcol, fMask);
@@ -1030,30 +1019,6 @@ void main() {
   burnCol = mix(burnCol, C_ASH, ST * 0.35);
   col = mix(col, burnCol, bn * BURN_AMT * warK);
 
-  // siper/hendek hatları: 20 x 20 birimlik hücrede olasılıkla tek zikzaklı hat (koyu ince çizgi + açık toprak sırtı)
-  float trRow = floor(p.y / TCELL);
-  vec2 tk = vec2(floor(p.x / TCELL), trRow + TROWS * kk);
-  if (hash12(tk + 3.7) < TR_PROB) {
-    float t1 = hash12(tk + 11.3);
-    float t2 = hash12(tk + 29.9);
-    float t3 = hash12(tk + 53.1);
-    float tx0 = floor(p.x / TCELL) * TCELL + 1.5 + 4.0 * t1;
-    float tx1 = tx0 + 8.0 + 6.0 * t2;
-    float tcy = trRow * TCELL + 4.0 + 12.0 * t3;
-    float zig = TR_AMP * (abs(fract((p.x + t1 * 7.0) / TR_PER) - 0.5) * 4.0 - 1.0);
-    float tdy = p.y - (tcy + 0.9 * sin(p.x * 0.11 + t2 * 6.0) + zig);
-    float tdn = abs(tdy) * TR_ZS;
-    float tspan = smoothstep(tx0, tx0 + 0.8, p.x) * (1.0 - smoothstep(tx1 - 0.8, tx1, p.x));
-    float topen = landW * smoothstep(BEACH + 3.0, BEACH + 5.0, d) * (1.0 - fMask) * (1.0 - vil * 0.8) * (1.0 - road) * (1.0 - plaza) * (1.0 - featMask);
-    float tw = 0.09 + 0.03 * n3.g;
-    float tbw = tdy > 0.0 ? 0.52 : 0.30;
-    float tline = 1.0 - smoothstep(tw, tw + 0.06, tdn);
-    float tberm = smoothstep(tw + 0.02, tw + 0.14, tdn) * (1.0 - smoothstep(tbw * 0.55, tbw, tdn)) * (0.7 + 0.3 * n2.r);
-    col = mix(col, C_BERM * (0.85 + 0.30 * n3.g), tberm * tspan * topen * 0.7);
-    // Bozkır: açık zeminde simsiyah zikzak çizgi kırık doku gibi görünüyordu; yarı koyulukta
-    col = mix(col, C_TRENCH, tline * tspan * topen * 0.92 * warK);
-  }
-
   // bomba kraterleri: seyrek ama büyük (çap ~3-7); koyu çukur, açık püskürme halkası/ışınları, çevresinde yanık is hâlesi, yanında uydu kraterler
   float crDeep;
   vec4 cf = craterField(p, kk, (n1.rg - 0.5) * 0.9, (n2.r - 0.5) * 0.30 + (n3.g - 0.5) * 0.12, crDeep);
@@ -1061,7 +1026,7 @@ void main() {
   col = mix(col, C_SOOT * (0.85 + 0.30 * n3.g), cf.w * CR_SOOT * cg * warK);
   col = mix(col, C_EJECTA * (0.85 + 0.30 * n2.r), cf.z * CR_EJECTA * cg);
   col = mix(col, C_EJECTA * 1.15, cf.y * 0.55 * cg);
-  vec3 pitCol = mix(C_CRATER * (1.35 + 0.3 * n3.g), C_TRENCH, crDeep);
+  vec3 pitCol = mix(C_CRATER * (1.35 + 0.3 * n3.g), C_PIT, crDeep);
   col = mix(col, pitCol, cf.x * CR_PIT * cg);
 
   // ------------------------------------------------ deniz tabanı ile birleştir

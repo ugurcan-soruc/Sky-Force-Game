@@ -1,11 +1,6 @@
-"""Kireçtaşı kaya (oyun adı: rock_1..3). Köşeli, yüzlü; üst yüzler açık (#b9b2a2), yanlar koyu (#a39c8c) ve yatay katman bantlı.
+"""Kireçtaşı kaya (oyun adı: rock_1..3). Yağmurun yuvarladığı blok; üst açık, yanlar koyu damarlı, renkler köşe boyası.
 rock_1: tek blok, rock_2: yassı levha, rock_3: 2-3 taşlı küme. Yükseklik ~0.6."""
-import math
-import random
-
-import lib
-from dekor_ortak import begin, finish, tas, boya, noise3
-from mathutils import Vector
+from dekor_ortak import begin, dogal, finish, kaya_rengi, tas
 
 NAME = 'KAYA'
 
@@ -21,23 +16,7 @@ VARYANTLAR = {
 def build(variant=1):
     ad, col, rt = begin(NAME, variant)
     cfg = VARYANTLAR[variant]
-    nf = noise3(random.Random(cfg['seed']), k=4, fmin=2, fmax=5)
-    m_acik = lib.mat('dk_kaya_acik', '#b9b2a2', rough=0.92)
-    m_koyu = lib.mat('dk_kaya_koyu', '#a39c8c', rough=0.95)
-    parts = []
-
-    def renk(c, n):
-        # üst yüzler çoğunlukla açık (yüze göre değişen koyu lekeler), yanlar koyu; yanlarda yatay tabaka bantları
-        g = nf(Vector((c.x, c.y, c.z)) * 2.0)
-        if n.z > 0.6:
-            return 1 if g > 0.35 else 0
-        if n.z > 0.25:
-            return 0 if g > -0.1 else 1
-        return int(c.z / 0.14 + g * 1.5 + 10) % 2 if g > -0.3 else 1
-
-    for i, (x, y, rad, zt, yaw, sd, npts) in enumerate(cfg['tas']):
-        ob = tas(f'tas{i}', (x, y, rad[2] * 0.35), rad, [m_acik, m_koyu], col, rt, sd, npts=npts, zmin=0.0, ztop=zt, yaw=yaw,
-                 aralik=(0.62, 1.0))
-        boya(ob, renk)
-        parts.append(ob)
-    return finish(ad, rt, parts)
+    P = [tas(f'tas{i}', (x, y, rad[2] * 0.35), rad, None, col, rt, sd, npts=npts, zmin=-0.05, ztop=zt, yaw=yaw, aralik=(0.62, 1.0))
+         for i, (x, y, rad, zt, yaw, sd, npts) in enumerate(cfg['tas'])]
+    renk = kaya_rengi(('#857e6f', '#c4bdac', '#7d8058'), 1.9, cfg['seed'], yosun=0.98, yosun_k=0.6)
+    return finish(ad, rt, [dogal('kaya', P, col, rt, 0.03, 0.09, 2.2, renk, ucgen=2400, tur=4, solma=0.09)])

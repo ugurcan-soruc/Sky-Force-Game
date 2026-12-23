@@ -1,55 +1,58 @@
-"""Ekskavatör (oyun adı: excavator, Bölüm 4, kara). Paletli şasi, üstünde dönen kabin ve karşı ağırlık,
-öne uzanan iki parçalı eklemli kol ve dişli kepçe; kolun hidrolik pistonları, kabin yanında Öz çekirdeği.
-Zemin z=0. Burun (kepçe) +f. ~8 m boy."""
-import lib
-from askeri_ortak import axle, cyl, seam, slats
-from boss_ortak import box, tube
-from dusman_gorunum import kara_mats
+"""Ekskavatör (oyun adı: excavator, Bölüm 4, kara). 20 tonluk paletli ekskavatör: pabuçlu paletler, yuvarlak karşı ağırlık,
+solda camlı kabin, kaz boynu bom, hidrolik silindirler, dişli kepçe. Sarı boya. Zemin z=0, kepçe +f. ~9 m boy."""
+import math
+
+from b4_ortak import Kit
 
 NAME = 'EKSKAVATOR'
 
 
 def build(offset=(0, 0, 0)):
-    col = lib.fresh_collection('EN_' + NAME)
-    rt = lib.root(NAME, col)
-    M = kara_mats()
-    body, body2, shade, dark, metal, steel, accent, lamp, core, red = (
-        M[k] for k in ('body', 'body2', 'shade', 'dark', 'metal', 'steel', 'accent', 'lamp', 'core', 'red'))
-    parts = []
-    # paletler
+    k = Kit(NAME, offset, seed=7)
     for s in (1, -1):
-        x = 1.30 * s
-        parts.append(lib.loft(f'palet_{s}', [
-            (2.0, x, 0.42, 0.40, 0.20, 4.0), (1.7, x, 0.42, 0.42, 0.42, 4.0),
-            (-1.7, x, 0.42, 0.42, 0.42, 4.0), (-2.0, x, 0.42, 0.40, 0.20, 4.0)], dark, col, rt, n=10, sharp=40))
-        for k, f in enumerate((-1.3, -0.45, 0.45, 1.3)):
-            parts.append(axle(f'makara_{s}_{k}', 1.70 * s, 1.76 * s, f, 0.40, 0.24, metal, col, rt, n=8))
-    parts.append(box('alt_sasi', -0.85, 0.85, -1.3, 1.3, 0.55, 0.95, shade, col, rt))
-    parts.append(cyl('doner_tabla', 0, 0, 0.95, 1.10, 1.05, metal, col, rt, n=16))
-    # üst yapı: kabin (sol önde), motor bölmesi, karşı ağırlık (arkada)
-    parts.append(box('ust_govde', -1.25, 1.25, -1.9, 1.0, 1.10, 2.05, body, col, rt))
-    parts.append(box('karsi_agirlik', -1.30, 1.30, -2.45, -1.6, 1.10, 2.10, body2, col, rt))
-    parts += slats('motor_izgara', -0.9, 0.9, -1.5, -0.4, 2.06, 5, dark, col, rt, h=0.05, fill=0.5)
-    parts.append(box('kabin', -1.20, -0.15, 0.1, 1.35, 2.05, 3.10, body2, col, rt, shrink_f1=0.92))
-    parts.append(seam('kabin_cam', -1.15, -0.20, 1.30, 1.37, 2.75, dark, col, rt, h=0.50))
-    parts.append(seam('serit', -1.27, 1.27, -2.45, 1.0, 1.55, accent, col, rt, h=0.12))
-    parts.append(tube('egzoz', [(0.8, -1.2, 2.05), (0.8, -1.2, 2.75)], 0.08, metal, col, rt, n=6))
-    # eklemli kol: bom (yukarı-ileri) + ön kol (aşağı-ileri) + kepçe
-    b0, b1, b2 = (0.35, 0.9, 1.6), (0.35, 3.5, 3.6), (0.35, 5.6, 1.5)
-    parts.append(tube('bom', [b0, b1], [0.30, 0.24], accent, col, rt, n=6))
-    parts.append(tube('on_kol', [b1, b2], [0.22, 0.18], accent, col, rt, n=6))
-    parts.append(tube('piston_bom', [(0.35, 0.9, 1.15), (0.35, 2.6, 3.0)], 0.10, steel, col, rt, n=6))
-    parts.append(tube('piston_kol', [(0.35, 3.0, 3.95), (0.35, 5.0, 2.3)], 0.09, steel, col, rt, n=6))
-    parts.append(axle('mafsal', 0.05, 0.65, b1[1], b1[2], 0.20, metal, col, rt, n=8))
-    parts.append(box('kepce', -0.30, 1.0, 5.3, 6.3, 0.35, 1.55, dark, col, rt, shrink_f1=0.7))
-    for k in range(5):
-        x = -0.15 + k * 0.27
-        parts.append(box(f'dis_{k}', x - 0.06, x + 0.06, 6.2, 6.6, 0.30, 0.45, steel, col, rt, shrink_f1=0.3))
-    parts.append(cyl('cekirdek_cerceve', 0.7, 0.3, 2.05, 2.20, 0.32, dark, col, rt, n=10))
-    parts.append(lib.sphere('cekirdek', (0.7, 0.3, 2.24), 0.24, core, col, rt, seg=8, rings=4, scale=(1, 1, 0.6)))
-    parts.append(lib.sphere('lamba', (-0.7, 0.7, 3.15), 0.08, red, col, rt, seg=6, rings=3))
-    parts.append(lib.sphere('far', (-0.5, 1.38, 2.3), 0.10, lamp, col, rt, seg=6, rings=3))
-    gov = lib.join(parts, NAME + '_govde')
-    gov.parent = rt
-    rt.location = lib.F(*offset)
-    return {'tris': lib.tris([gov]), 'dims': lib.dims(rt)}
+        k.palet(.95 * s, 1.70 * s, -2.1, 2.1, .88, .27)
+    k.box(-1.0, 1.0, -.9, .9, .40, .92, 'koyu', .06)
+    k.cyl(0, 0, .9, 1.10, .85, 'siyah', 20)
+    # üst yapı: yuvarlak karşı ağırlık, motor kaputu, yan dolaplar
+    ark = [(1.42 * math.cos(a), -1.35 - 1.10 * math.sin(a)) for a in [math.pi * i / 10 for i in range(11)]]
+    k.plan(ark + [(-1.42, -1.1), (1.42, -1.1)], 1.12, 2.10, 'koyu', .08)
+    k.box(-1.40, 1.40, -1.15, .35, 1.10, 1.98, 'sari', .07)
+    k.box(.42, 1.40, .30, 1.15, 1.10, 1.78, 'sari', .07)
+    k.box(-1.0, 1.05, -1.75, -.35, 1.98, 2.16, 'sari', .06)
+    k.izgara(-.85, .15, -1.6, -.5, 2.15, 6)
+    k.tube([(.72, -1.2, 2.1), (.72, -1.2, 2.62), (.72, -1.32, 2.72)], .085, 'pas', 8)
+    k.korkuluk([(1.32, .28, 1.98), (1.32, -.4, 1.98), (1.32, -1.0, 1.98)], .42, 'koyu', .025)
+    # kabin: camlı, eğik ön
+    k.prof([(-.25, 1.12), (1.30, 1.12), (1.38, 1.75), (1.12, 2.95), (-.15, 3.0), (-.25, 2.8)], -1.38, -.42, 'cam', .04)
+    k.prof([(-.28, 2.92), (1.16, 2.88), (1.10, 3.05), (-.2, 3.1)], -1.42, -.38, 'koyu', .04)
+    k.prof([(-.27, 1.10), (1.34, 1.10), (1.40, 1.62), (-.27, 1.62)], -1.41, -.39, 'sari', .04)
+    for x in (-1.40, -.40):
+        for a, b in (((1.40, 1.6), (1.13, 2.95)), ((-.24, 1.6), (-.20, 2.95)), ((.45, 1.6), (.45, 2.95))):
+            k.tube([(x, *a), (x, *b)], .04, 'koyu', 4)
+    k.izgara(-1.2, -.6, .1, .8, 3.08, 4)
+    for x in (-1.2, -.6):
+        k.box(x - .09, x + .09, 1.1, 1.2, 3.02, 3.16, 'lamba', .02)
+    # kaz boynu bom + ön kol + kepçe
+    k.prof([(.55, 1.45), (.95, 1.30), (2.1, 2.75), (3.65, 3.42), (3.72, 3.72), (3.45, 3.80), (1.75, 3.30), (.6, 1.95)], -.10, .32, 'sari', .04)
+    k.prof([(3.05, 4.05), (3.35, 4.12), (3.85, 3.70), (5.55, 1.75), (5.40, 1.55), (5.2, 1.6), (3.45, 3.35)], -.05, .27, 'sari', .035)
+    k.axle(-.17, .39, 3.58, 3.60, .16, 'koyu', 12)
+    k.axle(-.12, .34, 5.40, 1.68, .13, 'koyu', 12)
+    for x in (-.22, .44):
+        k.piston((x, 1.0, 1.35), (x, 2.35, 3.15), .10)
+    k.piston((.11, 1.95, 3.45), (.11, 3.12, 4.05), .10)
+    k.piston((.11, 3.6, 4.0), (.11, 5.0, 2.55), .08)
+    k.tube([(.11, 5.0, 2.55), (.11, 5.55, 2.1), (.11, 5.75, 1.75)], .06, 'celik', 6)
+    k.prof([(5.35, 1.75), (5.85, 1.78), (6.25, 1.45), (6.38, .95), (6.20, .40), (5.95, .42), (6.10, .95), (5.95, 1.35), (5.7, 1.52), (5.4, 1.5)], -.52, .74, 'koyu', .03)
+    for x in (-.52, .70):
+        k.prof([(5.40, 1.72), (5.85, 1.76), (6.22, 1.42), (6.34, .95), (6.18, .42), (5.45, .70)], x, x + .05, 'koyu', 0)
+    for i in range(5):
+        k.prof([(6.25, .50), (5.92, .50), (5.75, .20), (6.05, .30)], -.50 + i * .28, -.38 + i * .28, 'celik', 0)
+    k.box(-.52, .74, 5.95, 6.60, .85, .98, 'koyu', .02)
+    # Öz
+    k.kutle((.72, -.05, 1.98), .46, lob=5, kok=5, uz=1.9, z=1.98)
+    k.goz((.72, -.05, 2.38), .25)
+    k.dokunac([(.6, .3, 2.2), (.35, 1.0, 2.35), (.42, 1.7, 3.05), (-.02, 2.4, 3.62), (.2, 3.1, 3.75)], .10)
+    k.dokunac([(1.0, -.2, 2.2), (1.5, -.1, 1.9), (1.55, .1, 1.2), (1.78, .4, .5)], .10)
+    k.dokunac([(.5, -.3, 2.3), (-.3, -.35, 2.3), (-1.2, -.6, 2.15), (-1.5, -.7, 1.4)], .09)
+    k.catlak(.5, 1.3, .3, 1.1, 1.79, n=2, r=.02)
+    return k.bitir()

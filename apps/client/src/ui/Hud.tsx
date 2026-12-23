@@ -494,7 +494,7 @@ export function MissionList({
         >
           <span className="m-star" aria-label={m.done ? "tamamlandı" : "tamamlanmadı"}>{m.done ? "★" : "☆"}</span>
           <span className="m-label">{m.label}</span>
-          <span className="m-prog mono">{m.progress}</span>
+          <span className="m-prog mono">{m.progress === 'tutuyor' || m.progress === 'bozuldu' ? '' : m.progress}</span>
         </motion.li>
       ))}
     </ul>

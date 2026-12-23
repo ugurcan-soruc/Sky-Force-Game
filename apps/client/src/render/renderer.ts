@@ -280,6 +280,10 @@ const BOSS_FLASH_DUR = 0.04;
 const BOSS_FLASH_GAP = 0.18;
 /** hava düşmanı gölge alfası (oyuncu ve kara için silhouette.ts varsayılanı) */
 const AIR_SHADOW_ALPHA = 0.3;
+/** oyuncu gölgesi biraz daha koyu: ağaç gölgelerinin arasında kaybolmasın */
+const PLAYER_SHADOW_ALPHA = 0.7;
+/** uçan birimin gölgesi zeminin bu kadar üstünde durur (ağaç tepeleri gölgeyi kesmesin) */
+const AIR_SHADOW_LIFT = 1.4;
 
 /** namlu ışığı ve drop havuz boyları */
 const MUZZLE_POOL = 8;
@@ -679,7 +683,7 @@ export class Renderer {
       m.layerMask = NORMAL_MASK | HANGAR_MASK;
     }
     // gölge: yuvarlak leke yerine uçağın üstten silueti
-    const sil = makeSilhouetteShadow(this.scene, `p_${id}`, this.player.root);
+    const sil = makeSilhouetteShadow(this.scene, `p_${id}`, this.player.root, PLAYER_SHADOW_ALPHA);
     if (sil) {
       this.playerShadow.dispose();
       this.playerShadow = sil;
@@ -2980,9 +2984,21 @@ export class Renderer {
     shadow.isVisible = true;
     // güneş yönünde yere düşen gölge: irtifa arttıkça uçaktan uzaklaşır
     const t = (air ? y : lift) / -SUN_DIR.y;
-    const gx = x + SUN_DIR.x * t;
-    const gz = z + SUN_DIR.z * t;
-    const gy = Math.max(0.02, coastHeight(gx, gz) + 0.05);
+    let gx = x + SUN_DIR.x * t;
+    let gz = z + SUN_DIR.z * t;
+    let gy = Math.max(0.02, coastHeight(gx, gz) + 0.05);
+    if (air) {
+      // gölge düz bir levha: kapladığı alandaki tümsek ve ağaç tepeleri kesmesin diye en yüksek noktanın üstüne serilir
+      const b = shadow.getBoundingInfo().boundingBox.maximum;
+      const rx = b.x * 0.8;
+      const rz = b.z * 0.8;
+      gy = Math.max(gy, coastHeight(gx - rx, gz), coastHeight(gx + rx, gz), coastHeight(gx, gz - rz), coastHeight(gx, gz + rz)) + AIR_SHADOW_LIFT;
+      gy = Math.min(gy, Math.max(0.02, y - 1));
+      // yükselen gölge güneş ışını boyunca uçağa yaklaşır
+      const k = (y - gy) / -SUN_DIR.y;
+      gx = x + SUN_DIR.x * k;
+      gz = z + SUN_DIR.z * k;
+    }
     shadow.position.set(gx, gy, gz);
     const sil = shadow.name.startsWith('shadow_');
     // siluet gölge gerçek boyutta kalır (hafif küçülür); leke gölge irtifayla belirgin küçülür

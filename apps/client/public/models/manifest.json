@@ -1091,6 +1091,28 @@
         "file": "decor/hazel_harvest_1.glb",
         "source": "hazel_harvest_1_blender.glb"
       }
+    ],
+    "tunnel_ridge": [
+      {
+        "file": "decor/tunnel_ridge_1.glb",
+        "source": "tunnel_ridge_1_blender.glb"
+      },
+      {
+        "file": "decor/tunnel_ridge_2.glb",
+        "source": "tunnel_ridge_2_blender.glb"
+      }
+    ],
+    "road_cut": [
+      {
+        "file": "decor/road_cut_1.glb",
+        "source": "road_cut_1_blender.glb"
+      }
+    ],
+    "tunnel_ridge_end": [
+      {
+        "file": "decor/tunnel_ridge_end_1.glb",
+        "source": "tunnel_ridge_end_1_blender.glb"
+      }
     ]
   }
 }

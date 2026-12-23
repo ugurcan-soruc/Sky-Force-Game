@@ -92,12 +92,14 @@
       {
         "kind": "aqueduct",
         "at": 569,
-        "x": 7.5
+        "x": 7.5,
+        "rot": 3.1416
       },
       {
         "kind": "monastery",
-        "at": 580,
-        "x": 7
+        "at": 582,
+        "x": 7,
+        "rot": 3.1416
       },
       {
         "kind": "fire_tower",

@@ -3,6 +3,7 @@ import type { AssetContainer } from '@babylonjs/core/assetContainer';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader';
 import type { Material } from '@babylonjs/core/Materials/material';
+import { MaterialPluginBase } from '@babylonjs/core/Materials/materialPluginBase';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
@@ -1245,6 +1246,9 @@ export type DecorKind =
   | 'log_pile'
   | 'fire_tower'
   | 'switchyard'
+  | 'tunnel_ridge'
+  | 'tunnel_ridge_end'
+  | 'road_cut'
   | 'dam_rockfill'
   | 'dam_arch'
   | 'cable_wreck'
@@ -1329,14 +1333,14 @@ const DECOR_FIT: Record<DecorKind, { height?: number; length?: number }> = {
   cable_pylon: { length: 12 },
   mine_tower: { length: 8 },
   tea_factory: { length: 8 },
-  mine_adit: { length: 9 },
+  mine_adit: { length: 14 },
   coal_cart: { length: 6.5 },
   coal_pier: { length: 12 },
   tea_hill: { length: 13 },
   tea_harvest: { length: 4.2 },
   tea_cableway: { length: 9 },
-  tunnel_portal: { length: 14 },
-  viaduct: { length: 12 },
+  tunnel_portal: { length: 13 },
+  viaduct: { length: 12.1 },
   hazel_harvest: { length: 6 },
   paraglider: { length: 2.8 },
   twin_mosque: { length: 6.5 },
@@ -1345,6 +1349,10 @@ const DECOR_FIT: Record<DecorKind, { height?: number; length?: number }> = {
   log_pile: { length: 4 },
   fire_tower: { length: 4 },
   switchyard: { length: 7 },
+  // 36 m = 12 birim: viyadükle aynı ölçek, 12 birimde bir dizilir
+  tunnel_ridge: { length: 52 / 3 },
+  tunnel_ridge_end: { length: 52 / 3 },
+  road_cut: { length: 16 },
   dam_rockfill: { length: 20 },
   dam_arch: { length: 22 },
   cable_wreck: { length: 10 },
@@ -1474,6 +1482,21 @@ async function textureLuminance(tex: BaseTexture): Promise<number | null> {
   }
 }
 
+/** Pişirilen köşe renkli dekorun (kaya, dağ) öz ışığı: emissive köşe rengiyle çarpılır, gölgeli yanlar kararmaz ama tek renge de boyanmaz. */
+class VertexGlowPlugin extends MaterialPluginBase {
+  constructor(material: PBRMaterial) {
+    // katsayı malzemenin metadata'sında: taban kurucu `getCustomCode`u alt sınıf alanları atanmadan çağırır
+    super(material, 'VertexGlow', 210, undefined, true, true);
+  }
+  override getClassName(): string {
+    return 'VertexGlowPlugin';
+  }
+  override getCustomCode(type: string): Record<string, string> | null {
+    if (type !== 'fragment') return null;
+    return { CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION: `#if defined(VERTEXCOLOR) || defined(INSTANCESCOLOR)\nfinalEmissive += vColor.rgb * ${Number(this._material.metadata?.vertexGlow ?? 0).toFixed(4)};\n#endif` };
+  }
+}
+
 /**
  * GLB dekorun kendi PBR malzemesi ortam dokusu olmadan (yalnızca güneş + gök ışığı) tepeden çok koyu
  * pişiyordu. Metalikliği kapat, dokuyu ölçüp model başına tek kazançla hedef parlaklığa çek ve
@@ -1532,7 +1555,17 @@ async function brightenDecorVariant(meshes: Mesh[], light = 1, live = false): Pr
     mat.roughness = Math.max(mat.roughness ?? 1, 0.75);
     const leafy = LEAFY.test(mat.name);
     // canlı LOD'da köşe renkli malzemenin emissive'i yok: pişmiş hâldeki emissive payı kadar açılır
-    const g = (leafy ? gLeaf : gSolid) * light * (vcol.has(mat) ? DECOR_LIGHT.liveVcolBoost : 1);
+    const g = (leafy ? gLeaf : gSolid) * light * (vcol.has(mat) && live ? DECOR_LIGHT.liveVcolBoost : 1);
+    if (vcol.has(mat) && !live) {
+      // eteği saydamlaşan kaya/dağ: kendi arka yüzleri öne çıkmasın diye derinlik de yazılır
+      if (mat.needAlphaBlending() || /etek/.test(mat.name)) {
+        mat.transparencyMode = PBRMaterial.PBRMATERIAL_ALPHABLEND;
+        mat.forceDepthWrite = true;
+        for (const m of meshes) if (m.material === mat) m.hasVertexAlpha = true;
+      }
+      mat.metadata.vertexGlow = L.solidEmissive * g;
+      new VertexGlowPlugin(mat);
+    }
     const tint = leafy ? L.leafTint : [1, 1, 1];
     const c = new Color3(mat.albedoColor.r * tint[0]! * g, mat.albedoColor.g * tint[1]! * g, mat.albedoColor.b * tint[2]! * g);
     mat.albedoColor = c;

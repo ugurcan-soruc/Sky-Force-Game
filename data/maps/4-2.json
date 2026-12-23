@@ -112,12 +112,14 @@
       {
         "kind": "mine_adit",
         "at": 262,
-        "x": -9.5
+        "x": -8.5,
+        "rot": 3.1416
       },
       {
         "kind": "mine_adit",
         "at": 375,
-        "x": 9.5
+        "x": 8.5,
+        "rot": 3.1416
       },
       {
         "kind": "mine_tower",
@@ -127,7 +129,8 @@
       {
         "kind": "mine_adit",
         "at": 500,
-        "x": 9.5
+        "x": 8.5,
+        "rot": 3.1416
       },
       {
         "kind": "mine_tower",
@@ -161,8 +164,9 @@
       },
       {
         "kind": "mine_adit",
-        "at": 599,
-        "x": -6.7
+        "at": 601,
+        "x": -6.7,
+        "rot": 3.1416
       },
       {
         "kind": "switchyard",

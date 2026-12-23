@@ -69,7 +69,7 @@ MODELS = (
     ('howitzer_base', 'dusman_topcu_batarya'),
     ('substation', 'dusman_trafo_kale'),
     ('ace_fighter', 'dusman_kirlangic'),
-    # Bölüm 4 "Orman-Dağ" (yalnız assets/raw'a üretilir; oyuna eklenmedi, manifest'e girmez)
+    # Bölüm 4 "Orman-Dağ" (ortak parçalar: b4_ortak.py)
     ('leaf_drone', 'dusman_yaprak'),
     ('fire_plane', 'dusman_yangin'),
     ('cable_cabin', 'dusman_teleferik'),
@@ -176,6 +176,10 @@ MODELS = (
     ('dam_arch_1', 'dekor_karadeniz_yer:22'),
     ('cable_wreck_1', 'dekor_karadeniz_yer:23'),
     ('yayla_herd_1', 'dekor_karadeniz_yer:24'),
+    ('tunnel_ridge_1', 'dekor_karadeniz_yer:25'),
+    ('tunnel_ridge_2', 'dekor_karadeniz_yer:26'),
+    ('tunnel_ridge_end_1', 'dekor_karadeniz_yer:28'),
+    ('road_cut_1', 'dekor_karadeniz_yer:27'),
 )
 
 

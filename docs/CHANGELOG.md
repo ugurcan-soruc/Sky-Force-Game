@@ -1,5 +1,20 @@
 # Değişiklikler
 
+## Bölüm 4 düşman modelleri, dış çizgi ve ayarlar kartı (2026-12-23)
+
+- **Bölüm 4'ün 12 modeli yeniden yapıldı** (7 düşman, 5 boss; `tools/blender/b4_ortak.py` ortak parçaları): gerçek araç fotoğraflarına bakılarak pahlı kenar, palet, piston, ızgara, kafes direk ve Öz istilası eklendi. Bu modeller artık `pisir.py` listesinde: kir, gölge ve aşınma dokusu pişirilir (önceden düz renkti). Boyalar alacakaranlık ve fırtınada ormandan ayrışsın diye aydınlatılır.
+- **Yaprak dronu** yeşilden kuru yaprak rengine döndü; çayırda görünmüyordu.
+- **Dış çizgi:** alacakaranlık ve fırtına havasında düşmanların kırmızı dış çizgisi ince koyu çizgi oldu (`atmosphere.ts` `enemyOutline`). Aynı havayı kullanan diğer bölümler de değişti.
+- **Maden girişleri** (4-2) 9 birimden 14 birime büyüdü (`DECOR_FIT`, `PROP_HALF`) ve ağızları oyuncuya döndü.
+- **Kayalar yapılara binmez:** küçük kaya geçişi yalnız kayanın merkezine bakıyordu, yassı modeller 8 birime yayılıp evlerin altına giriyordu. Kaya artık ev, yapı, üs, tarla, ray ve suya sığana kadar küçülür ya da konmaz (`terrain.ts` `rockFit`); evler de kıyı kayalıklarına binmez. Bütün bölümlerde geçerli.
+- **Zikzak siper çizgileri** zeminden kaldırıldı; çatlak gibi okunuyordu.
+- **Eğitim:** ilk görevin sonuna AYARLAR kartı eklendi; duraklatma düğmesini gösterir. Güçlendirme ve onarım bölgesi kartları, kutu ekranda tam görünür halde 1 saniye durunca açılır.
+- **4-1 Bolu Dağı:** tünelin üstü artık uzun bir dağ sırtı (`tunnel_ridge`, `tunnel_ridge_end`), yolun iki yanı yüksek yamaçlı (`road_cut`). Yol parçalarının altındaki zemin düzlenir (`terrain.ts` `roads`), parça sınırında kesilmez (`LONG_KINDS`). Viyadük komşu yoldan 2 birim yüksekte kalıyordu, aynı hizaya indi.
+- **Doğal kaya ve dağlar:** kaya, uçurum, sırt ve yapı kayaları köşe boyalı yumuşak yüzey (`dekor_ortak.py` `dogal`); etekleri zemine saydamlaşarak karışır (`etek_alfa`). Tarla kenarları dalgalı.
+- **Eskitme:** Karadeniz yapılarına is, yağmur akıntısı, pas, yosun ve toprak (`kirlet`); maden ağzının önüne kömür tozu ve döküntü. 4-6 manastırı ve su kemeri oyuncuya döndü.
+- **Uçak gölgesi** zemindeki tümseklerde kesilmiyor (`placeShadow`); oyuncununki biraz daha koyu.
+- Görev listesinde "tutuyor / bozuldu" yazısı kalktı. 4-1 metninde yaprak dronları "kuru yaprak" oldu.
+
 ## Kademe düğmesi, kalabalık Zor/Kâbus ve eğitim kartları (2026-12-23)
 
 - **Kademe düğmesi:** ana menüde GÖREVE BAŞLA'nın solunda; dokundukça Normal → Zor → Kâbus. Görev düğmesi o kademede açık olup henüz bitirilmemiş ilk haritayı gösterir (`Controller.menuMap`); hiç açık harita yoksa kilitlenir ve nedeni yazar. Zor ve Kâbus'ta görev bandında ve puanın üstünde kademe adı görünür.

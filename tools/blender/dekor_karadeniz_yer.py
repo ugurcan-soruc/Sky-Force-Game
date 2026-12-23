@@ -19,14 +19,17 @@
   22 dam_arch      yüksek ince beton kemer baraj, orifisler                (4-10 Deriner)
   23 cable_wreck   devrik teleferik direği, düşmüş kabin                   (4-9)
   24 yayla_herd    otlayan inekler, çit, ot yığını                         (4-7)
+  25-26 tunnel_ridge tünelin üstündeki dağ sırtı parçası (12 birimde bir) (4-1)
+  28 tunnel_ridge_end sırtın toprağa alçalan ucu (rot 0: ekranın üstüne doğru) (4-1)
+  27 road_cut      iki yanı yüksek yamaçlı otoyol yarması (12 birimde bir)  (4-1)
 Metre ölçeğinde; ön = -y (ekranın altı)."""
 import math
 import random
 
-from mathutils import Matrix
+from mathutils import Matrix, Vector, noise as mnoise
 
 import lib
-from dekor_ortak import begin, bitir, blob, blok, boya, cubuk, donel, kafes, sweep, tas
+from dekor_ortak import begin, bitir, blob, blok, boya, boya_kose, cubuk, dogal, dokuntu, donel, etek_alfa, gecis, grlt, kafes, kaya_rengi, sweep, tas, _onalti
 from dekor_karadeniz import _besik, _kirma4
 
 NAME = 'KARADENIZYER'
@@ -48,9 +51,8 @@ def M(k):
 
 def _kayalar(P, liste, col, rt, tohum):
     rnd = random.Random(tohum)
-    for i, (x, y, rx, ry, rz) in enumerate(liste):
-        ob = tas(f'kaya{i}', (x, y, 0), (rx, ry, rz), [M('kaya'), M('kaya_a'), M('yosun')], col, rt, rnd.randrange(999), npts=60)
-        P.append(boya(ob, lambda c, n: 2 if n.z > 0.72 else (1 if n.z > 0.25 else 0)))
+    T = [tas(f'kaya{i}', (x, y, 0), (rx, ry, rz), None, col, rt, rnd.randrange(999), npts=60, zmin=-1) for i, (x, y, rx, ry, rz) in enumerate(liste)]
+    P.append(dogal('kayalar', T, col, rt, .45, 1.3, .16, kaya_rengi(('#5f5e57', '#a3a094', '#4f6a38'), .15, tohum, yosun=.68, etek=2.), ucgen=8000, tur=6, solma=1.6))
 
 
 def _kemer(name, cx, y, r, dik, kal, m, col, rt, z=0.0, n=10, disa=1.0):
@@ -104,7 +106,14 @@ def _galeri(c, r):
     P.append(blok('boyunduruk', (-2.2, 2.2), (-2.25, -1.75), (3.2, 3.6), M('ahsap'), c, r))
     _ray(P, 0, -8.0, -.9, c, r)
     _araba(P, 0, -5.4, c, r, 9)
-    P.append(blob('yigin', (-5.4, -4.6, 0), (2.6, 2.4, 1.9), M('komur'), c, r, 5, seg=11, rings=6, gurultu=.16, kose=.08, zmin=0.))
+    # kömür yığını, ağızdan taşan kömür tozu ve etrafa saçılmış iri parçalar
+    P.append(dokuntu('toz', -.6, -5.2, 8.4, 5.2, .06, '#34312d', '#6b6048', c, r, 4))
+    P.append(dokuntu('yigin', -5.0, -4.6, 3.0, 2.7, 1.9, '#1b1a1b', '#34302c', c, r, 5))
+    rnd = random.Random(8)
+    for i in range(34):
+        a, d = rnd.uniform(0, 6.28), rnd.uniform(.5, 1.) ** .5
+        b = rnd.uniform(.14, .36)
+        P.append(tas(f'parca{i}', (-1.5 + 6.6 * d * math.cos(a), -5 + 3.6 * d * math.sin(a), .1), (b, b, b * .8), M('komur' if i % 3 else 'kaya'), c, r, i, npts=9))
     return P
 
 
@@ -246,17 +255,17 @@ def _tunel(c, r):
 
 
 def _viyaduk(c, r):
-    # parça boyu 36 m; art arda dizilince kesintisiz
+    # parça boyu 36 m; art arda dizilince kesintisiz. Ayak 0'da biter: oyun modeli en alt noktasından oturtur, daha derin ayak tabliyeyi komşu yoldan yükseltir
     P = []
     for i, x in enumerate((-5.6, 5.6)):
-        P.append(blok(f'kiris{i}', (x - 2.4, x + 2.4), (-18, 18), (2.6, 4.6), M('beton_k'), c, r))
-        P.append(blok(f'tabliye{i}', (x - 4.4, x + 4.4), (-18, 18), (4.6, 5.2), M('beton'), c, r))
+        P.append(blok(f'kiris{i}', (x - 2.4, x + 2.4), (-18.15, 18.15), (2.6, 4.6), M('beton_k'), c, r))
+        P.append(blok(f'tabliye{i}', (x - 4.4, x + 4.4), (-18.15, 18.15), (4.6, 5.2), M('beton'), c, r))
         _yolserit(P, x - 3.7, x + 3.7, -18, 18, 5.4, c, r, f'yol{i}')
         for s in (-1, 1):
-            P.append(blok(f'bariyer{i}{s}', (x + s * 4.1 - .2, x + s * 4.1 + .2), (-18, 18), (5.2, 6.2), M('cizgi'), c, r))
-        P.append(blok(f'ayak{i}', (x - 1.5, x + 1.5), (-1.3, 1.3), (-6, 2), M('beton'), c, r))
+            P.append(blok(f'bariyer{i}{s}', (x + s * 4.1 - .2, x + s * 4.1 + .2), (-18.15, 18.15), (5.2, 6.2), M('cizgi'), c, r))
+        P.append(blok(f'ayak{i}', (x - 1.5, x + 1.5), (-1.3, 1.3), (0, 2), M('beton'), c, r))
         P.append(blok(f'baslik{i}', (x - 3.4, x + 3.4), (-1.6, 1.6), (1.6, 2.6), M('beton'), c, r))
-        P.append(blok(f'temel{i}', (x - 2.6, x + 2.6), (-2.6, 2.6), (-6, .3), M('beton_k'), c, r))
+        P.append(blok(f'temel{i}', (x - 2.6, x + 2.6), (-2.6, 2.6), (0, .3), M('beton_k'), c, r))
     return P
 
 
@@ -469,7 +478,7 @@ def _kemerbaraj(c, r):
             x0 = 13 + 2.4 * k
             a, b = sorted((s * x0, s * 30))
             P.append(blok(f'sev{s}{k}', (a, b), (-9 + .7 * k, 9 - .5 * k), (4. * k, 4. * k + 4), M('kaya_a' if k % 2 else 'tas_a'), c, r))
-        P.append(boya(tas(f'zirve{s}', (s * 28, 2, 18), (6, 8, 9), [M('kaya'), M('yosun')], c, r, 5 + s, npts=50, zmin=10), lambda cc, n: 1 if n.z > .6 else 0))
+        P.append(dogal(f'zirve{s}', [tas(f'zirve{s}', (s * 28, 2, 18), (6, 8, 9), None, c, r, 5 + s, npts=50, zmin=10)], c, r, .45, 1.2, .16, kaya_rengi(('#5f5e57', '#a3a094', '#4f6a38'), .15, 5 + s, yosun=.68), ucgen=2500, zmin=10))
     return P
 
 
@@ -513,12 +522,120 @@ def _suru(c, r):
     return P
 
 
+def _hk(x, y, s, t=0.):
+    """y'de 36 m periyotlu gürültü noktası (y çember üstünde döner): art arda dizilen parçaların kenarı birebir tutar."""
+    w = 2 * math.pi / 36
+    return Vector((x * s + t, math.cos(w * y) * 5.73 * s, math.sin(w * y) * 5.73 * s))
+
+
+def _dalga(x, y, t):
+    return grlt(_hk(x, y, .11, t * 9), 4)
+
+
+def _arazi(P, ad, HX, nx, ny, yuk, c, r, tohum, zirve):
+    """36 m boyunda yükselti ağı; yuk(x, y) metre. Orman yeşili yamaçtan kayaya köşe rengiyle yumuşak geçer."""
+    v = [(-HX + 2 * HX * i / nx, -18 + 36 * j / ny, 0.) for j in range(ny + 1) for i in range(nx + 1)]
+    v = [(x, y, max(0., yuk(x, y))) for x, y, _ in v]
+    f = [(j * (nx + 1) + i, j * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i) for j in range(ny) for i in range(nx)]
+    ob = lib.mk(ad, v, f, M('kaya'), c, r, sharp=180)
+    # dikişte gölge çizgisi kalmasın: normaller komşu parçayı da gören yükselti fonksiyonundan
+    e = .5
+    nor = [Vector((yuk(x - e, y) - yuk(x + e, y), yuk(x, y - e) - yuk(x, y + e), 2 * e)).normalized() for x, y, _ in v]
+    ob.data.normals_split_custom_set_from_vertices(nor)
+    koyu, acik, ot, orman, toprak = (_onalti(h) for h in ('#66635a', '#aaa595', '#5d7a38', '#35502a', '#7d6f50'))
+
+    def renk(p, _n):
+        n = Vector((yuk(p.x - e, p.y) - yuk(p.x + e, p.y), yuk(p.x, p.y - e) - yuk(p.x, p.y + e), 2 * e)).normalized()
+        g, ince = grlt(_hk(p.x, p.y, .13, 40)), grlt(_hk(p.x, p.y, .5, 70), 3)
+        kaya = koyu.lerp(acik, min(1.1, max(0, .30 + .45 * n.z + .35 * g + .25 * ince)))
+        yesil = orman.lerp(ot, gecis(-.35, .45, g + .4 * ince)) * (1 + .22 * ince)
+        yesil = yesil.lerp(toprak, .55 * gecis(.25, .7, grlt(_hk(p.x, p.y, .2, 90))))
+        k = max(gecis(zirve - 4, zirve + 5, p.z + 7 * g + 3 * ince), gecis(.46, .74, 1 - n.z + .28 * g + .1 * ince))
+        c = yesil.lerp(kaya, k)
+        # etekte renk de çevredeki çayır ve toprağa yaklaşır
+        return c.lerp(_onalti('#76813f').lerp(toprak, gecis(-.1, .5, g)), .8 * (1 - gecis(1, 9, p.z + 3 * g)))
+    P.append(boya_kose(ob, renk, lambda p: gecis(.2, 7.5, p.z + 4.5 * grlt(_hk(p.x, p.y, .16, 55)) + 1.5 * grlt(_hk(p.x, p.y, .6, 15), 3))))
+
+
+def _cam(P, x, y, z, h, c, r, i):
+    # iki katlı yumuşak çam; dipten uca açılan yeşil
+    ob = donel(f'cam{i}', [(h * .27, 0), (h * .13, h * .40), (h * .19, h * .42), (0., h)], 8, M('agac'), c, r, c=(x, y, z - .6), sharp=180)
+    dip, uc = _onalti('#2a4a2e'), _onalti('#5c8a4a')
+    P.append(boya_kose(ob, lambda p, n: dip.lerp(uc, min(1, max(0, (p.z - z) / h + .25 * n.x)))))
+
+
+def _sirt(c, r, tur):
+    # tur 1-2: art arda dizilen sırt parçası; 3: y = -18'e doğru toprağa alçalan etek (yalnız +18 kenarı komşuya uyar)
+    P, rnd = [], random.Random(40 + tur)
+    w = 2 * math.pi / 36
+
+    def yuk(x, y):
+        u = x + 6 * _dalga(0, y, .4)  # kıvrılan doruk çizgisi
+        a = max(0., 1 - abs(u) / 25)
+        a = a * a * (3 - 2 * a) * .45 + a * .55  # yuvarlak etek ve doruk
+        mahmuz = 1 - abs(math.sin(w * y + (.9 if u > 0 else 2.2) * gecis(0, 6, abs(u)) + .05 * u + .8 * _dalga(x, y, 3.)))  # yana inen sırtlar, aralarında dereler
+        orta = math.sin(math.pi * (y + 18) / 36) ** 2
+        z = 33 * a * (.76 + .34 * mahmuz * gecis(0, 7, abs(u)) + .1) + 7 * min(1, 2 * a) * _dalga(x, y, .9) + orta * a * (7 if tur == 1 else -4)
+        z += 1.1 * min(1, 3 * a) * grlt(_hk(x, y, .45, 20), 3)
+        if tur == 3:
+            t = (y + 18) / 36
+            z *= t * t * (3 - 2 * t)
+        return z * gecis(26, 23, abs(x))
+
+    _arazi(P, 'sirt', 26, 80, 56, yuk, c, r, tur if tur < 3 else 2, 25)
+    n = 0
+    while n < 60:
+        x, y = rnd.uniform(-23, 23), rnd.uniform(-16, 16)
+        z = yuk(x, y)
+        if 3 < z < 27:
+            _cam(P, x, y, z, rnd.uniform(4, 6.5), c, r, n)
+            n += 1
+    return P
+
+
+def _yarma(c, r):
+    P, rnd = [], random.Random(47)
+
+    def yuk(x, y):
+        u = abs(x)
+        if u < 11:
+            return 0
+        t = gecis(10.5, 16.5, u)
+        s = gecis(24, 17.5, u + 1.5 * _dalga(x, y, 5.))
+        return (YOL_Z + 1.5 + 12.5 * t) * s + 5.5 * t * s * _dalga(x, y, 1.3) + .9 * t * s * grlt(_hk(x, y, .45, 20), 3)
+
+    _arazi(P, 'yamac', 24, 90, 56, yuk, c, r, 5, 19)
+    P.append(blok('dolgu', (-10.6, 10.6), (-18.15, 18.15), (0, YOL_Z + .05), M('tas_a'), c, r))
+    for i, x in enumerate((-5.6, 5.6)):
+        _yolserit(P, x - 3.7, x + 3.7, -18.8, 18.8, YOL_Z + .33, c, r, f'yol{i}')
+    P.append(blok('refuj', (-1.7, 1.7), (-18.15, 18.15), (YOL_Z, YOL_Z + .7), M('beton'), c, r))
+    # iki uçta yol komşu parçanın altına uzanır: eğik kamerada ek yerinden zemin görünmesin
+    for u in (-1, 1):
+        y = (min(u * 17.9, u * 21), max(u * 17.9, u * 21))
+        for i, x in enumerate((-5.6, 5.6)):
+            P.append(blok(f'ek{i}{u}', (x - 4.4, x + 4.4), y, (0, YOL_Z - .1), M('beton'), c, r))
+            _yolserit(P, x - 3.7, x + 3.7, y[0], y[1], YOL_Z + .05, c, r, f'ekyol{i}{u}')
+    for s in (-1, 1):  # istinat duvarı
+        P.append(blok(f'duvar{s}', (min(s * 10.4, s * 11.4), max(s * 10.4, s * 11.4)), (-18.15, 18.15), (0, YOL_Z + 3.4), M('beton'), c, r))
+    for i in range(18):
+        x, y = (1 if i % 2 else -1) * rnd.uniform(15.5, 20), rnd.uniform(-15, 15)
+        _cam(P, x, y, yuk(x, y), rnd.uniform(5, 7), c, r, i)
+    return P
+
+
 KUR = {1: _galeri, 2: _arabalar, 3: _iskele, 4: lambda c, r: _caytepe(c, r, 1), 5: lambda c, r: _caytepe(c, r, 2), 6: lambda c, r: _cayhasat(c, r, 1),
        7: lambda c, r: _cayhasat(c, r, 2), 8: _varangel, 9: _tunel, 10: _viyaduk, 11: _harman, 12: lambda c, r: _parasut(c, r, 0),
        13: lambda c, r: _parasut(c, r, 1), 14: lambda c, r: _parasut(c, r, 2), 15: _cami, 16: _goliskele, 17: _sukemeri, 18: _tomruk, 19: _yangink,
-       20: _salt, 21: _kayadolgu, 22: _kemerbaraj, 23: _enkaz, 24: _suru}
+       20: _salt, 21: _kayadolgu, 22: _kemerbaraj, 23: _enkaz, 24: _suru,
+       25: lambda c, r: _sirt(c, r, 1), 26: lambda c, r: _sirt(c, r, 2), 27: _yarma, 28: lambda c, r: _sirt(c, r, 3)}
+
+
+# eskitme yoğunluğu (dekor_ortak.kirlet); listede olmayan canlı/kumaş ağırlıklı türler temiz kalır
+KIR = {1: dict(k=.75, boy=.7, komur=.35), 2: dict(k=1.0, boy=.6, komur=.45), 3: dict(k=1.0, komur=.5), 8: dict(k=.7), 9: dict(k=.95), 10: dict(k=.8, boy=1.6),
+       11: dict(k=.5), 15: dict(k=.45), 16: dict(k=.9), 17: dict(k=.9), 18: dict(k=.6), 19: dict(k=.8), 20: dict(k=.8), 21: dict(k=.8, boy=1.6),
+       22: dict(k=1.0, boy=1.5), 23: dict(k=1.1), 27: dict(k=.85, boy=2.2)}
 
 
 def build(variant=1):
     ad, col, rt = begin(NAME, variant)
-    return bitir(ad, rt, KUR[variant](col, rt))
+    return bitir(ad, rt, KUR[variant](col, rt), kir=KIR.get(variant) and dict(KIR[variant], tohum=variant))

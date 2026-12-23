@@ -60,7 +60,7 @@ export function missionLabel(m: MissionDef): string {
   }
 }
 
-/** Görevin şu anki durumu. `final` değilse kısıt görevleri "şimdilik tutuyor" olarak gösterilir. */
+/** Görevin şu anki durumu. `final` değilse kısıt görevleri yalnız işaretle (✓/✗) gösterilir, `progress` yazıya dökülmez. */
 export function evaluateMission(m: MissionDef, s: MissionStats): MissionResult {
   const base = { id: missionId(m), label: missionLabel(m) };
   let ok = false;

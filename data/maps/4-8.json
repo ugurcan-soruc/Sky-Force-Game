@@ -77,17 +77,20 @@
       {
         "kind": "tunnel_portal",
         "at": 290,
-        "x": 9
+        "x": 9,
+        "rot": 3.1416
       },
       {
         "kind": "tunnel_portal",
         "at": 375,
-        "x": 9
+        "x": 9,
+        "rot": 3.1416
       },
       {
         "kind": "tunnel_portal",
         "at": 460,
-        "x": 9
+        "x": 9,
+        "rot": 3.1416
       },
       {
         "kind": "switchyard",

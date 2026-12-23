@@ -76,6 +76,11 @@ export function basicCards(d: Device, ship: TutFocus): TutCard[] {
     { title: 'GÖVDE', text: 'Uçağının canı. Biterse görev başarısız olur. Düşmana çarpmak da can götürür.', focus: { sel: '.hull' } },
     { title: 'ÖZ', text: 'Vurduğun düşmanlar kristal bırakır. Üstünden geçip topla. Yeni uçaklar ve geliştirmeler Öz ile alınır.', focus: { sel: '.oz-counter' } },
     { title: 'HEDEFLER', text: 'Her görevin madalya hedefleri var. Bir haritada bütün madalyaları alınca o haritanın bir üst zorluğu açılır.', focus: { sel: '.goals' } },
+    {
+      title: 'AYARLAR',
+      text: `${d === 'touch' ? 'Bu düğmeye dokununca' : 'Bu düğmeye ya da Esc tuşuna basınca'} oyun durur. Açılan pencerede AYARLAR var: ses, görüntü ve eğitim. Eğitimi oradan kapatabilir ya da baştan izleyebilirsin.`,
+      focus: { sel: '.pause-btn' },
+    },
   ];
 }
 

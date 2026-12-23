@@ -71,6 +71,7 @@ const kopru = (r, at) => F('bridge', at, 3, nehirX(r, at + 1.5), 12);
 const direkler = (at, n, x) => Array.from({ length: n }, (_, i) => P('cable_pylon', at + i * 12, x));
 /** x çizgisinde 12 birimde bir dizilen viyadük parçaları */
 const viyaduk = (at, n, x) => Array.from({ length: n }, (_, i) => P('viaduct', at + i * 12, x));
+const dizi = (kind, at, n, x = -8.5) => Array.from({ length: n }, (_, i) => P(kind, at + i * 12, x));
 const PI = 3.1416;
 const R1 = F('river', 700, 260, 6, 3, { amp: 3, ph: 0.5, style: 2 });
 const R3 = F('river', 0, 760, -5, 4, { amp: 4, ph: 1.3, style: 2 });
@@ -86,18 +87,20 @@ const gol = (r, at, l, w) => ({ ...r, at, l, w, style: 3 });
  * Barajda göl gövdenin arkasında kalır: gövdenin önü (savaklar) ekranın altına bakar; oyuncu göl yönünden geliyorsa rot π.
  */
 const YER = {
-  1: { flora: 'blacksea', mist: true, grade: [0.8, 0.94, 0.84, 0.94], features: [R1, kopru(R1, 830)], props: [P('yayla_house', 118, 9), P('serender', 126, 10.5), P('yayla_house', 262, -9.5), P('log_pile', 300, 9.5), P('log_pile', 420, -9.5), P('log_pile', 500, 10),
-    // otoyol: tünelden çıkar, viyadükten geçer, yine tünele girer (iki kez)
-    P('tunnel_portal', 540, -8.5, PI), ...viyaduk(550, 7, -8.5), P('tunnel_portal', 632, -8.5), P('tunnel_portal', 740, -8.5, PI), ...viyaduk(750, 16, -8.5), P('tunnel_portal', 940, -8.5)] },
-  2: { flora: 'gorge', features: [F('river', 30, 170, -13, 15, { amp: 1, ph: 0.6, style: 3 }), R2], props: [P('coal_pier', 110, -8.5, PI), P('mine_tower', 318, 9), P('mine_adit', 262, -9.5), P('mine_adit', 375, 9.5), P('mine_tower', 432, 9.5), P('mine_adit', 500, 9.5), P('mine_tower', 560, 9),
-    ...[330, 395, 450, 530, 575].map((z) => P('coal_cart', z, nehirX(R2, z))), P('mine_adit', 599, nehirX(R2, 596)), P('switchyard', 760, 9)] },
+  1: { flora: 'blacksea', mist: true, grade: [0.8, 0.94, 0.84, 0.94], features: [R1, kopru(R1, 830)], props: [P('yayla_house', 118, 9), P('serender', 126, 10.5), P('yayla_house', 262, -9.5), P('log_pile', 300, 9.5), P('log_pile', 420, 9.5), P('log_pile', 500, 10),
+    // otoyol: yarmadan tünele girer, uzun dağ sırtının altından geçer, viyadükle sıradaki dağa ulaşır (rot π: ağız ekranın altına bakar)
+    P('tunnel_ridge_end', 389, -8.5, PI), P('tunnel_portal', 397.5, -8.5), ...dizi('road_cut', 408, 2), P('tunnel_portal', 430, -8.5, PI), ...dizi('tunnel_ridge', 438.5, 7), P('tunnel_portal', 519, -8.5),
+    ...viyaduk(529.5, 6, -8.5), ...dizi('road_cut', 601.5, 2), P('tunnel_portal', 624, -8.5, PI), ...dizi('tunnel_ridge', 632.5, 8), P('tunnel_portal', 725, -8.5),
+    ...dizi('road_cut', 735.5, 2), ...viyaduk(759.5, 14, -8.5), ...dizi('road_cut', 927.5, 2), P('tunnel_portal', 950, -8.5, PI), ...dizi('tunnel_ridge', 958.5, 3), P('tunnel_ridge_end', 994.5, -8.5)] },
+  2: { flora: 'gorge', features: [F('river', 30, 170, -13, 15, { amp: 1, ph: 0.6, style: 3 }), R2], props: [P('coal_pier', 110, -8.5, PI), P('mine_tower', 318, 9), P('mine_adit', 262, -8.5, PI), P('mine_adit', 375, 8.5, PI), P('mine_tower', 432, 9.5), P('mine_adit', 500, 8.5, PI), P('mine_tower', 560, 9),
+    ...[330, 395, 450, 530, 575].map((z) => P('coal_cart', z, nehirX(R2, z))), P('mine_adit', 601, nehirX(R2, 596), PI), P('switchyard', 760, 9)] },
   3: { flora: 'blacksea', features: [R3, gol(R3, 480, 132, 14), kopru(R3, 300)], props: [P('log_pile', 360, 9.5), P('dam_rockfill', 612, nehirX(R3, 608), PI), P('switchyard', 690, 8.5)] },
   4: { flora: 'hazelnut', grade: [0.96, 1.02, 0.8, 1.06], features: [F('river', 20, 170, -13, 15, { amp: 1, ph: 1.2, style: 3 })], props: [P('lake_pier', 80, -7, PI), P('lake_pier', 140, -7, PI), P('hazel_harvest', 270, 9), P('hazel_harvest', 345, -9), P('hazel_harvest', 405, 9), ...[[690, -7], [728, 6], [775, -3], [820, 8], [915, -8], [980, 4], [1030, -6]].map(([z, x]) => P('paraglider', z, x)), P('yayla_house', 210, 9.5), P('serender', 218, 7.5), P('yayla_house', 300, -9.5), ...direkler(500, 14, 9)] },
   5: { flora: 'tea', features: [F('field', 190, 150, -7, 9, { style: 2 }), F('field', 210, 140, 7, 9, { style: 2 }), F('field', 400, 80, -7.5, 8, { style: 2 }), R5, kopru(R5, 760)], props: [P('tea_hill', 100, 10.5), P('tea_hill', 158, -10.5), P('serender', 180, 9), P('tea_harvest', 230, -8), P('tea_cableway', 262, 8), P('tea_harvest', 305, 8), P('yayla_house', 350, 9.5), P('tea_hill', 366, -10.5), P('tea_hill', 385, 10.5), P('tea_cableway', 425, 8),
     P('tea_harvest', 445, -6), P('tea_harvest', 500, 8.5), P('tea_factory', 520, 8.5), P('tea_hill', 575, -10.5), P('tea_hill', 700, -10.5), P('tea_cableway', 740, -8), P('switchyard', 930, 8.5), P('tea_hill', 985, 10.5), P('tea_hill', 1030, -10.5)] },
-  6: { flora: 'blacksea', grade: [0.78, 0.92, 0.84, 0.92], features: [F('river', 0, 1280, -8, 3, { amp: 2, ph: 0.4, style: 2 })], props: [P('yayla_house', 150, 9.5), P('log_pile', 340, 9.5), P('aqueduct', 569, 7.5), P('monastery', 580, 7), P('fire_tower', 905, 9), P('log_pile', 930, 9.5), P('log_pile', 985, 9), P('fire_tower', 1050, 9)] },
+  6: { flora: 'blacksea', grade: [0.78, 0.92, 0.84, 0.92], features: [F('river', 0, 1280, -8, 3, { amp: 2, ph: 0.4, style: 2 })], props: [P('yayla_house', 150, 9.5), P('log_pile', 340, 9.5), P('aqueduct', 569, 7.5, PI), P('monastery', 582, 7, PI), P('fire_tower', 905, 9), P('log_pile', 930, 9.5), P('log_pile', 985, 9), P('fire_tower', 1050, 9)] },
   7: { flora: 'yayla', grade: [0.92, 1.02, 0.78, 1.08], features: [R7], props: [P('yayla_herd', 170, 9), P('yayla_herd', 240, -9), P('twin_mosque', 512, nehirX(R7, 516)), ...[590, 655].map((z) => P('lake_pier', z, nehirX(R7, z) + 5.6, PI)), P('yayla_herd', 790, 9), P('yayla_herd', 870, -9), P('yayla_house', 296, 9), P('yayla_house', 310, -9), P('serender', 318, 10), P('yayla_house', 332, 9.5), P('yayla_house', 352, -9.5), P('serender', 366, -8.5), P('yayla_house', 420, 9.5), P('yayla_house', 552, 9.5), P('yayla_house', 575, 9), P('serender', 588, 10)] },
-  8: { flora: 'gorge', features: [F('river', 0, 1320, -7, 3.5, { amp: 2.5, ph: 0.4, style: 2 })], props: [P('tunnel_portal', 290, 9), P('tunnel_portal', 375, 9), P('tunnel_portal', 460, 9), P('switchyard', 530, 9), P('switchyard', 640, 9), P('log_pile', 950, 9), P('log_pile', 1010, 9.5)] },
+  8: { flora: 'gorge', features: [F('river', 0, 1320, -7, 3.5, { amp: 2.5, ph: 0.4, style: 2 })], props: [P('tunnel_portal', 290, 9, PI), P('tunnel_portal', 375, 9, PI), P('tunnel_portal', 460, 9, PI), P('switchyard', 530, 9), P('switchyard', 640, 9), P('log_pile', 950, 9), P('log_pile', 1010, 9.5)] },
   9: { flora: 'gorge', features: [R9, gol(R9, 600, 114, 13), kopru(R9, 230), kopru(R9, 360)], props: [P('dam_wall', 604, nehirX(R9, 604)), ...direkler(790, 5, -9), P('cable_wreck', 859, -9), ...direkler(880, 4, -9), P('switchyard', 690, -9), P('log_pile', 990, -9)] },
   10: { flora: 'gorge', grade: [0.94, 0.94, 0.84, 0.96], features: [R10, gol(R10, 180, 190, 15), gol(R10, 700, 110, 13)], props: [P('dam_arch', 700, nehirX(R10, 700)), P('switchyard', 800, 9), P('switchyard', 860, 9), P('log_pile', 330, 9.5)] },
 };

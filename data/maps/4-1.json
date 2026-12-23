@@ -110,7 +110,7 @@
       {
         "kind": "log_pile",
         "at": 420,
-        "x": -9.5
+        "x": 9.5
       },
       {
         "kind": "log_pile",
@@ -118,140 +118,277 @@
         "x": 10
       },
       {
-        "kind": "tunnel_portal",
-        "at": 540,
+        "kind": "tunnel_ridge_end",
+        "at": 389,
         "x": -8.5,
         "rot": 3.1416
       },
       {
-        "kind": "viaduct",
-        "at": 550,
+        "kind": "tunnel_portal",
+        "at": 397.5,
         "x": -8.5
       },
       {
-        "kind": "viaduct",
-        "at": 562,
+        "kind": "road_cut",
+        "at": 408,
         "x": -8.5
       },
       {
-        "kind": "viaduct",
-        "at": 574,
-        "x": -8.5
-      },
-      {
-        "kind": "viaduct",
-        "at": 586,
-        "x": -8.5
-      },
-      {
-        "kind": "viaduct",
-        "at": 598,
-        "x": -8.5
-      },
-      {
-        "kind": "viaduct",
-        "at": 610,
-        "x": -8.5
-      },
-      {
-        "kind": "viaduct",
-        "at": 622,
+        "kind": "road_cut",
+        "at": 420,
         "x": -8.5
       },
       {
         "kind": "tunnel_portal",
-        "at": 632,
-        "x": -8.5
-      },
-      {
-        "kind": "tunnel_portal",
-        "at": 740,
+        "at": 430,
         "x": -8.5,
         "rot": 3.1416
       },
       {
-        "kind": "viaduct",
-        "at": 750,
+        "kind": "tunnel_ridge",
+        "at": 438.5,
         "x": -8.5
       },
       {
-        "kind": "viaduct",
-        "at": 762,
+        "kind": "tunnel_ridge",
+        "at": 450.5,
         "x": -8.5
       },
       {
-        "kind": "viaduct",
-        "at": 774,
+        "kind": "tunnel_ridge",
+        "at": 462.5,
         "x": -8.5
       },
       {
-        "kind": "viaduct",
-        "at": 786,
+        "kind": "tunnel_ridge",
+        "at": 474.5,
         "x": -8.5
       },
       {
-        "kind": "viaduct",
-        "at": 798,
+        "kind": "tunnel_ridge",
+        "at": 486.5,
         "x": -8.5
       },
       {
-        "kind": "viaduct",
-        "at": 810,
+        "kind": "tunnel_ridge",
+        "at": 498.5,
         "x": -8.5
       },
       {
-        "kind": "viaduct",
-        "at": 822,
-        "x": -8.5
-      },
-      {
-        "kind": "viaduct",
-        "at": 834,
-        "x": -8.5
-      },
-      {
-        "kind": "viaduct",
-        "at": 846,
-        "x": -8.5
-      },
-      {
-        "kind": "viaduct",
-        "at": 858,
-        "x": -8.5
-      },
-      {
-        "kind": "viaduct",
-        "at": 870,
-        "x": -8.5
-      },
-      {
-        "kind": "viaduct",
-        "at": 882,
-        "x": -8.5
-      },
-      {
-        "kind": "viaduct",
-        "at": 894,
-        "x": -8.5
-      },
-      {
-        "kind": "viaduct",
-        "at": 906,
-        "x": -8.5
-      },
-      {
-        "kind": "viaduct",
-        "at": 918,
-        "x": -8.5
-      },
-      {
-        "kind": "viaduct",
-        "at": 930,
+        "kind": "tunnel_ridge",
+        "at": 510.5,
         "x": -8.5
       },
       {
         "kind": "tunnel_portal",
-        "at": 940,
+        "at": 519,
+        "x": -8.5
+      },
+      {
+        "kind": "viaduct",
+        "at": 529.5,
+        "x": -8.5
+      },
+      {
+        "kind": "viaduct",
+        "at": 541.5,
+        "x": -8.5
+      },
+      {
+        "kind": "viaduct",
+        "at": 553.5,
+        "x": -8.5
+      },
+      {
+        "kind": "viaduct",
+        "at": 565.5,
+        "x": -8.5
+      },
+      {
+        "kind": "viaduct",
+        "at": 577.5,
+        "x": -8.5
+      },
+      {
+        "kind": "viaduct",
+        "at": 589.5,
+        "x": -8.5
+      },
+      {
+        "kind": "road_cut",
+        "at": 601.5,
+        "x": -8.5
+      },
+      {
+        "kind": "road_cut",
+        "at": 613.5,
+        "x": -8.5
+      },
+      {
+        "kind": "tunnel_portal",
+        "at": 624,
+        "x": -8.5,
+        "rot": 3.1416
+      },
+      {
+        "kind": "tunnel_ridge",
+        "at": 632.5,
+        "x": -8.5
+      },
+      {
+        "kind": "tunnel_ridge",
+        "at": 644.5,
+        "x": -8.5
+      },
+      {
+        "kind": "tunnel_ridge",
+        "at": 656.5,
+        "x": -8.5
+      },
+      {
+        "kind": "tunnel_ridge",
+        "at": 668.5,
+        "x": -8.5
+      },
+      {
+        "kind": "tunnel_ridge",
+        "at": 680.5,
+        "x": -8.5
+      },
+      {
+        "kind": "tunnel_ridge",
+        "at": 692.5,
+        "x": -8.5
+      },
+      {
+        "kind": "tunnel_ridge",
+        "at": 704.5,
+        "x": -8.5
+      },
+      {
+        "kind": "tunnel_ridge",
+        "at": 716.5,
+        "x": -8.5
+      },
+      {
+        "kind": "tunnel_portal",
+        "at": 725,
+        "x": -8.5
+      },
+      {
+        "kind": "road_cut",
+        "at": 735.5,
+        "x": -8.5
+      },
+      {
+        "kind": "road_cut",
+        "at": 747.5,
+        "x": -8.5
+      },
+      {
+        "kind": "viaduct",
+        "at": 759.5,
+        "x": -8.5
+      },
+      {
+        "kind": "viaduct",
+        "at": 771.5,
+        "x": -8.5
+      },
+      {
+        "kind": "viaduct",
+        "at": 783.5,
+        "x": -8.5
+      },
+      {
+        "kind": "viaduct",
+        "at": 795.5,
+        "x": -8.5
+      },
+      {
+        "kind": "viaduct",
+        "at": 807.5,
+        "x": -8.5
+      },
+      {
+        "kind": "viaduct",
+        "at": 819.5,
+        "x": -8.5
+      },
+      {
+        "kind": "viaduct",
+        "at": 831.5,
+        "x": -8.5
+      },
+      {
+        "kind": "viaduct",
+        "at": 843.5,
+        "x": -8.5
+      },
+      {
+        "kind": "viaduct",
+        "at": 855.5,
+        "x": -8.5
+      },
+      {
+        "kind": "viaduct",
+        "at": 867.5,
+        "x": -8.5
+      },
+      {
+        "kind": "viaduct",
+        "at": 879.5,
+        "x": -8.5
+      },
+      {
+        "kind": "viaduct",
+        "at": 891.5,
+        "x": -8.5
+      },
+      {
+        "kind": "viaduct",
+        "at": 903.5,
+        "x": -8.5
+      },
+      {
+        "kind": "viaduct",
+        "at": 915.5,
+        "x": -8.5
+      },
+      {
+        "kind": "road_cut",
+        "at": 927.5,
+        "x": -8.5
+      },
+      {
+        "kind": "road_cut",
+        "at": 939.5,
+        "x": -8.5
+      },
+      {
+        "kind": "tunnel_portal",
+        "at": 950,
+        "x": -8.5,
+        "rot": 3.1416
+      },
+      {
+        "kind": "tunnel_ridge",
+        "at": 958.5,
+        "x": -8.5
+      },
+      {
+        "kind": "tunnel_ridge",
+        "at": 970.5,
+        "x": -8.5
+      },
+      {
+        "kind": "tunnel_ridge",
+        "at": 982.5,
+        "x": -8.5
+      },
+      {
+        "kind": "tunnel_ridge_end",
+        "at": 994.5,
         "x": -8.5
       }
     ]

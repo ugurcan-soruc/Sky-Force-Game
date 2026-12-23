@@ -19,7 +19,7 @@ describe('arazi dekoru: yapı yerleşimi sim ile ortak', () => {
   });
 
   it('terrain.ts ağaçları (zeytinlik, palmiye, orman) shared chunkLayout listesinden çizer; kendi ağaç yerleşimi ve rastgelesi yok', () => {
-    expect(terrainSrc).toMatch(/const \{ list: landmarks, occ, trees \} = chunkLayout\(/);
+    expect(terrainSrc).toMatch(/const \{ list: landmarks, occ, trees \} = this\.layoutOf\(index\)/);
     expect(terrainSrc).toMatch(/for \(const t of trees\)/);
     expect(terrainSrc).toContain('push(kind, t.x, t.y, t.z, t.rotY, t.s)');
     // eski yerleşimin izi kalmadı: zeytinlik noktaları, orman yoğunluğu, ağaç türü seçimi

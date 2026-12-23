@@ -98,6 +98,11 @@ export interface Prop {
   rot: number;
 }
 let props: Prop[] = [];
+/** otoyol, tünel sırtı ve maden ağzı altındaki düz şeritler (art arda parçalar birleşik): yol parçaları aynı yükseklikte oturur, ek yerinde basamak kalmaz */
+let roads: { x: number; hw: number; z0: number; z1: number }[] = [];
+const ROAD_KINDS: ReadonlySet<TerrainPropKind> = new Set<TerrainPropKind>(['viaduct', 'road_cut', 'tunnel_portal', 'tunnel_ridge', 'tunnel_ridge_end', 'mine_adit']);
+const ROAD_Y = 0.45;
+const ROAD_EDGE = 9;
 let flora: FloraKind | null = null;
 let version = 0;
 
@@ -108,6 +113,15 @@ export function setTerrain(t: MapTerrain | null | undefined, origin = 0): void {
   bases = (t?.bases ?? []).map((b) => ({ x: b.x, w: b.w, z0: origin + b.at, z1: origin + b.at + b.l, side: b.side ?? -1, hangars: b.hangars ?? 99 }));
   features = (t?.features ?? []).map((f) => ({ kind: f.kind, x: f.x, w: f.w, z0: origin + f.at, z1: origin + f.at + f.l, amp: f.amp ?? 0, ph: f.ph ?? 0, oz: origin, style: f.style ?? 0 }));
   props = (t?.props ?? []).map((p) => ({ kind: p.kind, x: p.x, z: origin + p.at, rot: p.rot ?? 0 }));
+  roads = [];
+  for (const p of props.filter((q) => ROAD_KINDS.has(q.kind)).sort((a, b) => a.z - b.z)) {
+    const [hw, hl] = PROP_HALF[p.kind]!;
+    const r = roads.find((q) => q.x === p.x && p.z - hl < q.z1 + ROAD_EDGE);
+    if (r) {
+      r.z1 = Math.max(r.z1, p.z + hl);
+      r.hw = Math.max(r.hw, hw);
+    } else roads.push({ x: p.x, hw, z0: p.z - hl, z1: p.z + hl });
+  }
   flora = t?.flora ?? null;
   version++;
 }
@@ -231,7 +245,7 @@ const PROP_HALF: Partial<Record<TerrainPropKind, readonly [number, number]>> = {
   cable_pylon: [0.9, 0.9],
   mine_tower: [3.6, 4],
   tea_factory: [4, 3.1],
-  mine_adit: [4.5, 3.4],
+  mine_adit: [7, 5.3],
   coal_cart: [0.6, 3.3],
   coal_pier: [6, 2.3],
   tea_hill: [6.5, 5.6],
@@ -246,6 +260,10 @@ const PROP_HALF: Partial<Record<TerrainPropKind, readonly [number, number]>> = {
   log_pile: [2, 1.8],
   fire_tower: [2, 1.3],
   switchyard: [3.5, 2.8],
+  // etek zemine saydamlaşarak karışır: ağaçlar dış kenarına kadar sokulabilir
+  tunnel_ridge: [7.2, 6],
+  tunnel_ridge_end: [6.8, 4.5],
+  road_cut: [7.8, 6],
   dam_rockfill: [10, 5.2],
   dam_arch: [11, 4],
   cable_wreck: [5, 2.6],
@@ -452,6 +470,11 @@ export function coastHeight(x: number, z: number, p: TerrainProfile = activeProf
   const hills = fbm(x * 0.09, z * 0.09) * 6 * smooth(Math.min(1, Math.max(0, (d - 2) / 10)));
   // düşman üssü: beton alan düz (tepeler kenara doğru yumuşakça iner)
   const flat = bases.length ? baseWeight(x, z) : 0;
-  const h = beach * 0.35 + hills * (1 - flat) + BASE_FLAT_Y * flat * beach;
+  let h = beach * 0.35 + hills * (1 - flat) + BASE_FLAT_Y * flat * beach;
+  for (const r of roads) {
+    const dx = Math.max(0, Math.abs(x - r.x) - r.hw);
+    const dz = Math.max(0, r.z0 - z, z - r.z1);
+    if (dx < ROAD_EDGE && dz < ROAD_EDGE) h += (ROAD_Y * beach - h) * (1 - smooth(Math.min(1, Math.hypot(dx, dz) / ROAD_EDGE)));
+  }
   return features.length ? applyFeatures(x, z, h) : h;
 }

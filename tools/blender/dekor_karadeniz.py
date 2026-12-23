@@ -17,7 +17,7 @@ import math
 import random
 
 import lib
-from dekor_ortak import begin, bitir, blob, blok, boya, cubuk, donel, finish, kafes, kirma, prizma, sweep, tas
+from dekor_ortak import dogal, kaya_rengi, begin, bitir, blob, blok, boya, cubuk, donel, finish, kafes, kirma, prizma, sweep, tas
 from dekor_bozkir import _govde, _oturt, _yaprak
 
 NAME = 'KARADENIZ'
@@ -193,10 +193,12 @@ def _manastir(col, rt):
     tasm = M('dk_kz_tas_s', '#a79c86', rough=0.95)
     rnd = random.Random(12)
     P = []
+    T = []
     for i, (x, y, rx, ry, rz) in enumerate([(-11, 6, 6, 5, 15), (-4, 8, 7, 5, 19), (4, 8, 7, 5.5, 18), (11, 6, 6, 5, 14), (0, 3.5, 13, 4, 5.5),
                                             (-13, 1, 4, 4, 6), (13, 1, 4, 4, 6.5)]):
-        ob = tas(f'kaya{i}', (x, y, 0), (rx, ry, rz), kaya, col, rt, rnd.randrange(999), npts=70)
-        P.append(boya(ob, lambda c, n: 2 if n.z > 0.82 else (1 if n.z > 0.3 else 0)))
+        ob = tas(f'kaya{i}', (x, y, 0), (rx, ry, rz), None, col, rt, rnd.randrange(999), npts=70)
+        T.append(ob)
+    P.append(dogal('kayalar', T, col, rt, .45, 1.3, .16, kaya_rengi(('#5f5e57', '#a3a094', '#4f6a38'), .15, 12, yosun=.7, etek=2.), ucgen=8000, tur=6, solma=1.6))
     P.append(blok('teras', (-10.5, 10.5), (-2.6, 4.5), (0, 5.2), tasm, col, rt))
     x = -9.5
     for i, (w, h) in enumerate([(4.2, 5.0), (6.2, 7.6), (4.8, 6.4), (3.8, 4.6)]):
@@ -251,9 +253,11 @@ def _baraj(col, rt):
                         [(0, 1, 2, 3), (4, 7, 6, 5), (0, 3, 7, 4), (1, 5, 6, 2), (2, 6, 7, 3), (0, 4, 5, 1)], su, col, rt))
     P.append(blok('kule_b', (-12.8, -11.8), (ark(-12) - 3.0, ark(-12) + 2.4), (6, 12.4), beton_k, col, rt))
     rnd = random.Random(7)
+    T = []
     for i, (x, y, r, h) in enumerate([(-23, 0, 5, 11), (23, 0, 5, 11.5), (-24, -6, 4, 7), (24, -6, 4, 6.5)]):
-        ob = tas(f'omuz{i}', (x, y, 0), (r, r, h), kaya, col, rt, rnd.randrange(999), npts=60)
-        P.append(boya(ob, lambda c, n: 2 if n.z > 0.8 else (1 if n.z > 0.3 else 0)))
+        ob = tas(f'omuz{i}', (x, y, 0), (r, r, h), None, col, rt, rnd.randrange(999), npts=60)
+        T.append(ob)
+    P.append(dogal('omuzlar', T, col, rt, .45, 1.2, .16, kaya_rengi(('#5f5e57', '#a3a094', '#4f6a38'), .15, 7, yosun=.7, etek=2.), ucgen=6000, tur=6, solma=1.6))
     return P
 
 
@@ -333,7 +337,9 @@ YAPI = {13: lambda c, r: _yayla(c, r, 1), 14: lambda c, r: _yayla(c, r, 2), 15: 
 def build(variant=1):
     ad, col, rt = begin(NAME, variant)
     if variant in YAPI:
-        return bitir(ad, rt, YAPI[variant](col, rt))
+        # maden kulesi (19) ve baraj (17) en kirlisi; yayla evi ve serender hafif yıpranmış
+        kir = dict(k={17: 1.0, 18: .9, 19: 1.0, 16: .8}.get(variant, .6), boy=1.3 if variant == 17 else .9, tohum=variant, komur=.5 if variant == 19 else 0.)
+        return bitir(ad, rt, YAPI[variant](col, rt), kir=kir)
     tur, tohum, k = BITKI_VARYANT[variant]
     t = BITKI[tur]
     koyu, acik, govde = t['renk']

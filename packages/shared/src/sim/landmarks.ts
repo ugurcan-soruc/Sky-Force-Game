@@ -496,6 +496,9 @@ export function chunkLayout(index: number, mul: LandmarkTheme, S = DECOR_BIG_SCA
   for (const hp of houseSpots(index, mul.village, S)) {
     if (fieldTypeAt(hp.x, hp.z, 1.2)) continue;
     const kind: LandmarkKind = hp.dome ? 'houseDome' : 'house';
+    // kayalık seyrek yarıçapla yerleşir (kenarı taşar): ev, kayalığın görünen gövdesine binmesin
+    const hr = SOLID_FOOT[kind] * hp.s * S;
+    if (list.some((l) => l.kind === 'cliff' && (l.x - hp.x) ** 2 + (l.z - hp.z) ** 2 < (l.r + hr) ** 2)) continue;
     // çakışma yarıçapı ev boyundan büyük: evlerin arasında sokak kalır
     if (!occ.claim(hp.x, hp.z, rad(kind, hp.s, 1.15))) continue;
     put(kind, hp.x, hp.h - 0.05, hp.z, hp.rotY, hp.s);

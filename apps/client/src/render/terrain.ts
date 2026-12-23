@@ -14,7 +14,7 @@ import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
 import type { Scene } from '@babylonjs/core/scene';
-import { ALT_HIGH, DECOR_BIG_SCALE, GROUND_BAKE_LEAN, Rng, SEA_DECOR_REACH, chunkLayout, featureAt, featureCenterX, featureKindDist, inBase, isVillageAt, coastHeight, coastX, terrainBases, terrainFeatures, terrainFlora, terrainProps, fbm, keepTwoThirds, landDist, resolveTerrainProfile, setTerrainProfile, terrainVersion, townAt, type Biome, type Clearing, type DecorTheme, type FloraKind, type SteppeTreeKind, type TerrainProfile } from '@gokpence/shared';
+import { ALT_HIGH, DECOR_BIG_SCALE, GROUND_BAKE_LEAN, Rng, SEA_DECOR_REACH, chunkLayout, featureAt, featureCenterX, featureKindDist, inBase, propBlocks, isVillageAt, coastHeight, coastX, terrainBases, terrainFeatures, terrainFlora, terrainProps, fbm, keepTwoThirds, landDist, resolveTerrainProfile, setTerrainProfile, terrainVersion, townAt, type Biome, type ChunkLayout, type Clearing, type Landmark, type DecorTheme, type FloraKind, type SteppeTreeKind, type TerrainProfile } from '@gokpence/shared';
 import { PERF_ON, perf } from '../perf/perf';
 import { setBridgeDeck } from './groundShader';
 import { GroundAlbedo, flattenVignette } from './groundTextures';
@@ -65,6 +65,9 @@ const BAKE_PX = tierSettings().bakePx;
 const BAKE_LIGHT_SCALE = 0.4;
 /** parça sınırında kesilmesin diye komşu parçanın kenara bu kadar yakın dekoru da çizilir */
 const EDGE_MARGIN = GROUND_MARGIN;
+/** art arda dizilen uzun yapılar: yarı boyları ve eğik pişirmedeki uzamaları EDGE_MARGIN'i aşar, komşu parçada kesilmesin */
+const LONG_KINDS: ReadonlySet<DecorKind> = new Set<DecorKind>(['viaduct', 'tunnel_portal', 'tunnel_ridge', 'tunnel_ridge_end', 'road_cut', 'mine_adit']);
+const LONG_MARGIN = 18;
 /** iskele modelinin ölçek 1'deki boyu (models.ts DECOR_FIT.pier.length ile aynı) */
 const PIER_LEN = 5;
 const STEP_X = 1.25;
@@ -99,7 +102,7 @@ const MAIN_LAYER = 0x0fffffff;
 const FLAT_KINDS = new Set<DecorKind>(['baseTile', 'helipad']);
 /** düşman üssü parçaları (kodla çizilir, ışıksız köşe rengi) */
 const BASE_KINDS = new Set<DecorKind>(['hangar', 'baseWall', 'baseTile', 'helipad']);
-const DECOR_KINDS: DecorKind[] = ['cypress', 'olive', 'palm', 'house', 'houseDome', 'mosque', 'tower', 'rock', 'cliff', 'bush', 'pier', 'fishingBoat', 'wreck', 'hangar', 'baseWall', 'baseTile', 'helipad', 'chimney', 'caravanserai', 'bridge_arch', 'poplar', 'balloon', 'wind_turbine', 'lighthouse', 'castle', 'willow', 'oleaster', 'oak', 'juniper', 'fruitTree', 'tamarisk', 'steppeShrub', 'spruce', 'beech', 'alder', 'hazel', 'rhododendron', 'yayla_house', 'serender', 'monastery', 'dam_wall', 'cable_pylon', 'mine_tower', 'tea_factory', 'mine_adit', 'coal_cart', 'coal_pier', 'tea_hill', 'tea_harvest', 'tea_cableway', 'tunnel_portal', 'viaduct', 'hazel_harvest', 'paraglider', 'twin_mosque', 'lake_pier', 'aqueduct', 'log_pile', 'fire_tower', 'switchyard', 'dam_rockfill', 'dam_arch', 'cable_wreck', 'yayla_herd', 'ruinCoast', 'ruinIslands', 'ruinSteppe', 'ruinForest', 'outpostCoast', 'outpostIslands', 'outpostSteppe', 'outpostForest'];
+const DECOR_KINDS: DecorKind[] = ['cypress', 'olive', 'palm', 'house', 'houseDome', 'mosque', 'tower', 'rock', 'cliff', 'bush', 'pier', 'fishingBoat', 'wreck', 'hangar', 'baseWall', 'baseTile', 'helipad', 'chimney', 'caravanserai', 'bridge_arch', 'poplar', 'balloon', 'wind_turbine', 'lighthouse', 'castle', 'willow', 'oleaster', 'oak', 'juniper', 'fruitTree', 'tamarisk', 'steppeShrub', 'spruce', 'beech', 'alder', 'hazel', 'rhododendron', 'yayla_house', 'serender', 'monastery', 'dam_wall', 'cable_pylon', 'mine_tower', 'tea_factory', 'mine_adit', 'coal_cart', 'coal_pier', 'tea_hill', 'tea_harvest', 'tea_cableway', 'tunnel_portal', 'viaduct', 'hazel_harvest', 'paraglider', 'twin_mosque', 'lake_pier', 'aqueduct', 'log_pile', 'fire_tower', 'switchyard', 'dam_rockfill', 'dam_arch', 'cable_wreck', 'yayla_herd', 'tunnel_ridge', 'tunnel_ridge_end', 'road_cut', 'ruinCoast', 'ruinIslands', 'ruinSteppe', 'ruinForest', 'outpostCoast', 'outpostIslands', 'outpostSteppe', 'outpostForest'];
 /** Bozkır'da modeli yüklenmemiş ağacın yedekleri (sırayla ilk yüklü olan); zeytin, servi ve palmiyeye asla düşmez */
 const STEPPE_TREE_FALLBACK: readonly SteppeTreeKind[] = ['oak', 'juniper', 'oleaster', 'fruitTree', 'willow', 'poplar'];
 /** Orman-Dağ'da modeli yüklenmemiş ağacın yedekleri: önce Karadeniz ağaçları, hiçbiri yoksa servi */
@@ -149,6 +152,8 @@ const STEPPE_OFFSET = -100;
  * böylece ~8,6 birim, en büyük ölçekte ~15 birim genişliğe çıkıp ekranın üçte birini kaplayan gri levha oluyordu.
  */
 const STEPPE_ROCK_R = 0.8;
+/** yapıya sığmak için küçülen kayanın en küçük yarıçapı; altı konmaz (rockFit) */
+const ROCK_MIN_R = 0.7;
 /** Bozkır peri bacası dikey uzatması: eğik pişirmede koni yan yüzü ve koyu şapkası seçilsin (ayak izi aynı) */
 const STEPPE_CHIMNEY_TALL = 1.3;
 /**
@@ -326,6 +331,8 @@ export class CoastTerrain {
   private bakeCam: FreeCamera;
   /** parça indeksi → dekor yerleşimi (komşu parçalar kenar için tekrar kullanır) */
   private decorCache = new Map<number, Record<DecorKind, number[][]>>();
+  /** parça → ortak yerleşim (kaya sığdırma komşu parçaların yapılarına da bakar); decorCache ile birlikte temizlenir */
+  private layoutCache = new Map<number, ChunkLayout>();
   /** tür → model ayak izi yarıçapı (ölçek 1'de, varyantların en büyüğü) */
   private footprint = {} as Record<DecorKind, number>;
   private baseMat: StandardMaterial | null = null;
@@ -431,7 +438,7 @@ export class CoastTerrain {
     const relayout = next.bigScale !== this.opts.bigScale;
     this.opts = next;
     this.lights.shadows.darkness = next.shadowDarkness;
-    if (relayout) this.decorCache.clear();
+    if (relayout) this.clearDecorCache();
     if (this.chunks.size || this.building) this.reset();
   }
 
@@ -458,7 +465,7 @@ export class CoastTerrain {
     this.grade = grade;
     setVillageDensity(this.mul.village);
     resetLayoutCaches();
-    this.decorCache.clear();
+    this.clearDecorCache();
     this.reset();
     return true;
   }
@@ -472,7 +479,7 @@ export class CoastTerrain {
     if (key === this.clearKey) return;
     this.clearKey = key;
     this.clearings = c;
-    this.decorCache.clear();
+    this.clearDecorCache();
     this.reset();
   }
 
@@ -491,7 +498,7 @@ export class CoastTerrain {
     // melez zemin: uzun nesnelerin LOD'ları (canlı çizim kopyaları bunlardan alınır)
     this.lods = await loadDecorVariants(this.scene, [...TALL_KINDS, ...SEA_LIVE_KINDS]);
     for (const vs of Object.values(this.lods)) for (const v of vs ?? []) for (const m of v) m.setEnabled(false);
-    this.decorCache.clear();
+    this.clearDecorCache();
     this.reset();
   }
 
@@ -663,7 +670,7 @@ export class CoastTerrain {
     // harita arazisi değişti (yeni görev/menü): pişmiş parçalar ve dekor yeniden kurulur
     if (this.terrainVer !== terrainVersion()) {
       this.terrainVer = terrainVersion();
-      this.decorCache.clear();
+      this.clearDecorCache();
       this.reset();
     }
     // sıcak hava balonları: parça kopyası bütün olarak yavaşça sürüklenir ve hafifçe iner-çıkar
@@ -709,6 +716,7 @@ export class CoastTerrain {
       }
     }
     for (const i of this.decorCache.keys()) if (i < first - 1 || i > last + 2) this.decorCache.delete(i);
+    for (const i of this.layoutCache.keys()) if (i < first - 2 || i > last + 3) this.layoutCache.delete(i);
     // baştan kurulumda hepsi birden; oyunda bir parça adım adım, kare başına bütçe kadar (takılma olmasın)
     const burst = !this.initialized;
     let built = false;
@@ -1044,12 +1052,13 @@ export class CoastTerrain {
     const hi = z0 + CHUNK_L + EDGE_MARGIN;
     const decor = {} as Record<DecorKind, Float32Array[]>;
     for (const k of DECOR_KINDS) {
+      const far = LONG_KINDS.has(k) ? LONG_MARGIN - EDGE_MARGIN : 0;
       decor[k] = own[k].map((list, vi) => {
         const out = list.slice();
         for (const src of [prev[k][vi]!, next[k][vi]!]) {
           for (let i = 0; i < src.length; i += 16) {
             const z = src[i + 14]!;
-            if (z > lo && z < hi) for (let j = 0; j < 16; j++) out.push(src[i + j]!);
+            if (z > lo - far && z < hi + far) for (let j = 0; j < 16; j++) out.push(src[i + j]!);
           }
         }
         return new Float32Array(out);
@@ -1446,6 +1455,22 @@ export class CoastTerrain {
     return mats;
   }
 
+  private clearDecorCache(): void {
+    this.decorCache.clear();
+    this.layoutCache.clear();
+  }
+
+  /** parçanın ortak yerleşimi (yapılar, ağaçlar); çakışma ızgarasını placeDecor sürdürdüğü için parça başına bir kez kullanılır */
+  private layoutOf(index: number): ChunkLayout {
+    let l = this.layoutCache.get(index);
+    if (!l) {
+      const M = this.mul;
+      l = chunkLayout(index, { village: M.village, rocks: M.rocks, trees: M.trees, conifer: M.conifer, biome: this.biome, clearings: this.clearings }, this.opts.bigScale);
+      this.layoutCache.set(index, l);
+    }
+    return l;
+  }
+
   private placeDecor(index: number): Record<DecorKind, number[][]> {
     const z0 = index * CHUNK_L;
     // çalı/kaya/kayık akışı; ağaçlar shared'da (landmarks.ts placeTrees, ayrı rastgele akış)
@@ -1453,6 +1478,21 @@ export class CoastTerrain {
     const mats = Object.fromEntries(DECOR_KINDS.map((k) => [k, this.bases[k].map(() => [] as number[])])) as Record<DecorKind, number[][]>;
     const S = this.opts.bigScale;
     const M = this.mul;
+    let solids: Landmark[] = [];
+    /**
+     * Kaya modelleri yassıdır: yüksekliğe ölçeklenince yarıçapları 8 birimi bulur. Ev, yapı, üs, tarla, ray ya da nehrin
+     * üstüne taşan kaya sığana kadar küçülür; çok küçülecekse konmaz (0 döner).
+     */
+    const rockFit = (x: number, z: number, s: number, r1: number): number => {
+      for (const k of [1, 0.8, 0.6, 0.45, 0.3, 0.2]) {
+        const r = r1 * s * k;
+        if (r < ROCK_MIN_R) return k === 1 ? s : 0;
+        if (solids.some((l) => (l.cx - x) ** 2 + (l.cz - z) ** 2 < (l.r + r) ** 2)) continue;
+        if (propBlocks(x, z, r) || inBase(x, z, r) || featureAt(x, z, r) || fieldTypeAt(x, z, r)) continue;
+        return s * k;
+      }
+      return 0;
+    };
     const push = (k: DecorKind, x: number, y: number, z: number, rotY: number, s: number) => {
       if (BIG_KINDS.has(k)) s *= S;
       // varyant seçimi önce (rastgele akış eskisiyle aynı sırada): Bozkırda kaya boyu varyanta göre sınırlanır
@@ -1461,7 +1501,11 @@ export class CoastTerrain {
       // modeli olmayan tür (ör. henüz cami eklenmemiş): yerleştirme yapılmaz
       if (!list.length) return false;
       const pick = Math.floor(r * list.length) % list.length;
-      if (k === 'rock' && this.steppe) s *= this.steppeRockFit[pick] ?? 1;
+      if (k === 'rock') {
+        if (this.steppe) s *= this.steppeRockFit[pick] ?? 1;
+        s = rockFit(x, z, s, this.variantRadius(this.bases.rock[pick]!));
+        if (s <= 0) return false;
+      }
       const sy = k === 'chimney' && this.steppe ? s * STEPPE_CHIMNEY_TALL : s;
       const m = Matrix.Compose(new Vector3(s, sy, s), Quaternion.FromEulerAngles(0, rotY, 0), new Vector3(x, y, z));
       if (FACADE_KINDS.has(k)) {
@@ -1484,7 +1528,8 @@ export class CoastTerrain {
      * ızgarası (`occ`, ağaçlar dahil) çalı/kaya için burada devam eder. Komşu parçanın kenara yakın nesneleri bilinmediği
      * için sınırda nadiren çakışma olabilir; parça içinde olmaz.
      */
-    const { list: landmarks, occ, trees } = chunkLayout(index, { village: M.village, rocks: M.rocks, trees: M.trees, conifer: M.conifer, biome: this.biome, clearings: this.clearings }, S);
+    const { list: landmarks, occ, trees } = this.layoutOf(index);
+    solids = [index - 1, index, index + 1].flatMap((i) => this.layoutOf(i).list).filter((l) => l.r > 0);
     for (const lm of landmarks) {
       // kubbeli ev modeli yoksa düz ev çizilir (ayak izi aynı kalır)
       const kind: DecorKind = lm.kind === 'houseDome' && !has('houseDome') ? 'house' : lm.kind;

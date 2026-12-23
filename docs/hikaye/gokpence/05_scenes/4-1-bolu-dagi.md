@@ -40,7 +40,7 @@ Durum: **Tam metin taslağı yazıldı (2026-12-18), kullanıcı onayı bekliyor
 -Usta: Kanadınız kırılmasın çocuklar.
 
 **2. `firstSight:leaf_drone`** · Çaylak → Kontrol
--Çaylak: Komutanım, ağaçların arasından yeşil yapraklar fırladı! Yaprak değil bunlar... DRON BUNLAR!! Yaprak kılığında dron!
+-Çaylak: Komutanım, ağaçların arasından kuru yapraklar fırladı! Yaprak değil bunlar... DRON BUNLAR!! Yaprak kılığında dron!
 -Kontrol: Sürü halinde geliyorlar komutanım. Ateş etmiyorlar, çarpmaya çalışıyorlar; yanlardan sıkıştırmalarına izin vermeyin.
 
 **3. `section:Çam Ormanı`** · Kontrol → Koca

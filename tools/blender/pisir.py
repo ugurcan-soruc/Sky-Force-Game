@@ -17,10 +17,14 @@ ENEMIES = {'swarm_drone', 'jet', 'helicopter', 'gunboat', 'corvette', 'patrol_bo
            'bomber', 'siege_tank', 'tank', 'dart_drone', 'interceptor', 'tiltrotor', 'torpedo_boat', 'submarine',
            'sam_site', 'sub_boss', 'bomber_heavy', 'rocket_truck', 'aa_gun', 'bunker', 'radar', 'depot',
            'spark_drone', 'old_fighter', 'crop_duster', 'apc', 'artillery', 'spaa', 'pylon', 'transformer',
-           'heavy_lifter', 'harvester', 'howitzer_base', 'substation', 'ace_fighter', 'walker_fortress'}
+           'heavy_lifter', 'harvester', 'howitzer_base', 'substation', 'ace_fighter', 'walker_fortress',
+           # Bölüm 4
+           'leaf_drone', 'logging_truck', 'tunnel_gun', 'fire_plane', 'turbine_house', 'excavator', 'cable_cabin',
+           'tunnel_borer', 'water_bomber', 'feller', 'cable_station', 'dam_keeper'}
 # boss modelleri: ek pas ve yağ/is lekeleri pişirilir (yalnız bunlar; normal düşmanlar etkilenmez)
 BOSSES = {'frigate', 'destroyer', 'gunship', 'bomber', 'siege_tank', 'sub_boss', 'bomber_heavy',
-          'heavy_lifter', 'harvester', 'howitzer_base', 'substation', 'ace_fighter', 'walker_fortress'}
+          'heavy_lifter', 'harvester', 'howitzer_base', 'substation', 'ace_fighter', 'walker_fortress',
+          'tunnel_borer', 'water_bomber', 'feller', 'cable_station', 'dam_keeper'}
 # savaş dekoru (yapılar, rıhtım, tekne, enkaz): kamuflajsız; kir, gölge ve kenar aşınması pişirilir
 DECOR = ('house', 'houseDome', 'mosque', 'tower', 'pier', 'fishingBoat', 'wreck')
 
@@ -195,7 +199,7 @@ def _bake_graph(m, img, big, height, boss=False):
     g = noise(55.0 / big, 6.0, 0.7)
     gr = ramp(g.outputs['Fac'], [(0.25, 0.80), (0.75, 1.08)])
     col = mix('MULTIPLY', 1.0, col, gr.outputs['Color'])
-    if boss:
+    if boss and 'b4_su' not in m.name:  # su yüzeyi paslanmaz
         # boss: pas lekeleri (turuncu-kahve) ve yağ/is lekeleri (koyu); büyük ölçekli, seyrek
         rn = noise(11.0 / big, 5.0, 0.62)
         rr = ramp(rn.outputs['Fac'], [(0.58, 0.0), (0.74, 0.55)])
@@ -232,6 +236,8 @@ def _bake_graph(m, img, big, height, boss=False):
     zr.inputs['To Max'].default_value = 1.05
     L.new(sep.outputs['Z'], zr.inputs['Value'])
     col = mix('MULTIPLY', 1.0, col, zr.outputs['Result'])
+    if 'gp_b4_' in m.name:  # Bölüm 4: loş gökyüzünde (alacakaranlık, fırtına) koyu ormandan ayrışsın
+        col = mix('MULTIPLY', 1.0, col, (1.55, 1.55, 1.55, 1))
     L.new(col, b.inputs['Base Color'])
     tex = N.new('ShaderNodeTexImage')
     tex.image = img

@@ -36,6 +36,11 @@ const TOAST_TIME = 2.8;
 const TOAST_MIN = 1.6;
 /** görev içinde iki eğitim kartı arasındaki en kısa süre ve ilk kartın en erken anı (sn) */
 const TUT_GAP = 5;
+/** kutu tam görünür halde bu kadar durunca kartı açılır (sn) */
+const TUT_SEE_SEC = 1;
+/** kutunun üst göstergelerin, telsiz satırının ve alt düğmelerin altında kalmadığı aralık (ekran yüksekliğine oran) */
+const TUT_TOP_FRAC = 0.28;
+const TUT_BOTTOM_FRAC = 0.88;
 /** kart kapanınca oyun bu sürede ağır çekimden normale döner (sn): parmak uçağa dönebilsin */
 const TUT_EASE = 0.9;
 /** ölçüm turu (?perf=1&bot=1): sabit sahne, her cihazda aynı; `&map=3-5` ile başka harita ölçülebilir */
@@ -109,6 +114,8 @@ export class Controller {
   private toastT = 0;
   /** eğitim: açık mı, sıradaki karta kalan süre, kart kapanalı geçen süre, kart kimliği */
   private tutOn = loadTutorialOn();
+  /** güçlendirme kutusu / onarım bölgesi kaç saniyedir tam görünür (settledFocus) */
+  private tutVisible = new WeakMap<object, number>();
   private tutWait = 0;
   private tutSince = TUT_EASE;
   private tutId = 0;
@@ -290,6 +297,22 @@ export class Controller {
     return s.x > r && s.y > r && s.x < w - r && s.y < h - r ? { x: s.x, y: s.y, r } : null;
   }
 
+  /**
+   * Sahnedeki nesne arayüz bantlarının dışında, tam görünür halde TUT_SEE_SEC durduysa odağı; yoksa null.
+   * Kutu belirir belirmez ya da ekranın kenarındayken kart açılırsa oyuncu neyin anlatıldığını göremiyor.
+   */
+  private settledFocus(o: { x: number; y: number; z: number }, r: number, raw: number): TutFocus {
+    const f = this.worldFocus(o.x, o.y, o.z, r);
+    const h = this.stage.clientHeight;
+    if (!f || !('y' in f) || f.y - r < h * TUT_TOP_FRAC || f.y + r > h * TUT_BOTTOM_FRAC) {
+      this.tutVisible.delete(o);
+      return null;
+    }
+    const t = (this.tutVisible.get(o) ?? 0) + raw;
+    this.tutVisible.set(o, t);
+    return t >= TUT_SEE_SEC ? f : null;
+  }
+
   /** Uçuştan önce (dünya donuk): ilk görevde temel ders, yeni uçakta yeteneği, Zor/Kâbus'a ilk çıkışta uyarı */
   private readyTutorial(): void {
     const w = this.world;
@@ -310,6 +333,15 @@ export class Controller {
     this.tutSince += raw;
     if (!this.tutOn || this.perfTour || w.finished || !w.player.alive) return;
     this.tutWait -= raw;
+    // görünürlük süresi kart arası beklemede de işler
+    let pick: { kind: PickupKind; f: TutFocus } | null = null;
+    for (const k of w.pickups) {
+      if (this.tutSeen(`pick:${k.kind}`)) continue;
+      const f = this.settledFocus(k, 40, raw);
+      if (f) pick ??= { kind: k.kind, f };
+    }
+    let repair: TutFocus = null;
+    if (!this.tutSeen('repair')) for (const z of w.zones) repair = this.settledFocus(z, 60, raw) ?? repair;
     if (this.tutWait > 0 || ui.get().bossBand) return;
     const d = currentDevice();
     const p = w.player;
@@ -320,19 +352,10 @@ export class Controller {
     const boss = ui.get().boss;
     if (boss && !this.tutSeen('boss')) return show('boss', bossCard(boss.parts.length > 0));
     if (p.hp / p.maxHp <= LOW_HP_FRAC && !this.tutSeen('lowHp')) return show('lowHp', lowHpCard());
-    for (const k of w.pickups) {
-      if (this.tutSeen(`pick:${k.kind}`)) continue;
-      const f = this.worldFocus(k.x, k.y, k.z, 40);
-      if (f) return show(`pick:${k.kind}`, pickupCard(k.kind, f));
-    }
+    if (pick) return show(`pick:${pick.kind}`, pickupCard(pick.kind, pick.f));
     if (!this.tutSeen(`use:${ac.id}`) && p.abilityCd <= 0 && p.rollTimer <= 0 && p.abilityTimer <= 0 && !w.abilityNoTarget) return show(`use:${ac.id}`, abilityReady(d, ac.ability.name));
     if (p.consumables.shield > 0 && !this.tutSeen('shield')) return show('shield', shieldCard(d));
-    if (!this.tutSeen('repair')) {
-      for (const z of w.zones) {
-        const f = this.worldFocus(z.x, z.y, z.z, 60);
-        if (f) return show('repair', repairCard(f));
-      }
-    }
+    if (repair) return show('repair', repairCard(repair));
     if (w.multiplier >= 2 && !this.tutSeen('chain')) show('chain', chainCard());
   }
 
