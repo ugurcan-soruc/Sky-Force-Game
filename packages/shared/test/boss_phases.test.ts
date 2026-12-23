@@ -324,36 +324,27 @@ describe('evre geçişi', () => {
 
 // ---------------------------------------------------------------------------------------------------------------------
 describe('çekirdek zırhı', () => {
-  it('parçalar ayaktayken çekirdek dairesine isabet armor x hasar verir, mermi yoluna devam eder ve çekirdeğe mermi başına bir kez işler', () => {
+  it('parçalar ayaktayken çekirdek dairesine isabet armor x hasar verir; mermi orada patlar, hasarı hizasındaki arkadaki parçaya da işler', () => {
     const { w, e } = holdWorld('destroyer');
     const hp0 = e.hp;
     const parts0 = sumParts(e);
     const [cx, cz] = corePos(e);
     const b = strike(w, e, cx, cz, 10);
     expect(e.def.armor).toBe(0.35);
-    expect(hp0 - e.hp).toBeCloseTo(10 * 0.35, 9);
-    expect(sumParts(e)).toBe(parts0);
-    expect(b.life, 'mermi tüketilmedi').toBeGreaterThan(0);
-    expect(b.coreUid).toBe(e.uid);
-    // aynı mermi çekirdekte kalsa da ikinci kez hasar vermez
-    priv(w).collide();
-    expect(hp0 - e.hp).toBeCloseTo(3.5, 9);
+    expect(hp0 - e.hp).toBeCloseTo(10 * 0.35 + 10, 9);
+    expect(parts0 - sumParts(e)).toBeCloseTo(10, 9);
+    expect(b.life).toBe(0);
     // güverteden geçen (parçaya ve çekirdeğe değmeyen) mermi hasar vermez
     const hp1 = e.hp;
     strike(w, e, e.x + 5, e.z + 9, 10);
     expect(e.hp).toBe(hp1);
   });
 
-  it('çekirdek, parçalar ayaktayken arkasındaki parçayı gölgelemez: mermi çekirdekten geçip parçaya da vurur', () => {
+  it('çekirdek, parçalar ayaktayken arkasındaki parçayı gölgelemez: çekirdekte patlayan mermi kıç tarete de tam hasar verir', () => {
     const { w, e } = holdWorld('frigate');
-    // çekirdek dairesi ile kıç taret hizada: önce çekirdek, sonra aynı mermi kıç tarete (aynı karede ikisi de olamaz; iki ayrı konumda)
     const stern = partIdx(e, 'turret_stern');
-    const b = strike(w, e, ...corePos(e), 5);
-    expect(b.life).toBeGreaterThan(0);
     const hp = e.parts![stern]!.hp;
-    b.x = partPos(e, stern)[0];
-    b.z = partPos(e, stern)[1];
-    priv(w).collide();
+    const b = strike(w, e, ...corePos(e), 5);
     expect(e.parts![stern]!.hp).toBeCloseTo(hp - 5, 9);
     expect(b.life).toBe(0);
   });
@@ -384,9 +375,8 @@ describe('çekirdek zırhı', () => {
     const { w, e } = holdWorld('bomber', 3);
     const partMax = e.parts!.reduce((a, p) => a + p.maxHp, 0);
     const coreMax = e.maxHp - partMax;
-    const parts0 = sumParts(e);
     for (let i = 0; i < 400; i++) strike(w, e, ...corePos(e), 50);
-    expect(sumParts(e)).toBe(parts0);
+    expect(e.parts!.some((p) => p.alive)).toBe(true);
     expect(e.hp - sumParts(e)).toBeGreaterThanOrEqual(coreMax * 0.3 - 1e-9);
     expect(e.hp - sumParts(e)).toBeLessThan(coreMax * 0.3 + 1);
     expect(e.hp).toBeGreaterThan(0);

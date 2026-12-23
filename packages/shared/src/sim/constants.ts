@@ -323,7 +323,7 @@ export const TEBER_SPEED = 0.7;
 export const GOKDOGAN_BVR_BOSS = 0.075;
 export const GOKDOGAN_PART_BREAK = 0.35;
 /** güç mühimmatının en uzun uçuş süresi (sn); ekran dışı hedefe giden GÖKDOĞAN bu sürede ya da alandan çıkınca hedefini vurmuş sayılır */
-export const ABIL_MUNITION_LIFE = 3;
+export const ABIL_MUNITION_LIFE = 5;
 /** yetenek kimliği → temel bekleme süresi (sn; Yetenek Bekleme seviyesi başına ABILITY_CD_CUT sn kısalır) */
 export const ABILITY_COOLDOWN: Readonly<Record<string, number>> = {
   fici_tonosu: BARREL_ROLL_COOLDOWN,

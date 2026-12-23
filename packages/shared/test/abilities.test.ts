@@ -796,16 +796,15 @@ describe('Akıncı TOLUN-P & İHA-300', () => {
     for (const e of ground) expect(e.hp, `${e.def.id} ${e.x},${e.z - p.z}`).toBeLessThanOrEqual(0);
   });
 
-  it('işaretli hedef fırlatmadan önce ölürse tek İHA-300 ileri uçar', () => {
+  it('işaretli tek hedef fırlatmadan önce ölürse mühimmat boşa atılmaz, bekleme geri verilir', () => {
     const w = openWorld(emptyMap(), 'akinci', { startX: 0, god: true });
     quiet(w);
     const tank = addEnemy(w, 'tank', 0, w.player.z + 16, 1e6);
     w.step(fire);
     tank.hp = 0;
     runFor(w, TOLUN_MARK);
-    const iha = w.bullets.filter((b) => b.abil === 'iha300');
-    expect(iha.length).toBe(1);
-    expect(iha[0]!.lock).toBeUndefined();
+    expect(w.bullets.some((b) => b.abil)).toBe(false);
+    expect(w.player.abilityCd).toBe(0);
   });
 
   it(`kara/deniz boss'una %${IHA300_BOSS * 100}; hava boss'una 0`, () => {

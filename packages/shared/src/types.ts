@@ -186,6 +186,11 @@ export interface EnemyDef {
   hpCut?: number;
   radius: number;
   /**
+   * yalnız oyuncu mermisi: radius dairesine (varsa hull kutusuna) eklenen isabet kutuları (yarı boy z, yarı en x, merkez `at` [x, z];
+   * gövdeyle döner; `part` verilirse yalnız o parça ayaktayken, kopunca modeli de kalkar). Görünen gövdesi daireden taşan türlerde (uzun burun, kanat, kare yapı). Yerleşim ve alan hasarı radius/hull'la kalır.
+   */
+  hitBox?: { halfLen: number; halfWid: number; at?: [number, number]; part?: string }[];
+  /**
    * gemi: gövde (isabet) kutusu, yarı boy (z) ve yarı en (x), oyun birimi. Verilmezse radius'tan türer
    * (boy radius x 0.9, en radius x 0.24; isabet dairesi radius). Verilirse mermi/bomba isabeti bu kutuyu kullanır.
    */

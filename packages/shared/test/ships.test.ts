@@ -233,7 +233,7 @@ describe('gemi sınıfları (veri)', () => {
 
   it('gövde kutusu (hull): kanat taretinin üstüne düşen oyuncu mermisi isabet eder, gövde dışı ıska', () => {
     const w = new World({ ...mapById('1-1'), length: 5000, spawns: [], tuning: NEUTRAL }, 'tb2', { god: true });
-    const d = enemyById('destroyer');
+    const d = { ...enemyById('destroyer'), hitBox: undefined };
     const e: Enemy = {
       uid: 901, def: d, aim: Math.PI, x: 0, y: 0, z: w.scroll + 26, hp: 1e9, maxHp: 1e9, t: 0, baseX: 0, phase: 0,
       vx: 0, vz: 0, hx: 0, hz: -1, fireCd: 0, pattern: 'sea', hitFlash: 1, yaw: 0,

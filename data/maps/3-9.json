@@ -7,7 +7,7 @@
   "seed": 1309,
   "tuning": {
     "hp": 1.73,
-    "bossHp": 0.63
+    "bossHp": 0.76
   },
   "theme": {
     "sky": "storm",
