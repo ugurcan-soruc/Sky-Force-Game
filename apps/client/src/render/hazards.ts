@@ -24,6 +24,9 @@ const RING_SIZE = 2 / RING_PEAK;
 /** havuz üst sınırları (sim: boss başına en çok 4 blast, 1 ışın) */
 const BLAST_CAP = 8;
 const BEAM_CAP = 3;
+/** açılışta kurulan (tek boss'un en çoğu) */
+const BLAST_WARM = 4;
+const BEAM_WARM = 1;
 /** ışın şeridinin ekran altına uzanışı: çapaya göre z (alt kenarın altı) */
 const BEAM_BOTTOM_DZ = -14;
 /** uyarıdaki dikey kesik desen periyodu (dünya birimi) */
@@ -103,7 +106,7 @@ function hazardMat(scene: Scene, name: string, tex: Texture, add: boolean, color
 }
 
 /** Işın uyarı dokusu: soluk dolgu, parlak kenar çizgileri, kesik (dikey) çizgi deseni. v ekseninde döşenir. */
-function beamWarnTexture(scene: Scene): DynamicTexture {
+export function beamWarnTexture(scene: Scene): DynamicTexture {
   const t = new DynamicTexture('tx_hz_warn', { width: 64, height: 64 }, scene, true);
   const ctx = t.getContext() as CanvasRenderingContext2D;
   ctx.clearRect(0, 0, 64, 64);
@@ -189,6 +192,10 @@ export class HazardFx {
       this.cosT[i] = Math.cos(a);
       this.sinT[i] = Math.sin(a);
     }
+    // havuzlar açılışta dolar: oyunda her yeni malzeme bütün ağları kirletiyordu (2-7 boss'unun ilk 4'lü salvosu telefon
+    // hızında tek karede ~65 ms). Fazlası gerekirse yine istendiğinde kurulur.
+    for (let i = 0; i < BLAST_WARM; i++) this.blasts.push(this.makeBlast());
+    for (let i = 0; i < BEAM_WARM; i++) this.beams.push(this.makeBeam());
   }
 
   /** Menü / oyun dışı: tüm işaretleri gizler. */

@@ -14,6 +14,7 @@ import type { Scene } from '@babylonjs/core/scene';
 import { ENEMY_BULLET_LIFE, type AbilityMunition, type Bullet } from '@gokpence/shared';
 import { buildMergedGlb } from './models';
 import { DEFAULT_PALETTE, hexToRgb, shotHalo, type RGB } from './palette';
+import { BAKE_LAYER } from './terrain';
 import { radialTexture, type FxTextures } from './textures';
 
 /** Mermiler (thin instance), patlamalar, kıvılcımlar, şok halkası, anlık ışık. */
@@ -371,6 +372,16 @@ function buildPlasmaMesh(scene: Scene): Mesh {
 }
 
 /**
+ * Thin instance ağının kare sonu. Örnek yokken Babylon ağı örneksiz (tek kopya, orijinde) çizer: boş mermi ağları her karede
+ * ~110 çizim çağrısı ediyordu (çok malzemeli yetenek mühimmatı x kontur). Boş ağ gizlenir, tamponu da yüklenmez.
+ */
+function endInstances(mesh: Mesh, n: number): void {
+  mesh.isVisible = n > 0;
+  mesh.thinInstanceCount = n;
+  if (n > 0) mesh.thinInstanceBufferUpdated('matrix');
+}
+
+/**
  * Thin instance mermi ağı: ağ +z yönüne bakar, her örnek mermi yönüne (yaw) döner.
  * begin/push/end ile kare başına dizi tahsis etmeden doldurulur; tampon yalnız büyürken yenilenir.
  */
@@ -381,6 +392,7 @@ class InstancedBullets {
   constructor(readonly mesh: Mesh) {
     mesh.thinInstanceSetBuffer('matrix', this.buf, 16, false);
     mesh.thinInstanceCount = 0;
+    mesh.isVisible = false;
     mesh.alwaysSelectAsActiveMesh = true;
     mesh.isPickable = false;
   }
@@ -428,8 +440,7 @@ class InstancedBullets {
   }
 
   end(): void {
-    this.mesh.thinInstanceCount = this.n;
-    this.mesh.thinInstanceBufferUpdated('matrix');
+    endInstances(this.mesh, this.n);
   }
 
   sync(list: readonly Bullet[]): void {
@@ -520,6 +531,7 @@ class MissileTrails {
     plane.alwaysSelectAsActiveMesh = true;
     plane.thinInstanceSetBuffer('matrix', this.buf, 16, false);
     plane.thinInstanceCount = 0;
+    plane.isVisible = false;
     this.mesh = plane;
   }
 
@@ -564,8 +576,7 @@ class MissileTrails {
   }
 
   end(): void {
-    this.mesh.thinInstanceCount = this.n;
-    this.mesh.thinInstanceBufferUpdated('matrix');
+    endInstances(this.mesh, this.n);
   }
 }
 
@@ -1343,6 +1354,7 @@ const DEBRIS_COUNT = 4;
 const SMOKE_TRAILS = 16;
 const FIRE_TRAILS = 10;
 const MAX_RINGS = 24;
+const RING_WARM = 6;
 
 export interface ExplodeOpts {
   /** duman (varsayılan true) */
@@ -1405,12 +1417,16 @@ export class Fx {
     for (let i = 0; i < DEBRIS_COUNT; i++) this.debrisPool.push(this.makeDebris(i));
     for (let i = 0; i < nSmokeT; i++) this.smokeTrails.push(this.makeTrail(i, false));
     for (let i = 0; i < nFireT; i++) this.fireTrails.push(this.makeTrail(i, true));
+    // halkaların ilk birkaçı açılışta kurulur: oyunda her yeni malzeme bütün ağları kirletip kare kaçırtıyordu
+    for (let i = 0; i < RING_WARM; i++) this.makeRing();
     // tek patlama ışığı: her ek PointLight tüm sahnedeki PBR gölgelendiricilerinde piksel başına ışık hesabını artırır
     const l = new PointLight('fxLight0', Vector3.Zero(), scene);
     l.diffuse = new Color3(1, 0.6, 0.25);
     l.specular = new Color3(1, 0.6, 0.25);
     l.range = 18;
     l.intensity = 0;
+    // pişirmeye girmez: parça pişerken yakındaki patlamanın ışığı zemine kalıcı işleniyordu (aşırı aydınlık parça)
+    l.excludeWithLayerMask = BAKE_LAYER;
     this.lights.push({ light: l, t: 99 });
   }
 
@@ -1780,22 +1796,28 @@ export class Fx {
     l.t = 0;
   }
 
+  private makeRing(): Ring {
+    const mesh = MeshBuilder.CreatePlane('ring', { size: 1 }, this.scene);
+    mesh.rotation.x = Math.PI / 2;
+    mesh.isPickable = false;
+    const mat = new StandardMaterial('ringMat', this.scene);
+    mat.diffuseTexture = this.tx.ring;
+    mat.opacityTexture = this.tx.ring;
+    mat.disableLighting = true;
+    mat.backFaceCulling = false;
+    mesh.material = mat;
+    mesh.isVisible = false;
+    const r: Ring = { mesh, mat, on: false, t: 0, dur: 1, size: 1 };
+    this.rings.push(r);
+    return r;
+  }
+
   /** Havuzlu yatay şok/köpük halkası; havuz doluysa en eskisi yeniden kullanılır. */
   ring(pos: Vector3, size: number, color = new Color3(1, 0.85, 0.6), dur = 0.55): void {
     let r = this.rings.find((x) => !x.on);
     if (!r) {
       if (this.rings.length < MAX_RINGS) {
-        const mesh = MeshBuilder.CreatePlane('ring', { size: 1 }, this.scene);
-        mesh.rotation.x = Math.PI / 2;
-        mesh.isPickable = false;
-        const mat = new StandardMaterial('ringMat', this.scene);
-        mat.diffuseTexture = this.tx.ring;
-        mat.opacityTexture = this.tx.ring;
-        mat.disableLighting = true;
-        mat.backFaceCulling = false;
-        mesh.material = mat;
-        r = { mesh, mat, on: false, t: 0, dur: 1, size: 1 };
-        this.rings.push(r);
+        r = this.makeRing();
       } else {
         r = this.rings.reduce((a, c) => (c.t / c.dur > a.t / a.dur ? c : a));
       }

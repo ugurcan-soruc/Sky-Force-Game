@@ -78,6 +78,8 @@ export class Controller {
   private acc = 0;
   /** ölçüm (perf=1): bu karede World adımları ve sahne senkronu (ms) */
   private simMs = 0;
+  /** önceki karenin işlemci süresi (ms) */
+  private tickMs = 0;
   private syncMs = 0;
   /** kalan hit-stop süresi (sn); >0 iken World.step çağrılmaz ve acc'ye zaman eklenmez */
   private freeze = 0;
@@ -661,7 +663,7 @@ export class Controller {
       // atlanan rAF karelerinden sonra Babylon partikül ve izlerinin yavaşlamaması için motor deltaTime'ını gerçek süreye eşitle
       (this.r.engine as unknown as { _deltaTime: number })._deltaTime = dtMs;
     }
-    const tickT0 = PERF_ON ? performance.now() : 0;
+    const tickT0 = performance.now();
     this.simMs = 0;
     this.syncMs = 0;
     const raw = override ?? Math.min(0.1, dtMs / 1000);
@@ -766,8 +768,9 @@ export class Controller {
     this.updateShipOverlay();
     if (skipRender) return;
     const renderT0 = PERF_ON ? performance.now() : 0;
-    this.r.render(govDtMs);
-    if (PERF_ON) perf.cpu(this.simMs, this.syncMs, renderT0 - tickT0, performance.now() - tickT0);
+    this.r.render(govDtMs, this.tickMs);
+    this.tickMs = performance.now() - tickT0;
+    if (PERF_ON) perf.cpu(this.simMs, this.syncMs, renderT0 - tickT0, this.tickMs);
   }
 
   /** Boss ölümü yavaş çekimi: dünya dt çarpanı (1 = normal). Yalnız playing fazında çağrılır; duraklatmada ilerlemez. */

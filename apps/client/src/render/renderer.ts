@@ -12,6 +12,8 @@ import { makeSilhouetteShadow } from './silhouette';
 import { ColorCurves } from '@babylonjs/core/Materials/colorCurves';
 import { Effect } from '@babylonjs/core/Materials/effect';
 import { ImageProcessingConfiguration } from '@babylonjs/core/Materials/imageProcessingConfiguration';
+import { MultiMaterial } from '@babylonjs/core/Materials/multiMaterial';
+import { SmartArray } from '@babylonjs/core/Misc/smartArray';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
@@ -25,7 +27,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { ParticleSystem } from '@babylonjs/core/Particles/particleSystem';
 import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline';
 import { Scene } from '@babylonjs/core/scene';
-import { ALT_HIGH, K2_SPLASH_R, screenEdgeDz, screenHalfW, BEAM_PLANE_Y, BARREL_ROLL_DURATION, PLAYER_VISUAL_SCALE, BOMB_FALL, LAND_CLEARANCE, aircraftById, VIEW_CENTER_DZ, SCROLL_SPEED, VIEW_ZOOM, ZONE_RADIUS, coastHeight, coastX, landDist, type Bomb, type Bullet, type Enemy, type EnemyDef, type Pickup, type PickupKind, type World, type WorldEvent, type Zone } from '@gokpence/shared';
+import { ALT_HIGH, K2_SPLASH_R, screenEdgeDz, screenHalfW, BEAM_PLANE_Y, BARREL_ROLL_DURATION, PLAYER_VISUAL_SCALE, SCREEN_ASPECT, BOMB_FALL, LAND_CLEARANCE, aircraftById, VIEW_CENTER_DZ, SCROLL_SPEED, VIEW_ZOOM, ZONE_RADIUS, coastHeight, coastX, landDist, type Bomb, type Bullet, type Enemy, type EnemyDef, type Pickup, type PickupKind, type World, type WorldEvent, type Zone } from '@gokpence/shared';
 import { devFlags } from '../dev/dev';
 import { VISIBLE_WIDTH } from '../game/layout';
 import { CHAPTERS, ENEMIES, resolveTerrainProfile, type Biome, type Clearing, type MapTheme } from '@gokpence/shared';
@@ -37,7 +39,7 @@ import { HAZE_HOLES, Haze } from './haze';
 import { buildPartViews, createDetachedPart, isSplitPartNode, partRingColor, stepDetachedPart, type DetachedPartState, type PartView } from './bossParts';
 import { buildBossCoreRing, clonePartMeshesIntoDetached, decoratePartViews } from './bossPartVisuals';
 import { Fx, type EnemyShotCtx, type Trail } from './fx';
-import { HazardFx } from './hazards';
+import { HazardFx, beamWarnTexture } from './hazards';
 import { BossCues } from './bossCues';
 import { entryHeading } from './entryHeading';
 import { ConsumableFx } from './consumables';
@@ -46,7 +48,8 @@ import { BattleBackdrop } from './battleBackdrop';
 import { ENEMY_OUTLINE_WIDTH, PROP_MAX_STEP, PROP_RATE, applyEnemyPalette, brightenGroundHulls, buildAircraft, buildEnemy, glbHullBeam, infection, loadModelManifest, makeAfterburner, outlineEnemyMeshes, setEnemyLightGain, setEnemyOutlineBiome, setEnemyOutlineColor, setEnemyOutlineWidth, type AircraftModel, type EnemyModel } from './models';
 import { OzCrystals } from './oz';
 import { WARM_WINDOW_AIR, WARM_WINDOW_SLOW, warmCounts, warmOrder } from './warm';
-import { ResolutionGovernor, TIER_SETTINGS, qualityTier, scaleRange, type QualityTier, type TierSettings } from './quality';
+import { FillGuard, ResolutionGovernor, TIER_SETTINGS, qualityTier, scaleRange, type QualityTier, type TierSettings } from './quality';
+import { seatBase, seatOnGround, seatTilt, type GroundSeat, type SeatBase } from './groundSeat';
 import { CoastTerrain } from './terrain';
 import { PICKUP_STYLE, createFxTextures, type FxTextures } from './textures';
 import { Water, type WakeSource } from './water';
@@ -144,6 +147,12 @@ interface EnemyView {
   weaponTips: (TurretTip | null)[];
   /** def.parts sırasıyla parçaya bağlı taret namlu ucu (çok namlulu `parts` silahı: ateş eden parçanın ucu); yoksa null */
   partTips: (TurretTip | null)[];
+  /** kara: gövdenin altındaki zemin düzlemi (SEAT_STEP kadar yol alınınca yenilenir) ve yumuşatılmış eğim */
+  seat: GroundSeat;
+  /** kara: modelin yere değen noktaları */
+  seatOn: SeatBase | null;
+  slopeX: number;
+  slopeZ: number;
 }
 
 interface DetachedPartView {
@@ -221,6 +230,8 @@ const EB_SNAP = 64;
 const OCC_MAX = 64;
 /** kara birimlerinin yer gölgesinde varsayılan gövde yüksekliği (güneş yönünde kayma payı) */
 const GROUND_SHADOW_H = 0.9;
+/** kara düşmanının altındaki zemin düzlemi bu kadar yol alınınca yeniden ölçülür (her kare değil) */
+const SEAT_STEP = 0.3;
 const WING_SCALE = 0.7;
 const WING_FADE = 0.3;
 const BOOM_DUR = 0.4;
@@ -285,6 +296,8 @@ const MUZZLE_POOL = 8;
 const PICKUP_POOL = 4;
 /** drop rozet düzlemi kenarı (dünya birimi): rozet çapı ≈ 1.7 (dokuda 232/512 px) */
 const PICKUP_PLANE = 3.75;
+/** rozet mermi irtifasının bu kadar altında çizilir: düşman mermisi rozetin arkasında kaybolmasın */
+const PICKUP_DROP = 1.2;
 
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
@@ -355,6 +368,8 @@ export class Renderer {
   warmBudgetMs = 0;
   /** dinamik çözünürlük donuk (açılış/görev perdesi: controller her karede ayarlar) */
   scaleHold = false;
+  private fillGuard: FillGuard | null = null;
+  private gpuLow = false;
 
   /** Bu haritanın düşman ısındırması sürüyor mu (kuyruk ya da derleme) */
   get warmPending(): boolean {
@@ -463,6 +478,7 @@ export class Renderer {
     this.canvasW = canvas.clientWidth;
     this.canvasH = canvas.clientHeight;
     if (this.qs.dynamicResolution) this.governor = new ResolutionGovernor(scaleRange(this.qs, window.devicePixelRatio || 1));
+    if (this.qs.gpuFloor !== undefined) this.fillGuard = new FillGuard();
     this.applyDprCap();
     perf.mark('bootEngine');
     this.scene = new Scene(this.engine);
@@ -470,6 +486,14 @@ export class Renderer {
     this.scene.skipPointerMovePicking = true;
     this.scene.skipPointerDownPicking = true;
     this.scene.skipPointerUpPicking = true;
+    // Kapalı ağlar (havuzdaki düşmanlar, pişirme tabanları: ~680 ağın ~510'u) görünürlük taramasına hiç girmesin: Babylon
+    // kapalı olduğuna bakmadan önce her birinde isReady (malzeme + doku denetimi) çalıştırıyordu, karenin ~%13'ü.
+    const open = new SmartArray<AbstractMesh>(256);
+    this.scene.getActiveMeshCandidates = () => {
+      open.reset();
+      for (const m of this.scene.meshes) if (m.isEnabled()) open.push(m);
+      return open;
+    };
     this.camera = new FreeCamera('cam', new Vector3(0, 30, -17), this.scene);
     this.camera.minZ = 0.5;
     this.camera.maxZ = 600;
@@ -477,11 +501,11 @@ export class Renderer {
     if (import.meta.env.DEV || import.meta.env.VITE_ALLOW_DEV === '1') (window as unknown as { __renderer: Renderer }).__renderer = this;
   }
 
-  /** çizim ölçeğini uygular: governor varsa (high/low) onun güncel ölçeği (DPR değişince aralığı yenilenir); yoksa (mid) min(DPR, 2) sabit */
+  /** çizim ölçeğini uygular: governor varsa (high/low) onun güncel ölçeği (DPR değişince aralığı yenilenir); yoksa (mid) min(DPR, maxScale) sabit, GPU yetişmediyse gpuFloor */
   private applyDprCap(): void {
     const range = scaleRange(this.qs, window.devicePixelRatio || 1);
     this.governor?.setRange(range);
-    this.curScale = this.governor ? this.governor.scale : range.max;
+    this.curScale = this.governor ? this.governor.scale : this.gpuLow ? Math.min(range.max, this.qs.gpuFloor!) : range.max;
     this.engine.setHardwareScalingLevel(1 / this.curScale);
   }
 
@@ -632,6 +656,7 @@ export class Renderer {
     // görüntü hattından ve tüm efekt/mermi/Öz ağları kurulduktan sonra (thin instance taraması hepsini görsün)
     this.precompileLateShaders();
     this.terrain.update(0);
+    this.terrain.precompile();
     perf.mark('bootTerrainBake');
     window.addEventListener('resize', () => {
       this.canvasW = this.canvas.clientWidth;
@@ -1423,6 +1448,8 @@ export class Renderer {
     this.playerShadow.isVisible = p.alive;
     this.missionTargets = world.missionTargets;
     this.abilMarks = world.abilityMarks;
+    // uzun telefon 9:16'dan fazlasını görür: üst şeritte görünen düşman da vurulabilsin (0.35: desiredCamera alt sınırı)
+    world.viewTop = Math.max(1, SCREEN_ASPECT / Math.max(0.35, this.engine.getRenderWidth() / Math.max(1, this.engine.getRenderHeight())));
     this.syncEnemies(world.enemies, dt);
     this.syncZones(world.zones);
     this.syncBombs(world.bombs);
@@ -2302,36 +2329,48 @@ export class Renderer {
       void m.material?.forceCompilationAsync(m).catch(() => undefined);
     }
     // Örneksiz başlayan thin instance ağları (mermi, güç ışıması, Öz) ilk örnek gelene kadar hiç çizilmez: shader'ları
-    // oyunda ilk kullanımda derleniyordu (ölçüm 19.12, 1-1: 17. sn'de pPowerGlow, ~40-140 ms telefonda). Kontur açık
+    // oyunda ilk kullanımda derleniyordu (ölçüm 19.12, 1-1: 17. sn'de pPowerGlow, ~40-140 ms telefonda). Örnek sayısı 0 iken
+    // hasThinInstances kapalıdır (yanlış varyant derlenir): derleme bitene kadar gizli ağ 1 örnekli sayılır. Kontur açık
     // olanların (oyuncu roketi) thin instance kontur varyantı da derlenir.
     const outline = this.scene.getOutlineRenderer();
     for (const m of this.scene.meshes) {
-      if (!m.hasThinInstances || !m.alwaysSelectAsActiveMesh || !m.material) continue;
-      void m.material.forceCompilationAsync(m, { useInstances: true }).catch(() => undefined);
+      if (!(m instanceof Mesh) || !m.alwaysSelectAsActiveMesh || !m.material || !m.isVerticesDataPresent('world0')) continue;
+      if (!m.isVisible) m.thinInstanceCount = 1;
+      const mats = m.material instanceof MultiMaterial ? m.material.subMaterials : [m.material];
+      void Promise.allSettled(mats.map((x) => x?.forceCompilationAsync(m, { useInstances: true }))).then(() => {
+        if (!m.isVisible) m.thinInstanceCount = 0;
+      });
       if (m.renderOutline) for (const sm of m.subMeshes ?? []) outline.isReady(sm, true);
     }
     // Boss blast/beam işaretleri (hazards.ts) malzemelerini ilk patlamada kurar: ölçekli düzlem + saydam doku varyantı
     // (NONUNIFORMSCALING, DIFFUSE + OPACITY, ışıksız) Bozkır 3-2'de boss'ta oyun içinde derleniyordu. Aynı tanımlı vekil
     // derlenir; Effect.PersistentMode ile program önbellekte kalır, vekil atılır. hazardMat değişirse burası da güncellenmeli.
-    const hp = MeshBuilder.CreatePlane('hzWarm', { size: 1 }, this.scene);
-    hp.rotation.x = Math.PI / 2;
-    hp.scaling.set(2, 2, 1);
-    hp.setEnabled(false);
-    hp.computeWorldMatrix(true);
-    const hm = new StandardMaterial('hzWarmMat', this.scene);
-    hm.diffuseTexture = this.tx.ring;
-    hm.opacityTexture = this.tx.ring;
-    hm.disableLighting = true;
-    hm.backFaceCulling = false;
-    hm.fogEnabled = false;
-    hp.material = hm;
-    void hm
-      .forceCompilationAsync(hp)
-      .catch(() => undefined)
-      .finally(() => {
-        hp.dispose();
-        hm.dispose();
-      });
+    // Eşit ölçekli vekil: fx.ring halkası (ilk düşman/salvo halkasında derleniyordu, 1-1'in 2. sn'si).
+    // Döşenen dokulu vekil: ışın uyarı şeridi (doku matrisli varyant; 3-3 ve 3-10'da boss'un ilk ışınında derleniyordu).
+    const tiled = beamWarnTexture(this.scene);
+    tiled.vScale = 2;
+    for (const [sy, tex] of [[2, this.tx.ring], [1, this.tx.ring], [2, tiled]] as const) {
+      const hp = MeshBuilder.CreatePlane('hzWarm', { size: 1 }, this.scene);
+      hp.rotation.x = Math.PI / 2;
+      hp.scaling.set(sy, sy, 1);
+      hp.setEnabled(false);
+      hp.computeWorldMatrix(true);
+      const hm = new StandardMaterial('hzWarmMat', this.scene);
+      hm.diffuseTexture = tex;
+      hm.opacityTexture = tex;
+      hm.disableLighting = true;
+      hm.backFaceCulling = false;
+      hm.fogEnabled = false;
+      hp.material = hm;
+      void hm
+        .forceCompilationAsync(hp)
+        .catch(() => undefined)
+        .finally(() => {
+          hp.dispose();
+          hm.dispose();
+          if (tex === tiled) tiled.dispose();
+        });
+    }
   }
 
   private syncEnemies(enemies: readonly Enemy[], dt: number): void {
@@ -2397,7 +2436,7 @@ export class Renderer {
       } else if (e.def.layer === 'ground') {
         // kara: tank gittiği yöne bakar (boss: sim pruvası e.yaw), yapılar sabit açıda; taret hedefe (radar çanağı döner)
         const yaw = e.def.behavior === 'ground' ? (e.def.boss && e.yaw !== undefined ? e.yaw : Math.atan2(e.hx, e.hz)) : Math.round(e.phase * 2) * (Math.PI / 2);
-        r.rotation.set(0, yaw, 0);
+        this.seatGround(v, r, yaw, fresh);
         if (v.model.turret) v.model.turret.rotation.y = e.def.id === 'radar' ? this.time * 1.6 + e.phase : e.aim - yaw;
         // tank yolundaki evi ezer: ev yıkılır, toz ve küçük patlama (sim evleri bilmez, yalnızca görsel)
         if (e.def.behavior === 'ground') {
@@ -2463,6 +2502,12 @@ export class Renderer {
       this.updateDamage(v, e);
       if (v.parts) this.syncParts(v, e, fresh, dt);
       this.placeShadow(v.shadow, e.x, e.y, e.z, e.def.layer === 'air', e.def.layer === 'air' ? 0.9 : 1, v.model.root.rotation.y, e.def.layer === 'ground' ? GROUND_SHADOW_H : 0);
+      if (e.def.layer === 'ground') {
+        // gölge de gövdeyle aynı yamaca yatar (düz gölgenin yarısı toprağa giriyordu)
+        const s = v.shadow;
+        s.rotation.set(r.rotation.x, r.rotation.y, r.rotation.z);
+        s.position.y = r.position.y + v.slopeX * (s.position.x - e.x) + v.slopeZ * (s.position.z - e.z) + 0.05;
+      }
       if (this.missionTargets.has(e.def.id)) {
         v.marker ??= this.buildMarker(e.def.radius * 1.3);
         const mk = v.marker;
@@ -2685,6 +2730,8 @@ export class Renderer {
       model, shadow, meshes, kind, radius: def.radius, sea, ground: def.layer === 'ground', boss, baseScale, len, width, cx, cz, deckY, yaw: 0,
       bossCore, pulse: 0, enraged: false, rageFlash: 0, parts, coreMix: 0, coreBurst: false, coreRing: coreRing?.mesh, coreRingMat: coreRing?.mat,
       turretTips, weaponTips, partTips,
+      seat: { x: 0, y: 0, z: 0, slopeX: 0, slopeZ: 0 }, slopeX: 0, slopeZ: 0,
+      seatOn: def.layer === 'ground' ? seatBase(meshes.filter((m) => m.isVisible)) : null,
       x: 0, y: 0, z: 0, vx: 0, vz: 0, punchT: 0, flashState: 0, flashAt: -10, smoke: null, fire: null,
       along: (Math.random() - 0.5) * 0.4, side: (Math.random() - 0.5) * 0.25,
     };
@@ -2957,6 +3004,19 @@ export class Renderer {
     for (const m of this.bombPool) m.outlineWidth = ow;
   }
 
+  /** Kara düşmanını ayak izinin altındaki yamaca oturtur: yükseklik ve yatış zemin düzleminden. */
+  private seatGround(v: EnemyView, r: TransformNode, yaw: number, fresh: boolean): void {
+    const g = v.seat;
+    const { x, z } = r.position;
+    if (fresh || Math.abs(x - g.x) + Math.abs(z - g.z) > SEAT_STEP) seatOnGround(x, z, yaw, v.seatOn!, 1, g);
+    const k = fresh ? 1 : 0.15;
+    v.slopeX += (g.slopeX - v.slopeX) * k;
+    v.slopeZ += (g.slopeZ - v.slopeZ) * k;
+    const [pitch, roll] = seatTilt(v.slopeX, v.slopeZ, yaw);
+    r.position.y = g.y + g.slopeX * (x - g.x) + g.slopeZ * (z - g.z);
+    r.rotation.set(pitch, yaw, roll);
+  }
+
   /** lift > 0: kara birimi (tank, bina, radar); gövde yüksekliği kadar güneş yönünde kayan yer gölgesi (gemide gölge yok) */
   private placeShadow(shadow: Mesh, x: number, y: number, z: number, air: boolean, mul = 1, yaw = 0, lift = 0): void {
     if (!air && !(lift > 0 && shadow.name.startsWith('shadow_'))) {
@@ -3212,8 +3272,8 @@ export class Renderer {
       };
       mats[kind] = {
         badge: mk('badge', this.tx.pickupBadge[kind], Color3.White(), false),
-        ring: mk('ring', this.tx.pickupRing, new Color3(r, g, b), true),
-        glow: mk('glow', this.tx.pickupGlow, new Color3(r, g, b).scale(0.7), true),
+        ring: mk('ring', this.tx.pickupRing, Color3.Lerp(new Color3(r, g, b), Color3.White(), 0.2), false),
+        glow: mk('glow', this.tx.pickupGlow, new Color3(r, g, b).scale(0.6), true),
       };
     }
     this.pickupMats = mats;
@@ -3230,10 +3290,10 @@ export class Renderer {
     badge.billboardMode = TransformNode.BILLBOARDMODE_ALL;
     glow.billboardMode = TransformNode.BILLBOARDMODE_ALL;
     ring.rotation.x = Math.PI / 2;
-    // saydam çizim sırası: ışıma < halka < rozet
-    glow.alphaIndex = 1000;
-    ring.alphaIndex = 1001;
-    badge.alphaIndex = 1002;
+    // saydam çizim sırası: halka < ışıma (halkayı parlatır) < rozet < düşman mermisinin ışıması (1001)
+    ring.alphaIndex = 998;
+    glow.alphaIndex = 999;
+    badge.alphaIndex = 1000;
     for (const m of [badge, glow, ring]) {
       m.isPickable = false;
       m.isVisible = false;
@@ -3268,7 +3328,7 @@ export class Renderer {
       // yumuşak belirme + hafif nabız; hafif süzülme
       const age = Math.min(1, (this.time - p.t0) / 0.25);
       const pulse = (0.55 + 0.45 * age) * (1 + 0.06 * Math.sin(this.time * 5 + pk.uid));
-      const y = pk.y + Math.sin(this.time * 3 + pk.uid) * 0.2;
+      const y = pk.y - PICKUP_DROP + Math.sin(this.time * 3 + pk.uid) * 0.2;
       p.badge.position.set(pk.x, y, pk.z);
       p.badge.scaling.setAll(pulse);
       p.glow.position.set(pk.x, y, pk.z);
@@ -3309,7 +3369,9 @@ export class Renderer {
     FOG_DENSITY = p.fogDensity;
     s.fogDensity = p.fogDensity;
     s.clearColor = new Color4(FOG.r, FOG.g, FOG.b, 1);
-    this.pipeline.imageProcessing.exposure = p.exposure;
+    // LDR'de pozlama malzemelerde uygulanır; tam 1 olunca Babylon EXPOSURE tanımını kaldırır ve fırtına haritalarında bütün
+    // shader'lar yeniden (bir kısmı oyunda) derlenir: gözle ayrılmayan 1,001 aynı programları kullandırır
+    this.pipeline.imageProcessing.exposure = this.qs.hdr || p.exposure !== 1 ? p.exposure : 1.001;
     // harita deniz rengi (ör. Bozcaada turkuaz Ege): yalnız verilen sığ/orta renk ezilir
     const sea = theme?.sea;
     this.water.setLook(sea ? { ...p.water, shallow: sea.shallow ?? p.water.shallow, mid: sea.mid ?? p.water.mid } : p.water);
@@ -3481,7 +3543,8 @@ export class Renderer {
     this.exitZ = dist;
   }
 
-  render(govDtMs?: number): void {
+  /** cpuMs: bir önceki karenin işlemci süresi (FillGuard işlemci yavaşlığını GPU'dan ayırır) */
+  render(govDtMs?: number, cpuMs = 0): void {
     // mid/low/high: önceki kare süresiyle dinamik çözünürlük; değişirse yeni ölçek uygulanır.
     // Yükleme ekranı/görev perdesi altında kare süreleri yükleme takılmalarıdır: ölçek oynatılmaz (her değişiklik
     // tuvali ve hedef dokuları yeniden kurar, telefonda ~150 ms)
@@ -3490,6 +3553,14 @@ export class Renderer {
       if (next !== null) {
         this.curScale = next;
         this.engine.setHardwareScalingLevel(1 / next);
+      }
+    }
+    // mid: GPU yetişemiyorsa ölçek bir kez iner (oynanışta da: görevin kalanı düşük FPS'le geçmesin), geri çıkmaz
+    if (this.fillGuard && !this.gpuLow) {
+      if (this.camMode === 'game' && !this.scaleHold) this.fillGuard.update(govDtMs ?? this.engine.getDeltaTime(), cpuMs);
+      if (this.fillGuard.over) {
+        this.gpuLow = true;
+        this.applyDprCap();
       }
     }
     this.scene.render();

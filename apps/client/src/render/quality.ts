@@ -27,6 +27,8 @@ export interface TierSettings {
   minScale: number | null;
   /** üst ölçek tavanı (mobilde 2.0'a tırmanıp dolgu hızını boğmasın) */
   maxScale: number;
+  /** GPU kaynaklı kalıcı yavaşlıkta inilecek tek ölçek (FillGuard); yoksa kapalı */
+  gpuFloor?: number;
   /** güneş gölge haritası boyu (arazi pişirme + canlı dekor gölgesi) */
   shadowMapSize: number;
   /** gölge PCF süzme kalitesi */
@@ -35,7 +37,7 @@ export interface TierSettings {
   bakePx: number;
 }
 
-/** ölçek üst sınırı: DPR, en çok 2 */
+/** masaüstü ölçek üst sınırı: DPR, en çok 2 */
 export const MAX_SCALE_CAP = 2;
 
 export const TIER_SETTINGS: Readonly<Record<QualityTier, TierSettings>> = {
@@ -60,22 +62,21 @@ export const TIER_SETTINGS: Readonly<Record<QualityTier, TierSettings>> = {
     canvasAntialias: false,
     hdr: false,
     samples: 1,
-    // Kenar yumuşatma FXAA ile (tek tam ekran geçiş, LDR RGBA8). WebGL'de MSAA tile üstünde çözülemez: çok örnekli tampon
-    // belleğe yazılıp blit ile çözülür (2,0 ölçekte 4× örnekte kare başına ~36 MB yazma); FXAA ~9 MB okuma+yazma.
-    fxaa: true,
+    // FXAA yok: sahne ara hedefe değil doğrudan tuvale çizilir; FXAA simge ve yazı kenarlarını buğuluyordu.
+    fxaa: false,
     // HDR yokken (LDR) açık kum bloom eşiğini aşıp kıyıyı beyaza boyuyordu; bloom ayrıca kare süresinin büyük payı
     bloom: null,
     // mobilde düşman gövde konturu her düşmanı iki kez çizdiriyordu (draw call ×2); mermi konturları açık kalır
     outlines: false,
-    // Sabit ölçek min(DPR, 2): Mali-G68 ölçüm turlarında (12.12, 1-1) ortalama FPS ölçekten bağımsızdı (0,9 → 2,0 arası
-    // 10 sn'lik pencerelerin ortalaması hep 57-59; bloom + konturlar açıkken bile), düşüşler işlemci (arazi pişirme)
-    // kaynaklıydı. Governor'ın her ölçek değişimi ise 40-80 ms'lik takılma ve gözle görülür netlik değişimi yapıyordu
-    // (13:57 turunda yalnız çizimden gelen 5 takılmanın 5'i de ölçek değişimiydi). 1,1 ölçek DPR 2,81'de yerel
-    // çözünürlüğün ~%40'ıydı (bulanık); 2,0 ile ~%71.
+    // Sabit ölçek min(DPR, 2,1). GPU süresi dolgu ağırlıklı ölçüldü (23.12, 1-1, 2-1, 3-1): FXAA'lı 2,0'a göre 2,1 en çok ~1,15
+    // kat, 2,5 ~1,6 kat, 2,75 ~1,9 kat yük; rozet netliği 2,1'den sonra gözle ayrılmıyor. Yavaşlık telefonda çoğunlukla işlemci
+    // kaynaklı (Mali-G68 turları, 12.12), ölçek inmesi onu düzeltmez. Yalnız GPU'nun yetişemediği 4 sn boyunca ölçülürse
+    // (FillGuard) bir kez gpuFloor'a inilir (piksel ~%40 azalır), geri çıkılmaz.
     dynamicResolution: false,
     startScale: null,
     minScale: null,
-    maxScale: MAX_SCALE_CAP,
+    maxScale: 2.1,
+    gpuFloor: 1.6,
     // pişirme dokusu ~1344x1218 → 960x870: mobilde parça başına takılmanın asıl kaynağı
     shadowMapSize: 1024,
     shadowQuality: 'medium',
@@ -350,5 +351,45 @@ export class ResolutionGovernor {
     this.scaleNow = next;
     this.settle = 1;
     return next;
+  }
+}
+
+/** pencerenin ortalama karesi bundan uzunsa yavaş (~52 FPS; 45 FPS'te ortanca hâlâ 16,7'dir, ortancayla görünmez) */
+const GUARD_SLOW_MS = 19;
+/** işlemci işi bundan uzun süren pencere GPU'ya yazılmaz (ms; 16,7'lik karede tarayıcıya pay kalır) */
+const GUARD_CPU_MS = 11;
+const GUARD_WINDOW_MS = 1000;
+/** GPU kaynaklı sayılması için art arda yavaş pencere */
+const GUARD_WINDOWS = 4;
+/** karelerin en az %80'i bu aralıktaysa ekran 30 Hz'e inmiştir (düşük güç modu); GPU darboğazı 16,7/33/50 karışık gelir */
+const HZ30_MS: readonly [number, number] = [31, 36];
+
+/**
+ * GPU yetişiyor mu: pencerenin ortalaması 60 FPS'i tutmuyor ama işlemci işi kısaysa yük çizim dolgusundadır.
+ * İşlemci kaynaklı yavaşlık, tek tük takılma ve düşük güç modunun düzenli 30 Hz'i sayılmaz. Karar bir kez verilir (`over`), geri alınmaz.
+ */
+export class FillGuard {
+  over = false;
+  private frames: number[] = [];
+  private cpu: number[] = [];
+  private winMs = 0;
+  private slow = 0;
+
+  update(dtMs: number, cpuMs: number): void {
+    if (this.over || !(dtMs > 0) || dtMs > OUTLIER_MS) return;
+    this.frames.push(dtMs);
+    this.cpu.push(cpuMs);
+    this.winMs += dtMs;
+    if (this.winMs < GUARD_WINDOW_MS) return;
+    const n = this.frames.length;
+    const slow = this.winMs / n > GUARD_SLOW_MS && this.cpu.reduce((a, b) => a + b, 0) / n < GUARD_CPU_MS;
+    // iki uçtan %10
+    this.frames.sort((x, y) => x - y);
+    const hz30 = this.frames[Math.floor(n * 0.1)]! >= HZ30_MS[0] && this.frames[Math.ceil(n * 0.9) - 1]! <= HZ30_MS[1];
+    this.slow = slow && !hz30 ? this.slow + 1 : 0;
+    this.over = this.slow >= GUARD_WINDOWS;
+    this.frames = [];
+    this.cpu = [];
+    this.winMs = 0;
   }
 }
