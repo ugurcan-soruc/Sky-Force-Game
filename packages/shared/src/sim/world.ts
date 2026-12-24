@@ -2479,6 +2479,8 @@ export class World {
     if (this.bossAlive()) this.bossRest = BOSS_SPAWN_GAP;
     else this.bossRest = Math.max(0, this.bossRest - dt);
     if (this.pendingBoss.length > 0 && !this.bossAlive()) {
+      // ekranın altından çıkmış düşman boss'u bekletmez (despawnDz'ye kadar ~2 sn boş ekran oluyordu)
+      this.enemies = this.enemies.filter((e) => e.def.boss !== undefined || e.z + Math.max(e.def.radius, hullHalfLen(e.def)) > this.scroll + screenEdgeDz(-1, e.y));
       if (this.ordinaryAlive()) {
         this.bossClearT += dt;
         if (this.bossClearT >= BOSS_CLEAR_TIMEOUT) this.enemies = this.enemies.filter((e) => e.def.boss !== undefined); // sessizce: kill sayılmaz
