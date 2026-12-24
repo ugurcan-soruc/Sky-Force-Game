@@ -75,6 +75,7 @@ export interface BaseArea {
   hangars: number;
 }
 let bases: BaseArea[] = [];
+let clearings: { z0: number; z1: number }[] = [];
 /** Arazi öğesi (dünya z'si): nehir, tuz gölü, pist, demiryolu, tarla... (bkz. `TerrainFeature`) */
 export interface Feature {
   kind: TerrainFeatureKind;
@@ -98,6 +99,11 @@ export interface Prop {
   rot: number;
 }
 let props: Prop[] = [];
+/** otoyol, tünel sırtı ve maden ağzı altındaki düz şeritler (art arda parçalar birleşik): yol parçaları aynı yükseklikte oturur, ek yerinde basamak kalmaz */
+let roads: { x: number; hw: number; z0: number; z1: number }[] = [];
+const ROAD_KINDS: ReadonlySet<TerrainPropKind> = new Set<TerrainPropKind>(['viaduct', 'road_cut', 'tunnel_portal', 'tunnel_ridge', 'tunnel_ridge_end', 'mine_adit']);
+const ROAD_Y = 0.45;
+const ROAD_EDGE = 9;
 let flora: FloraKind | null = null;
 let version = 0;
 
@@ -106,8 +112,18 @@ export function setTerrain(t: MapTerrain | null | undefined, origin = 0): void {
   keys = (t?.coast ?? []).map((k) => ({ z: origin + k.at, shift: k.shift, town: k.town ?? 0 })).sort((a, b) => a.z - b.z);
   islands = (t?.islands ?? []).map((i) => ({ x: i.x, z: origin + i.at, r: i.r }));
   bases = (t?.bases ?? []).map((b) => ({ x: b.x, w: b.w, z0: origin + b.at, z1: origin + b.at + b.l, side: b.side ?? -1, hangars: b.hangars ?? 99 }));
+  clearings = (t?.clearings ?? []).map((c) => ({ z0: origin + c.at, z1: origin + c.at + c.l }));
   features = (t?.features ?? []).map((f) => ({ kind: f.kind, x: f.x, w: f.w, z0: origin + f.at, z1: origin + f.at + f.l, amp: f.amp ?? 0, ph: f.ph ?? 0, oz: origin, style: f.style ?? 0 }));
   props = (t?.props ?? []).map((p) => ({ kind: p.kind, x: p.x, z: origin + p.at, rot: p.rot ?? 0 }));
+  roads = [];
+  for (const p of props.filter((q) => ROAD_KINDS.has(q.kind)).sort((a, b) => a.z - b.z)) {
+    const [hw, hl] = PROP_HALF[p.kind]!;
+    const r = roads.find((q) => q.x === p.x && p.z - hl < q.z1 + ROAD_EDGE);
+    if (r) {
+      r.z1 = Math.max(r.z1, p.z + hl);
+      r.hw = Math.max(r.hw, hw);
+    } else roads.push({ x: p.x, hw, z0: p.z - hl, z1: p.z + hl });
+  }
   flora = t?.flora ?? null;
   version++;
 }
@@ -142,10 +158,28 @@ export const FEAT_K2 = 0.087;
 export const FEAT_PH2 = 2.1;
 export const FEAT_A2 = 0.35;
 
+/** Uzun nehirler başta ve sonda görünür alanın dışına kıvrılır (kenardan girip kenardan çıkar, ortada birden başlamaz) */
+export const RIVER_BEND_MIN = 200;
+/** kıvrımın uzunluğu ve uçtaki yanal kayma (dünya birimi) */
+export const RIVER_BEND_L = 55;
+export const RIVER_BEND_D = 26;
+
+/** Nehrin ucuna yakınlığa göre yanal kayma; yön nehrin durduğu yana (x ≥ 0 sağ) */
+export function riverBend(f: Feature, z: number): number {
+  if (f.kind !== 'river' || f.style === 3 || f.z1 - f.z0 < RIVER_BEND_MIN) return 0;
+  const sm = (t: number) => {
+    const u = Math.min(Math.max(t, 0), 1);
+    return u * u * (3 - 2 * u);
+  };
+  const e0 = 1 - sm((z - f.z0) / RIVER_BEND_L);
+  const e1 = 1 - sm((f.z1 - z) / RIVER_BEND_L);
+  return (f.x >= 0 ? 1 : -1) * RIVER_BEND_D * (e0 * e0 + e1 * e1);
+}
+
 /** Kıvrımlı öğenin z'deki orta çizgisi */
 export function featureCenterX(f: Feature, z: number): number {
   const y = z - f.oz;
-  return f.x + f.amp * (Math.sin(y * FEAT_K1 + f.ph) + FEAT_A2 * Math.sin(y * FEAT_K2 + f.ph * FEAT_PH2));
+  return f.x + f.amp * (Math.sin(y * FEAT_K1 + f.ph) + FEAT_A2 * Math.sin(y * FEAT_K2 + f.ph * FEAT_PH2)) + riverBend(f, z);
 }
 
 /** Kıvrımlı öğe mi (orta çizgisi z ile salınan şerit) */
@@ -158,6 +192,7 @@ export function featureIsBand(kind: TerrainFeatureKind): boolean {
  */
 export function featureDist(f: Feature, x: number, z: number): number {
   const zOut = Math.max(f.z0 - z, z - f.z1);
+  if (f.kind === 'river' && f.style === 3) return riverTaperDist(f, x, z);
   if (featureIsBand(f.kind)) return Math.max(Math.abs(x - featureCenterX(f, z)) - f.w / 2, zOut);
   if (f.kind === 'salt') {
     const rx = f.w / 2;
@@ -170,6 +205,13 @@ export function featureDist(f: Feature, x: number, z: number): number {
   }
   if (f.kind === 'pivot' || f.kind === 'sinkhole') return Math.hypot(x - f.x, z - (f.z0 + f.z1) / 2) - f.w / 2;
   return Math.max(Math.abs(x - f.x) - f.w / 2, zOut);
+}
+
+/** (x, z) bir orman açıklığında mı (kenar gürültüyle dalgalı: düz çizgi görünmez) */
+export function inClearing(x: number, z: number): boolean {
+  if (!clearings.length) return false;
+  const e = fbm(x * 0.21 + 11, z * 0.21 + 5) * 3;
+  return Math.abs(x) < 10.5 + e && clearings.some((c) => z > c.z0 - e && z < c.z1 + e);
 }
 
 /** (x, z) bir arazi öğesinin içinde mi (`pad`: dışa doğru pay); öğe ya da null */
@@ -189,11 +231,62 @@ export function featureKindDist(kind: TerrainFeatureKind, x: number, z: number):
 }
 
 /** Kara birimleri bu öğelerin içinde doğmaz (nehir suyu, kervansaray avlusu, obruk) */
-export function featureBlocksGround(x: number, z: number, r: number): boolean {
+export function featureBlocksGround(x: number, z: number, r: number, structure = false): boolean {
   for (const f of features) {
-    if (f.kind !== 'river' && f.kind !== 'caravanserai' && f.kind !== 'sinkhole') continue;
+    // tuz (Tuz Gölü kabuğu ve kuru adaları) sağlam zemindir: her şey üstünde durur
+    if (f.kind === 'salt') continue;
+    // sabit yapı (uçaksavar, sığınak, radar, depo...) hiçbir öğenin üstüne kurulmaz; araç yalnız nehirden, kervansaraydan ve obruktan geçemez
+    if (!structure && f.kind !== 'river' && f.kind !== 'caravanserai' && f.kind !== 'sinkhole') continue;
     if (z < f.z0 - r - 4 || z > f.z1 + r + 4) continue;
     if (featureDist(f, x, z) < r + 0.6) return true;
+  }
+  return propBlocks(x, z, r + 0.3);
+}
+
+/**
+ * Karadeniz yapılarının taban dikdörtgeni [yarı en (x), yarı boy (z)] (birim; models.ts DECOR_FIT ölçüsünde, rot 0 ya da π).
+ * Yalnız burada geçen görünüm dekoru engeldir: ağaç, ev ve kara birimi üstüne gelmez (eski türler yalnız görünüm).
+ */
+const PROP_HALF: Partial<Record<TerrainPropKind, readonly [number, number]>> = {
+  yayla_house: [1.7, 1.4],
+  serender: [1.1, 1.2],
+  monastery: [6.5, 3],
+  dam_wall: [9, 2.7],
+  cable_pylon: [0.9, 0.9],
+  mine_tower: [3.6, 4],
+  tea_factory: [4, 3.1],
+  mine_adit: [7, 5.3],
+  coal_cart: [0.6, 3.3],
+  coal_pier: [6, 2.3],
+  tea_hill: [6.5, 5.6],
+  tea_harvest: [2.2, 1.7],
+  tea_cableway: [4.5, 0.9],
+  tunnel_portal: [7, 4.6],
+  viaduct: [3.4, 6],
+  hazel_harvest: [3, 2.4],
+  twin_mosque: [3.3, 2.8],
+  lake_pier: [2.8, 1.2],
+  aqueduct: [6.5, 2.6],
+  log_pile: [2, 1.8],
+  fire_tower: [2, 1.3],
+  switchyard: [3.5, 2.8],
+  // etek zemine saydamlaşarak karışır: ağaçlar dış kenarına kadar sokulabilir
+  tunnel_ridge: [7.2, 6],
+  tunnel_ridge_end: [6.8, 4.5],
+  road_cut: [7.8, 6],
+  dam_rockfill: [10, 5.2],
+  dam_arch: [11, 4],
+  cable_wreck: [5, 2.6],
+  yayla_herd: [2.8, 1.9],
+};
+/** (x, z) çevresindeki r yarıçaplı daire bir yapının tabanına değiyor mu */
+export function propBlocks(x: number, z: number, r: number): boolean {
+  for (const p of props) {
+    const h = PROP_HALF[p.kind];
+    if (!h) continue;
+    const dx = Math.max(0, Math.abs(x - p.x) - h[0]);
+    const dz = Math.max(0, Math.abs(z - p.z) - h[1]);
+    if (dx * dx + dz * dz < r * r) return true;
   }
   return false;
 }
@@ -226,9 +319,17 @@ function featureFlat(kind: TerrainFeatureKind): [number, number, number] | null 
 
 /**
  * Çeşitli nehrin (style > 0) z'deki yarı genişliği: uçlardan min(2,5·w, boy·0,3) içeride sıfırdan tam genişliğe yumuşakça açılır
- * (geniş yatak dar nehre düz kesik yerine sivrilerek bağlanır). Zemin shader'ı (`riverHW`) aynı formülü kullanır.
+ * (geniş yatak dar nehre düz kesik yerine sivrilerek bağlanır). Göl (style 3) yuvarlak uçludur, kıyısı koylar ve burunlarla girintilidir;
+ * geniş gölde (w 14 → 22) koylar derinleşir.
+ * Zemin shader'ı (`riverHW`) aynı formülü kullanır.
  */
 function riverTaperHalfW(f: Feature, z: number): number {
+  if (f.style === 3) {
+    const s = z - f.z0;
+    const t = 1 - Math.min(Math.max(Math.min(s, f.z1 - z) / Math.min(f.w * 0.9, (f.z1 - f.z0) * 0.35), 0), 1);
+    const bay = 0.06 + 0.16 * Math.min(Math.max((f.w - 14) / 8, 0), 1);
+    return (f.w / 2) * Math.sqrt(1 - t * t) * (1 - bay * (1 + 0.7 * Math.sin(s * 0.058 + 1) + 0.3 * Math.sin(s * 0.137)));
+  }
   return (f.w / 2) * smooth(Math.min(z - f.z0, f.z1 - z) / Math.min(f.w * 2.5, (f.z1 - f.z0) * 0.3));
 }
 /** çeşitli nehrin yükseklik için işaretli mesafesi: daralan yatak, uçlarda yuvarlak (shader `featDist` ile aynı) */
@@ -386,6 +487,11 @@ export function coastHeight(x: number, z: number, p: TerrainProfile = activeProf
   const hills = fbm(x * 0.09, z * 0.09) * 6 * smooth(Math.min(1, Math.max(0, (d - 2) / 10)));
   // düşman üssü: beton alan düz (tepeler kenara doğru yumuşakça iner)
   const flat = bases.length ? baseWeight(x, z) : 0;
-  const h = beach * 0.35 + hills * (1 - flat) + BASE_FLAT_Y * flat * beach;
+  let h = beach * 0.35 + hills * (1 - flat) + BASE_FLAT_Y * flat * beach;
+  for (const r of roads) {
+    const dx = Math.max(0, Math.abs(x - r.x) - r.hw);
+    const dz = Math.max(0, r.z0 - z, z - r.z1);
+    if (dx < ROAD_EDGE && dz < ROAD_EDGE) h += (ROAD_Y * beach - h) * (1 - smooth(Math.min(1, Math.hypot(dx, dz) / ROAD_EDGE)));
+  }
   return features.length ? applyFeatures(x, z, h) : h;
 }

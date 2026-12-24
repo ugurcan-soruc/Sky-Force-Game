@@ -64,8 +64,6 @@ Durum: **Tam metin yazıldı (2026-12-17).**
 **Koşullu anlar**
 - `lowHp`
 -Koca: Komutanım, gövde sıkıştı, onarım noktasını kaçırmayın!
-- `noDamageBroken`
--Koca: Bir sıyrıkla vadi geçilir komutanım, devam!
 
 ## Görev sonu raporu
 

@@ -22,7 +22,7 @@ export interface SkyPreset {
   exposure: number;
   /** düşman gövdelerinin doğrudan ışık kazancı: loş gökyüzünde (kapalı/fırtına/alacakaranlık) düşman zeminden ayrışsın */
   enemyGain: number;
-  /** karanlık tema düşman kontur rengi (doğrusal RGB; kırmızı, varsayılandan 1 piksel ince); yoksa varsayılan koyu kontur */
+  /** karanlık tema düşman kontur rengi (doğrusal RGB; koyu nötr, varsayılandan 1 piksel ince); yoksa varsayılan koyu kontur */
   enemyOutline?: readonly [number, number, number];
   water: WaterLook;
   /** bulut yoğunluk çarpanı (geliştirici bayrağıyla çarpılır) ve rengi */
@@ -32,6 +32,8 @@ export interface SkyPreset {
   groundGrade: readonly [number, number, number, number];
   rain: boolean;
   lightning: boolean;
+  /** kar yağışı */
+  snow?: boolean;
   /** alçak pus katmanının taban alfası (haze.ts; sis rengiyle); yoksa pus yok */
   haze?: number;
 }
@@ -103,7 +105,7 @@ export const SKY_PRESETS: Record<SkyKind, SkyPreset> = {
     fogDensity: 0.0068,
     exposure: 1.02,
     enemyGain: 1.7,
-    enemyOutline: [0.85, 0.03, 0.03],
+    enemyOutline: [0.02, 0.025, 0.035],
     water: {
       shallow: [0.36, 0.3, 0.56],
       mid: [0.15, 0.12, 0.38],
@@ -168,7 +170,7 @@ export const SKY_PRESETS: Record<SkyKind, SkyPreset> = {
     fogDensity: 0.0115,
     exposure: 1.0,
     enemyGain: 1.8,
-    enemyOutline: [0.85, 0.03, 0.03],
+    enemyOutline: [0.02, 0.025, 0.035],
     water: {
       shallow: [0.1, 0.3, 0.3],
       mid: [0.04, 0.19, 0.22],
@@ -220,6 +222,38 @@ export const SKY_PRESETS: Record<SkyKind, SkyPreset> = {
     rain: false,
     lightning: false,
     haze: 0.34,
+  },
+  // kar yağışı: soğuk beyaz ışık, soluk mavi gölge
+  snow: {
+    sunDir: [-0.55, -0.85, 0.28], sunColor: [0.94, 0.96, 1], sunIntensity: 1.2,
+    hemiDiffuse: [0.82, 0.9, 1], hemiGround: [0.6, 0.64, 0.7], hemiIntensity: 0.85, ambient: [0.32, 0.35, 0.4],
+    fog: '#ccd8e2', fogDensity: 0.0085, exposure: 1.02, enemyGain: 1.25,
+    water: { shallow: [0.28, 0.5, 0.58], mid: [0.12, 0.32, 0.44], deep: [0.05, 0.18, 0.3], skyHorizon: [0.82, 0.88, 0.94], skyZenith: [0.56, 0.66, 0.78], foam: [0.95, 0.98, 1], sunTint: [0.3, 0.32, 0.35], waveAmp: 0.7, capThreshold: 0.9, skyReflect: 1.3, detail: 0.3 },
+    cloudDensity: 1.6, cloudTint: [0.9, 0.94, 1], groundGrade: [0.95, 0.99, 1.06, 0.95], rain: false, lightning: false, snow: true,
+  },
+  // aydınlık yağmur: gri gök ama canlı, ıslak renkler (fırtınadan açık)
+  rain: {
+    sunDir: [-0.3, -1, 0.2], sunColor: [0.86, 0.92, 0.94], sunIntensity: 0.85,
+    hemiDiffuse: [0.74, 0.84, 0.86], hemiGround: [0.42, 0.46, 0.42], hemiIntensity: 0.92, ambient: [0.28, 0.32, 0.32],
+    fog: '#93a7a6', fogDensity: 0.0085, exposure: 1.02, enemyGain: 1.4,
+    water: { shallow: [0.16, 0.44, 0.42], mid: [0.06, 0.28, 0.32], deep: [0.03, 0.14, 0.2], skyHorizon: [0.56, 0.64, 0.66], skyZenith: [0.34, 0.42, 0.46], foam: [0.92, 0.96, 0.95], sunTint: [0.18, 0.2, 0.2], waveAmp: 1.4, capThreshold: 0.82, skyReflect: 1.2, detail: 0.38 },
+    cloudDensity: 2.2, cloudTint: [0.66, 0.74, 0.76], groundGrade: [0.88, 1, 0.9, 1.05], rain: true, lightning: false,
+  },
+  // yağmurlu gece: ay mavisi, koyu zemin; düşman kazancı yüksek, gövde ve gözler seçilir
+  night: {
+    sunDir: [-0.5, -0.85, 0.3], sunColor: [0.5, 0.64, 1], sunIntensity: 0.62,
+    hemiDiffuse: [0.34, 0.44, 0.72], hemiGround: [0.16, 0.18, 0.28], hemiIntensity: 0.62, ambient: [0.13, 0.16, 0.25],
+    fog: '#1a2540', fogDensity: 0.0095, exposure: 1.0, enemyGain: 2.4, enemyOutline: [0.02, 0.025, 0.035],
+    water: { shallow: [0.06, 0.16, 0.28], mid: [0.03, 0.09, 0.2], deep: [0.01, 0.04, 0.12], skyHorizon: [0.2, 0.28, 0.46], skyZenith: [0.05, 0.08, 0.18], foam: [0.6, 0.7, 0.86], sunTint: [0.35, 0.45, 0.7], waveAmp: 1.3, capThreshold: 0.82, skyReflect: 1.3, detail: 0.4 },
+    cloudDensity: 1.8, cloudTint: [0.2, 0.26, 0.42], groundGrade: [0.3, 0.42, 0.72, 0.8], rain: true, lightning: false,
+  },
+  // şafak: ufukta pembe ışık, mor-mavi gölge
+  dawn: {
+    sunDir: [-0.85, -0.42, 0.32], sunColor: [1, 0.66, 0.56], sunIntensity: 1.45,
+    hemiDiffuse: [0.66, 0.64, 0.92], hemiGround: [0.42, 0.34, 0.42], hemiIntensity: 0.6, ambient: [0.27, 0.24, 0.33],
+    fog: '#c3a4b4', fogDensity: 0.0072, exposure: 1.02, enemyGain: 1.45, enemyOutline: [0.02, 0.025, 0.035],
+    water: { shallow: [0.36, 0.44, 0.62], mid: [0.16, 0.22, 0.44], deep: [0.06, 0.09, 0.26], skyHorizon: [1, 0.7, 0.66], skyZenith: [0.32, 0.34, 0.62], foam: [1, 0.92, 0.94], sunTint: [1.05, 0.76, 0.66], waveAmp: 0.8, capThreshold: 0.9, skyReflect: 1.6, detail: 0.33 },
+    cloudDensity: 1.2, cloudTint: [1, 0.74, 0.76], groundGrade: [0.98, 0.82, 0.96, 0.95], rain: false, lightning: false,
   },
 };
 

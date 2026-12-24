@@ -21,7 +21,7 @@ describe('uçak dengesi', () => {
       const a = new World(mapById('3-3'), 'tb2', { tier }).tuning;
       const b = new World(mapById('3-3'), 'akinci', { tier }).tuning;
       expect(b.hp / a.hp).toBeCloseTo(s.hp, 9);
-      expect(b.damage / a.damage).toBeCloseTo(s.damage, 9);
+      expect(b.damage / a.damage).toBeCloseTo(s.tierDamage?.[tier] ?? s.damage, 9);
       expect(b.density).toBe(a.density);
     }
   });

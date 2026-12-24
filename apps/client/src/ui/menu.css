@@ -89,6 +89,81 @@
   display: flex;
   gap: 8px;
 }
+/* görev düğmesi ve solunda zorluk düğmesi (dokundukça Normal → Zor → Kâbus) */
+.go-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.go-row .btn {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.tier-cycle {
+  --t: #7dff9a;
+  flex: 0 0 auto;
+  width: clamp(88px, 24cqw, 116px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 1px solid var(--t);
+  background: color-mix(in srgb, var(--t) 16%, rgba(3, 12, 22, 0.8));
+  color: var(--t);
+  font-family: var(--f-head);
+  font-weight: 700;
+  font-size: clamp(14px, 4cqw, 19px);
+  letter-spacing: 0.06em;
+  line-height: 1.1;
+  cursor: pointer;
+}
+.tier-cycle:active {
+  transform: scale(0.96);
+}
+.tier-cycle.tier-hard {
+  --t: #ffb547;
+}
+.tier-cycle.tier-nightmare {
+  --t: #ff5a6a;
+}
+.tier-cycle small {
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: #cfe2f2;
+}
+.tier-pips {
+  display: flex;
+  gap: 4px;
+}
+.tier-pips i {
+  width: 14px;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.22);
+}
+.tier-pips i.on {
+  background: var(--t);
+}
+.tier-lock {
+  font-size: 13px;
+  text-align: center;
+  color: var(--amber);
+}
+@container (max-width: 599px) {
+  .go-row .btn {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 2px;
+    line-height: 1.15;
+  }
+  .go-row .btn small {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
 .btn-row .btn {
   gap: 6px;
   padding: 0 12px;

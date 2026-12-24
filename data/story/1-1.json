@@ -147,16 +147,6 @@
           "text": "Heyt be! Çaylak, düşmanın susması senin marifetin değil mi?"
         }
       ]
-    },
-    {
-      "on": "noDamageBroken",
-      "optional": true,
-      "lines": [
-        {
-          "who": "koca",
-          "text": "Yara izleri yiğidin nişanesidir, taşımaktan onur duyar."
-        }
-      ]
     }
   ],
   "win": [

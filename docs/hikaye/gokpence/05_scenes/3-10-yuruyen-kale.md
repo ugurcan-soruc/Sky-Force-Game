@@ -66,8 +66,6 @@ Durum: **Tam metin yazıldı (2026-12-17).**
 **Koşullu anlar**
 - `lowHp`
 -Koca: Komutanım gövde sınırda, onarım noktasına kadar sıkı tutunun!
-- `noDamageBroken`
--Koca: Devle dövüşte tek sıyrık nedir ki komutanım, devam!
 
 ## Görev sonu raporu
 

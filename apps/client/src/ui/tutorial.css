@@ -1,0 +1,87 @@
+/* oyun içi eğitim kartı: karartma + aydınlık delik + açıklama kutusu */
+.tut {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  overflow: hidden;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.tut-dim {
+  position: absolute;
+  inset: 0;
+  background: rgba(2, 7, 14, 0.66);
+}
+.tut-hole {
+  position: absolute;
+  border: 2px solid rgba(95, 242, 255, 0.95);
+  border-radius: 8px;
+  box-shadow: 0 0 0 200vmax rgba(2, 7, 14, 0.66), 0 0 16px rgba(95, 242, 255, 0.7);
+}
+.tut-tip {
+  position: absolute;
+  width: min(340px, calc(100% - 16px));
+  padding: 12px 14px;
+  color: #f2f8ff;
+  background: rgba(4, 12, 22, 0.96);
+  border: 1px solid rgba(95, 242, 255, 0.45);
+  border-top: 3px solid var(--cyan);
+  font-size: clamp(14px, 3.7cqw, 16px);
+  font-weight: 600;
+  line-height: 1.35;
+}
+.tut-tip p {
+  margin: 6px 0 10px;
+}
+.tut-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-family: var(--f-head);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--cyan);
+}
+.tut-head .mono {
+  font-weight: 400;
+  opacity: 0.75;
+}
+.tut-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.tut-keys kbd {
+  padding: 3px 9px;
+  border: 1px solid rgba(255, 213, 106, 0.7);
+  border-bottom-width: 3px;
+  border-radius: 4px;
+  color: #ffd56a;
+  font-family: var(--f-mono);
+  font-size: 13px;
+}
+.tut-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.tut-foot button {
+  min-height: 44px;
+  border: 0;
+  cursor: pointer;
+  font-family: var(--f-head);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.08em;
+}
+.tut-skip {
+  padding: 0 12px 0 0;
+  background: none;
+  color: #cfe2f2;
+}
+.tut-next {
+  padding: 0 18px;
+  color: #1b0f00;
+  background: linear-gradient(90deg, rgba(255, 181, 71, 0.95), rgba(255, 140, 40, 0.85));
+}

@@ -175,16 +175,6 @@
           "text": "Komutanım, gövde zorlanıyor. Bir adaya uğrayalım, mezarlık bizi beklesin!"
         }
       ]
-    },
-    {
-      "on": "noDamageBroken",
-      "optional": true,
-      "lines": [
-        {
-          "who": "koca",
-          "text": "Yara izleri yiğidin nişanesidir komutanım. Gemiler de böyle anlatır hikâyesini."
-        }
-      ]
     }
   ],
   "win": [
@@ -206,7 +196,7 @@
   "interlude": {
     "title": "Eşik",
     "paragraphs": [
-      "O akşam Koca çorbayı pişirdi, herkese dağıttı, sonra kendi tabağını almadan hangarın kapısına çıktı.",
+      "O akşam Koca sardalyaları ızgarada çevirdi, herkese dağıttı, sonra kendi tabağını almadan hangarın kapısına çıktı.",
       "Ece de oradaydı. Eşiğe oturmuş, karanlık denize bakıyordu. Koca bir şey sormadan yanına oturdu.",
       "\"Ben onu oraya götürdüm Koca,\" dedi Ece. \"Fırtına çıktığında kaptan geri dönelim dedi. Ben hayır dedim. Sonra gemi battı, örnekler suya karıştı. Kimse ölmedi, ama her şey oradan başladı.\""
     ]

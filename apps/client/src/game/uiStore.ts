@@ -1,5 +1,6 @@
 import type { ConsumableKind, MissionResult, RunResult, RunRewards, Speaker, Tier } from '@gokpence/shared';
 import { loadButtonsLeft } from './buttonSide';
+import type { TutState } from './tutorial';
 import { loadFpsShown } from './fpsMeter';
 import type { RadioLine } from './radio';
 import { useSyncExternalStore } from 'react';
@@ -116,6 +117,10 @@ export interface UiState {
   radio: RadioLine | null;
   /** Ayarlar: özel yetenek ve kalkan düğmeleri solda mı */
   buttonsLeft: boolean;
+  /** açık eğitim kartları; doluyken oyun donar */
+  tut: TutState | null;
+  /** çalışan görevin kademesi (HUD rozeti) */
+  runTier: Tier;
   /** Ayarlar: görevde FPS göstergesi açık mı */
   fpsShown: boolean;
   /** hikâye ekranı (screen === 'story') */
@@ -195,6 +200,8 @@ let state: UiState = {
   toast: null,
   radio: null,
   buttonsLeft: loadButtonsLeft(),
+  tut: null,
+  runTier: 'normal',
   fpsShown: loadFpsShown(),
   story: null,
   missions: [],

@@ -92,19 +92,11 @@
   stroke: rgba(95, 242, 255, 0.1);
   stroke-width: 16;
 }
-.wm-contour.dim {
-  stroke: rgba(95, 242, 255, 0.04);
-}
 .wm-coast {
   fill: rgba(40, 150, 210, 0.12);
   stroke: #7ff4ff;
   stroke-width: 1.6;
   stroke-linejoin: round;
-}
-.wm-coast.dim {
-  fill: rgba(40, 150, 210, 0.04);
-  stroke: rgba(127, 244, 255, 0.35);
-  stroke-width: 1.1;
 }
 
 /* bölge adları */
@@ -122,10 +114,6 @@
   font: 700 28px var(--f-head);
   letter-spacing: 0.2em;
   fill: #dffcff;
-}
-.wm-region.soon text,
-.wm-region.soon path {
-  opacity: 0.45;
 }
 
 /* rota */
@@ -165,8 +153,7 @@
   stroke: #ffb547;
   stroke-width: 2.6;
 }
-.wm-pt.locked .wm-node,
-.wm-node.soon {
+.wm-pt.locked .wm-node {
   fill: rgba(3, 12, 28, 0.8);
   stroke: rgba(127, 244, 255, 0.35);
   stroke-width: 1.4;
@@ -215,12 +202,6 @@
 }
 .wm-pt:hover .wm-node {
   stroke: #fff;
-}
-.wm-soon {
-  font: 700 10px var(--f-mono);
-  letter-spacing: 0.32em;
-  fill: rgba(143, 246, 255, 0.6);
-  text-anchor: middle;
 }
 .wm-pulse {
   fill: none;

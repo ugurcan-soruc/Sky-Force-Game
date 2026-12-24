@@ -12,6 +12,7 @@ import { liftToCamera, makeSilhouetteShadow } from './silhouette';
 import { ColorCurves } from '@babylonjs/core/Materials/colorCurves';
 import { Effect } from '@babylonjs/core/Materials/effect';
 import { ImageProcessingConfiguration } from '@babylonjs/core/Materials/imageProcessingConfiguration';
+import { Material } from '@babylonjs/core/Materials/material';
 import { MultiMaterial } from '@babylonjs/core/Materials/multiMaterial';
 import { SmartArray } from '@babylonjs/core/Misc/smartArray';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
@@ -39,7 +40,7 @@ import { HAZE_HOLES, Haze } from './haze';
 import { buildPartViews, createDetachedPart, isSplitPartNode, partRingColor, stepDetachedPart, type DetachedPartState, type PartView } from './bossParts';
 import { buildBossCoreRing, clonePartMeshesIntoDetached, decoratePartViews } from './bossPartVisuals';
 import { Fx, type EnemyShotCtx, type Trail } from './fx';
-import { HazardFx, beamWarnTexture } from './hazards';
+import { HazardFx } from './hazards';
 import { BossCues } from './bossCues';
 import { entryHeading } from './entryHeading';
 import { ConsumableFx } from './consumables';
@@ -294,8 +295,14 @@ const BOSS_FLASH_DUR = 0.04;
 const BOSS_FLASH_GAP = 0.18;
 /** hava düşmanı gölge alfası (oyuncu ve kara için silhouette.ts varsayılanı) */
 const AIR_SHADOW_ALPHA = 0.3;
-/** uçak gölgesi kameraya doğru bu kadar kaldırılır: düz ağın engebede toprağa giren kısmı kayboluyordu (1-1..1-5 ölçümü) */
-const AIR_SHADOW_LIFT = 2.5;
+/** oyuncu gölgesi biraz daha koyu: ağaç gölgelerinin arasında kaybolmasın */
+const PLAYER_SHADOW_ALPHA = 0.7;
+/** uçan birimin gölgesi zeminin bu kadar üstünde durur (ağaç tepeleri gölgeyi kesmesin) */
+const AIR_SHADOW_LIFT = 1.4;
+/** teleferik halatı: kabin kökünün üstündeki yükseklik (askı kıskacı), kalınlık ve ekranın iki yanına taşan boy (birim) */
+const ROPE_UP = 1.55;
+const ROPE_D = 0.13;
+const ROPE_LEN = 90;
 
 /** namlu ışığı ve drop havuz boyları */
 const MUZZLE_POOL = 8;
@@ -329,6 +336,9 @@ export class Renderer {
   private hemiLight!: HemisphericLight;
   private sky: SkyPreset = skyPreset('day');
   private rain: ParticleSystem | null = null;
+  private snow: ParticleSystem | null = null;
+  /** açık renkli zemin (kar, kireçtaşı, boz tepe): düşman mermisine koyu kenar verilir */
+  private paleGround = false;
   private rainAt = new Vector3(0, 36, 0);
   private bolt = -1;
   private boltClock = 0;
@@ -346,6 +356,8 @@ export class Renderer {
   private player: AircraftModel | null = null;
   private playerId = '';
   private playerShadow!: Mesh;
+  /** teleferik halatları (halatın dünya z'si → ağ); kabin düşse de ekrandan çıkana dek kalır */
+  private ropes = new Map<number, Mesh>();
   private trails: TrailMesh[] = [];
   private trailNodes: TransformNode[] = [];
   /** namlu ışığı havuzu (kanat altı istasyonları); hardpointZ uçak seçilince güncellenir */
@@ -578,7 +590,7 @@ export class Renderer {
     this.clouds = new Clouds(s);
     this.haze = new Haze(s);
     this.fx = new Fx(s, this.tx, this.tier !== 'high');
-    this.hazardFx = new HazardFx(s, this.tx, this.fx, (a) => this.kick(a, 0.5));
+    this.hazardFx = new HazardFx(s, this.fx, (a) => this.kick(a, 0.5));
     this.bossCues = new BossCues(s, this.tx);
     this.consumableFx = new ConsumableFx(s);
     // savaş ortamı: parça kurulup silinince terrain haber verir; her kare frame() içinde senkronlanır
@@ -718,7 +730,7 @@ export class Renderer {
       m.layerMask = NORMAL_MASK | HANGAR_MASK;
     }
     // gölge: yuvarlak leke yerine uçağın üstten silueti
-    const sil = makeSilhouetteShadow(this.scene, `p_${id}`, this.player.root);
+    const sil = makeSilhouetteShadow(this.scene, `p_${id}`, this.player.root, PLAYER_SHADOW_ALPHA);
     if (sil) {
       this.playerShadow.dispose();
       this.playerShadow = sil;
@@ -1679,12 +1691,12 @@ export class Renderer {
     this.kick(0.35, 0.6);
   }
 
-  /** Boss uyarısı: 'weapon' = namlu ön ışıması + nişan çizgisi, 'charge'/'dive' = boss önünde yön oku. */
+  /** Boss uyarısı: 'weapon' = namlu ön ışıması + nişan çizgisi, 'charge'/'dive' = kilitlenen noktaya uzanan oklar ve hedef halkası. */
   private bossWarn(ev: Extract<WorldEvent, { type: 'bossWarn' }>): void {
     if (ev.kind === 'weapon') {
       this.bossCues.weapon(ev.uid, ev.x, ev.y, ev.z, ev.warn, this.views.get(ev.uid), { pattern: ev.pattern, tx: ev.tx, tz: ev.tz });
     } else {
-      this.bossCues.move(ev.uid, ev.warn);
+      this.bossCues.move(ev.uid, ev.warn, ev.tx ?? ev.x, ev.y, ev.tz ?? ev.z - 8);
     }
   }
 
@@ -2368,34 +2380,18 @@ export class Renderer {
       });
       if (m.renderOutline) for (const sm of m.subMeshes ?? []) outline.isReady(sm, true);
     }
-    // Boss blast/beam işaretleri (hazards.ts) malzemelerini ilk patlamada kurar: ölçekli düzlem + saydam doku varyantı
-    // (NONUNIFORMSCALING, DIFFUSE + OPACITY, ışıksız) Bozkır 3-2'de boss'ta oyun içinde derleniyordu. Aynı tanımlı vekil
-    // derlenir; Effect.PersistentMode ile program önbellekte kalır, vekil atılır. hazardMat değişirse burası da güncellenmeli.
-    // Eşit ölçekli vekil: fx.ring halkası (ilk düşman/salvo halkasında derleniyordu, 1-1'in 2. sn'si).
-    // Döşenen dokulu vekil: ışın uyarı şeridi (doku matrisli varyant; 3-3 ve 3-10'da boss'un ilk ışınında derleniyordu).
-    const tiled = beamWarnTexture(this.scene);
-    tiled.vScale = 2;
-    for (const [sy, tex] of [[2, this.tx.ring], [1, this.tx.ring], [2, tiled]] as const) {
-      const hp = MeshBuilder.CreatePlane('hzWarm', { size: 1 }, this.scene);
-      hp.rotation.x = Math.PI / 2;
-      hp.scaling.set(sy, sy, 1);
-      hp.setEnabled(false);
-      hp.computeWorldMatrix(true);
-      const hm = new StandardMaterial('hzWarmMat', this.scene);
-      hm.diffuseTexture = tex;
-      hm.opacityTexture = tex;
-      hm.disableLighting = true;
-      hm.backFaceCulling = false;
-      hm.fogEnabled = false;
-      hp.material = hm;
-      void hm
-        .forceCompilationAsync(hp)
-        .catch(() => undefined)
-        .finally(() => {
-          hp.dispose();
-          hm.dispose();
-          if (tex === tiled) tiled.dispose();
-        });
+    // Drop rozeti / halka / ışıma shader'larını açılışta derle: mobilde ilk güçlendirme düştüğünde derleme
+    // gecikmesi veya eksik varyant olmasın (standart alfa karışımı + toplamsal alfa karışımı)
+    const pkSample = this.pickupFree[0];
+    if (pkSample) {
+      const pm = this.pickupMats.weapon;
+      pkSample.badge.material = pm.badge;
+      pkSample.ring.material = pm.ring;
+      pkSample.glow.material = pm.glow;
+      for (const m of [pkSample.badge, pkSample.ring, pkSample.glow]) {
+        m.computeWorldMatrix(true);
+        void m.material?.forceCompilationAsync(m).catch(() => undefined);
+      }
     }
   }
 
@@ -2448,7 +2444,9 @@ export class Renderer {
       v.vx = e.vx;
       v.vz = e.vz;
       v.yaw = e.def.behavior === 'boat' ? e.yaw ?? Math.PI : 0;
-      const bob = air ? Math.sin(this.time * 3.5 + e.phase) * 0.18 : 0;
+      // halattaki kabin süzülmez: yüksekliği halata bağlı
+      const bob = air && !e.cable ? Math.sin(this.time * 3.5 + e.phase) * 0.18 : 0;
+      if (e.cable) this.placeRope(e.cable, e.y + ROPE_UP);
       // canlı gemi kökü su çizgisinin (y=0) altına inmez
       r.position.set(e.x, air ? e.y + bob : Math.max(0, e.y), e.z);
       if (e.def.behavior === 'boat') {
@@ -2471,6 +2469,9 @@ export class Renderer {
             this.fx.ring(p, 3.2, new Color3(0.8, 0.7, 0.55));
           }
         }
+      } else if (e.cable) {
+        // burnu halat boyunca; rüzgârda hafif sallanır, dönmez ve yatmaz
+        r.rotation.set(Math.sin(this.time * 1.7 + e.phase) * 0.03, Math.atan2(e.hx, e.hz), Math.sin(this.time * 1.2 + e.phase) * 0.06);
       } else {
         // uçtuğu yöne bakar; dönüş + yanal hıza göre yatar, ileri hıza göre burun eğer.
         // Boss: sim pruvası e.yaw (dönüş/dalış ofsetini içerir). Giriş yayındaki düşman: yön yayın teğetinden (hx/hz yay bitene dek durur)
@@ -2545,6 +2546,11 @@ export class Renderer {
         arrow.position.y = 4.2 + Math.sin(this.time * 4) * 0.5;
         arrow.rotation.y = this.time * 2;
       } else v.marker?.setEnabled(false);
+    }
+    for (const [z, m] of this.ropes) {
+      if (z > this.anchorZ - 45 && z < this.anchorZ + 120) continue;
+      m.dispose();
+      this.ropes.delete(z);
     }
     this.bossCues.endFrame();
     this.bossCues.update(dt, this.time, this.cueLookup);
@@ -2897,8 +2903,6 @@ export class Renderer {
         for (const m of v.model.root.getChildMeshes(false)) m.renderOverlay = false;
       });
     }
-    const arms = JSON.stringify(defs);
-    for (const r of this.hazardFx.warmRoots(/"(blast|mine)"/.test(arms), arms.includes('"beam"'))) warm.open(r);
     this.consumableFx.warm(warm);
     this.terrain.warm(warm);
     if (w.missionTargets.size) {
@@ -3104,6 +3108,26 @@ export class Renderer {
     for (const m of this.bombPool) m.outlineWidth = ow;
   }
 
+  /** Teleferik halatı: haritaya sabit, ekranı bir uçtan öbürüne çapraz geçen çelik halat (z = c.z + c.k * x). */
+  private placeRope(c: NonNullable<Enemy['cable']>, y: number): void {
+    if (this.ropes.has(c.z)) return;
+    const m = MeshBuilder.CreateCylinder('cableRope', { height: ROPE_LEN, diameter: ROPE_D, tessellation: 6 }, this.scene);
+    let mat = this.scene.getMaterialByName('cableRopeMat') as StandardMaterial | null;
+    if (!mat) {
+      mat = new StandardMaterial('cableRopeMat', this.scene);
+      mat.diffuseColor = new Color3(0.13, 0.14, 0.16);
+      mat.specularColor = new Color3(0.2, 0.2, 0.2);
+    }
+    m.material = mat;
+    // silindir y boyunca: önce yere yatır, sonra halat yönüne çevir
+    m.rotation.set(Math.PI / 2, Math.atan2(1, c.k), 0);
+    m.position.set(0, y, c.z);
+    m.isPickable = false;
+    m.layerMask = NORMAL_MASK;
+    m.freezeWorldMatrix();
+    this.ropes.set(c.z, m);
+  }
+
   /** Kara düşmanını ayak izinin altındaki yamaca oturtur: yükseklik ve yatış zemin düzleminden. */
   private seatGround(v: EnemyView, r: TransformNode, yaw: number, fresh: boolean): void {
     const g = v.seat;
@@ -3129,13 +3153,23 @@ export class Renderer {
     const gx = x + SUN_DIR.x * t;
     const gz = z + SUN_DIR.z * t;
     const gy = Math.max(0.02, coastHeight(gx, gz) + 0.05);
+    let up = 0;
+    if (air) {
+      // gölge düz bir levha: kapladığı alandaki tümsek ve ağaç tepeleri kesmesin diye en yüksek noktanın üstüne serilir
+      const b = shadow.getBoundingInfo().boundingBox.maximum;
+      const rx = b.x * 0.8;
+      const rz = b.z * 0.8;
+      const top = Math.max(gy, coastHeight(gx - rx, gz), coastHeight(gx + rx, gz), coastHeight(gx, gz - rz), coastHeight(gx, gz + rz)) + AIR_SHADOW_LIFT;
+      up = Math.max(0, Math.min(top, y - 1) - gy);
+    }
     shadow.position.set(gx, gy, gz);
     const sil = shadow.name.startsWith('shadow_');
     // siluet gölge gerçek boyutta kalır (hafif küçülür); leke gölge irtifayla belirgin küçülür
     const k = (sil ? Math.max(0.85, 1 - (y - gy) * 0.015) : Math.max(0.55, 1 - (y - gy) * 0.045)) * mul;
     shadow.scaling.set(k, k, k);
     if (sil) shadow.rotation.y = yaw;
-    if (air) liftToCamera(shadow, this.camera.position, AIR_SHADOW_LIFT);
+    // kameraya doğru yükselir: ekrandaki yeri ve boyu değişmez
+    if (air) liftToCamera(shadow, this.camera.position, up);
   }
 
   private frame(dt: number): void {
@@ -3335,6 +3369,8 @@ export class Renderer {
   clearEnemies(): void {
     for (const v of this.views.values()) this.release(v);
     this.views.clear();
+    for (const m of this.ropes.values()) m.dispose();
+    this.ropes.clear();
     for (const s of this.sinking) {
       s.done = true;
       s.view.model.root.rotation.set(0, 0, 0);
@@ -3362,6 +3398,10 @@ export class Renderer {
         const m = new StandardMaterial(`pk_${name}_${kind}`, s);
         m.diffuseTexture = tex;
         m.useAlphaFromDiffuseTexture = true;
+        // ALPHATEST (varsayılan 0.4 eşiği) kapalı, saf saydam karışım + derinlik yazımı kapalı:
+        // mobil düşük hassasiyetli derinlik tamponunda rozet/halka/ışıma birbirini kesmesin ya da kenarları kırpılmasın
+        m.transparencyMode = Material.MATERIAL_ALPHABLEND;
+        m.disableDepthWrite = true;
         m.diffuseColor = Color3.Black();
         m.specularColor = Color3.Black();
         m.emissiveColor = color;
@@ -3398,6 +3438,15 @@ export class Renderer {
     for (const m of [badge, glow, ring]) {
       m.isPickable = false;
       m.isVisible = false;
+      // Havuzdan taşınan / billboard dönen düzlemlerin sınır kutusu mobilde frustum culling'e takılıp gizlenmesin
+      m.alwaysSelectAsActiveMesh = true;
+      m.ignoreNonUniformScaling = true;
+    }
+    const def = this.pickupMats?.weapon;
+    if (def) {
+      badge.material = def.badge;
+      glow.material = def.glow;
+      ring.material = def.ring;
     }
     return { badge, glow, ring, stamp: 0, t0: 0 };
   }
@@ -3430,11 +3479,11 @@ export class Renderer {
       const age = Math.min(1, (this.time - p.t0) / 0.25);
       const pulse = (0.55 + 0.45 * age) * (1 + 0.06 * Math.sin(this.time * 5 + pk.uid));
       const y = pk.y - PICKUP_DROP + Math.sin(this.time * 3 + pk.uid) * 0.2;
-      p.badge.position.set(pk.x, y, pk.z);
+      p.badge.position.set(pk.x, y + 0.04, pk.z);
       p.badge.scaling.setAll(pulse);
       p.glow.position.set(pk.x, y, pk.z);
       p.glow.scaling.setAll(pulse * (1 + 0.1 * Math.sin(this.time * 5 + pk.uid + 1.5)));
-      p.ring.position.set(pk.x, y - 0.05, pk.z);
+      p.ring.position.set(pk.x, y - 0.08, pk.z);
       p.ring.rotation.y = this.time * 1.4 + pk.uid;
       p.ring.scaling.setAll(pulse);
     }
@@ -3483,17 +3532,24 @@ export class Renderer {
     // mid katmanında kontur yalnız Bozkır'da açık (sarı-kahve zeminde haki gövde ayrışsın); havuzdaki kopyalar da güncellenir
     setEnemyOutlineBiome(biome);
     this.setRain(p.rain);
+    this.setSnow(!!p.snow);
+    this.paleGround = theme?.ground === 'snow' || theme?.ground === 'limestone' || theme?.ground === 'dun';
     this.bolt = -1;
     this.boltClock = 0;
     this.nextBolt = 3 + Math.random() * 3;
 
     const profile = resolveTerrainProfile(theme?.coast);
     this.water.setCoast(profile);
-    // Bozkır tamamen kara (coast.offset <= -100): su ağı kapatılır, GPU'dan kazanılır
-    this.water.mesh.setEnabled(biome !== 'steppe' || profile.offset > -100);
+    // Bozkır ve orman-dağ tamamen kara olabilir (coast.offset <= -100): su ağı kapatılır, GPU'dan kazanılır
+    const inland = biome === 'steppe' || biome === 'forest';
+    this.water.mesh.setEnabled(!inland || profile.offset > -100);
     // Bozkır biyomu: Akdeniz yeşili yerine sıcak Anadolu sarı-toprak bozkır tonu; harita kendi groundGrade'ini verirse üstüne biner
-    const bm: readonly [number, number, number, number] =
-      biome === 'steppe' ? (theme?.groundGrade ?? [1.14, 1.03, 0.76, 0.86]) : (theme?.groundGrade ?? [1, 1, 1, 1]);
+    // Orman-dağ: yeşil çayır rengi shader'da (CAYIR_*); ton yalnız hafif soğutur, harita groundGrade'i bunun yerine geçer
+    const BIOME_GRADE: Partial<Record<Biome, readonly [number, number, number, number]>> = {
+      steppe: [1.14, 1.03, 0.76, 0.86],
+      forest: [0.86, 0.96, 0.84, 1.02],
+    };
+    const bm: readonly [number, number, number, number] = theme?.groundGrade ?? (biome && BIOME_GRADE[biome]) ?? [1, 1, 1, 1];
     const grade: [number, number, number, number] = [
       p.groundGrade[0] * bm[0],
       p.groundGrade[1] * bm[1],
@@ -3501,7 +3557,7 @@ export class Renderer {
       p.groundGrade[3] * bm[3],
     ];
     const lightKey = `${theme?.sky ?? 'day'}:${biome ?? 'coast'}:${bm.join(',')}`;
-    this.terrain.setTheme({ profile, decor: theme?.decor, grade }, lightKey);
+    this.terrain.setTheme({ profile, decor: theme?.decor, grade, biome, ground: theme?.ground }, lightKey);
     // savaş ortamı yoğunluğu: temada `warDensity` (sayı) varsa o, yoksa 1 (veri şeması değişmedi)
     this.war.setTheme(theme);
   }
@@ -3524,7 +3580,7 @@ export class Renderer {
     this.veinRage.copyFromFloats(...rageVeinColor(v));
     const halo = shotHalo(v);
     // Bozkır tamamen açık sarı-kahve kara: hale renginde dış çizgi zeminde kayboluyor, koyu kenar verilir (denizde hale rengi kalır)
-    this.fx.enemyBullets.setTint(halo, CHAPTERS.find((ch) => ch.id === chapter)?.biome === 'steppe' ? SHOT_EDGE_DARK : halo);
+    this.fx.enemyBullets.setTint(halo, CHAPTERS.find((ch) => ch.id === chapter)?.biome === 'steppe' || this.paleGround ? SHOT_EDGE_DARK : halo);
   }
 
   /** Yağmur: tek hafif partikül sistemi (gerilmiş çizgiler), kamera önünde dünya uzayında düşer. */
@@ -3557,6 +3613,33 @@ export class Renderer {
     else this.rain.stop();
   }
 
+  /** Kar: yağmurla aynı emitör yeri, yavaş düşen ve savrulan yumuşak taneler. */
+  private setSnow(on: boolean): void {
+    if (on && !this.snow) {
+      const r = new ParticleSystem('snow', 360, this.scene);
+      r.particleTexture = this.tx.spark;
+      r.blendMode = ParticleSystem.BLENDMODE_STANDARD;
+      r.emitter = this.rainAt;
+      r.createBoxEmitter(new Vector3(0.1, -1, -0.15), new Vector3(0.6, -1, 0.2), new Vector3(-20, -14, -32), new Vector3(20, 3, 32));
+      r.color1 = new Color4(1, 1, 1, 0.85);
+      r.color2 = new Color4(0.86, 0.92, 1, 0.6);
+      r.colorDead = new Color4(0.9, 0.95, 1, 0);
+      r.minLifeTime = 1.8;
+      r.maxLifeTime = 2.8;
+      r.minEmitPower = 7;
+      r.maxEmitPower = 12;
+      r.minSize = 0.12;
+      r.maxSize = 0.34;
+      r.emitRate = 140;
+      r.updateSpeed = 1 / 60;
+      r.isLocal = false;
+      this.snow = r;
+    }
+    if (!this.snow) return;
+    if (on) this.snow.start();
+    else this.snow.stop();
+  }
+
   /**
    * Hasar kızarması: vinyet rengi kısa süre kırmızıya döner. Eskiden tam ekran DOM katmanı (radial-gradient,
    * opacity animasyonu) WebGL tuvalinin üstünde birleştirildiği için hasar anında kare düşüyordu; vinyet zaten
@@ -3586,7 +3669,7 @@ export class Renderer {
   /** Fırtına: yağmur emitörünü kameraya bağlar, ara sıra şimşek (pozlama sıçraması) çıkarır. */
   private updateWeather(dt: number): void {
     const p = this.sky;
-    if (this.rain && p.rain) this.rainAt.set(this.camera.position.x - 3, 36, this.anchorZ + 14);
+    if ((this.rain && p.rain) || (this.snow && p.snow)) this.rainAt.set(this.camera.position.x - 3, 36, this.anchorZ + 14);
     if (!p.lightning) return;
     const ip = this.pipeline.imageProcessing;
     if (this.bolt < 0) {

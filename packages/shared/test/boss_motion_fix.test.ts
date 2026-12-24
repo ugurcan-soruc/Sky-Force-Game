@@ -163,7 +163,7 @@ describe('Tuz Gölü bataryası üs betonunda kalır', () => {
     expect(held).toBe(60 * 90);
     expect(lo - HALF, 'sol kenar').toBeGreaterThanOrEqual(pad.x - pad.w / 2);
     expect(hi + HALF, 'sağ kenar').toBeLessThanOrEqual(pad.x + pad.w / 2);
-    // yerinde çakılı kalmasın: dövüş boyunca yana kaymayı sürdürür
-    expect(hi - lo).toBeGreaterThan(5);
+    // bina: dövüş boyunca yerinden kıpırdamaz
+    expect(hi - lo).toBeLessThan(1e-6);
   });
 });

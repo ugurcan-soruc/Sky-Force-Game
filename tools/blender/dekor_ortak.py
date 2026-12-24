@@ -5,7 +5,8 @@ import math
 import random
 
 import bmesh
-from mathutils import Matrix, Vector
+import bpy
+from mathutils import Matrix, Vector, noise as mnoise
 
 import lib
 
@@ -18,10 +19,15 @@ def begin(taban, varyant):
     return ad, col, rt
 
 
-def finish(ad, rt, parts):
+def finish(ad, rt, parts, kir=None):
     """Parçaları tek mesh'te birleştirir; build() dönüş sözlüğü."""
-    gov = lib.join(parts, ad + '_govde')
-    gov.parent = rt
+    # doğal yüzeyler (dogal/kabart) köşe rengi taşır: ayrı kalır, ötekiler tek mesh olur
+    sert = [p for p in parts if p is not None and not p.get('dogal')]
+    if sert:
+        gov = lib.join(sert, ad + '_govde')
+        gov.parent = rt
+        if kir:
+            kirlet(gov, **kir)
     return {'tris': lib.tris(list(rt.children_recursive)), 'dims': lib.dims(rt)}
 
 
@@ -333,14 +339,14 @@ def sinir(parts):
     return lo, hi
 
 
-def bitir(ad, rt, parts, merkez=True):
+def bitir(ad, rt, parts, merkez=True, kir=None):
     """finish() gibi, ama önce parçaları x=y=0 etrafında ortalar (z'ye dokunmaz). Parçalar köke bağlı, dönüşsüz olmalı."""
     parts = [p for p in parts if p is not None]
     if merkez:
         lo, hi = sinir(parts)
         for p in parts:
             p.data.transform(Matrix.Translation(Vector((-(lo.x + hi.x) / 2, -(lo.y + hi.y) / 2, 0.0))))
-    return finish(ad, rt, parts)
+    return finish(ad, rt, parts, kir)
 
 
 # ---------------------------------------------------------------- savaş bölgesi yapı yardımcıları (kışla, hangar, kule, radar)
@@ -455,3 +461,200 @@ def canak(name, c, r, mats, col, parent, tilt=(0.0, 0.0, 0.0), derin=None, n=14)
     ob = donel(name, prof, n, mats, col, parent, mi=[0, 0, 0, 0, 1, 1, 1], sharp=60)
     don([ob], tilt, c)
     return ob
+
+
+# ---------------------------------------------------------------- doğal yüzey: yuvarlatılmış kaya, köşe renkleriyle yumuşak geçiş
+
+def _onalti(h):
+    return Vector(tuple(int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)))
+
+
+def gecis(a, b, x):
+    t = min(1.0, max(0.0, (x - a) / (b - a)))
+    return t * t * (3 - 2 * t)
+
+
+def grlt(p, okt=4):
+    """Kabaca [-1, 1] arası kesirli gürültü."""
+    return mnoise.fractal(p, 1.0, 2.0, okt)
+
+
+def dogal_mat(alfa=False):
+    """Köşe renkli malzeme. alfa=True: köşe saydamlığı da kullanılır (etek zemine erir)."""
+    m = lib.mat('dk_dogal_etek' if alfa else 'dk_dogal', '#ffffff', rough=0.95)
+    nt = m.node_tree
+    if not nt.nodes.get('Kose'):
+        k = nt.nodes.new('ShaderNodeVertexColor')
+        k.name, k.layer_name = 'Kose', 'Col'
+        b = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
+        nt.links.new(k.outputs['Color'], b.inputs['Base Color'])
+        if alfa:
+            nt.links.new(k.outputs['Alpha'], b.inputs['Alpha'])
+    return m
+
+
+def etek_alfa(h, frek, tohum=0.0):
+    """Zemine değen kenar: yükseklik h'ye dek düzensiz biçimde saydamdan doluya geçer."""
+    def f(p):
+        g = grlt(Vector((p.x, p.y, tohum)) * frek, 4)
+        return gecis(0.04 * h, h, p.z + 0.55 * h * g)
+    return f
+
+
+def boya_kose(ob, fn, alfa=None):
+    """Köşe rengi: fn(konum, normal) -> Vector rgb (sRGB sayısı; oyun ışığı doğrusal çarpıp olduğu gibi yazar: 1.25 üssü öteki dekorla aynı kontrastı verir)."""
+    me = ob.data
+    at = me.color_attributes.get('Col') or me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT')
+    me.color_attributes.active_color = at
+    for v in me.vertices:
+        c = fn(v.co, v.normal)
+        at.data[v.index].color = (*(min(1, max(0, k)) ** 1.25 for k in c), alfa(v.co) if alfa else 1.0)
+    me.materials.clear()
+    me.materials.append(dogal_mat(alfa is not None))
+    ob['dogal'] = 1
+    return ob
+
+
+def kaya_rengi(palet, frek, tohum=0, yosun=0.75, yosun_k=0.9, etek=0.0):
+    """palet=(koyu, açık, yosun). Üst yüz açık, yanlar koyu; yatay damar, koyu çatlak dipleri, düz üstlerde yosun."""
+    koyu, acik, yes = (_onalti(h) for h in palet)
+    o = Vector((tohum * 7.3, tohum * 3.1, tohum * 1.7))
+
+    def f(p, n):
+        q = p * frek + o
+        g, ince = grlt(q), grlt(q * 3.1, 3)
+        damar = math.sin(p.z * frek * 5.5 + g * 2.6)
+        t = 0.42 + 0.38 * n.z + 0.34 * g + 0.16 * ince + 0.07 * damar
+        c = koyu.lerp(acik, min(1.15, max(-0.15, t)))
+        c = c * (1 - 0.30 * gecis(0.80, 1.0, 1 - abs(mnoise.noise(q * 1.3))) * (1 - 0.5 * max(0, n.z)))
+        m = gecis(yosun - 0.16, yosun + 0.14, n.z + 0.30 * g + 0.10 * ince) * yosun_k
+        if etek > 0:
+            m = max(m, (1 - gecis(0, etek, p.z + 0.5 * etek * g)) * 0.75)
+        return c.lerp(yes * (1 + 0.25 * ince), m)
+    return f
+
+
+def dogal(ad, parts, col, parent, vox, genlik, frek, renk, ucgen=4000, tur=5, zmin=0.0, solma=0.0):
+    """Köşeli taşları tek yumuşak kütleye çevirir: voksel birleştirme, yumuşatma, gürültüyle aşındırma, köşe boyası."""
+    ob = lib.join(parts, ad)
+    ob.parent = parent
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=0)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(ob.data)
+    bm.free()
+
+    def uygula(kur):
+        md = ob.modifiers.new('m', kur[0])
+        for k, v in kur[1].items():
+            setattr(md, k, v)
+        dg = bpy.context.evaluated_depsgraph_get()
+        yeni = bpy.data.meshes.new_from_object(ob.evaluated_get(dg), depsgraph=dg)
+        ob.modifiers.clear()
+        ob.data = yeni
+
+    sc = lib.scene()
+    if bpy.context.window:
+        bpy.context.window.scene = sc
+    uygula(('REMESH', dict(mode='VOXEL', voxel_size=vox, use_smooth_shade=True)))
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    for _ in range(tur):
+        bmesh.ops.smooth_vert(bm, verts=bm.verts, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+    bm.normal_update()
+    yer = []
+    for v in bm.verts:
+        q = v.co * frek
+        g = grlt(q, 4) * 0.7 + (0.5 - abs(mnoise.noise(q * 0.8 + Vector((5, 9, 2))))) * 0.9
+        yer.append(v.co + v.normal * genlik * g)
+    for v, p in zip(bm.verts, yer):
+        v.co = (p.x, p.y, max(zmin, p.z))
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if all(v.co.z <= zmin + 1e-4 for v in f.verts)], context='FACES')
+    bm.to_mesh(ob.data)
+    bm.free()
+    n = sum(len(p.vertices) - 2 for p in ob.data.polygons)
+    if n > ucgen:
+        uygula(('DECIMATE', dict(ratio=ucgen / n)))
+    for p in ob.data.polygons:
+        p.use_smooth = True
+    return boya_kose(ob, renk, etek_alfa(solma, frek * 2) if solma else None)
+
+
+METAL = ('celik', 'ray', 'sac', 'pas', 'kablo', 'trafo', 'levha', 'sari', 'mavi', 'kirmizi', 'direk', 'kapi')
+
+
+def kirlet(ob, k=1.0, boy=1.1, tohum=0, komur=0.0):
+    """Yapıyı eskitir: malzeme renkleri köşe rengine işlenir; düşey yüze yağmur akıntısı ve is, dibe toprak, üste yosun ve
+    toz, metale pas biner. k: yoğunluk, boy: en uzun kenar (metre; leke çözünürlüğü), komur: kömür tozu payı (0..1)."""
+    me = ob.data
+    renk, metal = [], []
+    for m in me.materials:
+        renk.append(Vector(tuple(min(1, max(0, c)) ** (1 / 2.2) for c in m.diffuse_color[:3])))
+        metal.append(any(a in m.name.lower() for a in METAL))
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.triangulate(bm, faces=bm.faces)
+    for _ in range(6):
+        uzun = [e for e in bm.edges if e.calc_length() > boy]
+        if not uzun or len(bm.faces) > 9000:
+            break
+        bmesh.ops.subdivide_edges(bm, edges=uzun, cuts=1)
+        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
+    bm.to_mesh(me)
+    bm.free()
+    me.set_sharp_from_angle(angle=math.radians(32))
+    at = me.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER')
+    me.color_attributes.active_color = at
+    is_r, pas, toprak, yosun, toz, kmr = (_onalti(h) for h in ('#3a352d', '#7b4426', '#6b5d42', '#59693a', '#8c8368', '#1d1c1c'))
+    o = Vector((tohum * 5.1, tohum * 2.3, 0))
+    for p in me.polygons:
+        n, mi = p.normal, min(p.material_index, len(renk) - 1)
+        dik = 1 - abs(n.z)
+        for li in p.loop_indices:
+            q = me.vertices[me.loops[li].vertex_index].co
+            g, ince = grlt(q * .22 + o), grlt(q * 1.1 + o, 3)
+            akinti = grlt(Vector((q.x * 1.3, q.y * 1.3, q.z * .12)) + o, 3)  # düşey uzayan leke
+            c = renk[mi] * (1 + .16 * g + .14 * ince)
+            c = c.lerp(is_r, k * dik * .62 * gecis(.02, .55, akinti + .25 * g))
+            if metal[mi]:
+                c = c.lerp(pas, k * .7 * gecis(-.05, .5, ince + .5 * g))
+            c = c.lerp(toprak, k * .55 * (1 - gecis(0, 1.8, q.z + .8 * g)))
+            if n.z > .5:
+                c = c.lerp(toz, k * .35 * gecis(-.1, .5, g + .3 * ince))
+                c = c.lerp(is_r, k * .40 * gecis(.12, .55, ince - .4 * g))
+                c = c.lerp(yosun, k * .55 * gecis(.12, .5, g + .35 * ince))
+            if komur:
+                c = c.lerp(kmr, komur * .8 * (1 - gecis(.3, 3.5, q.z + 1.6 * g + ince)))
+            at.data[li].color = (*(min(1, max(0, v)) ** 1.25 for v in c), 1.0)
+    me.materials.clear()
+    me.materials.append(dogal_mat())
+    for p in me.polygons:
+        p.material_index = 0
+    ob['dogal'] = 1
+    return ob
+
+
+def dokuntu(ad, x, y, rx, ry, h, ic, dis, col, parent, tohum=0, n=30):
+    """Yere yayılmış alçak döküntü (kömür tozu, moloz): düzensiz kenarlı, ortadan kenara renk değiştirir."""
+    v, f = [(0., 0., h)], []
+    halka = 9
+    a, b = _onalti(ic), _onalti(dis)
+    for j in range(1, halka + 1):
+        for i in range(n):
+            t = 2 * math.pi * i / n
+            k = j / halka * (1 + .30 * mnoise.noise(Vector((math.cos(t) * 1.6 + tohum, math.sin(t) * 1.6, 3))))
+            v.append((rx * k * math.cos(t), ry * k * math.sin(t), 0.))
+    v = [(px, py, (h * max(0, 1 - math.hypot(px / rx, py / ry)) ** 1.4 * (1 + .5 * grlt(Vector((px, py, tohum)) * .8, 3)) + (.03 if h < .5 else .25)) if q else h + (.03 if h < .5 else .25)) for q, (px, py, _) in enumerate(v)]
+    for i in range(n):
+        f.append((0, 1 + i, 1 + (i + 1) % n))
+        for j in range(halka - 1):
+            p, q = 1 + j * n + i, 1 + j * n + (i + 1) % n
+            f.append((p, p + n, q + n, q))
+    ob = lib.mk(ad, [(px + x, py + y, pz) for px, py, pz in v], f, dogal_mat(), col, parent, sharp=180)
+
+    def renk(p, _n):
+        r = math.hypot((p.x - x) / rx, (p.y - y) / ry)
+        g = grlt(Vector((p.x, p.y, tohum)) * .9, 4)
+        return (a * (1 + .5 * g)).lerp(b * (1 + .2 * g), gecis(.45, 1.0, r + .35 * g))
+    return boya_kose(ob, renk, lambda p: (.5 if h < .8 else 1.0) * gecis(.95, .0 if h < .8 else .55, math.hypot((p.x - x) / rx, (p.y - y) / ry) + .35 * grlt(Vector((p.x, p.y, tohum + 4)) * .7, 4)))

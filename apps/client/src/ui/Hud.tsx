@@ -1,4 +1,4 @@
-import { CONSUMABLE_KINDS, CONSUMABLE_NAMES, enemyById, type ConsumableKind, type MissionResult } from '@gokpence/shared';
+import { CONSUMABLE_KINDS, CONSUMABLE_NAMES, TIER_NAMES, enemyById, type ConsumableKind, type MissionResult } from '@gokpence/shared';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import type { Controller } from '../game/controller';
@@ -162,6 +162,12 @@ function Goals() {
   );
 }
 
+/** Zor / Kâbus rozeti: hangi kademede uçtuğun görev boyunca görünür */
+function TierTag() {
+  const tier = useUi((s) => s.runTier);
+  return tier === 'normal' ? null : <div className={`tier-tag tier-${tier}`}>{TIER_NAMES[tier].toLocaleUpperCase('tr')}</div>;
+}
+
 /** HUD'da sürekli değişen kesirleri yuvarlar: aynı değer dönünce bileşen yeniden çizilmez */
 const q = (v: number, n = 100) => Math.round(v * n) / n;
 
@@ -245,6 +251,7 @@ function ScoreBlock() {
   );
   return (
     <div className="score-wrap">
+      <TierTag />
       <div className="label">Puan</div>
       <div ref={scoreEl} className="score mono" />
       <AnimatePresence>
@@ -500,7 +507,7 @@ export function MissionList({
         >
           <span className="m-star" aria-label={m.done ? "tamamlandı" : "tamamlanmadı"}>{m.done ? "★" : "☆"}</span>
           <span className="m-label">{m.label}</span>
-          <span className="m-prog mono">{m.progress}</span>
+          <span className="m-prog mono">{m.progress === 'tutuyor' || m.progress === 'bozuldu' ? '' : m.progress}</span>
         </motion.li>
       ))}
     </ul>

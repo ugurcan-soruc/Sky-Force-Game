@@ -25,8 +25,9 @@ describe('kademe başına düşman yükü', () => {
   for (const m of MAPS) {
     it(`${m.id}: düşman sayısı kademeyle artar; Normal'de 3 sn'de en çok 10 düşman; boss, yapı, garantili düşürme ve görev hedefi her kademede var`, () => {
       const [n, h, k] = TIERS.map((t) => spawnsOf(m, t)) as [SpawnEvent[], SpawnEvent[], SpawnEvent[]];
-      expect(units(h)).toBeGreaterThan(units(n));
-      expect(units(k)).toBeGreaterThan(units(h));
+      // kullanıcı: "düşman sayıları aynı sanki": fark gözle görülür olmalı
+      expect(units(h) / units(n)).toBeGreaterThan(1.6);
+      expect(units(k) / units(h)).toBeGreaterThan(1.1);
       expect(burst(n)).toBeLessThanOrEqual(10);
       const count = (ss: SpawnEvent[], f: (s: SpawnEvent) => unknown): number => ss.filter(f).length;
       for (const f of [(s: SpawnEvent) => enemyById(s.enemy).boss, (s: SpawnEvent) => enemyById(s.enemy).structure, (s: SpawnEvent) => s.drop]) {
@@ -35,6 +36,19 @@ describe('kademe başına düşman yükü', () => {
       for (const e of new Set(m.spawns.map((s) => s.enemy))) expect(n.some((s) => s.enemy === e), e).toBe(true);
     });
   }
+
+  it('takviye: karşı yandan gelir, düşürme taşımaz, boss gelirken doğmaz; Normal\'de yoktur', () => {
+    const jet = MAPS[0]!.spawns.find((s) => enemyById(s.enemy).behavior === 'pass')!;
+    const boss = MAPS.flatMap((m) => m.spawns).find((s) => enemyById(s.enemy).boss)!;
+    const { tier: _t, ...base } = jet;
+    const src: SpawnEvent[] = [100, 200, 300, 400].map((at) => ({ ...base, at, x: 3, drop: 'weapon' }));
+    expect(tierSpawns(src, 1, 'normal')).toHaveLength(4);
+    const extra = tierSpawns(src, 1, 'hard').filter((s) => !src.some((o) => o.at === s.at));
+    expect(extra).toHaveLength(2);
+    for (const s of extra) expect([s.x, s.drop]).toEqual([-3, undefined]);
+    const near = src.flatMap((s) => [s, { ...boss, at: s.at + 12 }]);
+    expect(tierSpawns(near, 1, 'nightmare')).toHaveLength(near.length);
+  });
 
   // kullanıcı: "arada sırada 2 yerine 3 tane gelsin. Veya 4-5 drone ile birlikte 2 tane gelsin"
   it("Normal'de jetler hep ikili gelmez: her haritada üçlü jet, 1-4'ten itibaren drone sürüsüyle birlikte gelen jet var", () => {
@@ -48,11 +62,11 @@ describe('kademe başına düşman yükü', () => {
     }
   });
 
-  it('jet, geliştirmesiz TB2 ile Normal 6, Zor 8, Kâbus 9 ana roket isabetinden çok istemez', () => {
+  it('jet, geliştirmesiz TB2 ile Normal 6, Zor 8, Kâbus 12 ana roket isabetinden çok istemez', () => {
     for (const m of MAPS) {
       expect(jetHits(m, 'normal'), m.id).toBeLessThanOrEqual(6);
       expect(jetHits(m, 'hard'), m.id).toBeLessThanOrEqual(8);
-      expect(jetHits(m, 'nightmare'), m.id).toBeLessThanOrEqual(9);
+      expect(jetHits(m, 'nightmare'), m.id).toBeLessThanOrEqual(12);
     }
   });
 

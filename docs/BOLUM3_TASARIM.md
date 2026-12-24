@@ -26,7 +26,7 @@ Bölüm 1 ve 2 kadrosu Bölüm 3'te kullanılmaz; her rol yeni tasarımla karş�
 |---|---|---|---|---|---|---|
 | `spark_drone` | Kıvılcım dronu | hava | sürü (swarm_drone / dart_drone) | `swarm` | yok, çarpar | yeni: dört kollu küçük dron, altında hat kancası; kollar arasında sarı ark `[new]` |
 | `old_fighter` | Emekli avcı | hava | avcı jet (jet / interceptor) | `pass` | 2'li füze | yeni: ikiz motorlu, kalın gövdeli eski avcı (F-4 sınıfı siluet), sırtında sonradan takılmış veri bağı kutusu. Usta'nın filosu `[notes]` (outline) `[new]` (model) |
-| `crop_duster` | İlaçlama uçağı | hava | ağır hava (helicopter / tiltrotor) | `hover` benzeri yavaş geçiş | `sweep` sarı sis perdesi (yavaş, geniş) | yeni: tek motorlu, üst kanatlı tarım uçağı; kanat altında püskürtme boruları `[new]` |
+| `crop_duster` | İlaçlama uçağı | hava | ağır hava (helicopter / tiltrotor) | `pass`: alçaktan geçip gider | `sweep` sarı sis perdesi (yavaş, geniş) | yeni: tek motorlu, üst kanatlı tarım uçağı; kanat altında püskürtme boruları `[new]` |
 | `apc` | Zırhlı araç | kara | tank kolunun öncüsü (tank) | `ground` | `burst` 3'lü | **hazır betik:** `dusman_zirhli.py` `[notes]` (GORSEL_TASARIM) |
 | `artillery` | Topçu | kara | uzaktan tehdit (rocket_truck) | `ground`, yavaş | `blast`: hedefe önceden uyarı halkası, sonra mermi düşer | **hazır betik:** `dusman_topcu.py` `[notes]` |
 | `spaa` | Zırhlı uçaksavar | kara | hareketli uçaksavar (aa_gun / sam_site) | `ground` | `burst` hızlı, `antiAir` | yeni: paletli gövde, ikiz top + kulede radar çanağı `[new]` |

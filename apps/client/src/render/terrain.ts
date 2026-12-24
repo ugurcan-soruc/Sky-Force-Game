@@ -14,8 +14,9 @@ import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
 import type { Scene } from '@babylonjs/core/scene';
-import { ALT_HIGH, DECOR_BIG_SCALE, GROUND_BAKE_LEAN, Rng, SEA_DECOR_REACH, chunkLayout, featureAt, featureCenterX, featureKindDist, inBase, isVillageAt, coastHeight, coastX, terrainBases, terrainFeatures, terrainFlora, terrainProps, fbm, keepTwoThirds, landDist, resolveTerrainProfile, setTerrainProfile, terrainVersion, townAt, type Clearing, type DecorTheme, type SteppeTreeKind, type TerrainProfile } from '@gokpence/shared';
+import { type GroundKind, ALT_HIGH, DECOR_BIG_SCALE, GROUND_BAKE_LEAN, Rng, SEA_DECOR_REACH, chunkLayout, featureAt, featureCenterX, featureKindDist, inBase, propBlocks, isVillageAt, coastHeight, coastX, terrainBases, terrainFeatures, terrainFlora, terrainProps, fbm, keepTwoThirds, landDist, resolveTerrainProfile, setTerrainProfile, terrainVersion, townAt, type Biome, type ChunkLayout, type Clearing, type Landmark, type DecorTheme, type FloraKind, type SteppeTreeKind, type TerrainProfile } from '@gokpence/shared';
 import { PERF_ON, perf } from '../perf/perf';
+import { decorLookOf } from './groundLook';
 import { setBridgeDeck } from './groundShader';
 import { GroundAlbedo, flattenVignette } from './groundTextures';
 import {
@@ -35,7 +36,7 @@ import {
   type GroundData,
 } from './groundLayout';
 import { COAST_SINK, seatBase, seatOnGround, shearToSeat, type SeatBase } from './groundSeat';
-import { BRIDGE_ARCH_LEN, PLACEHOLDER_KINDS, buildDecorBase, hex, loadDecorVariants, vertexColorMat, type DecorKind, type DecorVariant } from './models';
+import { setDecorLook, BRIDGE_ARCH_LEN, PLACEHOLDER_KINDS, buildDecorBase, hex, loadDecorVariants, vertexColorMat, type DecorKind, type DecorVariant } from './models';
 import { TUNE } from './tune';
 import type { WarmDraw } from './warmDraw';
 import { tierSettings } from './quality';
@@ -68,6 +69,9 @@ const BAKE_PX = tierSettings().bakePx;
 const BAKE_LIGHT_SCALE = 0.4;
 /** parça sınırında kesilmesin diye komşu parçanın kenara bu kadar yakın dekoru da çizilir */
 const EDGE_MARGIN = GROUND_MARGIN;
+/** art arda dizilen uzun yapılar: yarı boyları ve eğik pişirmedeki uzamaları EDGE_MARGIN'i aşar, komşu parçada kesilmesin */
+const LONG_KINDS: ReadonlySet<DecorKind> = new Set<DecorKind>(['viaduct', 'tunnel_portal', 'tunnel_ridge', 'tunnel_ridge_end', 'road_cut', 'mine_adit', 'caravanserai']);
+const LONG_MARGIN = 18;
 /** iskele modelinin ölçek 1'deki boyu (models.ts DECOR_FIT.pier.length ile aynı) */
 const PIER_LEN = 5;
 const STEP_X = 1.25;
@@ -100,19 +104,31 @@ const MAIN_LAYER = 0x0fffffff;
 const FLAT_KINDS = new Set<DecorKind>(['baseTile', 'helipad']);
 /** düşman üssü parçaları (kodla çizilir, ışıksız köşe rengi) */
 const BASE_KINDS = new Set<DecorKind>(['hangar', 'baseWall', 'baseTile', 'helipad']);
-const DECOR_KINDS: DecorKind[] = ['cypress', 'olive', 'palm', 'house', 'houseDome', 'mosque', 'tower', 'rock', 'cliff', 'bush', 'pier', 'fishingBoat', 'wreck', 'hangar', 'baseWall', 'baseTile', 'helipad', 'chimney', 'caravanserai', 'bridge_arch', 'poplar', 'balloon', 'wind_turbine', 'lighthouse', 'castle', 'willow', 'oleaster', 'oak', 'juniper', 'fruitTree', 'tamarisk', 'steppeShrub'];
+const DECOR_KINDS: DecorKind[] = ['cypress', 'olive', 'palm', 'house', 'houseDome', 'mosque', 'tower', 'rock', 'cliff', 'bush', 'pier', 'fishingBoat', 'wreck', 'hangar', 'baseWall', 'baseTile', 'helipad', 'chimney', 'caravanserai', 'bridge_arch', 'poplar', 'balloon', 'wind_turbine', 'lighthouse', 'castle', 'willow', 'oleaster', 'oak', 'juniper', 'fruitTree', 'tamarisk', 'steppeShrub', 'spruce', 'beech', 'alder', 'hazel', 'rhododendron', 'yayla_house', 'serender', 'monastery', 'dam_wall', 'cable_pylon', 'mine_tower', 'tea_factory', 'mine_adit', 'coal_cart', 'coal_pier', 'tea_hill', 'tea_harvest', 'tea_cableway', 'tunnel_portal', 'viaduct', 'hazel_harvest', 'paraglider', 'twin_mosque', 'lake_pier', 'aqueduct', 'log_pile', 'fire_tower', 'switchyard', 'dam_rockfill', 'dam_arch', 'cable_wreck', 'yayla_herd', 'tunnel_ridge', 'tunnel_ridge_end', 'road_cut', 'ruinCoast', 'ruinIslands', 'ruinSteppe', 'ruinForest', 'outpostCoast', 'outpostIslands', 'outpostSteppe', 'outpostForest'];
 /** Bozkır'da modeli yüklenmemiş ağacın yedekleri (sırayla ilk yüklü olan); zeytin, servi ve palmiyeye asla düşmez */
 const STEPPE_TREE_FALLBACK: readonly SteppeTreeKind[] = ['oak', 'juniper', 'oleaster', 'fruitTree', 'willow', 'poplar'];
+/** Orman-Dağ'da modeli yüklenmemiş ağacın yedekleri: önce Karadeniz ağaçları, hiçbiri yoksa servi */
+const FOREST_TREE_FALLBACK: readonly DecorKind[] = ['spruce', 'beech', 'alder', 'hazel', 'cypress'];
+const FOREST_FLORA: ReadonlySet<FloraKind | null> = new Set<FloraKind>(['blacksea', 'hazelnut', 'tea', 'yayla', 'gorge']);
 /**
  * Havada süzülen sıcak hava balonu ve uzun rüzgâr türbini pişirilmez: her zaman gerçek 3B (asıl modelle) çizilir.
  * Balonun pişmiş gölgesi de yok (yerden yüksekte, eğik pişirmede gölgesi yanlış yere düşerdi).
  */
-const PROP_LIVE_KINDS = new Set<DecorKind>(['balloon', 'wind_turbine']);
+const PROP_LIVE_KINDS = new Set<DecorKind>(['balloon', 'paraglider', 'wind_turbine']);
+/** havada süzülen görünüm dekoru: yavaşça sürüklenir, zemine gölgesi pişmez */
+const FLOAT_KINDS = new Set<DecorKind>(['balloon', 'paraglider']);
 /** türbin rotorunun dönme hızı (rad/sn; ~14 dev/dk) */
 const ROTOR_RATE = 1.5;
 const spinM = new Matrix();
 const spinR = new Matrix();
 const spinT = new Matrix();
+/** bölge → üs parçası renk çarpanı (bozkır modelin kendi rengi) */
+const BASE_TINT: Partial<Record<Biome, readonly [number, number, number]>> = {
+  coast: [0.94, 0.98, 1.08],
+  islands: [1.1, 1.0, 0.84],
+  steppe: [1, 1, 1],
+  forest: [0.74, 0.9, 0.74],
+};
 /** denizdekiler pişirilmez: su yüzeyi onları örterdi. Az ve hafif oldukları için gerçek 3B kalırlar. */
 const SEA_LIVE_KINDS = new Set<DecorKind>(['pier', 'fishingBoat']);
 /**
@@ -132,7 +148,7 @@ const BUILDING_LIVE_KINDS = new Set<DecorKind>(['house', 'houseDome', 'mosque', 
 const FACADE_KINDS = new Set<DecorKind>(['house', 'houseDome']);
 const FACADE_SHEAR = 0.45;
 /** geniş tabanlı dekor: tabanı ayak izinin altındaki yamaca yatar (bkz. groundSeat); ağaç dik kalır, gövde tabanından oturur */
-const SEAT_KINDS = new Set<DecorKind>(['house', 'houseDome', 'mosque', 'tower', 'rock', 'cliff', 'bush', 'wreck', 'hangar', 'baseWall', 'baseTile', 'helipad', 'chimney', 'caravanserai', 'lighthouse', 'castle', 'tamarisk', 'steppeShrub']);
+const SEAT_KINDS = new Set<DecorKind>(['house', 'houseDome', 'mosque', 'tower', 'rock', 'cliff', 'bush', 'wreck', 'hangar', 'baseWall', 'baseTile', 'helipad', 'chimney', 'caravanserai', 'lighthouse', 'castle', 'tamarisk', 'steppeShrub', 'yayla_house', 'serender', 'tea_factory']);
 /** kıyıdaki kaya, kayalık ve fener: zemine pişer, su onu örter; suya uzanan yarısı batmış görünüyordu (bkz. placeDecor push) */
 const SHORE_KINDS = new Set<DecorKind>(['rock', 'cliff', 'lighthouse']);
 /** suyun karaya uzandığı pay (waterShader: d < -0.6 atılır) */
@@ -140,8 +156,15 @@ const SHORE_WET = 0.6;
 const SHORE_STEPS = 3;
 /** kıyı haritalarında kayanın yatay yarıçap tavanı (ölçek 1): 8,6 birimlik yassı kaya kumsalı kaplamasın, tepeye asılı kalmasın */
 const SHORE_ROCK_R = 1.6;
-/** zemine oturmayanlar: suda yüzen, havada duran ve nehri aşan dekor */
-const OFF_GROUND_KINDS = new Set<DecorKind>(['pier', 'fishingBoat', 'balloon', 'bridge_arch']);
+/**
+ * Zemine oturtulmayanlar: suda yüzen, havada duran ve nehri aşan dekor; bir de eteği toprağa gömülü modellenmiş Karadeniz
+ * yapıları (yol parçaları birbirine aynı yükseklikte bağlanır, etekler zemine karışır: çağıranın verdiği yükseklik korunur).
+ */
+const OFF_GROUND_KINDS = new Set<DecorKind>([
+  'pier', 'fishingBoat', 'balloon', 'bridge_arch', 'paraglider', 'coal_pier', 'lake_pier',
+  'viaduct', 'aqueduct', 'tunnel_portal', 'tunnel_ridge', 'tunnel_ridge_end', 'road_cut', 'mine_adit', 'monastery',
+  'dam_wall', 'dam_rockfill', 'dam_arch', 'cable_wreck', 'tea_hill', 'tea_harvest', 'hazel_harvest', 'yayla_herd',
+]);
 const seat = { x: 0, y: 0, z: 0, slopeX: 0, slopeZ: 0 };
 /** Bozkır biyomu: kıyı tamamen ekran dışında (renderer da su ağını bu eşikle kapatır) */
 const STEPPE_OFFSET = -100;
@@ -150,6 +173,8 @@ const STEPPE_OFFSET = -100;
  * böylece ~8,6 birim, en büyük ölçekte ~15 birim genişliğe çıkıp ekranın üçte birini kaplayan gri levha oluyordu.
  */
 const STEPPE_ROCK_R = 0.8;
+/** yapıya sığmak için küçülen kayanın en küçük yarıçapı; altı konmaz (rockFit) */
+const ROCK_MIN_R = 0.7;
 /** Bozkır peri bacası dikey uzatması: eğik pişirmede koni yan yüzü ve koyu şapkası seçilsin (ayak izi aynı) */
 const STEPPE_CHIMNEY_TALL = 1.3;
 /**
@@ -191,7 +216,7 @@ export const DECOR_DEFAULTS: DecorOptions = { shadowDarkness: 0.7, blob: true, b
 /** boyutu `bigScale` ile büyüyen türler (uzak kamerada seçilsin diye) */
 const BIG_KINDS = new Set<DecorKind>(['olive', 'cypress', 'palm', 'house', 'houseDome', 'mosque', 'tower']);
 /** taban gölgesi alan türler (denizdekiler ve yassı kayalıklar hariç) */
-const BLOB_KINDS = new Set<DecorKind>(['olive', 'cypress', 'palm', 'house', 'houseDome', 'mosque', 'tower', 'bush', 'rock', 'willow', 'oleaster', 'oak', 'juniper', 'fruitTree', 'tamarisk', 'steppeShrub']);
+const BLOB_KINDS = new Set<DecorKind>(['olive', 'cypress', 'palm', 'house', 'houseDome', 'mosque', 'tower', 'bush', 'rock', 'willow', 'oleaster', 'oak', 'juniper', 'fruitTree', 'tamarisk', 'steppeShrub', 'spruce', 'beech', 'alder', 'hazel', 'rhododendron']);
 /** taban gölgesinin model ayak izine oranı ve koyuluğu */
 const BLOB_SIZE = 1.35;
 const BLOB_ALPHA = 0.75;
@@ -305,9 +330,13 @@ function groundColor(x: number, z: number, h: number): [number, number, number] 
 /** Harita teması: arazi parçalarını etkileyen kısım (kıyı profili, dekor yoğunluğu, zemin tonu). */
 export interface TerrainTheme {
   profile: TerrainProfile;
+  /** harita bölgesi: üs çevresi yapı türü ve üs parçalarının renk tonu */
+  biome?: Biome;
   decor?: DecorTheme;
   /** zemin hava tonu: rgb çarpanı + doygunluk */
   grade?: readonly [number, number, number, number];
+  /** harita zemini (Orman-Dağ) */
+  ground?: GroundKind;
 }
 
 /** Dekor yoğunluk çarpanları (eksik = 1) */
@@ -316,6 +345,7 @@ interface DecorMul {
   trees: number;
   rocks: number;
   piers: number;
+  conifer?: number;
 }
 
 /** Parça kurulup silinince haber alan dinleyici (savaş ortamı, render/warAmbience.ts). `decor`: tür → varyant → matris dizisi (16'lık adımlar), salt okunur. */
@@ -335,6 +365,8 @@ export class CoastTerrain {
   private bakeCam: FreeCamera;
   /** parça indeksi → dekor yerleşimi (komşu parçalar kenar için tekrar kullanır) */
   private decorCache = new Map<number, Record<DecorKind, number[][]>>();
+  /** parça → ortak yerleşim (kaya sığdırma komşu parçaların yapılarına da bakar); decorCache ile birlikte temizlenir */
+  private layoutCache = new Map<number, ChunkLayout>();
   /** tür → model ayak izi yarıçapı (ölçek 1'de, varyantların en büyüğü) */
   private footprint = {} as Record<DecorKind, number>;
   /** varyant başına yatay yarı en/boy (zemine oturtma; prepareBases) */
@@ -353,12 +385,18 @@ export class CoastTerrain {
   /** etkin harita teması (imza + çarpanlar); değişirse arazi baştan kurulup pişirilir */
   private themeKey = '';
   private mul: DecorMul = { village: 1, trees: 1, rocks: 1, piers: 1 };
+  /** harita bölgesi: üs çevresi türü (shared BASE_RING) ve üs parçalarının tonu (BASE_TINT) */
+  private biome: Biome = 'coast';
+  /** üs GLB malzemelerinin özgün rengi (ton her bölgede bundan hesaplanır) */
+  private readonly baseOrig = new WeakMap<object, Color3>();
   /** ağaçsız alanlar (kara birimi şeritleri, mevziler, onarım bölgeleri; World.clearings): ağaç yerleşimi bunlardan kaçınır */
   private clearings: readonly Clearing[] = [];
   private clearKey = '[]';
   private grade: readonly [number, number, number, number] = [1, 1, 1, 1];
   /** Bozkır biyomu (kıyı profili ekran dışında): zemin shader'ı, kaya boyu, pişirme güneşi buna göre */
   private steppe = false;
+  /** Orman-Dağ biyomu: zemin nemli yeşil çayır (shader uDetail.w = 2) */
+  private forest = false;
   /** kaya varyantı başına yatay ölçek düzeltmesi: [kıyı, bozkır] (SHORE_ROCK_R, STEPPE_ROCK_R; prepareBases) */
   private rockFit: [number, number][] = [];
   /** canlı 3B için LOD varyantları (tür → varyant; varyant sırası `bases` ile aynı olmayabilir, yerleşim ona göre eşlenir) */
@@ -385,6 +423,7 @@ export class CoastTerrain {
   ) {
     this.bases = Object.fromEntries(DECOR_KINDS.map((k) => [k, PLACEHOLDER_KINDS.includes(k) ? [[buildDecorBase(scene, k)]] : []])) as Record<DecorKind, DecorVariant[]>;
     this.prepareBases();
+    this.tintBases();
     const cam = new FreeCamera('bakeCam', new Vector3(0, BAKE_CAM_Y, 0), scene, false);
     cam.mode = Camera.ORTHOGRAPHIC_CAMERA;
     // tepeden bakış: ekranda sağ = +x, yukarı = +z
@@ -437,7 +476,7 @@ export class CoastTerrain {
     const relayout = next.bigScale !== this.opts.bigScale;
     this.opts = next;
     this.lights.shadows.darkness = next.shadowDarkness;
-    if (relayout) this.decorCache.clear();
+    if (relayout) this.clearDecorCache();
     if (this.chunks.size || this.building) this.reset();
   }
 
@@ -451,17 +490,22 @@ export class CoastTerrain {
   setTheme(t: TerrainTheme, lightKey = ''): boolean {
     const d = t.decor ?? {};
     const grade = t.grade ?? [1, 1, 1, 1];
-    const key = JSON.stringify([t.profile, d.village ?? 1, d.trees ?? 1, d.rocks ?? 1, d.piers ?? 1, grade, lightKey]);
+    const key = JSON.stringify([t.profile, d.village ?? 1, d.trees ?? 1, d.rocks ?? 1, d.piers ?? 1, d.conifer ?? -1, t.biome ?? 'coast', grade, t.ground ?? '', lightKey]);
     if (key === this.themeKey) return false;
     this.themeKey = key;
     const profile = resolveTerrainProfile(t.profile);
     setTerrainProfile(profile);
-    this.steppe = profile.offset <= STEPPE_OFFSET;
-    this.mul = { village: d.village ?? 1, trees: d.trees ?? 1, rocks: d.rocks ?? 1, piers: d.piers ?? 1 };
+    this.biome = t.biome ?? 'coast';
+    this.forest = t.biome === 'forest';
+    this.steppe = t.biome ? t.biome === 'steppe' : profile.offset <= STEPPE_OFFSET;
+    this.mul = { village: d.village ?? 1, trees: d.trees ?? 1, rocks: d.rocks ?? 1, piers: d.piers ?? 1, conifer: d.conifer };
+    this.tintBases();
     this.grade = grade;
+    this.groundKind = t.ground;
+    setDecorLook(decorLookOf(t.ground));
     setVillageDensity(this.mul.village);
     resetLayoutCaches();
-    this.decorCache.clear();
+    this.clearDecorCache();
     this.reset();
     return true;
   }
@@ -475,7 +519,7 @@ export class CoastTerrain {
     if (key === this.clearKey) return;
     this.clearKey = key;
     this.clearings = c;
-    this.decorCache.clear();
+    this.clearDecorCache();
     this.stale = true;
   }
 
@@ -489,11 +533,12 @@ export class CoastTerrain {
     this.prepareBases();
     // taş kemer köprü modeli varsa zemindeki beton tabliye çizilmez (model onun yerini alır)
     setBridgeDeck(!this.bases.bridge_arch.length);
+    this.tintBases();
     perf.mark('bootDecorMain');
     // melez zemin: uzun nesnelerin LOD'ları (canlı çizim kopyaları bunlardan alınır)
     this.lods = await loadDecorVariants(this.scene, [...TALL_KINDS, ...SEA_LIVE_KINDS]);
     for (const vs of Object.values(this.lods)) for (const v of vs ?? []) for (const m of v) m.setEnabled(false);
-    this.decorCache.clear();
+    this.clearDecorCache();
     this.reset();
   }
 
@@ -559,6 +604,31 @@ export class CoastTerrain {
    * Dekor modelleri kopyalanmaz: her pişirmede aynı model, o parçanın örnek matrisleriyle
    * (thin instance) bir kez çizilir. Pişirme dışında kapalıdır ve yalnızca pişirme kamerasına görünür.
    */
+  /**
+   * Üs parçalarını (hangar, duvar, döşeme, pist) bölgeye göre tonlar: modeller bozkır betonu için boyandı; kıyıda soğuk
+   * gri-mavi, takımadada kum, ormanda yeşilimsi kamuflaj. Dekor pişirildiği için kare başına iş yok (tema değişince bir kez).
+   */
+  /** harita zemini (MapTheme.ground) */
+  private groundKind: GroundKind | undefined;
+
+  private tintBases(): void {
+    const t = BASE_TINT[this.biome] ?? [1, 1, 1];
+    for (const k of PLACEHOLDER_KINDS) {
+      for (const variant of this.bases[k] ?? []) {
+        for (const m of variant) {
+          const mat = m.material as unknown as { albedoColor?: Color3 } | null;
+          if (!mat?.albedoColor) continue;
+          let o = this.baseOrig.get(mat);
+          if (!o) {
+            o = mat.albedoColor.clone();
+            this.baseOrig.set(mat, o);
+          }
+          mat.albedoColor.set(o.r * t[0], o.g * t[1], o.b * t[2]);
+        }
+      }
+    }
+  }
+
   private prepareBases(): void {
     // Üs parçaları kodla çizilir (köşe rengi); pişirme ışıkları StandardMaterial'e ulaşmadığı için kapkara çıkıyorlardı.
     // Işıksız köşe rengi: renkler (çatı, kapı, derz) doğrudan görünür, gölgeyi pişirme gölge haritası verir.
@@ -677,7 +747,7 @@ export class CoastTerrain {
     // harita arazisi değişti (yeni görev/menü): pişmiş parçalar ve dekor yeniden kurulur
     if (this.terrainVer !== terrainVersion()) {
       this.terrainVer = terrainVersion();
-      this.decorCache.clear();
+      this.clearDecorCache();
       this.stale = true;
     }
     if (this.stale) {
@@ -736,6 +806,7 @@ export class CoastTerrain {
     const dead = this.trash.pop();
     if (dead) this.disposeChunk(dead, false);
     for (const i of this.decorCache.keys()) if (i < first - 1 || i > last + 2) this.decorCache.delete(i);
+    for (const i of this.layoutCache.keys()) if (i < first - 2 || i > last + 3) this.layoutCache.delete(i);
     // baştan kurulumda hepsi birden; oyunda bir parça adım adım, kare başına bütçe kadar (takılma olmasın)
     const burst = !this.initialized;
     let built = false;
@@ -1107,12 +1178,13 @@ export class CoastTerrain {
     const hi = z0 + CHUNK_L + EDGE_MARGIN;
     const decor = {} as Record<DecorKind, Float32Array[]>;
     for (const k of DECOR_KINDS) {
+      const far = LONG_KINDS.has(k) ? LONG_MARGIN - EDGE_MARGIN : 0;
       decor[k] = own[k].map((list, vi) => {
         const out = list.slice();
         for (const src of [prev[k][vi]!, next[k][vi]!]) {
           for (let i = 0; i < src.length; i += 16) {
             const z = src[i + 14]!;
-            if (z > lo && z < hi) for (let j = 0; j < 16; j++) out.push(src[i + j]!);
+            if (z > lo - far && z < hi + far) for (let j = 0; j < 16; j++) out.push(src[i + j]!);
           }
         }
         return new Float32Array(out);
@@ -1156,7 +1228,7 @@ export class CoastTerrain {
           if (spin) this.spinners.set(m, spin);
           m.thinInstanceSetBuffer('matrix', spin ? spin.buf : data, 16, !crush && !spin);
           m.thinInstanceRefreshBoundingInfo();
-          if (k === 'balloon') {
+          if (FLOAT_KINDS.has(k)) {
             m.metadata = { ...(m.metadata ?? {}), floatPh: index * 1.7 };
             this.floaters.add(m);
           } else m.freezeWorldMatrix();
@@ -1168,7 +1240,7 @@ export class CoastTerrain {
           yield;
         }
       }
-      if (!SEA_LIVE_KINDS.has(k) && k !== 'balloon') shadowOnly[k] = decor[k];
+      if (!SEA_LIVE_KINDS.has(k) && !FLOAT_KINDS.has(k)) shadowOnly[k] = decor[k];
       decor[k] = decor[k].map(() => new Float32Array(0));
     }
     if (PERF_ON) perf.section('terrain.build.live', performance.now() - tLive);
@@ -1352,8 +1424,9 @@ export class CoastTerrain {
           [this.opts.grass / D.grass, this.opts.sand / D.sand, this.opts.pebbles / D.pebbles],
           BAKE_LIGHT_SCALE,
           this.grade,
-          this.steppe,
+          this.steppe ? 1 : this.forest ? 2 : 0,
           c.strips,
+          this.groundKind,
         );
       }
       // kare başına bir şerit; parça ekrana girene kadar kalan kare yetmiyorsa daha çok, ekrandaysa hepsi
@@ -1436,7 +1509,9 @@ export class CoastTerrain {
         [this.opts.grass / D.grass, this.opts.sand / D.sand, this.opts.pebbles / D.pebbles],
         BAKE_LIGHT_SCALE,
         this.grade,
-        this.steppe,
+        this.steppe ? 1 : this.forest ? 2 : 0,
+        1,
+        this.groundKind,
       );
       if (PERF_ON) perf.section('bake.albedo', performance.now() - tA);
     }
@@ -1636,6 +1711,22 @@ export class CoastTerrain {
     return mats;
   }
 
+  private clearDecorCache(): void {
+    this.decorCache.clear();
+    this.layoutCache.clear();
+  }
+
+  /** parçanın ortak yerleşimi (yapılar, ağaçlar); çakışma ızgarasını placeDecor sürdürdüğü için parça başına bir kez kullanılır */
+  private layoutOf(index: number): ChunkLayout {
+    let l = this.layoutCache.get(index);
+    if (!l) {
+      const M = this.mul;
+      l = chunkLayout(index, { village: M.village, rocks: M.rocks, trees: M.trees, conifer: M.conifer, biome: this.biome, clearings: this.clearings }, this.opts.bigScale);
+      this.layoutCache.set(index, l);
+    }
+    return l;
+  }
+
   private placeDecor(index: number): Record<DecorKind, number[][]> {
     const z0 = index * CHUNK_L;
     // çalı/kaya/kayık akışı; ağaçlar shared'da (landmarks.ts placeTrees, ayrı rastgele akış)
@@ -1643,6 +1734,21 @@ export class CoastTerrain {
     const mats = Object.fromEntries(DECOR_KINDS.map((k) => [k, this.bases[k].map(() => [] as number[])])) as Record<DecorKind, number[][]>;
     const S = this.opts.bigScale;
     const M = this.mul;
+    let solids: Landmark[] = [];
+    /**
+     * Kaya modelleri yassıdır: yüksekliğe ölçeklenince yarıçapları 8 birimi bulur. Ev, yapı, üs, tarla, ray ya da nehrin
+     * üstüne taşan kaya sığana kadar küçülür; çok küçülecekse konmaz (0 döner).
+     */
+    const rockFit = (x: number, z: number, s: number, r1: number): number => {
+      for (const k of [1, 0.8, 0.6, 0.45, 0.3, 0.2]) {
+        const r = r1 * s * k;
+        if (r < ROCK_MIN_R) return k === 1 ? s : 0;
+        if (solids.some((l) => (l.cx - x) ** 2 + (l.cz - z) ** 2 < (l.r + r) ** 2)) continue;
+        if (propBlocks(x, z, r) || inBase(x, z, r) || featureAt(x, z, r) || fieldTypeAt(x, z, r)) continue;
+        return s * k;
+      }
+      return 0;
+    };
     const push = (k: DecorKind, x: number, y: number, z: number, rotY: number, s: number) => {
       if (BIG_KINDS.has(k)) s *= S;
       // varyant seçimi önce (rastgele akış eskisiyle aynı sırada): Bozkırda kaya boyu varyanta göre sınırlanır
@@ -1652,7 +1758,7 @@ export class CoastTerrain {
       if (!list.length) return false;
       const pick = Math.floor(r * list.length) % list.length;
       // yassı kaya (rock_2: 8,6 × 0,2) yalnız yatayda daralır; boyu da küçülünce toprakta kayboluyordu
-      const r1 = k === 'rock' ? s * this.rockFit[pick]![this.steppe ? 1 : 0] : s;
+      let r1 = k === 'rock' ? s * this.rockFit[pick]![this.steppe ? 1 : 0] : s;
       if (SHORE_KINDS.has(k)) {
         const [hx, hz] = this.halfSize[k][pick]!;
         const c = Math.cos(rotY);
@@ -1671,6 +1777,13 @@ export class CoastTerrain {
           x += gx * need;
           z += gz * need;
         }
+      }
+      if (k === 'rock') {
+        // yapıya, yola, tarlaya taşan kaya sığana kadar küçülür (boyu da aynı oranda) ya da konmaz
+        const f = rockFit(x, z, r1, this.variantRadius(this.bases.rock[pick]!));
+        if (f <= 0) return false;
+        s *= f / r1;
+        r1 = f;
       }
       const sy = k === 'chimney' && this.steppe ? s * STEPPE_CHIMNEY_TALL : s;
       const m = Matrix.Compose(new Vector3(r1, sy, r1), Quaternion.FromEulerAngles(0, rotY, 0), new Vector3(x, y, z));
@@ -1700,7 +1813,8 @@ export class CoastTerrain {
      * ızgarası (`occ`, ağaçlar dahil) çalı/kaya için burada devam eder. Komşu parçanın kenara yakın nesneleri bilinmediği
      * için sınırda nadiren çakışma olabilir; parça içinde olmaz.
      */
-    const { list: landmarks, occ, trees } = chunkLayout(index, { village: M.village, rocks: M.rocks, trees: M.trees, clearings: this.clearings }, S);
+    const { list: landmarks, occ, trees } = this.layoutOf(index);
+    solids = [index - 1, index, index + 1].flatMap((i) => this.layoutOf(i).list).filter((l) => l.r > 0);
     for (const lm of landmarks) {
       // kubbeli ev modeli yoksa düz ev çizilir (ayak izi aynı kalır)
       const kind: DecorKind = lm.kind === 'houseDome' && !has('houseDome') ? 'house' : lm.kind;
@@ -1745,8 +1859,9 @@ export class CoastTerrain {
     // Tür shared'da seçilir; modeli yüklenmemiş tür yedeğe düşer (palmiye/servi yoksa zeytin, zeytin yoksa servi).
     // Bozkır (`flora`): yedek yalnız İç Anadolu ağaçlarından; hiçbiri yoksa ağaç çizilmez.
     const flora = terrainFlora();
+    const forestFlora = FOREST_FLORA.has(flora);
     for (const t of trees) {
-      const kind: DecorKind | undefined = has(t.kind) ? t.kind : flora ? STEPPE_TREE_FALLBACK.find(has) : has('olive') ? 'olive' : 'cypress';
+      const kind: DecorKind | undefined = has(t.kind) ? t.kind : forestFlora ? FOREST_TREE_FALLBACK.find(has) : flora ? STEPPE_TREE_FALLBACK.find(has) : has('olive') ? 'olive' : 'cypress';
       if (!kind) continue;
       push(kind, t.x, t.y, t.z, t.rotY, t.s);
     }
@@ -1757,11 +1872,12 @@ export class CoastTerrain {
 
     // Bozkır çalısı: nehir boyunda ılgın, gerisinde alçak bozkır çalısı (modeli yoksa çalı); öbek öbek, tuz gölü kıyısında sık
     const shrubKind = (x: number, z: number): DecorKind => {
-      const k: DecorKind = !flora ? 'bush' : featureKindDist('river', x, z) < 5 ? 'tamarisk' : 'steppeShrub';
+      const k: DecorKind = !flora ? 'bush' : forestFlora ? 'rhododendron' : featureKindDist('river', x, z) < 5 ? 'tamarisk' : 'steppeShrub';
       return has(k) ? k : 'bush';
     };
     const shrubP = (x: number, z: number): number => {
       if (!flora) return 0.12;
+      if (forestFlora) return 0.05 + 0.22 * Math.min(1, Math.max(0, (fbm(x * 0.09 + 23, z * 0.09 + 57) - 0.48) / 0.12));
       if (flora === 'salt' && featureKindDist('salt', x, z) < 6) return 0.4;
       return 0.05 + 0.35 * Math.min(1, Math.max(0, (fbm(x * 0.09 + 23, z * 0.09 + 57) - 0.48) / 0.12));
     };
@@ -1869,7 +1985,7 @@ export class CoastTerrain {
       if (p.z < z0 || p.z >= z1 || !has(p.kind)) continue;
       const h = coastHeight(p.x, p.z);
       // balon: zeminden ~4,5 birim yukarıda, tepesi uçuş irtifasının (ALT_HIGH) altında kalır
-      const y = p.kind === 'balloon' ? Math.min(Math.max(h, 0) + 4.5, ALT_HIGH - 4) : h - 0.05;
+      const y = FLOAT_KINDS.has(p.kind) ? Math.min(Math.max(h, 0) + 4.5, ALT_HIGH - 4) : h - 0.05;
       push(p.kind, p.x, y, p.z, p.rot, 1);
     }
   }

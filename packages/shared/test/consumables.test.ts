@@ -35,7 +35,7 @@ describe('sarf kapasiteleri', () => {
   it('buyUpgrade ile açma ve kapasite artışı', () => {
     const p = createProfile('u1', 0);
     p.cleared.push(UPGRADES_UNLOCK_MAP); // geliştirmeler 1-3 temizlenince açılır
-    p.oz = 750 + 1500;
+    p.oz = upgradeCost('shield', 0, 'tb2')! + upgradeCost('shield', 1, 'tb2')!;
     expect(buyUpgrade(p, 'tb2', 'shield')).toBe(true);
     expect(buyUpgrade(p, 'tb2', 'shield')).toBe(true);
     expect(buyUpgrade(p, 'tb2', 'shield')).toBe(false);

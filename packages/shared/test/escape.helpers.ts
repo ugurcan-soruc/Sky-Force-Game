@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { ENEMY_BULLET_TOTAL_CAP, ESCAPE_MARGIN, MAPS, RAM_DAMAGE, World, botInput, enemyById, type InputFrame, type MapDef } from '../src';
+import { BOSS_CONTACT_R, ENEMY_BULLET_TOTAL_CAP, ESCAPE_MARGIN, MAPS, RAM_DAMAGE, World, botInput, enemyById, type InputFrame, type MapDef } from '../src';
 
 /** kare başına en büyük yanal adım (birim): sürükleme sınırının altında, modelin kare başına adımının üstünde */
 export const MAX_STEP = 0.45;
@@ -16,10 +16,28 @@ export const SHIFTS = [-3, -1.5, 0, 1.5, 3] as const;
  * Kabul her salvodan sonra ESCAPE_MARGIN paylı bir yol bıraktığı ve bot hep en az o paylı bir yolu izlediği için paysız
  * plana hiç düşmemeli (runMap bunu closedStrict ile ölçer).
  */
+/** dalan hava boss'unun kilitlediği şerit (uyarıdan geri çekilene dek); kaçış modeli yalnız mermiye bakar, gövdeyi bot kendisi hesaba katar */
+function diveLane(w: World): { x: number; half: number } | null {
+  for (const e of w.enemies) {
+    const mv = e.mv;
+    if (e.hp <= 0 || !mv || e.def.behavior !== 'hover' || (mv.kind !== 'dive' && mv.kind !== 'charge') || mv.toX === undefined) continue;
+    if (mv.t > mv.wind! + mv.lunge! + mv.stay! + mv.back! * 0.5) continue;
+    return { x: mv.toX, half: e.def.radius * BOSS_CONTACT_R + 2.7 };
+  }
+  return null;
+}
+
 export function dodge(w: World, want: number): InputFrame {
   const p = w.player;
+  const lane = diveLane(w);
+  if (lane && Math.abs(want - lane.x) < lane.half) {
+    // şeridin yakın kenarı; orada yer yoksa öbür kenar
+    const side = Math.sign(p.x - lane.x) || (lane.x > 0 ? -1 : 1);
+    want = Math.abs(lane.x + side * lane.half) <= EDGE_KEEP ? lane.x + side * lane.half : lane.x - side * lane.half;
+  }
   const desiredX = Math.max(-EDGE_KEEP, Math.min(EDGE_KEEP, want)); // kenara sığınma: köşede kaçış payı yok
-  const aim = w.escapeAim(desiredX, [], 0, FAT) ?? w.escapeAim(desiredX, [], 0, ESCAPE_MARGIN) ?? w.escapeAim(desiredX, [], 0, 0);
+  // dalıştan çıkarken en geniş payda oyalanmaz: kabul payı yeter
+  const aim = (lane ? null : w.escapeAim(desiredX, [], 0, FAT)) ?? w.escapeAim(desiredX, [], 0, ESCAPE_MARGIN) ?? w.escapeAim(desiredX, [], 0, 0);
   const dx = Math.max(-MAX_STEP, Math.min(MAX_STEP, (aim ?? p.x) - p.x));
   return { dragX: dx, dragZ: 0, axisX: 0, axisZ: 0 };
 }

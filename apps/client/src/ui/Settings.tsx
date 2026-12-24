@@ -33,6 +33,8 @@ export function SettingsBody({ c }: { c: Controller }) {
   }));
   const [fpsMode, setFpsMode] = useState<FpsMode>(() => c.fpsMode());
   const [prefs, setPrefs] = useState<Record<StoryPref, boolean>>(() => ({ story: c.storyPref('story'), radio: c.storyPref('radio') }));
+  const [tutOn, setTutOn] = useState(() => c.tutorialPref());
+  const [replayed, setReplayed] = useState(false);
   const buttonsLeft = useUi((s) => s.buttonsLeft);
   const fpsShown = useUi((s) => s.fpsShown);
   const hz = c.detectedHz();
@@ -154,6 +156,40 @@ export function SettingsBody({ c }: { c: Controller }) {
               {left ? 'SOL' : 'SAĞ'}
             </button>
           ))}
+        </div>
+      </div>
+      <div className="fps-setting">
+        <div className="fps-head">
+          <span className="fps-label">EĞİTİM</span>
+          <span className="fps-hint">{replayed ? 'Kartlar sıradaki görevde baştan gösterilecek' : tutOn ? 'Yeni şeyler ilk çıktığında anlatılır' : 'Eğitim kartları gösterilmez'}</span>
+        </div>
+        <div className="fps-seg">
+          {[true, false].map((on) => (
+            <button
+              key={String(on)}
+              type="button"
+              aria-pressed={tutOn === on}
+              className={`fps-opt mono${tutOn === on ? ' active' : ''}`}
+              onClick={() => {
+                c.setTutorialPref(on);
+                setTutOn(on);
+                setReplayed(false);
+              }}
+            >
+              {on ? 'AÇIK' : 'KAPALI'}
+            </button>
+          ))}
+          <button
+            type="button"
+            className="fps-opt mono"
+            onClick={() => {
+              c.replayTutorial();
+              setTutOn(true);
+              setReplayed(true);
+            }}
+          >
+            BAŞTAN
+          </button>
         </div>
       </div>
       {STORY_ROWS.map((r) => (

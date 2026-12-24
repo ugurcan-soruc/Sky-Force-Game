@@ -170,16 +170,6 @@
           "text": "Komutanım, gövde zorlanıyor. Adaya inip nefeslenelim!"
         }
       ]
-    },
-    {
-      "on": "noDamageBroken",
-      "optional": true,
-      "lines": [
-        {
-          "who": "koca",
-          "text": "Yara izleri yiğidin nişanesidir komutanım. Takımada'nın ilk izi bu!"
-        }
-      ]
     }
   ],
   "win": [

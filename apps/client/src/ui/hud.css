@@ -1201,3 +1201,20 @@
     }
   }
 }
+
+/* kademe rozeti (yalnız Zor ve Kâbus) */
+.tier-tag {
+  width: fit-content;
+  padding: 0 6px;
+  font-family: var(--f-head);
+  font-weight: 700;
+  font-size: 11px;
+  line-height: 16px;
+  letter-spacing: 0.14em;
+  color: #160800;
+  background: #ffb547;
+}
+.tier-tag.tier-nightmare {
+  color: #fff;
+  background: #d92b3e;
+}

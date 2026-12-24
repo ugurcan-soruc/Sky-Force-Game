@@ -413,3 +413,76 @@ Denenen tekil ayarlar (yalnız 2-10): `bossAggro` 0,45 → 1/3; 0,25 → 0/3; `b
 | 3-8 | 0/5 → 0/5 | %26 → %33 | 104 → 132 | 1/5 → 3/5 | 286 → 250 | 19 → 9 · 14 → 7 | 14 → 15 |
 | 3-9 | 0/5 → 0/5 | %23 → %29 | 111 → 132 | 1/5 → 4/5 | 245 → 202 | 20 → 9 · 15 → 7 | 16 → 18 |
 | 3-10 | 0/5 → 0/5 | %24 → %28 | 109 → 120 | 0/5 → 2/5 | 288 → 267 | 20 → 9 · 15 → 7 | 16 → 18 |
+
+## Orman-Dağ zorluk ayarı (2026-12-23)
+
+`node tools/balans/zorluk.mjs --bots insan --focus --up iyi --maps 4-1,...,4-10` (3 kayma). Toplam bitirme 10/30 → 28/30.
+
+| Harita | Bitti önce → sonra | Hasar ort önce → sonra | En düşük can (sonra) |
+|---|---|---|---|
+| 4-1 | 1/3 → 3/3 | 187 → 109 | %58 |
+| 4-2 | 3/3 → 3/3 | 241 → 207 | %25 |
+| 4-3 | 1/3 → 3/3 | 273 → 245 | %26 |
+| 4-4 | 1/3 → 3/3 | 289 → 189 | %7 |
+| 4-5 | 1/3 → 3/3 | 313 → 112 | %54 |
+| 4-6 | 2/3 → 3/3 | 269 → 167 | %25 |
+| 4-7 | 0/3 → 2/3 | 337 → 251 | %0 |
+| 4-8 | 1/3 → 3/3 | 332 → 312 | %14 |
+| 4-9 | 0/3 → 2/3 | 283 → 198 | %0 |
+| 4-10 | 0/3 → 3/3 | 253 → 286 | %11 |
+
+Ayarlar: `fire_plane` can 7 → 5; `cable_cabin` can 14 → 7, aralık 3,6 → 5; `tunnel_gun` aralık 2,5 → 3; Bölüm 4 boss canları ×0,8, kara boss'larının mayını 3 → 2. Harita ayarı: 4-7 `bossHp` 0,6 / `bossAggro` 0,4; 4-9 0,7 / 0,6; 4-10 0,85 / 0,75. 4-4..4-10'da yangın uçağı dalgalarının yarısı yaprak dronu; 4-8'de tünel topu payı azaldı.
+
+Kalan: 4-7 (ikiz biçer, %94) ve 4-9 (ilk boss, %78) üç koşudan birinde kaybediliyor. 4-4 bitiyor ama can bir koşuda %7'ye iniyor.
+
+## Beş bölüm ayarı (2026-12-23)
+
+İstek: TB2 1-2, TB3 2-3, Akıncı 3-4, Kızılelma 4-5. bölümlerde kullanılır. Normal geliştirmesiz uçakla geçilir; Zor geliştirmesiz zor, tam geliştirmeyle rahat ama Normal'den belirgin zor; Kâbus tam geliştirmeyle zorlanarak geçilir.
+
+Ölçüm: `node tools/balans/zorluk.mjs --bots insan --shifts -3,0,3 --ac <uçak> --tier <kademe> --up yok|tam`, hücre başına 30 koşu. Hücre: bitirme oranı · koşuların en düşük canının ortalaması (ölen koşu 0 sayılır).
+
+| Uçak | Bölüm | Normal, geliştirmesiz | Normal, tam | Zor, geliştirmesiz | Zor, tam | Kâbus, tam |
+|---|---|---|---|---|---|---|
+| TB2 | 1 | %93 · %46 | %100 · %83 | %66 · %26 | %100 · %77 | %100 · %53 |
+| TB2 | 2 | %90 · %31 | %100 · %82 | %50 · %15 | %100 · %73 | %80 · %35 |
+| TB3 | 2 | %93 · %48 | %100 · %82 | %93 · %28 | %100 · %74 | %100 · %48 |
+| TB3 | 3 | %93 · %33 | %100 · %78 | %60 · %14 | %100 · %67 | %83 · %32 |
+| Akıncı | 3 | %100 · %53 | %100 · %89 | %63 · %25 | %100 · %87 | %86 · %38 |
+| Akıncı | 4 | %80 · %31 | %100 · %86 | %26 · %7 | %100 · %77 | %66 · %22 |
+| Kızılelma | 4 | %93 · %33 | %100 · %75 | %26 · %2 | %100 · %61 | %66 · %20 |
+
+- Çarpanlar: `difficulty.ts` `SCALES` ve `AIRCRAFT_SCALES`. Yukarıdaki "Uçak dengesi" ve "Kademe dengesi" tabloları ile "Orman-Dağ zorluk ayarı" bu ayardan önceki ölçümdür.
+- Harita başına 3 koşu gürültülüdür.
+- Bölüm 5'in haritaları yok: Kızılelma yalnız Bölüm 4'te ölçüldü. Bölüm 5 gelince Akıncı'nın biraz zorlandığı, Kızılelma'nın geçtiği ama kolay geçmediği ayrıca ölçülmeli.
+
+## Kalabalık Zor ve Kâbus (2026-12-23)
+
+İstek: Kâbus 1-1 ve 1-2 az geliştirmeli TB2 ile kolaydı; o seviye Zor olsun, Kâbus çok daha zor olsun, düşman sayısı kademeyle görünür biçimde artsın. Normal değişmedi (yukarıdaki tablo geçerli).
+
+Ölçüm: aynı insan benzeri bot, `--shifts 0,3`, hücre başına 20 koşu. Bitirme oranı:
+
+| Uçak | Bölüm | Zor, geliştirmesiz | Zor, tam* | Kâbus, tam |
+|---|---|---|---|---|
+| TB2 | 1 | %40 | %100 | %80 |
+| TB2 | 2 | %5 | %100 | %50 |
+| TB3 | 3 | %5 | %95 | %35 |
+| Akıncı | 4 | %10 | %100 | %70 |
+| Kızılelma | 4 | %0 | ölçülmedi | %60 |
+
+\* Zor'un düşman hasarı 1,35 iken ölçüldü; sonra 1,25'e indi, yani bugünkü hali biraz daha kolaydır. Orta düzey geliştirmeyle Kâbus (hasar 1,8 iken): TB2 Bölüm 1 ve 2'de 0/20, TB3 Bölüm 3'te 7/20.
+
+- Boss öncesi takviye payı (`REINFORCE_BOSS_GAP`) ölçümden sonra 16'dan 36'ya çıktı; yalnız TB2 Bölüm 1 yeniden ölçüldü (Kâbus tam 8/10, Zor geliştirmesiz 3/10).
+- Kâbus'un kilidi Zor'da haritanın bütün madalyalarını ister ("hasar alma" dahil). Zor sertleştiği için bu koşul da zorlaştı.
+
+## Kâbus sertleştirmesi (2026-12-24)
+
+Kullanıcı yarım geliştirilmiş, kalkansız TB3 ile 2-10 ve 3-10 Kâbus'u ilk denemede geçti. Kâbus canı ×2, hasarı ×2, boss can çarpanı ×1,5 (toplam ×3); TB3'ün Kâbus hasar çarpanı 1,15.
+Ölçüm: `node tools/balans/zorluk.mjs --bots insan --tier nightmare --up yarim|tam`, iki koşu (kaydırma 0 ve 3). Bot bu oyuncudan zayıftır; değerler göreli okunmalı.
+
+| Harita | Uçak | Yarım geliştirme | Tam geliştirme |
+|---|---|---|---|
+| 2-10 | TB3 | %50, %34'te ölüm | %50, %35'te ölüm |
+| 3-10 | TB3 | %44, %37'de ölüm | %83, %92'de ölüm (boss) |
+| 3-5 | TB3 | - | %93'te ölüm (boss) |
+| 1-7 | TB2 | - | 1/2 bitirme, diğeri %98'de ölüm |
+| 4-5 | Akıncı | - | 1/1 bitirme |

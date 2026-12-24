@@ -193,8 +193,9 @@ describe('B) Öz kristalleri ve pickup', () => {
     expect(w.pickups[0]!.kind).toBe('weapon');
   });
 
+  // görevin Öz hedefi haritanın planlı düşmanlarına bölünür: haritada en az bir grup olmalı
   it('ölen büyük düşman Öz kristali saçar (world.crystals)', () => {
-    const w = new World(mapOf([]), 'tb2', { god: true });
+    const w = new World(mapOf([{ at: 900, enemy: 'corvette', pattern: 'line', count: 6 }]), 'tb2', { god: true });
     w.step(idle);
     for (let n = 0; n < 6; n++) kill(w, spawnOne(w, 'corvette'));
     expect(w.crystals.length).toBeGreaterThan(0);

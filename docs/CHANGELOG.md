@@ -1,5 +1,112 @@
 # Değişiklikler
 
+## game-v2 ile dev birleşimi (2026-12-24)
+
+- **Boş ekran en çok 5 sn** kuralı Bölüm 4 dahil 40 haritada geçerli (`enemy_gap.test.ts`): var olan hava dalgaları bölündü ya da kaydırıldı, harita verisindeki düşman sayısı ve türleri dev'deki gibi kaldı. `tools/balans/bosluk-doldur.mjs` teleferik kabinlerini yerinde bırakır ve 33 birimlik bekleme sınırını korur.
+- `tools/harita/bolum4-harita.mjs` ya da `bekleme-doldur.mjs` haritaları yeniden üretirse ardından `bosluk-doldur.mjs` çalıştırılmalı.
+- **Boss girişi:** ekranın altından çıkmış düşman boss'u bekletmez.
+- **Uçak gölgesi** (`placeShadow`): kapladığı alandaki en yüksek zeminin üstüne, kameraya doğru yükselir; ekrandaki yeri ve boyu değişmez.
+
+## Bölüm 4 haritaları birbirinden ayrı görünür
+
+- Yeni havalar: kar, aydınlık yağmur, yağmurlu gece, şafak (`SkyKind`, `atmosphere.ts`).
+- Yeni harita zeminleri (`MapTheme.ground`, `groundLook.ts`): ot, toprak, kaya, serpme yama, tarla ve yaprak rengi haritaya göre; karda ağaç, kaya ve çatı da karlanır; otoyolun şeritleri temiz kalır, kar kenarda birikir.
+- 4-1 kar, 4-2 kömür tozu, 4-3 altın sonbahar, 4-4 boz tepe, 4-5 yağmurda çay yeşili, 4-6 sisli yosun, 4-7 gün batımında çiçekli yayla, 4-8 yağmurlu gece, 4-9 fırtınada kızıl kanyon, 4-10 şafakta kireçtaşı.
+- 4-1 hikâyesinde yağmur ve sis ifadeleri kara çevrildi.
+- Öz mıknatısı hızlandı: çekilen öz uçağın hareketine katılır.
+
+## 4-7 Uzungöl'e gerçek göl (2026-12-24)
+
+- **Göl** 500-905 arasını kaplar ("Göl Kıyısı" ve "Göl Üstü"), ekrandan geniştir ve yanlara salınır: yer yer ekran bütünüyle su, arada sağdan ya da soldan kıyı girer. Eskiden 14 birimlik düz kenarlı bir şeritti ve 710'da bitiyordu.
+- **Göl biçimi** (nehir `style: 3`): yuvarlak uç, koylu kıyı; 4-3, 4-4, 4-9 ve 4-10 göllerinin kıyısı da hafif girintili oldu. Suya krater izi düşmez.
+- **Kara birlikleri** kıyının göründüğü yerlere kaydı, yer kalmayanların yerine hava grubu geldi (`bolum4-harita.mjs` `golUstu`). Onarım bölgesi suya taşmayan yeri seçer.
+
+## Boss dalışı ve baskını, game-v2 birleşimi (2026-12-24)
+
+- **Hava boss'u dalışı:** boss uyarı anında oyuncunun yerine kilitlenir ve oraya kadar dalar; yerinde kalan temas hasarı alır, yana çekilen kurtulur. Uyarı en az 1,6 sn sürer; başlarken oyuncudan 9 birimden uzaktaki düşman mermileri söner, dalan boss (ve varsa ikizi) dönüşün yarısına kadar ateş etmez, iki dalış art arda gelmez. Kaçış testlerindeki bot dalış şeridinden de kaçar.
+- **Kara boss'u baskını:** oyuncunun 8,5 birim önüne sokulur (`raidPath`: en açık yol), yakından ateş eder, yerine döner. Sabit bina boss'ları kıpırdamaz.
+- **Uyarı işareti** (`bossCues.ts`): yol gibi duran şerit kalktı; kilitlenen noktada halka ve oraya uzanan oklar var.
+- **Bölüm 4 gövde kutuları** (`hitBox`): mermi görünen gövdeden geçmez. `tools/govde-olc.mjs` modelin ekrandaki siluetini ölçer.
+- **Boss canı:** savaş süresi eskisine yakın kalsın diye 14 haritada `bossHp` ayarlandı (`tools/balans/boss-sure.mjs` ölçer).
+- **Orman açıklığı** (`terrain.clearings`): 4-1, 4-3, 4-5, 4-7 ve 4-8 boss alanında ağaç bitmez.
+- **game-v2'den gelenler:** mobil kare hızı ve kalite ayarları, kare hızı göstergesi, düşmanlar %10 büyük, ekrana girmeyen düşman vurulmaz, özel güç hedefsiz atılmaz, dekor zemine oturur. Zorluk, Öz ve uçak fiyatları dev'deki gibi kaldı.
+
+## Yeni atış görselleri, büyük kervansaray ve Öz ayarı (2026-12-24)
+
+- **Atışlar** (`render/shotSprites.ts`): düşman mermileri, izler, alevler, namlu ve isabet parlaması dokusuz çizilir: koyu kenar, doygun gövde, beyaz çekirdek, ölçülü ışıma. Türler: izli mermi, kor küre, plazma mekik, halkalı mermi. Eski parıltı katmanının malzemesi hep siyah veriyordu, hiç görünmüyordu; kaldırıldı.
+- **Mayın, bomba, ışın** (`render/hazards.ts`): gemiler yanıp sönen dikenli mayın bırakır (`Hazard.mine`), hava ve top saldırılarında gökten bomba düşer; geri sayım halkası, akan uyarı okları ve kıvrılan ışın. Hasar alanı ve süreler değişmedi.
+- **Oyuncu:** kanat topu iri, buz mavisi ve izli; mühimmatın kalın yeşil çizgisi yerine ince koyu çizgi ve soğuk ışıma. Hasarlar aynı.
+- **Patlamalar:** her patlamada gürültülü ateş topu, yıldız parlaması ve şok halkası (`Fx.explode`).
+- **Kervansaray** (3-7): 11 birimden 20 birime büyüdü; çini kubbeler, kızıl-krem taç kapı, çarşı tenteleri, halılar, havuz ve ağaçlar. Taç kapı oyuncuya bakar.
+- **Öz kazancı:** görev başına hedefe bağlandı (`missionOz`): Normal'de Bölüm 1 500-1.000, her bölüm +500; Zor +1.000, Kâbus +2.000. Hedef haritadaki toplam düşman puanına bölünür, düşman sayısı kazancı değiştirmez. `ozPerPoint` ve `dropGrowthPerMap` kalktı.
+- **Fiyatlar:** TB3 10.000, Akıncı 25.000, Kızılelma 45.000 Öz. Bir uçağın bütün geliştirmeleri (`upgradeSetCost`): TB2 9.750, TB3 11.475, Akıncı 27.000, Kızılelma 40.500.
+- **Düzeltme:** son boss'tan sonra ekran temizlenince kanat topu da susar (`fireWingGuns`); havada mermi kalmaz.
+- **Kâbus:** düşman canı ×1,5 → ×2, hasar ×1,7 → ×2; boss canı toplamda %14 arttı. TB3'ün Kâbus hasar çarpanı 1,15. `kazanc-tabani.json` yeni düşman dizilimiyle yeniden ölçüldü.
+
+## Halatlı teleferik, düşmana özgü ateş ve dolu haritalar (2026-12-24)
+
+- **Teleferik kabini** çelik halatta çapraz kayar (`behavior: 'cable'`), geri gitmez; halat haritaya sabittir (`renderer.ts` `placeRope`). `cable_cabin` modelinin kopuk halat uçları kaldırıldı.
+- **Modele uygun hareket:** uçak boss'lar asılı durmaz, yatık sekiz çizer (`flies`); bina boss'lar yana kaymaz (`rooted`). İlaçlama uçağı artık geçip gider (`pass`).
+- **Ateş stilleri:** Bölüm 2-4 düşmanları ve boss'ları kendine özgü ateş eder (`tools/harita/ates-stilleri.mjs` yazar). Tomruk kamyonunun yan yana üçlüsü Zor ve Kâbus'ta sıra ekler.
+- **Uzun beklemeler doldu:** Normal modda ilk boss'a kadar iki dalga arası en çok 33 birim (~8 sn), boss öncesi nefes payı hariç. `tools/harita/bekleme-doldur.mjs` 40 haritayı tarayıp boşluklara o haritanın kendi düşmanlarını ekler (142 dalga); `bolum4-harita.mjs` sonunda da çalışır. 4-1'in başına ayrıca elle dalga eklendi (`EK`).
+- **Kaldırılan kural:** "ilk %20'de yalnız dron ve jet" ve "ilk çeyrek tehdidi en düşük" testleri kalktı. Bölüm 1-2 tehdit sırası testinde %10 pay var.
+
+## Bölüm 4 düşman modelleri, dış çizgi ve ayarlar kartı (2026-12-23)
+
+- **Bölüm 4'ün 12 modeli yeniden yapıldı** (7 düşman, 5 boss; `tools/blender/b4_ortak.py` ortak parçaları): gerçek araç fotoğraflarına bakılarak pahlı kenar, palet, piston, ızgara, kafes direk ve Öz istilası eklendi. Bu modeller artık `pisir.py` listesinde: kir, gölge ve aşınma dokusu pişirilir (önceden düz renkti). Boyalar alacakaranlık ve fırtınada ormandan ayrışsın diye aydınlatılır.
+- **Yaprak dronu** yeşilden kuru yaprak rengine döndü; çayırda görünmüyordu.
+- **Dış çizgi:** alacakaranlık ve fırtına havasında düşmanların kırmızı dış çizgisi ince koyu çizgi oldu (`atmosphere.ts` `enemyOutline`). Aynı havayı kullanan diğer bölümler de değişti.
+- **Maden girişleri** (4-2) 9 birimden 14 birime büyüdü (`DECOR_FIT`, `PROP_HALF`) ve ağızları oyuncuya döndü.
+- **Kayalar yapılara binmez:** küçük kaya geçişi yalnız kayanın merkezine bakıyordu, yassı modeller 8 birime yayılıp evlerin altına giriyordu. Kaya artık ev, yapı, üs, tarla, ray ve suya sığana kadar küçülür ya da konmaz (`terrain.ts` `rockFit`); evler de kıyı kayalıklarına binmez. Bütün bölümlerde geçerli.
+- **Zikzak siper çizgileri** zeminden kaldırıldı; çatlak gibi okunuyordu.
+- **Eğitim:** ilk görevin sonuna AYARLAR kartı eklendi; duraklatma düğmesini gösterir. Güçlendirme ve onarım bölgesi kartları, kutu ekranda tam görünür halde 1 saniye durunca açılır.
+- **4-1 Bolu Dağı:** tünelin üstü artık uzun bir dağ sırtı (`tunnel_ridge`, `tunnel_ridge_end`), yolun iki yanı yüksek yamaçlı (`road_cut`). Yol parçalarının altındaki zemin düzlenir (`terrain.ts` `roads`), parça sınırında kesilmez (`LONG_KINDS`). Viyadük komşu yoldan 2 birim yüksekte kalıyordu, aynı hizaya indi.
+- **Doğal kaya ve dağlar:** kaya, uçurum, sırt ve yapı kayaları köşe boyalı yumuşak yüzey (`dekor_ortak.py` `dogal`); etekleri zemine saydamlaşarak karışır (`etek_alfa`). Tarla kenarları dalgalı.
+- **Eskitme:** Karadeniz yapılarına is, yağmur akıntısı, pas, yosun ve toprak (`kirlet`); maden ağzının önüne kömür tozu ve döküntü. 4-6 manastırı ve su kemeri oyuncuya döndü.
+- **Uçak gölgesi** zemindeki tümseklerde kesilmiyor (`placeShadow`); oyuncununki biraz daha koyu.
+- Görev listesinde "tutuyor / bozuldu" yazısı kalktı. 4-1 metninde yaprak dronları "kuru yaprak" oldu.
+
+## Kademe düğmesi, kalabalık Zor/Kâbus ve eğitim kartları (2026-12-23)
+
+- **Kademe düğmesi:** ana menüde GÖREVE BAŞLA'nın solunda; dokundukça Normal → Zor → Kâbus. Görev düğmesi o kademede açık olup henüz bitirilmemiş ilk haritayı gösterir (`Controller.menuMap`); hiç açık harita yoksa kilitlenir ve nedeni yazar. Zor ve Kâbus'ta görev bandında ve puanın üstünde kademe adı görünür.
+- **Düşman sayısı:** `TierScale.reinforce` (0 / 0,5 / 0,6): dron, jet ve helikopter gruplarının bir kısmının ardından karşı yandan aynı grup bir daha gelir. Boss'a 36 birimden yakın takviye konmaz. `density` 1 / 1,3 / 1,5. Bölüm toplamında Zor, Normal'in yaklaşık 2,2-2,4 katı; Kâbus yaklaşık 2,8-3,4 katı.
+- **Düşman mermisi tavanı** kademeyle artar (`extraBullets` 0 / 4 / 9); yoksa fazla düşman ateş sırası bekliyordu.
+- **Güç:** Zor can 1,25, boss 1,35, atış aralığı 0,82, mermi hızı 1,16, hasar 1,25. Kâbus can 1,5, boss 1,75, atış aralığı 0,68, mermi hızı 1,3, hasar 1,7.
+- **Akıncı:** düşman hasarı çarpanı Zor'da 1,45, Kâbus'ta 1,1 (`AircraftScale.tierDamage`); Normal'deki 1,8 kademe hasarıyla ikinci kez katlanıyordu.
+- **Eğitim kartları** (`game/tutorial.ts`, `ui/Tutorial.tsx`): oyun durur, anlatılan yer aydınlık kalır. İlk görevde uçuş, ateş, gövde, Öz ve hedefler; yeni uçakta yeteneği; ilk karşılaşmada her güçlendirme, yetenek hazır, kalkan, onarım bölgesi, zincir, boss, kritik can; Zor ve Kâbus'a ilk çıkışta uyarı. Metinler dokunmatik ekran ve klavye/fareye göre değişir. Her kart bir kez çıkar; Ayarlar > EĞİTİM'den kapatılır ya da baştan gösterilir.
+
+## Zor ve Kâbus ayarı, Akıncı'ya göre Bölüm 4 (2026-12-23)
+
+Ölçüm: `docs/ZORLUK_RAPORU.md`, "Beş bölüm ayarı".
+
+- **Kademeler (`TierScale`):** iki yeni ölçü: düşman hasarı (`damage` 1 / 1,15 / 1,7) ve salvoya eklenen mermi (`extraShots` 0 / 1 / 2). Zor yumuşadı (can 1,25 → 1,2; boss canı 1,35 → 1,2; atış aralığı 0,85 → 0,88), Kâbus'ta boss canı 1,5 → 1,55.
+- **Uçağa göre düşman gücü (`AIRCRAFT_SCALES`):** Akıncı can ×5 → ×4,5, hasar ×2,4 → ×1,8; TB3 hasar ×1,2 → ×1,35.
+- **Bölüm 4 kademe grupları:** düşman grupları Normal / Zor / Kâbus'a ayrıldı, üçlü jet ve dronla gelen jet eklendi (`bolum4-harita.mjs` `kademele`). Yangın uçağı canı 5 → 3,4; harita canı 1,76-1,94; ilk onarım haritanın %40'ında; 4-7, 4-8, 4-9, 4-10 `bossHp` yenilendi. 3-10 `bossHp` 0,63 → 0,56.
+- 4-6'nın "Hiç MAM kullanma" görevi "Zincir çarpanını ×3'e çıkar" oldu (MAM kalktı).
+- Tuz sağlam zemindir: Tuz Gölü adalarındaki sabit yapılar yerleşemiyordu (`featureBlocksGround`).
+- Öz kazancı: `ozPerPoint` 0,0221 ile harita başına %12 artış birlikte. `docs/ILERLEME_RAPORU.md` yeniden üretildi.
+
+## Karadeniz yapıları, uçak fiyatları ve sefer haritası (2026-12-23)
+
+- **Bölüm 4 yapıları** (`tools/blender/dekor_karadeniz_yer.py`, 24 model): 4-1 Bolu tüneli ve viyadük; 4-2 kemerli kömür iskelesi, maden galerileri, raylar ve kömür dolu arabalar; 4-3 kaya dolgu baraj; 4-4 fındık harmanı ve yamaç paraşütleri; 4-5 çay tepeleri, toplama sepetleri ve varangel; 4-6 kayaya yaslı su kemeri ve yangın kuleleri; 4-7 iki minareli cami, göl iskeleleri, yayla sürüsü; 4-8 tünel ağızları; 4-9 kopmuş teleferik; 4-10 kemer baraj. Santral haritalarında şalt sahaları, orman haritalarında tomruk yığınları.
+- `ekle.mjs` modeli en uzun tür adına bağlar: `hazel_harvest_1` fındık çalısının çeşidi sayılıp her çalının yerine çiziliyordu.
+- **Öz:** her harita kazancı %3 yerine %12 artar (`dropGrowthPerMap`). **Uçaklar:** Akıncı Sv 13 + 18.000 Öz (Sv 18 + 30.000), Kızılelma Sv 18 + 28.000 Öz (Sv 30 + 75.000); TB3 aynı.
+- **Denge simülasyonu:** `tools/balans/kazanc-olc.mjs` harita kazançlarını bir kez ölçer, `npm run ilerleme` 5 bölüm boyunca hangi uçağın ve geliştirmenin nerede alındığını hesaplar (`docs/ILERLEME_RAPORU.md`). Bölüm 5 kazancı tahminidir.
+- **Sefer haritası** yalnız oynanabilir bölümleri gösterir; "Yakında" ve "Veri yok" işaretleri kalktı.
+
+## Bölüm 4: Karadeniz kimliği ve zorluk ayarı (2026-12-23)
+
+Bölüm 3'e yapılan bitki örtüsü, gerçek yer ve zorluk çalışmasının Orman-Dağ karşılığı.
+
+- Bitki örtüsü (`terrain.flora`: `blacksea`, `hazelnut`, `tea`, `yayla`, `gorge`): servi ve zeytin yerine ladin, kayın, dere boyunda kızılağaç, 4-4'te fındık ocakları, çalı olarak ormangülü.
+- Zemin: kuru Akdeniz otu yerine nemli çayır ve koyu orman altı; ekili parseller az ve yeşil. Haritaların `groundGrade` değerleri buna göre yenilendi.
+- Yeni öğe görünümleri: `river` 2 = berrak, köpüklü dere, 3 = durgun göl; `field` 2 = çay terası.
+- Yer yapıları (`terrain.props`): 4-2 kömür ocağı, 4-3 / 4-9 / 4-10 baraj gövdesi, 4-4 ve 4-9 teleferik hattı, 4-5 çay fabrikası, 4-6 kaya manastırı, yayla evleri ve serenderler. Bu yapılar ağaca, eve ve kara birimine kapalıdır.
+- Hava: 4-1 açılış pusuyla başlar, 4-6 sislidir.
+- Yangın uçağı artık diğer jetlerle aynı ateş kuralına uyar (geçiş başına bir salvo, salvolar arası bekleme, yakından ateş yok) ve çarpması 2 hasar verir. 4-4..4-10'da yangın uçağı dalgalarının yarısı yaprak dronuna döndü.
+- Can ve ateş ayarları `docs/ZORLUK_RAPORU.md` "Orman-Dağ zorluk ayarı" bölümünde. Tomruk kamyonu, ekskavatör ve tünel topu TB2 lazeri için zırhlı sayılır.
+- Bölüm 4 öğeleri artık `tools/harita/bolum4-harita.mjs` içindeki `YER` tablosunda (`ozellik-ekle.mjs` bunlara dokunmaz). Modeller: `tools/blender/dekor_karadeniz.py`.
+
 ## Uçak dengesi ve MAM'ın kaldırılması (2026-12-22)
 
 - **Uçağa göre düşman gücü:** haritalar TB2'ye göre ayarlı olduğu için diğer uçaklar her düşmanı tek isabette düşürüyordu. Düşman canı / hasarı artık TB3'te ×2,4 / ×1,2, Akıncı'da ×5 / ×2,4, Kızılelma'da ×8 / ×1,15 (`AIRCRAFT_SCALES`). Kanat topu hasarı da can çarpanıyla büyür. Tablo: `docs/ZORLUK_RAPORU.md`, "Uçak dengesi".

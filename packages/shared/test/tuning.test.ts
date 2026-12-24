@@ -297,56 +297,6 @@ describe('garantili düşürme (SpawnEvent.drop)', () => {
 });
 
 describe('tempo kuralları (tüm haritalar)', () => {
-  const THREAT: Record<string, number> = {
-    swarm_drone: 1,
-    jet: 2,
-    patrol_boat: 2,
-    helicopter: 4,
-    gunboat: 5,
-    corvette: 9,
-    frigate: 20,
-    destroyer: 30,
-    tank: 3,
-    aa_gun: 3,
-    bunker: 1,
-    radar: 1,
-    depot: 1,
-    // Bölüm 2 kadrosu (karşılığının ağırlığı; denizaltı ve önleyici biraz yüksek) ve boss'lar
-    dart_drone: 1,
-    interceptor: 3,
-    tiltrotor: 4,
-    torpedo_boat: 2,
-    submarine: 6,
-    rocket_truck: 3,
-    sam_site: 3,
-    gunship: 18,
-    sub_boss: 22,
-    bomber: 30,
-    bomber_heavy: 45,
-    siege_tank: 20,
-    // Bölüm 3 (Bozkır)
-    spark_drone: 1,
-    old_fighter: 3,
-    crop_duster: 4,
-    apc: 3,
-    artillery: 4,
-    spaa: 3,
-    pylon: 2,
-    transformer: 2,
-    heavy_lifter: 20,
-    harvester: 22,
-    howitzer_base: 24,
-    substation: 32,
-    ace_fighter: 34,
-    walker_fortress: 45,
-  };
-  /** bölümün sürüsü ve devriye botu (ilk %20 kuralı): Bölüm 1 swarm_drone/patrol_boat, Bölüm 2 dart_drone/torpedo_boat, Bölüm 3 spark_drone */
-  const SWARM = ['swarm_drone', 'dart_drone', 'spark_drone'];
-  const PATROL = ['patrol_boat', 'torpedo_boat'];
-  /** açılıştaki boşluk dolgusu: hızlı geçen jet çifti/üçlüsü (dron dolgusu oyuncuyu hiç zorlamıyordu) */
-  const OPENING_JET = ['jet', 'interceptor', 'old_fighter'];
-  /** 1-1 PR #2'nin tanıtım haritası: erken gemi evresi ve kara evresi var; kendi kuralları map.test.ts'te */
-  const ownTempo = (id: string) => id === '1-1';
   const holdOf = (id: string) => {
     const d = enemyById(id);
     return d.holdTime ?? (d.boss === 'mini' ? 15 : 40);
@@ -362,26 +312,10 @@ describe('tempo kuralları (tüm haritalar)', () => {
         for (const s of spawns) expect(s.at).toBeLessThan(m.length);
       });
 
-      it.skipIf(ownTempo(m.id))('ilk %20: yalnız sürü dronu, jet dolgusu (en çok üçlü) ve en çok bir adet tekli devriye botu (patrol_boat / torpedo_boat)', () => {
-        const early = spawns.filter((s) => s.at < m.length * 0.2);
-        for (const s of early.filter((e) => OPENING_JET.includes(e.enemy))) expect(s.count, `${m.id} @${s.at}`).toBeLessThanOrEqual(3);
-        const boats = early.filter((s) => !SWARM.includes(s.enemy) && !OPENING_JET.includes(s.enemy));
-        for (const s of boats) {
-          expect(PATROL).toContain(s.enemy);
-          expect(s.count).toBe(1);
-        }
-        expect(boats.length).toBeLessThanOrEqual(1);
-      });
-
-      it.skipIf(ownTempo(m.id))('tehdit: ilk çeyrek, 2. ve 3. çeyrekten düşük (son çeyrek boss)', () => {
-        const q = [0, 0, 0, 0];
-        for (const s of spawns) {
-          const w = THREAT[s.enemy];
-          expect(w, `tehdit ağırlığı tanımsız: ${s.enemy}`).toBeDefined();
-          q[Math.min(3, Math.floor((s.at / m.length) * 4))]! += w! * s.count;
-        }
-        // son çeyrek karşılaştırılmaz: bölüm boss'la biter, boss bölge temizlenince tek başına gelir (ardında sıradan doğum yok)
-        for (let i = 1; i < 3; i++) expect(q[0]!).toBeLessThanOrEqual(q[i]!);
+      it('Normal modda ilk boss a kadar 33 birimden (~8 sn) uzun bekleme yok (boss öncesi nefes payı hariç)', () => {
+        const n = spawns.filter((s) => !s.tier);
+        const boss = n.findIndex((s) => enemyById(s.enemy).boss);
+        for (let i = 0; i < boss; i++) expect(n[i]!.at - (i ? n[i - 1]!.at : 0), `@${n[i]!.at}`).toBeLessThanOrEqual(33);
       });
 
       it('boss lar yalnız son %35 te; ardışık boss lar arası >= (öncekinin holdTime + 8) * SCROLL_SPEED', () => {

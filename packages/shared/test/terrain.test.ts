@@ -8,6 +8,8 @@ import {
   coastHeight,
   coastX,
   enemyById,
+  featureBlocksGround,
+  groundBodyRadius,
   hullHalfWid,
   mapById,
   resolveTerrainProfile,
@@ -65,9 +67,9 @@ describe('arazi profili', () => {
         min = Math.min(min, c);
         max = Math.max(max, c);
       }
-      if (map.biome === 'steppe') {
-        // bozkır (Bölüm 3): deniz yok, kıyı ekranın çok solunda (saf kara)
-        expect(max, `${map.id} bozkır saf kara`).toBeLessThan(-20);
+      if (map.biome === 'steppe' || map.biome === 'forest') {
+        // bozkır (Bölüm 3) ve orman-dağ (Bölüm 4): deniz yok, kıyı ekranın çok solunda (saf kara; su dereler/göller)
+        expect(max, `${map.id} iç kara`).toBeLessThan(-20);
         continue;
       }
       expect(min - SEA_DECOR_REACH - 0.5, `${map.id} en dar deniz`).toBeGreaterThan(lo + 4);
@@ -78,7 +80,7 @@ describe('arazi profili', () => {
   });
 
   it('her haritanın teması yalnız bilinen gökyüzü değerleri kullanır', () => {
-    const skies = new Set(['day', 'morning', 'dusk', 'overcast', 'storm', 'fog']);
+    const skies = new Set(['day', 'morning', 'dusk', 'overcast', 'storm', 'fog', 'snow', 'rain', 'night', 'dawn']);
     for (const m of MAPS) if (m.theme?.sky) expect(skies.has(m.theme.sky)).toBe(true);
   });
 });
@@ -126,5 +128,34 @@ describe('profil World\'e bağlı', () => {
     expect(terrainProfile()).toEqual(resolveTerrainProfile(mapById('1-4').theme?.coast));
     new World(mapById('1-2'), 'tb2');
     expect(terrainProfile()).toEqual(resolveTerrainProfile(mapById('1-2').theme?.coast));
+  });
+
+  it('nehirli haritalarda kara bossları (3-6, 4-8, 4-9) yaklaşma ve bekleme boyunca nehrin içine girmez', () => {
+    for (const id of ['3-6', '4-8', '4-9']) {
+      const m = mapById(id);
+      const bossEv = m.spawns.find((s) => {
+        const d = enemyById(s.enemy);
+        return d.boss !== undefined && d.layer === 'ground';
+      })!;
+      expect(bossEv, `${id} kara boss`).toBeDefined();
+      // yalnız boss doğuşunu al; arazi aynı kalır (nehir + kıyı)
+      const solo: MapDef = { ...m, spawns: [bossEv] };
+      const w = new World(solo, 'tb2', { god: true });
+      let sawHold = false;
+      let holdFrames = 0;
+      for (let i = 0; i < 60 * 380 && holdFrames < 60 * 20; i++) {
+        w.step(idle);
+        const boss = w.enemies.find((e) => e.def.boss !== undefined && e.hp > 0);
+        if (!boss) continue;
+        // boss ölümsüz kalsın ki tüm manevra/salınım boyunca test edilsin
+        boss.hp = boss.def.hp * 10;
+        expect(featureBlocksGround(boss.x, boss.z, groundBodyRadius(boss.def.radius)), `${id} ${boss.def.id} nehire girdi (x=${boss.x.toFixed(2)}, z=${boss.z.toFixed(2)})`).toBe(false);
+        if (boss.bossState === 'hold') {
+          sawHold = true;
+          holdFrames++;
+        }
+      }
+      expect(sawHold, `${id} boss hold evresine geçmedi`).toBe(true);
+    }
   });
 });

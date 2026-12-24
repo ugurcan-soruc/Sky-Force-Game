@@ -41,13 +41,16 @@ export interface AircraftDef {
   name: string;
   role: string;
   unlock: { pilotLevel: number; cost: number };
+  /** bütün geliştirmelerin toplam fiyatı; yoksa açılış fiyatının ECONOMY.upgradeSetRatio katı (data/aircraft.json dört uçakta da yazar) */
+  upgradeSetCost?: number;
   stats: AircraftStats;
   ability: { id: string; name: string; desc: string };
   model: string;
 }
 
 /** ground: karada yavaş giden araç (tank), static: yerinde duran (uçaksavar, yapılar) */
-export type EnemyBehavior = 'swarm' | 'pass' | 'boat' | 'hover' | 'ground' | 'static';
+/** cable: haritaya sabit çapraz halatta tek yönde kayan kabin (teleferik) */
+export type EnemyBehavior = 'swarm' | 'pass' | 'boat' | 'hover' | 'cable' | 'ground' | 'static';
 
 /**
  * Silah desenleri:
@@ -168,7 +171,7 @@ export interface BossManeuver {
   gap: number;
   /** slide/turn: yanal yer değiştirme genliği (birim) */
   slide?: number;
-  /** charge/dive: oyuncuya yaklaşma mesafesi (birim) */
+  /** hava boss'unda dalışın en az mesafesi (birim); asıl hedef oyuncunun yeridir. Kara boss'unda kullanılmaz (BOSS_RAID_GAP) */
   dz?: number;
   /** turn: en büyük pruva sapması (radyan) */
   yaw?: number;
@@ -236,6 +239,10 @@ export interface EnemyDef {
   hold?: number;
   /** boss: tasarlanan dövüş süresi (sn): sim'i etkilemez (çıkışı tetiklemez); harita yerleşimi (ardışık boss aralığı) ve zorluk ölçümü referansı */
   holdTime?: number;
+  /** kara boss'u bir bina: yaklaşırken ve beklerken yerinden kıpırdamaz (yalnız haritayla akar) */
+  rooted?: boolean;
+  /** hava boss'u bir uçak: havada asılı kalmaz, beklerken sürekli yatarak yatık sekiz çizer */
+  flies?: boolean;
   /** kara boss'u: üs betonunda duruyorsa yana kayarken betondan çıkmaz */
   onBase?: boolean;
   /** boat: yanal zikzak genliği (birim) */
@@ -331,7 +338,10 @@ export type MissionDef =
 export type Biome = 'coast' | 'islands' | 'steppe' | 'forest' | 'city' | 'canyon' | 'snow' | 'spore' | 'crater' | 'hive';
 
 /** Gökyüzü/hava ön ayarı (ışık, sis, deniz paleti, bulut; yalnız render). */
-export type SkyKind = 'day' | 'morning' | 'dusk' | 'overcast' | 'storm' | 'fog';
+export type SkyKind = 'day' | 'morning' | 'dusk' | 'overcast' | 'storm' | 'fog' | 'snow' | 'rain' | 'night' | 'dawn';
+
+/** Orman-Dağ haritasının zemini (yalnız render; renkler istemcide groundLook.ts) */
+export type GroundKind = 'snow' | 'coal' | 'gold' | 'dun' | 'tea' | 'moss' | 'meadow' | 'slate' | 'canyon' | 'limestone';
 
 /** Kıyı şekli ayarı: verilmeyen alan varsayılan (bugünkü) kıyı formülünü korur. */
 export interface CoastTheme {
@@ -351,6 +361,11 @@ export interface DecorTheme {
   trees?: number;
   rocks?: number;
   piers?: number;
+  /**
+   * İğne yapraklı orman payı (0–1): verilirse ormanda servi/çam bu oranda seçilir ve kumsal palmiyesi çıkmaz
+   * (Karadeniz). Verilmezse eski kural (yüksekte servi, alçakta zeytin, kıyıda palmiye).
+   */
+  conifer?: number;
 }
 
 /** Haritanın görünüm teması: kıyı biçimi (sim'i de etkiler), dekor yoğunluğu, gökyüzü, zemin renk tonu. */
@@ -358,6 +373,8 @@ export interface MapTheme {
   coast?: CoastTheme;
   decor?: DecorTheme;
   sky?: SkyKind;
+  /** harita zemini (Orman-Dağ); yoksa Karadeniz çayırı */
+  ground?: GroundKind;
   /** açılış pusu (yalnız render): harita başında alçak pus, ikinci bölümün başlığı çıkınca dağılır */
   mist?: boolean;
   /** isteğe bağlı zemin tonu çarpanı [r, g, b, doygunluk] (ör. Tuz Gölü beyaz tuz düzlüğü, Kızılırmak kızıl toprak) */
@@ -378,6 +395,8 @@ export interface MapTerrain {
   bases?: { at: number; x: number; w: number; l: number; side?: -1 | 1; hangars?: number }[];
   /** Haritayı ayırt eden arazi öğeleri (zemine pişer; içine ev/ağaç girmez). Bkz. `TerrainFeature`. */
   features?: TerrainFeature[];
+  /** Orman açıklıkları: `at`..`at + l` arasında (en çok ±10,5 birim) ağaç bitmez, kenarı doğal dalgalıdır. Kara boss'unun baskın alanı. */
+  clearings?: { at: number; l: number }[];
   /** Yalnız görünüm dekoru (render; sim'e girmez, engel değildir). Bkz. `TerrainProp`. */
   props?: TerrainProp[];
   /** Bitki örtüsü ve tarla düzeni (Bozkır haritaları, İç Anadolu); yoksa Akdeniz örtüsü (zeytin, servi, palmiye). Bkz. `FloraKind`. */
@@ -392,11 +411,45 @@ export interface MapTerrain {
  *  - plain: Konya ovası, ağaçsız, birleşik büyük tarlalar
  *  - river: nehir boyunda kavak, söğüt, iğde (çalı olarak ılgın), geride açık bozkır
  *  - caravan: kervansaray çevresinde birkaç kavak, gerisi açık bozkır
+ * Karadeniz (Orman-Dağ, Bölüm 4) örtüsü; dere boyunda her zaman kızılağaç:
+ *  - blacksea: sık ladin ve kayın ormanı
+ *  - hazelnut: Ordu yamaçları, fındık bahçeleri ve arada orman
+ *  - tea: Rize sırtları, çay tarlaları ve seyrek ağaç
+ *  - yayla: açık çayır, öbek öbek ladin
+ *  - gorge: Çoruh vadisi, kayalık yamaçta orta sıklıkta karışık orman
  */
-export type FloraKind = 'steppe' | 'salt' | 'vineyard' | 'plain' | 'river' | 'caravan';
+export type FloraKind = 'steppe' | 'salt' | 'vineyard' | 'plain' | 'river' | 'caravan' | ForestFloraKind;
+export type ForestFloraKind = 'blacksea' | 'hazelnut' | 'tea' | 'yayla' | 'gorge';
 
 /** Görünüm dekoru türleri (istemci dekor modeli adlarıyla aynı): rüzgâr türbini, deniz feneri, kale, sıcak hava balonu */
-export type TerrainPropKind = 'wind_turbine' | 'lighthouse' | 'castle' | 'balloon';
+export type TerrainPropKind = 'wind_turbine' | 'lighthouse' | 'castle' | 'balloon' | ForestPropKind;
+/** Karadeniz yapıları: yayla evi, serender, kaya manastırı, baraj gövdesi, teleferik direği, maden kulesi, çay fabrikası. Kara birimine ve ağaca kapalı. */
+export type ForestPropKind = 'yayla_house' | 'serender' | 'monastery' | 'dam_wall' | 'cable_pylon' | 'mine_tower' | 'tea_factory' | ForestLandmarkKind;
+/** Bölüm 4 haritalarının gerçek yer işaretleri (tools/blender/dekor_karadeniz_yer.py); yamaç paraşütü havada süzülür, engel değildir. */
+export type ForestLandmarkKind =
+  | 'mine_adit'
+  | 'coal_cart'
+  | 'coal_pier'
+  | 'tea_hill'
+  | 'tea_harvest'
+  | 'tea_cableway'
+  | 'tunnel_portal'
+  | 'viaduct'
+  | 'hazel_harvest'
+  | 'paraglider'
+  | 'twin_mosque'
+  | 'lake_pier'
+  | 'aqueduct'
+  | 'log_pile'
+  | 'fire_tower'
+  | 'switchyard'
+  | 'tunnel_ridge'
+  | 'tunnel_ridge_end'
+  | 'road_cut'
+  | 'dam_rockfill'
+  | 'dam_arch'
+  | 'cable_wreck'
+  | 'yayla_herd';
 
 /** (`x`, `at`) noktasındaki görünüm dekoru; `rot`: y dönüşü (radyan, varsayılan 0). Balon zeminden yukarıda, uçuş irtifasının altında süzülür. */
 export interface TerrainProp {
@@ -479,10 +532,13 @@ export interface ChapterDef {
 
 /** Öz ekonomisi ve pilot XP'si (data/economy.json) */
 export interface EconomyConfig {
-  /** düşman puanı başına düşen Öz (1. harita) */
-  ozPerPoint: number;
-  /** her harita taban Öz gelirine bu kadar ekler (doğrusal; 50. harita ~×2,5) */
-  dropGrowthPerMap: number;
+  /**
+   * Görev başına Öz hedefi: bölümün ilk haritası `first`, son haritası `last`; her bölüm `perChapter`, kademe `tierBonus` ekler.
+   * Haritada düşen toplam, hedefin `dropMargin` katıdır (kristallerin bir kısmı kaçar).
+   */
+  missionOz: { first: number; last: number; perChapter: number; tierBonus: Record<'normal' | 'hard' | 'nightmare', number>; dropMargin: number };
+  /** uçağın bütün geliştirmeleri, açılış fiyatının bu katı tutar */
+  upgradeSetRatio: number;
   /** bir düşmandan saçılan en fazla kristal */
   maxCrystalsPerKill: number;
   /** düşen Öz miktarının oynaklığı: değer ×(1 ± dropSpread); düşük çıkarsa hiç düşmeyebilir */

@@ -173,16 +173,6 @@
           "text": "Komutanım, uçak ölmek üzere! Adaya inin, lütfen!"
         }
       ]
-    },
-    {
-      "on": "noDamageBroken",
-      "optional": true,
-      "lines": [
-        {
-          "who": "koca",
-          "text": "Yara izleri yiğidin nişanesidir komutanım. Kasırga hatırası!"
-        }
-      ]
     }
   ],
   "win": [

@@ -33,6 +33,16 @@ import map37 from '../../../data/maps/3-7.json';
 import map38 from '../../../data/maps/3-8.json';
 import map39 from '../../../data/maps/3-9.json';
 import map310 from '../../../data/maps/3-10.json';
+import map41 from '../../../data/maps/4-1.json';
+import map42 from '../../../data/maps/4-2.json';
+import map43 from '../../../data/maps/4-3.json';
+import map44 from '../../../data/maps/4-4.json';
+import map45 from '../../../data/maps/4-5.json';
+import map46 from '../../../data/maps/4-6.json';
+import map47 from '../../../data/maps/4-7.json';
+import map48 from '../../../data/maps/4-8.json';
+import map49 from '../../../data/maps/4-9.json';
+import map410 from '../../../data/maps/4-10.json';
 import type { StoryDef, StoryLine } from './story';
 import story11 from '../../../data/story/1-1.json';
 import story12 from '../../../data/story/1-2.json';
@@ -64,6 +74,16 @@ import story37 from '../../../data/story/3-7.json';
 import story38 from '../../../data/story/3-8.json';
 import story39 from '../../../data/story/3-9.json';
 import story310 from '../../../data/story/3-10.json';
+import story41 from '../../../data/story/4-1.json';
+import story42 from '../../../data/story/4-2.json';
+import story43 from '../../../data/story/4-3.json';
+import story44 from '../../../data/story/4-4.json';
+import story45 from '../../../data/story/4-5.json';
+import story46 from '../../../data/story/4-6.json';
+import story47 from '../../../data/story/4-7.json';
+import story48 from '../../../data/story/4-8.json';
+import story49 from '../../../data/story/4-9.json';
+import story410 from '../../../data/story/4-10.json';
 import hangarStory from '../../../data/story/hangar.json';
 import { enemyScale } from './sim/constants';
 import type { AircraftDef, ChapterDef, EconomyConfig, EnemyDef, MapDef, ScoringConfig } from './types';
@@ -94,6 +114,7 @@ export const MAPS: readonly MapDef[] = [
   map11, map12, map13, map14, map15, map16, map17, map18, map19, map110,
   map21, map22, map23, map24, map25, map26, map27, map28, map29, map210,
   map31, map32, map33, map34, map35, map36, map37, map38, map39, map310,
+  map41, map42, map43, map44, map45, map46, map47, map48, map49, map410,
 ] as MapDef[];
 
 /** Haritaların hikâyesi (data/story, `npm run hikaye` ile docs/hikaye'den üretilir). */
@@ -103,6 +124,8 @@ export const STORIES: readonly StoryDef[] = [
   story26, story27, story28, story29, story210,
   story31, story32, story33, story34, story35,
   story36, story37, story38, story39, story310,
+  story41, story42, story43, story44, story45,
+  story46, story47, story48, story49, story410,
 ] as StoryDef[];
 /** Haritanın hikâyesi (yoksa null) */
 export const storyFor = (mapId: string): StoryDef | null => STORIES.find((s) => s.map === mapId) ?? null;

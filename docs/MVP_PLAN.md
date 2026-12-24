@@ -134,7 +134,7 @@ Uçak bir bölgenin üzerinde durunca etrafında bir ilerleme halkası dolar. Ha
 ### 4.3 Kampanya yapısı
 - **Yapı:** 10 bölüm. Yapılan 3 bölümün her birinde 10 harita var ve her harita boss'la biter. Boss'lar parçalıdır; canın %66'sında ve %33'ünde evre değiştirir.
 - **Sefer haritası:** Haritalar bir rota üzerinde noktalar olarak gösterilir. Bir noktaya dokununca uçak oraya uçar, altta görev kartı ve UÇ düğmesi çıkar.
-- **Zorluk kademeleri:** Normal, Zor, Kâbus. Bir haritada kademe, önceki kademede o haritanın 4 madalyası da alınınca açılır. Düşman canını, ateş sıklığını ve mermi hızını artırır.
+- **Zorluk kademeleri:** Normal, Zor, Kâbus. Bir haritada kademe, önceki kademede o haritanın 4 madalyası da alınınca açılır. Düşman canını, hasarını, sayısını (takviye gruplarıyla), ateş sıklığını, mermi hızını, salvodaki ve ekrandaki mermi sayısını artırır. Ana menüdeki kademe düğmesiyle seçilir. Hedef: Zor geliştirmesiz uçakla zor, tam geliştirmeyle rahat ama Normal'den belirgin zor; Kâbus tam geliştirmeyle zorlanarak geçilir.
 
 Bölüm 1–3 yapıldı; 4–10 plandır.
 
@@ -201,14 +201,14 @@ Her haritanın görevleri `data/maps/<id>.json` içinde tanımlıdır.
 | Haritayı bitirme | 3.000 |
 
 **Çarpan ve geri bildirim:**
-- Zincir çarpanı ×1'den ×4'e çıkar: 2 sn içinde art arda her 8 imha bir kademe ekler.
+- Zincir çarpanı ×1'den ×4'e çıkar: 2,5 sn arayla art arda 4 (Normal) / 7 (Zor) / 8 (Kâbus) imha bir kademe ekler.
 - Yüzen "+2.500" yazıları ve yuvarlanan puan sayacı.
 - Sonuç ekranında kalemler tek tek sayılır; etap sonu çarpanı 1 + kazanılan madalyadır.
 
 ### 4.6 Ekonomi: Öz
 **Gelir:**
 - Öz düşmanlardan fiziksel olarak düşer ve mıknatısla toplanır. Mıknatıs çemberinin çapı uçağın kanat açıklığıdır (`stats.hit.span`; TB2 4,4 → yarıçap 2,2); Öz Mıknatısı yükseltmesi her seviyede +%25 büyütür. Kristaller saçıldıktan sonra yerinde kalır; ekran kaydıkça geride kalır.
-- **Haritalar arası artış doğrusaldır:** her harita taban gelire %3 ekler. 1. haritada ×1,0, 30. haritada ×1,87. Ayar: `data/economy.json` → `dropGrowthPerMap`.
+- **Haritalar arası artış doğrusaldır:** her harita taban gelire %12 ekler. 1. haritada ×1,0, 30. haritada ×4,48, 40. haritada ×5,68. Ayar: `data/economy.json` → `dropGrowthPerMap`.
 
 **Geliştirme maliyeti:**
 - Her geliştirmenin seviye başına sabit, artan bir fiyatı vardır (`packages/shared/src/upgrades.ts`); 2–4 seviye.
@@ -232,8 +232,8 @@ Her haritanın görevleri `data/maps/<id>.json` içinde tanımlıdır.
 |---|---|---|---|
 | **TB2** | Başlangıç | Dengeli | **Lazer İşaretleme:** zırhlı kara araçlarını işaretler, 2 MAM-L bırakır |
 | **TB3** | Pilot Sv 8 + 7.500 Öz | Çevik, hızlı ateş | **İHA-122 Süpersonik Vuruş:** 2 İHA-122 en kalabalık kara/deniz kümelerini vurur |
-| **AKINCI** | Pilot Sv 18 + 30.000 Öz | Ağır, çok istasyonlu | **TOLUN-P & İHA-300:** ekrandaki sığınakları, kara ve deniz birimlerini vurur |
-| **KIZILELMA** | Pilot Sv 30 + 75.000 Öz | Süpersonik, hava üstünlüğü | **GÖKDOĞAN & TEBER:** 4 GÖKDOĞAN hava hedeflerine, TEBER-82 bir kara/deniz hedefine gider |
+| **AKINCI** | Pilot Sv 13 + 18.000 Öz | Ağır, çok istasyonlu | **TOLUN-P & İHA-300:** ekrandaki sığınakları, kara ve deniz birimlerini vurur |
+| **KIZILELMA** | Pilot Sv 18 + 28.000 Öz | Süpersonik, hava üstünlüğü | **GÖKDOĞAN & TEBER:** 4 GÖKDOĞAN hava hedeflerine, TEBER-82 bir kara/deniz hedefine gider |
 
 - **Eski yetenekler:** Fıçı Tonosu, Kanat Eri, Halı Bombardımanı ve Ses Duvarı artık hiçbir uçakta seçili değil; kodda duruyorlar.
 - **Geliştirici modu:** "Tüm uçakları aç (görünüm)" anahtarı vardır.

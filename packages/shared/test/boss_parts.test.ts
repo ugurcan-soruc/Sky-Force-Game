@@ -73,7 +73,9 @@ describe('boss parça verisi', () => {
     expect(BOSSES.map((d) => d.id).sort()).toEqual([
       'ace_fighter', 'bomber', 'bomber_heavy', 'destroyer', 'frigate', 'gunship',
       'harvester', 'heavy_lifter', 'howitzer_base', 'siege_tank', 'sub_boss', 'substation', 'walker_fortress',
-    ]);
+      // Bölüm 4
+      'cable_station', 'dam_keeper', 'feller', 'tunnel_borer', 'water_bomber',
+    ].sort());
     for (const d of BOSSES) expect(d.parts?.length, d.id).toBeGreaterThanOrEqual(3);
   });
 
@@ -106,7 +108,7 @@ describe('boss parça verisi', () => {
   }
 
   it('temas: yalnız hava boss gövdelerinde; sıradan düşmanda yok', () => {
-    expect(ENEMIES.filter((d) => d.contact !== undefined).map((d) => d.id).sort()).toEqual(['ace_fighter', 'bomber', 'bomber_heavy', 'gunship', 'heavy_lifter']);
+    expect(ENEMIES.filter((d) => d.contact !== undefined).map((d) => d.id).sort()).toEqual(['ace_fighter', 'bomber', 'bomber_heavy', 'gunship', 'heavy_lifter', 'water_bomber']);
     expect(ENEMIES.filter((d) => !d.boss).every((d) => d.parts === undefined && d.contact === undefined)).toBe(true);
   });
 });

@@ -1,0 +1,168 @@
+{
+  "map": "4-8",
+  "briefing": [
+    {
+      "text": "*Gece. Yağmur sundurmanın sacını dövüyor. Masada Kontrol'ün haritası, Ece'nin alet çantası ve bir bezin üstünde, incecik kalmış Pırpır.*"
+    },
+    {
+      "who": "kontrol",
+      "text": "Komutanım, Borçka'daki santral Çoruh zincirinin ortasında. Öz bütün kapıları kilitlemiş; Ece giremiyor. Tek giriş kablo kanalı. Çaylak'ın dronu kanaldan geçip acil durdurma düğmesine basacak. Görev gereği tünel toplarını da susturacağız."
+    },
+    {
+      "who": "caylak",
+      "text": "*Pırpır'ı avucuna alıyor* Pırpır hazır komutanım. Düğmenin yeri Ece ablanın planında var, kırmızı, büyük. Ben buradan uçuracağım."
+    }
+  ],
+  "radio": [
+    {
+      "on": "mapStart",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Çoruh vadisindeyiz komutanım. Yağmur şiddetli, nehir kabarmış."
+        },
+        {
+          "who": "caylak",
+          "text": "Pırpır Kurtarma'nın kapısında, ızgaranın önünde bekliyor! Gözüm ekranında, hazırız!"
+        }
+      ]
+    },
+    {
+      "on": "section:Tünel Dizisi",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Tünel dizisine girdik komutanım. Yedi tünel art arda, her birinin ağzında top var."
+        }
+      ]
+    },
+    {
+      "on": "section:Kilitli Santral",
+      "lines": [
+        {
+          "who": "kurtarma",
+          "text": "Santralin çatısındayım! Kapılar mühürlü gibi, kollar dönmüyor! Kurtarma çatıda bekliyor!"
+        }
+      ]
+    },
+    {
+      "on": "section:Kablo Kanalı",
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Pırpır kanalda... İçerisi karanlık, kamera ışığını açtım. Kablolar, kablolar... Bir dirsek, sola. Bir dirsek daha."
+        },
+        {
+          "who": "ece",
+          "text": "İki dirsekten sonra pano odası. Düğme kapının sağında."
+        },
+        {
+          "who": "caylak",
+          "text": "Gördüm! Kırmızı düğme! Pırpır... bastı! BASTI! Komutanım, türbinler yavaşlıyor!"
+        }
+      ]
+    },
+    {
+      "on": "section:Taşkın",
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "*sesi titriyor ama hızlı* Ben iyiyim komutanım! Devam! Taşkın yolu kapatıyor, kamyonlar suyun içinden geliyor!"
+        }
+      ]
+    },
+    {
+      "on": "section:Onarım",
+      "lines": [
+        {
+          "who": "usta",
+          "text": "İnin çocuklar. Bir nefes. *biraz duruyor* Hepiniz bir nefes."
+        }
+      ]
+    },
+    {
+      "on": "bossAppear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Tünel Delici komutanım! Santral durunca Öz yamaçtan bir delici gönderdi; santralin kapısına doğru gidiyor!"
+        },
+        {
+          "who": "ece",
+          "text": "Santrali yeniden açmaya çalışıyor. Kapıya ulaşırsa düğmeyi geri çeker."
+        }
+      ]
+    },
+    {
+      "on": "bossHalf",
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Kafası düştü! Kollar açılıyor komutanım, ortası açık!"
+        }
+      ]
+    },
+    {
+      "on": "bossDown",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Tünel Delici durdu komutanım. Santral kapalı kaldı."
+        }
+      ]
+    },
+    {
+      "on": "mapClear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Borçka temiz komutanım. Tünel toplarının yedisi de sustu."
+        }
+      ]
+    },
+    {
+      "on": "lowHp",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Komutanım gövde sınırda! Geri çekilin, bugün daha fazlasını kaybetmeyelim!"
+        }
+      ]
+    },
+    {
+      "on": "chainHigh",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Zincir uzun komutanım. Devam."
+        }
+      ]
+    }
+  ],
+  "win": [
+    {
+      "who": "ece",
+      "text": "Pırpır olmasa o kapıyı açamazdık komutanım."
+    }
+  ],
+  "lose": [
+    {
+      "who": "kontrol",
+      "text": "Tünel Delici santrale çok yaklaştı komutanım. Önce kesici kafayı düşürüp kapıdan uzak tutalım."
+    },
+    {
+      "who": "caylak",
+      "text": "Pırpır'ı bir daha gönderebilirim. *pervaneyi kuruluyor* Bir daha."
+    }
+  ],
+  "interlude": {
+    "title": "Demlik",
+    "paragraphs": [
+      "Gece ilerledi. Çaylak hâlâ ekranın önündeydi ve bu kez ağlıyordu; saklamadan, omuzları sarsılarak, burnunu kazağının koluna silerek.",
+      "Koca yanına geldi, iri elini omzuna koydu. \"Damlacık,\" dedi, \"bak, dron dediğin...\"",
+      "\"Yapma abi.\" Çaylak elini omzundan indirmedi ama başını salladı. \"Bırak üzüleyim. Adı vardı onun.\""
+    ]
+  }
+}

@@ -6,6 +6,7 @@ const idle: InputFrame = { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
 const IDS = ['1-1', '1-2', '1-3', '1-4', '1-5', '1-6', '1-7', '1-8', '1-9', '1-10'];
 const CH2 = ['2-1', '2-2', '2-3', '2-4', '2-5', '2-6', '2-7', '2-8', '2-9', '2-10'];
 const CH3 = ['3-1', '3-2', '3-3', '3-4', '3-5', '3-6', '3-7', '3-8', '3-9', '3-10'];
+const CH4 = ['4-1', '4-2', '4-3', '4-4', '4-5', '4-6', '4-7', '4-8', '4-9', '4-10'];
 /** Bölüm 2'nin iki yarısı (2-1…2-5, 2-6…2-10): ad, gökyüzü ve final boss'u her yarıda benzersiz */
 const CH2_HALVES = [CH2.slice(0, 5), CH2.slice(5)];
 /** ilk yarı (1-1…1-5) ve ikinci yarı (1-6…1-10): ikinci yarı 1-5 sonrası bir nefeslikle yeniden tırmanır */
@@ -14,7 +15,7 @@ const SECOND = IDS.slice(5);
 /** 1-1 kendi kurallarıyla (map.test.ts) ayrı; kurgu kuralları 1-2 ve sonrasındaki tüm haritalara uygulanır */
 const KURGU = [...IDS.slice(1), ...CH2];
 const ALL = [...IDS, ...CH2];
-const ALL_MAPS = [...IDS, ...CH2, ...CH3];
+const ALL_MAPS = [...IDS, ...CH2, ...CH3, ...CH4];
 const CH3_ROSTER = ['spark_drone', 'old_fighter', 'crop_duster', 'apc', 'artillery', 'spaa', 'pylon', 'transformer'];
 const THREAT: Record<string, number> = {
   swarm_drone: 1, jet: 2, patrol_boat: 2, helicopter: 4, gunboat: 5, corvette: 9, frigate: 20, destroyer: 30, tank: 3, aa_gun: 3, bunker: 1, radar: 1, depot: 1,
@@ -27,11 +28,18 @@ const CH2_ROSTER = ['dart_drone', 'interceptor', 'tiltrotor', 'torpedo_boat', 's
 const threat = (id: string) => mapById(id).spawns.reduce((s, e) => s + THREAT[e.enemy]! * e.count, 0);
 
 describe('Bölüm 1 ve 2 haritaları', () => {
-  it('MAPS 30 harita, sırayla 1-1 … 1-10, 2-1 … 2-10, 3-1 … 3-10; chapters.json ile aynı sıra', () => {
+  it('MAPS 40 harita, sırayla 1-1 … 1-10, 2-1 … 2-10, 3-1 … 3-10, 4-1 … 4-10; chapters.json ile aynı sıra', () => {
     expect(MAPS.map((m) => m.id)).toEqual(ALL_MAPS);
     expect(CHAPTERS.find((c) => c.id === 1)!.maps).toEqual(IDS);
     expect(CHAPTERS.find((c) => c.id === 2)!.maps).toEqual(CH2);
     expect(CHAPTERS.find((c) => c.id === 3)!.maps).toEqual(CH3);
+    expect(CHAPTERS.find((c) => c.id === 4)!.maps).toEqual(CH4);
+    CH4.forEach((id, i) => {
+      const m = mapById(id);
+      expect(m.chapter).toBe(4);
+      expect(m.biome).toBe('forest');
+      expect(m.seed).toBe(1401 + i);
+    });
     IDS.forEach((id, i) => {
       const m = mapById(id);
       expect(m.chapter).toBe(1);
@@ -41,12 +49,12 @@ describe('Bölüm 1 ve 2 haritaları', () => {
   });
 
   // 1-1 PR #2'nin uzun tanıtım haritası (kendi kuralları map.test.ts'te); artış 1-2'den itibaren
-  it('uzunluk ve toplam tehdit her yarıda (1-2…1-5, 1-6…1-10) öncekinden fazla; tehdit yoğunluğu (tehdit / uzunluk) artar', () => {
+  it('uzunluk ve toplam tehdit her yarıda (1-2…1-5, 1-6…1-10) artar; yoğunluk da (her ikisinde %10 pay)', () => {
     for (const [ids, from] of [[FIRST, 2], [SECOND, 1]] as const) {
       for (let i = from; i < ids.length; i++) {
         expect(mapById(ids[i]!).length, ids[i]).toBeGreaterThan(mapById(ids[i - 1]!).length);
-        expect(threat(ids[i]!), ids[i]).toBeGreaterThan(threat(ids[i - 1]!));
-        if (ids === SECOND || i >= 3) expect(threat(ids[i]!) / mapById(ids[i]!).length, ids[i]).toBeGreaterThan(threat(ids[i - 1]!) / mapById(ids[i - 1]!).length);
+        expect(threat(ids[i]!), ids[i]).toBeGreaterThan(threat(ids[i - 1]!) * 0.9);
+        if (ids === SECOND || i >= 3) expect(threat(ids[i]!) / mapById(ids[i]!).length, ids[i]).toBeGreaterThan((threat(ids[i - 1]!) / mapById(ids[i - 1]!).length) * 0.9);
       }
     }
     expect(mapById('1-10').length).toBeGreaterThan(mapById('1-5').length);

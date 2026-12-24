@@ -1,8 +1,8 @@
-import { coastHeight, coastX, FEAT_A2, fbm, featureDist, featureKindDist, landDist, terrainBases, terrainFeatures, terrainFlora, type BaseArea, type Feature } from './terrain';
+import { coastHeight, coastX, FEAT_A2, fbm, featureBlocksGround, featureDist, featureKindDist, inClearing, landDist, propBlocks, terrainBases, terrainFeatures, terrainFlora, terrainProps, type BaseArea, type Feature } from './terrain';
 import { DECOR_EDGE_MARGIN, fieldTypeAt, orchardPoints, pathCircles } from './layout';
 import { BEACH_W, DECOR_BIG_SCALE, DECOR_CHUNK_L, DECOR_X_MAX, DECOR_X_MIN, houseSpots, isVillageAt, villageField } from './village';
 import { Rng } from '../rng';
-import type { FloraKind } from '../types';
+import type { Biome, FloraKind, ForestFloraKind } from '../types';
 
 /**
  * Karadaki katı yapılar (ev, kubbeli ev, cami, kule, kayalık/uçurum): konum + ayak izi daireleri.
@@ -13,7 +13,35 @@ import type { FloraKind } from '../types';
  * Deterministik: dekor parçası indeksi, harita teması (köy/ağaç/kaya yoğunluğu), açıklıklar ve arazi.
  */
 
-export type LandmarkKind = 'house' | 'houseDome' | 'mosque' | 'tower' | 'cliff' | 'wreck' | 'hangar' | 'chimney' | 'caravanserai';
+export type LandmarkKind =
+  | 'house'
+  | 'houseDome'
+  | 'mosque'
+  | 'tower'
+  | 'cliff'
+  | 'wreck'
+  | 'hangar'
+  | 'chimney'
+  | 'caravanserai'
+  // üs çevresi (dekor_cevre.py): bölgeye göre yıkık bina ve düşman karakolu
+  | 'ruinCoast'
+  | 'ruinIslands'
+  | 'ruinSteppe'
+  | 'ruinForest'
+  | 'outpostCoast'
+  | 'outpostIslands'
+  | 'outpostSteppe'
+  | 'outpostForest';
+
+/** bölge → üs çevresinin yıkık bina / karakol türü (yoksa kıyınınki) */
+export const BASE_RING: Readonly<Record<string, { ruin: LandmarkKind; outpost: LandmarkKind }>> = {
+  coast: { ruin: 'ruinCoast', outpost: 'outpostCoast' },
+  islands: { ruin: 'ruinIslands', outpost: 'outpostIslands' },
+  steppe: { ruin: 'ruinSteppe', outpost: 'outpostSteppe' },
+  forest: { ruin: 'ruinForest', outpost: 'outpostForest' },
+};
+/** yıkık bina (5 × ~4) ve karakol (4,5 × 4,5) yarı köşegeni */
+const RING_FOOT = 3.1;
 
 /** Yerleşim çarpanları (harita teması `decor.village` ve `decor.rocks`; varsayılan 1). */
 export interface LandmarkTheme {
@@ -21,6 +49,10 @@ export interface LandmarkTheme {
   rocks: number;
   /** ağaç yoğunluğu (`decor.trees`; varsayılan 1, 0 = ağaç yok) */
   trees?: number;
+  /** iğne yapraklı payı (`decor.conifer`; verilirse palmiye yok, servi bu oranda) */
+  conifer?: number;
+  /** harita bölgesi: üs çevresindeki yıkık bina / karakol türünü seçer (yoksa kıyı) */
+  biome?: Biome;
   /** ağaçsız bırakılan alanlar (kara birimi güzergâhı, mevzi, onarım bölgesi; bkz. clearings.ts) */
   clearings?: readonly Clearing[];
 }
@@ -73,8 +105,16 @@ export const PLACE_FOOT: Readonly<Record<LandmarkKind, number>> = {
   hangar: 4.2,
   // peri bacası (dekor_peri.py): taban çapı ~2,4
   chimney: 1.2,
-  // kervansaray 11 × 11 avlulu yapı
-  caravanserai: 5.6,
+  // kervansaray 14 × 20 avlulu yapı: yarı boy
+  caravanserai: 10,
+  ruinCoast: 2.6,
+  ruinIslands: 2.6,
+  ruinSteppe: 2.6,
+  ruinForest: 2.6,
+  outpostCoast: 2.4,
+  outpostIslands: 2.4,
+  outpostSteppe: 2.4,
+  outpostForest: 2.4,
 };
 
 /**
@@ -97,6 +137,14 @@ export const SOLID_FOOT: Readonly<Record<LandmarkKind, number>> = {
   chimney: 1.25,
   // LANDMARK_MAX_R'den büyük: engel dairesi yerine arazi öğesi engeli (featureBlocksGround) kullanılır
   caravanserai: 0,
+  ruinCoast: RING_FOOT,
+  ruinIslands: RING_FOOT,
+  ruinSteppe: RING_FOOT,
+  ruinForest: RING_FOOT,
+  outpostCoast: RING_FOOT,
+  outpostIslands: RING_FOOT,
+  outpostSteppe: RING_FOOT,
+  outpostForest: RING_FOOT,
 };
 
 /**
@@ -107,8 +155,10 @@ export const SOLID_FOOT: Readonly<Record<LandmarkKind, number>> = {
 export const FACADE_PAD: Readonly<Partial<Record<LandmarkKind, number>>> = { house: 0.25, houseDome: 0.25 };
 
 /** Akdeniz (Kıyı, Takımada) ve İç Anadolu (Bozkır, `terrain.flora`) ağaçları; iki küme karışmaz */
-export type TreeKind = 'olive' | 'cypress' | 'palm' | SteppeTreeKind;
+export type TreeKind = 'olive' | 'cypress' | 'palm' | SteppeTreeKind | ForestTreeKind;
 export type SteppeTreeKind = 'poplar' | 'willow' | 'oleaster' | 'oak' | 'juniper' | 'fruitTree';
+/** Karadeniz: doğu ladini, kayın, kızılağaç, fındık ocağı */
+export type ForestTreeKind = 'spruce' | 'beech' | 'alder' | 'hazel';
 
 /**
  * Ağaç yerleşim ayak izi (ölçek 1): modelin yataydaki yarı genişliği. Render'ın eski `footprint[kind]` ölçümüyle aynı
@@ -126,6 +176,10 @@ export const TREE_PLACE_FOOT: Readonly<Record<TreeKind, number>> = {
   oak: 0.9,
   juniper: 0.6,
   fruitTree: 0.75,
+  spruce: 0.8,
+  beech: 1.15,
+  alder: 0.8,
+  hazel: 0.8,
 };
 /**
  * Taç yarıçapı (ölçek 1): tepeden görünen yaprak dairesi. `apps/client/public/models/decor/{olive,cypress,palm}_*.glb`
@@ -135,9 +189,9 @@ export const TREE_PLACE_FOOT: Readonly<Record<TreeKind, number>> = {
  * olive 1,39 / 1,45 / 1,61; cypress 0,65 / 0,42; palm 1,06 / 1,00. poplar GLB sınır kutusundan (4,2 boyda ≤ 0,69);
  * willow 1,30; oleaster 0,80; oak 0,90; juniper 0,60; fruitTree 0,75 (bunların taç yüksekliği: taç tabanı ile tepenin ortası).
  */
-export const TREE_CROWN: Readonly<Record<TreeKind, number>> = { olive: 1.65, cypress: 0.66, palm: 1.08, poplar: 0.7, willow: 1.3, oleaster: 0.8, oak: 0.9, juniper: 0.6, fruitTree: 0.75 };
+export const TREE_CROWN: Readonly<Record<TreeKind, number>> = { olive: 1.65, cypress: 0.66, palm: 1.08, poplar: 0.7, willow: 1.3, oleaster: 0.8, oak: 0.9, juniper: 0.6, fruitTree: 0.75, spruce: 0.8, beech: 1.15, alder: 0.8, hazel: 0.8 };
 /** taç yaprağının ağırlık merkezi yüksekliği (ölçek 1; aynı ölçüm: yüksekliğin %30'u üstü köşelerin ortalaması) */
-export const TREE_CROWN_H: Readonly<Record<TreeKind, number>> = { olive: 2.2, cypress: 2.3, palm: 2.3, poplar: 2.6, willow: 2, oleaster: 1.73, oak: 1.71, juniper: 1, fruitTree: 1.3 };
+export const TREE_CROWN_H: Readonly<Record<TreeKind, number>> = { olive: 2.2, cypress: 2.3, palm: 2.3, poplar: 2.6, willow: 2, oleaster: 1.73, oak: 1.71, juniper: 1, fruitTree: 1.3, spruce: 1.9, beech: 2, alder: 1.8, hazel: 1 };
 /** gövde tabanı yarıçapı (ölçek 1): taban noktası da engel dairesinin içinde kalsın */
 export const TREE_TRUNK = 0.25;
 /**
@@ -181,6 +235,39 @@ function groveAt(x: number, z: number, lo: number): number {
  * İç Anadolu örtüsünde (x, z) hücresinin ağaç türü ve olasılığı (`decor.trees` ile çarpılır). Ağaçlar öbek öbek; öbeklerin
  * arası açık bozkır. `h`: zemin yüksekliği, `u`: 0..1 tür zarı.
  */
+function floraTree(flora: FloraKind, x: number, z: number, h: number, u: number): [SteppeTreeKind | ForestTreeKind, number] {
+  switch (flora) {
+    case 'blacksea':
+    case 'hazelnut':
+    case 'tea':
+    case 'yayla':
+    case 'gorge':
+      return forestTree(flora, x, z, h, u);
+    default:
+      return steppeTree(flora, x, z, h, u);
+  }
+}
+
+/** Karadeniz örtüsü: dere boyunda kızılağaç, yüksekte ladin; bahçe ve yaylada açıklıklar kalır */
+function forestTree(flora: ForestFloraKind, x: number, z: number, h: number, u: number): [ForestTreeKind, number] {
+  if (featureKindDist('river', x, z) < 4.5) return ['alder', 0.25 + 0.6 * groveAt(x, z, 0.42)];
+  const mix: ForestTreeKind = h > 2.8 || u < 0.6 ? 'spruce' : 'beech';
+  switch (flora) {
+    case 'hazelnut': {
+      const g = groveAt(x, z, 0.42);
+      return g > 0.2 ? ['hazel', 0.85] : [mix, 0.3];
+    }
+    case 'tea':
+      return [mix, 0.06 + 0.6 * groveAt(x, z, 0.52)];
+    case 'yayla':
+      return ['spruce', 0.03 + 0.8 * groveAt(x, z, 0.5)];
+    case 'gorge':
+      return [mix, 0.08 + 0.55 * groveAt(x, z, 0.48)];
+    default:
+      return [mix, 0.3 + 0.55 * groveAt(x, z, 0.42)];
+  }
+}
+
 function steppeTree(flora: FloraKind, x: number, z: number, h: number, u: number): [SteppeTreeKind, number] {
   if (flora === 'plain') return ['poplar', 0];
   if (flora === 'salt') return ['oleaster', 0.12 * groveAt(x, z, 0.55)];
@@ -346,9 +433,16 @@ export function chunkLayout(index: number, mul: LandmarkTheme, S = DECOR_BIG_SCA
     if (f.kind === 'chimneys') placeChimneys(f, index, put);
     if (f.kind === 'caravanserai') {
       const cz = (f.z0 + f.z1) / 2;
-      if (cz >= z0 && cz < z0 + DECOR_CHUNK_L) put('caravanserai', f.x, coastHeight(f.x, cz) - 0.05, cz, 0, 1);
+      if (cz >= z0 && cz < z0 + DECOR_CHUNK_L) put('caravanserai', f.x, coastHeight(f.x, cz) - 0.05, cz, Math.PI, 1); // taç kapı oyuncuya bakar
     }
   }
+  // Karadeniz yapıları (manastır, baraj, teleferik direği...): tabanı eve, ağaca ve çalıya kapalı
+  if (terrainProps().length) {
+    for (let z = z0 - DECOR_EDGE_MARGIN; z <= z0 + DECOR_CHUNK_L + DECOR_EDGE_MARGIN; z += 1.5) {
+      for (let x = DECOR_X_MIN; x <= DECOR_X_MAX; x += 1.5) if (propBlocks(x, z, 0.8)) occ.add(x, z, 1.2);
+    }
+  }
+  placeBaseRing(z0, mul, occ, put);
 
   // önce büyük yapılar: her köyde en fazla bir cami, arada bir kule/değirmen; kıyıda kayalık ve batık
   const rngBig = new Rng(4242 + index * 104729);
@@ -405,6 +499,9 @@ export function chunkLayout(index: number, mul: LandmarkTheme, S = DECOR_BIG_SCA
   for (const hp of houseSpots(index, mul.village, S)) {
     if (fieldTypeAt(hp.x, hp.z, 1.2)) continue;
     const kind: LandmarkKind = hp.dome ? 'houseDome' : 'house';
+    // kayalık seyrek yarıçapla yerleşir (kenarı taşar): ev, kayalığın görünen gövdesine binmesin
+    const hr = SOLID_FOOT[kind] * hp.s * S;
+    if (list.some((l) => l.kind === 'cliff' && (l.x - hp.x) ** 2 + (l.z - hp.z) ** 2 < (l.r + hr) ** 2)) continue;
     // çakışma yarıçapı ev boyundan büyük: evlerin arasında sokak kalır
     if (!occ.claim(hp.x, hp.z, rad(kind, hp.s, 1.15))) continue;
     put(kind, hp.x, hp.h - 0.05, hp.z, hp.rotY, hp.s);
@@ -436,6 +533,45 @@ function placeChimneys(f: Feature, index: number, put: (kind: LandmarkKind, x: n
       if (own.some(([ox, oz, or]) => (ox - jx) ** 2 + (oz - jz) ** 2 < (or + r) ** 2)) continue;
       own.push([jx, jz, r]);
       put('chimney', jx, coastHeight(jx, jz) - 0.1, jz, rot, s);
+    }
+  }
+}
+
+/**
+ * Üs çevresi: duvarın dışında, girişin iki yanında ve arka köşelerde, yanlarda aralıklı yıkık binalar ve düşman
+ * karakolları (bölgeye göre tür). Yerleşim sabit adaylardan seçilir; arazi öğesine, kıyıya, başka yapıya değen aday atlanır.
+ * Aday parça sınırına göre değil kendi z'sine göre o parçaya düşer (komşu parçada iki kez konmaz).
+ */
+function placeBaseRing(z0: number, mul: LandmarkTheme, occ: Occupancy, put: (kind: LandmarkKind, x: number, y: number, z: number, rotY: number, s: number) => void): void {
+  const ring = BASE_RING[mul.biome ?? 'coast'] ?? BASE_RING.coast!;
+  for (const b of terrainBases()) {
+    if (b.z1 + 12 < z0 || b.z0 - 12 > z0 + DECOR_CHUNK_L) continue;
+    const xa = b.x - b.w / 2;
+    const xb = b.x + b.w / 2;
+    // üs alanı (duvar payıyla) yapılara kapalı: aday dairesi o kapalı şeride değmesin
+    const gap = RING_FOOT + 2.9;
+    const cand: [number, number, 'ruin' | 'outpost'][] = [
+      // girişin iki yanı (alt kenar), arka köşeler
+      [b.x - 6.5, b.z0 - gap, 'outpost'],
+      [b.x + 6.5, b.z0 - gap, 'ruin'],
+      [xa - 1, b.z1 + gap, 'ruin'],
+      [xb + 1, b.z1 + gap, 'outpost'],
+    ];
+    // yanlar: duvar boyunca ~11 birimde bir, sırayla yıkık / karakol
+    let k = 0;
+    for (let z = b.z0 + 4; z < b.z1 - 2; z += 11) {
+      cand.push([xa - gap, z, k % 2 ? 'outpost' : 'ruin']);
+      cand.push([xb + gap, z + 5, k % 2 ? 'ruin' : 'outpost']);
+      k++;
+    }
+    for (const [x, z, t] of cand) {
+      if (z < z0 || z >= z0 + DECOR_CHUNK_L) continue;
+      if (x < DECOR_X_MIN + RING_FOOT || x > DECOR_X_MAX - RING_FOOT) continue;
+      if (landDist(x, z) < RING_FOOT + BEACH_W + 0.5) continue;
+      if (featureBlocksGround(x, z, RING_FOOT, true)) continue;
+      if (!occ.claim(x, z, RING_FOOT)) continue;
+      const rot = ((Math.round(pointHash(x, z) * 4) % 4) * Math.PI) / 2;
+      put(t === 'ruin' ? ring.ruin : ring.outpost, x, coastHeight(x, z) - 0.03, z, rot, 1);
     }
   }
 }
@@ -476,8 +612,8 @@ function placeTrees(index: number, mul: LandmarkTheme, occ: Occupancy): Tree[] {
         const s = 0.85 + rng.next() * 0.3;
         const rot = rng.next() * 6.28;
         const h = coastHeight(jx, jz);
-        const [kind, p] = steppeTree(flora, jx, jz, h, u);
-        if (roll >= p * T || isVillageAt(jx, jz, undefined, undefined, h) || !occ.free(jx, jz, 0.5) || fieldTypeAt(jx, jz, 0.3)) continue;
+        const [kind, p] = floraTree(flora, jx, jz, h, u);
+        if (roll >= p * T || inClearing(jx, jz) || isVillageAt(jx, jz, undefined, undefined, h) || !occ.free(jx, jz, 0.5) || fieldTypeAt(jx, jz, 0.3)) continue;
         put(kind, jx, jz, s, rot);
       }
     }
@@ -505,11 +641,12 @@ function placeTrees(index: number, mul: LandmarkTheme, occ: Occupancy): Tree[] {
       const forest = fbm(jx * 0.08 + 3, jz * 0.08 + 7);
       // tarlalar ekin/nadas/sürülmüş toprak: ağaç yok; yol, patika, yapı ve kıyı da yok
       if (d <= BEACH_W + 0.2 || isVillageAt(jx, jz, undefined, d, h) || !occ.free(jx, jz, 0.5) || fieldTypeAt(jx, jz, 0.3)) continue;
-      if (d < BEACH_W + 4 && rPalm < 0.16 * T) {
+      const con = mul.conifer;
+      if (con === undefined && d < BEACH_W + 4 && rPalm < 0.16 * T) {
         put('palm', jx, jz, 0.8 + rSize * 0.4, rot);
       } else if (rForest < (0.2 + forest * forest * 0.8) * T) {
         // eski doğa paketinin çamları tepeden yıldız/çarpı gibi görünüyordu: servi (yüksekte çoğunlukla) ya da zeytin
-        const cypress = h > 2 || rCyp < 0.35;
+        const cypress = con === undefined ? h > 2 || rCyp < 0.35 : rCyp < con;
         put(cypress ? 'cypress' : 'olive', jx, jz, cypress ? 0.8 + rSize * 0.45 : 0.75 + rSize * 0.45, rot);
       }
     }

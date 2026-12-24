@@ -189,6 +189,9 @@ export function parcelCell(ix: number, iz: number): Parcel | null {
  * İç Anadolu parsel türü: buğday ve nadas ağırlıklı kuru tarım. Yeşil ekin yalnız nehir boyunda (8 birim) ve sulanan
  * Konya ovasında, bağ yalnız Kapadokya'da; zeytinlik yok.
  */
+/** Karadeniz örtüsünde ekili parsel payı (mısır, çay); kalanı orman ve çayır */
+const FOREST_PARCEL: Partial<Record<FloraKind, number>> = { blacksea: 0.15, hazelnut: 0.1, tea: 0.55, yayla: 0.12, gorge: 0.1 };
+
 function floraParcelType(flora: FloraKind, roll: number, x: number, z: number): ParcelType {
   if (flora === 'vineyard' && roll > 0.7) return 4;
   if (flora === 'plain' && roll > 0.8) return 3;
@@ -233,7 +236,9 @@ function makeParcel(ix: number, iz: number): Parcel | null {
     if (rx > x0 - 0.8 && rx < x1 + 0.8) return null;
   }
   const roll = hash32(gx, gz, 1);
-  const type: ParcelType = flora ? floraParcelType(flora, roll, mx, mz) : roll < 0.28 ? 1 : roll < 0.48 ? 2 : roll < 0.64 ? 3 : roll < 0.84 ? 4 : 5;
+  const forestShare = flora ? FOREST_PARCEL[flora] : undefined;
+  if (forestShare !== undefined && roll >= forestShare) return null;
+  const type: ParcelType = forestShare !== undefined ? 3 : flora ? floraParcelType(flora, roll, mx, mz) : roll < 0.28 ? 1 : roll < 0.48 ? 2 : roll < 0.64 ? 3 : roll < 0.84 ? 4 : 5;
   return {
     ix,
     iz,

@@ -14,10 +14,8 @@ import './worldmap.css';
  */
 
 const W = 400;
-/** yapılmış bölgenin yüksekliği (10 görev) */
+/** bölgenin yüksekliği (10 görev) */
 const BAND = 720;
-/** henüz yapılmamış bölgenin yüksekliği (sisli, tek işaret) */
-const BAND_SOON = 300;
 /** bölgeler arası açık deniz geçişi */
 const CROSSING = 230;
 const MARGIN_BOTTOM = 110;
@@ -26,7 +24,7 @@ const NODE_STEP = 62;
 
 interface Node {
   id: string;
-  map?: MapDef;
+  map: MapDef;
   ch: ChapterDef;
   x: number;
   y: number;
@@ -35,16 +33,11 @@ interface Region {
   ch: ChapterDef;
   top: number;
   bottom: number;
-  built: boolean;
-  /** bölgenin işareti (yapılmamışsa tek nokta) */
-  marker: { x: number; y: number };
 }
 interface Land {
   d: string;
   fill: string;
   key: string;
-  /** yapılmış bölgenin karası (parlak); yapılmamışlar soluk */
-  built: boolean;
 }
 
 /** deterministik rastgele (mulberry32) */
@@ -115,17 +108,16 @@ const LAND_FILL: Record<string, string> = {
 };
 
 function layout(): { nodes: Node[]; regions: Region[]; lands: Land[]; height: number } {
-  const chapters = CHAPTERS;
-  const heights = chapters.map((ch) => (ch.maps.some((id) => MAPS.some((m) => m.id === id)) ? BAND : BAND_SOON));
-  const height = MARGIN_BOTTOM + MARGIN_TOP + heights.reduce((a, b) => a + b, 0) + CROSSING * (chapters.length - 1);
+  // yalnız oynanabilir bölgeler: haritası olmayan bölümler hiç gösterilmez (haritaları eklenince kendiliğinden görünür)
+  const chapters = CHAPTERS.filter((ch) => ch.maps.some((id) => MAPS.some((m) => m.id === id)));
+  const height = MARGIN_BOTTOM + MARGIN_TOP + BAND * chapters.length + CROSSING * (chapters.length - 1);
   const nodes: Node[] = [];
   const regions: Region[] = [];
   const lands: Land[] = [];
   let bottom = height - MARGIN_BOTTOM;
-  chapters.forEach((ch, ci) => {
-    const h = heights[ci]!;
+  chapters.forEach((ch) => {
+    const h = BAND;
     const top = bottom - h;
-    const built = h === BAND;
     const r = rng(9001 + ch.id * 7919);
     const fill = LAND_FILL[ch.biome] ?? '#e6dcc0';
     const ph = ch.id * 1.7;
@@ -133,16 +125,13 @@ function layout(): { nodes: Node[]; regions: Region[]; lands: Land[]; height: nu
       if (ch.biome === 'coast') return 150 + 85 * Math.sin(k * 0.95 + ph);
       return 200 + 115 * Math.sin(k * 0.9 + ph);
     };
-    if (built) {
-      ch.maps.forEach((id, k) => {
-        nodes.push({ id, map: MAPS.find((m) => m.id === id), ch, x: pathX(k), y: bottom - 70 - k * NODE_STEP });
-      });
-    }
-    const marker = { x: built ? nodes[nodes.length - 1]!.x : 200, y: built ? nodes[nodes.length - 1]!.y : (top + bottom) / 2 };
-    regions.push({ ch, top, bottom, built, marker });
+    ch.maps.forEach((id, k) => {
+      const map = MAPS.find((m) => m.id === id);
+      if (map) nodes.push({ id, map, ch, x: pathX(k), y: bottom - 70 - k * NODE_STEP });
+    });
+    regions.push({ ch, top, bottom });
     // ---- kara parçaları
-    const nearRoute = (x: number, y: number, pad: number) =>
-      nodes.some((n) => n.ch === ch && Math.hypot(n.x - x, n.y - y) < pad) || (!built && Math.hypot(marker.x - x, marker.y - y) < pad);
+    const nearRoute = (x: number, y: number, pad: number) => nodes.some((n) => n.ch === ch && Math.hypot(n.x - x, n.y - y) < pad);
     if (ch.biome === 'coast') {
       // doğuda (sağda) ana kara: kıyı çizgisi rotanın sağından geçer
       const pts: [number, number][] = [];
@@ -154,16 +143,16 @@ function layout(): { nodes: Node[]; regions: Region[]; lands: Land[]; height: nu
         pts.push([Math.min(W - 30, x), y]);
       }
       pts.push([W + 60, top - 40], [W + 60, bottom + 40]);
-      lands.push({ d: closedPath(pts), fill, key: `c${ch.id}`, built });
+      lands.push({ d: closedPath(pts), fill, key: `c${ch.id}` });
       // birkaç kıyı adacığı
       for (let i = 0; i < 3; i++) {
         const y = top + 80 + r() * (h - 160);
         const x = 30 + r() * 50;
-        if (!nearRoute(x, y, 60)) lands.push({ d: closedPath(blob(r, x, y, 16 + r() * 12)), fill, key: `ci${ch.id}-${i}`, built });
+        if (!nearRoute(x, y, 60)) lands.push({ d: closedPath(blob(r, x, y, 16 + r() * 12)), fill, key: `ci${ch.id}-${i}` });
       }
     } else {
       // takımada ve diğerleri: rotadan uzak duran adalar / kara parçaları
-      const count = built ? 9 : 6;
+      const count = 9;
       let tries = 0;
       let made = 0;
       // adalar birbirine girmesin (iç içe kıyı çizgileri karışık görünür)
@@ -176,7 +165,7 @@ function layout(): { nodes: Node[]; regions: Region[]; lands: Land[]; height: nu
         if (nearRoute(x, y, rad + 34)) continue;
         if (placed.some(([px, py, pr]) => Math.hypot(px - x, py - y) < (pr + rad) * 1.15 + 14)) continue;
         placed.push([x, y, rad * 1.3]);
-        lands.push({ d: closedPath(blob(r, x, y, rad, 0.8 + r() * 0.5)), fill, key: `i${ch.id}-${made}`, built });
+        lands.push({ d: closedPath(blob(r, x, y, rad, 0.8 + r() * 0.5)), fill, key: `i${ch.id}-${made}` });
         made++;
       }
     }
@@ -210,7 +199,7 @@ export function WorldMap({ c, tier, canFly }: { c: Controller; tier: Tier; canFl
   const medals = store.profile.medals[tier] ?? {};
   const best = store.profile.bestScore[tier] ?? {};
   const state = (n: Node) => {
-    const mapOpen = !!n.map && c.isMapUnlocked(n.id);
+    const mapOpen = c.isMapUnlocked(n.id);
     const open = mapOpen && c.isTierUnlocked(n.id, tier);
     const done = cleared.includes(n.id);
     return { mapOpen, open, done, locked: !open && !done };
@@ -272,8 +261,8 @@ export function WorldMap({ c, tier, canFly }: { c: Controller; tier: Tier; canFl
   const prv = nodes[i - 1] ?? selNode;
   const dir = nxt !== selNode ? Math.atan2(nxt.x - selNode.x, -(nxt.y - selNode.y)) : Math.atan2(selNode.x - prv.x, -(selNode.y - prv.y));
 
-  // rota: bitmiş kısım düz, kalanı kesikli; yapılmamış bölgelerin işaretleri de rotaya katılır
-  const routePts = regions.flatMap((rg) => (rg.built ? nodes.filter((n) => n.ch === rg.ch) : [{ x: rg.marker.x, y: rg.marker.y }]));
+  // rota: bitmiş kısım düz, kalanı kesikli
+  const routePts = nodes;
   // baştan kesintisiz bitirilen görevler (dev kilidi açıkken atlanan görevler rotayı bölmesin)
   let doneIdx = -1;
   while (doneIdx + 1 < nodes.length && cleared.includes(nodes[doneIdx + 1]!.id)) doneIdx++;
@@ -285,15 +274,13 @@ export function WorldMap({ c, tier, canFly }: { c: Controller; tier: Tier; canFl
   const st = state(selNode);
   const prevTier = previousTier(tier);
   const won = medals[selNode.id] ?? [];
-  const reason = !selNode.map
-    ? 'Bu bölge yakında'
-    : !st.mapOpen
-      ? 'Önceki görevi bitir'
-      : !st.open
-        ? `${prevTier ? TIER_NAMES[prevTier] : ''} kademesinde ${selNode.map.missions.length} madalya gerekli`
-        : !canFly
-          ? 'Seçili uçak kilitli: Hangar\'dan açık bir uçak seç'
-          : '';
+  const reason = !st.mapOpen
+    ? 'Önceki görevi bitir'
+    : !st.open
+      ? `${prevTier ? TIER_NAMES[prevTier] : ''} kademesinde ${selNode.map.missions.length} madalya gerekli`
+      : !canFly
+        ? 'Seçili uçak kilitli: Hangar\'dan açık bir uçak seç'
+        : '';
 
   return (
     <div className="wm">
@@ -326,9 +313,6 @@ export function WorldMap({ c, tier, canFly }: { c: Controller; tier: Tier; canFl
               <pattern id="wmHatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
                 <path d="M0 0 V7" stroke="rgba(110,230,255,0.22)" strokeWidth="1" />
               </pattern>
-              <pattern id="wmHatchDim" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
-                <path d="M0 0 V7" stroke="rgba(110,230,255,0.08)" strokeWidth="1" />
-              </pattern>
               <filter id="wmGlow" x="-20%" y="-20%" width="140%" height="140%">
                 <feGaussianBlur in="SourceGraphic" stdDeviation="3.2" result="b" />
                 <feMerge>
@@ -344,10 +328,6 @@ export function WorldMap({ c, tier, canFly }: { c: Controller; tier: Tier; canFl
                   <feMergeNode in="SourceGraphic" />
                 </feMerge>
               </filter>
-              <radialGradient id="wmFog">
-                <stop offset="0.3" stopColor="rgba(3,12,28,0.88)" />
-                <stop offset="1" stopColor="rgba(3,12,28,0)" />
-              </radialGradient>
               <radialGradient id="wmHalo">
                 <stop offset="0" stopColor="rgba(95,242,255,0.35)" />
                 <stop offset="1" stopColor="rgba(95,242,255,0)" />
@@ -358,25 +338,25 @@ export function WorldMap({ c, tier, canFly }: { c: Controller; tier: Tier; canFl
             <rect width={W} height={height} fill="url(#wmGrid)" />
             {/* kara: dış eş yükselti halkaları + taranmış iç + parlayan kıyı çizgisi */}
             {lands.map((l) => (
-              <path key={`c2${l.key}`} d={l.d} className={`wm-contour far${l.built ? '' : ' dim'}`} />
+              <path key={`c2${l.key}`} d={l.d} className={`wm-contour far`} />
             ))}
             {lands.map((l) => (
-              <path key={`c1${l.key}`} d={l.d} className={`wm-contour near${l.built ? '' : ' dim'}`} />
+              <path key={`c1${l.key}`} d={l.d} className={`wm-contour near`} />
             ))}
             {lands.map((l) => (
-              <path key={`h${l.key}`} d={l.d} fill={l.built ? 'url(#wmHatch)' : 'url(#wmHatchDim)'} />
+              <path key={`h${l.key}`} d={l.d} fill="url(#wmHatch)" />
             ))}
             <g filter="url(#wmGlow)">
               {lands.map((l) => (
-                <path key={l.key} d={l.d} className={`wm-coast${l.built ? '' : ' dim'}`} />
+                <path key={l.key} d={l.d} className={`wm-coast`} />
               ))}
             </g>
             {/* bölge adları: bölgenin girişinde (alt kenarı), geçiş denizinin üstünde */}
             {regions.map((rg) => (
-              <g key={`r${rg.ch.id}`} className={`wm-region${rg.built ? '' : ' soon'}`}>
+              <g key={`r${rg.ch.id}`} className="wm-region">
                 <path d={`M18,${rg.bottom + 8} h46 l6,6 h110`} className="wm-region-rule" />
                 <text x="18" y={rg.bottom + 30} className="wm-region-no">
-                  SEKTÖR {String(rg.ch.id).padStart(2, '0')} // {rg.built ? 'AKTİF' : 'VERİ YOK'}
+                  SEKTÖR {String(rg.ch.id).padStart(2, '0')} // AKTİF
                 </text>
                 <text x="18" y={rg.bottom + 60} className="wm-region-name" filter="url(#wmGlowSoft)">
                   {rg.ch.name.toLocaleUpperCase('tr')}
@@ -388,18 +368,6 @@ export function WorldMap({ c, tier, canFly }: { c: Controller; tier: Tier; canFl
               {doneD && <path d={doneD} className="wm-route done" />}
               <path d={todoD} className="wm-route todo" />
             </g>
-            {/* yapılmamış bölgeler: karartma + işaret */}
-            {regions
-              .filter((rg) => !rg.built)
-              .map((rg) => (
-                <g key={`f${rg.ch.id}`}>
-                  <ellipse cx={W / 2} cy={(rg.top + rg.bottom) / 2} rx={W * 0.6} ry={(rg.bottom - rg.top) * 0.5} fill="url(#wmFog)" />
-                  <polygon points={hex(rg.marker.x, rg.marker.y, 9)} className="wm-node soon" />
-                  <text x={rg.marker.x} y={rg.marker.y + 28} className="wm-soon">
-                    YAKINDA
-                  </text>
-                </g>
-              ))}
             {/* görev noktaları */}
             {nodes.map((n) => {
               const s = state(n);
@@ -407,7 +375,7 @@ export function WorldMap({ c, tier, canFly }: { c: Controller; tier: Tier; canFl
               const right = n.x < W / 2;
               const won = (medals[n.id] ?? []).length;
               return (
-                <g key={n.id} className={`wm-pt ${cls}${n.id === sel ? ' sel' : ''}`} onClick={() => setSel(n.id)} role="button" aria-label={`${n.id} ${n.map?.name ?? ''}`}>
+                <g key={n.id} className={`wm-pt ${cls}${n.id === sel ? ' sel' : ''}`} onClick={() => setSel(n.id)} role="button" aria-label={`${n.id} ${n.map.name}`}>
                   <circle cx={n.x} cy={n.y} r="24" fill="transparent" />
                   {s.open && <circle cx={n.x} cy={n.y} r="22" fill="url(#wmHalo)" className="wm-halo" />}
                   {n === current && !s.done && <polygon points={hex(n.x, n.y, 13)} className="wm-pulse" />}
@@ -418,7 +386,7 @@ export function WorldMap({ c, tier, canFly }: { c: Controller; tier: Tier; canFl
                     {n.id}
                   </text>
                   <text x={n.x + (right ? 20 : -20)} y={n.y + 13} textAnchor={right ? 'start' : 'end'} className="wm-name">
-                    {(n.map?.name ?? '').toLocaleUpperCase('tr')}
+                    {n.map.name.toLocaleUpperCase('tr')}
                     {won > 0 ? `  ${'◆'.repeat(won)}` : ''}
                   </text>
                 </g>
@@ -460,7 +428,7 @@ export function WorldMap({ c, tier, canFly }: { c: Controller; tier: Tier; canFl
         <div className="wm-card-head">
           <span className="mono wm-card-id">{selNode.id}</span>
           <div className="wm-card-titles">
-            <div className="wm-card-name">{selNode.map?.name ?? 'Yakında'}</div>
+            <div className="wm-card-name">{selNode.map.name}</div>
             <div className="label">
               Bölge {selNode.ch.id} · {selNode.ch.name}
               {best[selNode.id] ? ` · en iyi ${fmt.format(best[selNode.id]!)}` : ''}
@@ -470,7 +438,7 @@ export function WorldMap({ c, tier, canFly }: { c: Controller; tier: Tier; canFl
             <span>UÇ</span>
           </button>
         </div>
-        {selNode.map && selNode.map.missions.length > 0 && (
+        {selNode.map.missions.length > 0 && (
           <div className="wm-medals">
             {selNode.map.missions.map((m) => (
               <span key={missionId(m)} className={won.includes(missionId(m)) ? 'on' : ''}>

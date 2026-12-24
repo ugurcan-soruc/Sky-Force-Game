@@ -20,16 +20,17 @@ Dikey (9:16) ekranda, NSosyal mobil WebView'ı hedefleyen 2.5B dikey kaydırmal�
     | Uçak | Açılış | Yetenek |
     |---|---|---|
     | TB2 | baştan açık | **Lazer İşaretleme**: zırhlı kara araçlarını işaretler, 2 MAM-L bırakır |
-    | TB3 | seviye 8 + 7.500 Öz | **İHA-122 Süpersonik Vuruş**: 2 İHA-122 en kalabalık kara/deniz kümelerini vurur |
-    | AKINCI | seviye 18 + 30.000 Öz | **TOLUN-P & İHA-300**: ekrandaki sığınakları, kara ve deniz birimlerini vurur |
-    | KIZILELMA | seviye 30 + 75.000 Öz | **GÖKDOĞAN & TEBER**: 4 GÖKDOĞAN hava hedeflerine, TEBER-82 bir kara/deniz hedefine gider |
+    | TB3 | seviye 8 + 10.000 Öz | **İHA-122 Süpersonik Vuruş**: 2 İHA-122 en kalabalık kara/deniz kümelerini vurur |
+    | AKINCI | seviye 13 + 25.000 Öz | **TOLUN-P & İHA-300**: ekrandaki sığınakları, kara ve deniz birimlerini vurur |
+    | KIZILELMA | seviye 18 + 45.000 Öz | **GÖKDOĞAN & TEBER**: 4 GÖKDOĞAN hava hedeflerine, TEBER-82 bir kara/deniz hedefine gider |
 
   - Yetenekler ekranda vurabilecekleri hedef yokken basılamaz: TB2, TB3 ve AKINCI kara/deniz hedefi ister, KIZILELMA'ya hava hedefi de yeter; düğme "HEDEF YOK" yazar, bekleme harcanmaz.
   - Düşman düşünce **drop** düşebilir: silah (+1 roket, en çok 3; sonrası atış hızı), overdrive (8 sn güdümlü ve daha seri atış), onarım (azami canın %30'u), güçlendirilmiş mermi (8 sn, 1,5 kat hasar), delici roket (8 sn), Öz mıknatısı (8 sn) ve kalkan.
-  - Her haritada 4 görev madalyası ve 3 zorluk kademesi (Normal, Zor, Kâbus) var. Bir kademede 4 madalyanın hepsi alınınca sonraki kademe açılır.
+  - Her haritada 4 görev madalyası ve 3 zorluk kademesi (Normal, Zor, Kâbus) var. Bir kademede 4 madalyanın hepsi alınınca sonraki kademe açılır. Kademe, ana menüdeki ZORLUK düğmesiyle ya da haritadan seçilir.
+  - İlk görevde ve yeni bir şeyle ilk karşılaşmada eğitim kartları çıkar; anlatım telefona ve bilgisayara göre değişir (Ayarlar > EĞİTİM).
   - Düşmanlar **Öz** kristali saçar; çapı uçağın kanat açıklığı olan çembere giren kristal mıknatısla çekilip toplanır (Destek → Öz Mıknatısı çemberi büyütür). Görev sonunda Öz, pilot XP ve seviye verilir.
   - Hangar'da her uçak Öz ile ayrı geliştirilir; geliştirmeler 1-3 bitince açılır. 6 kategori: Ana Silah (atış hızı, roket hasarı, kanat topları), Gövde (zırh), Mühimmat (alan hasarı, güdümlü füze rampası), Destek (Öz mıknatısı), Yetenek (bekleme), Sarf (kalkan).
-  - İlk 3 bölümün 30 haritası oynanabilir ve sırayla açılır: Kıyı (1-1…1-10), Takımada (2-1…2-10), Bozkır (3-1…3-10). Her haritada boss var. Bölüm 4-10'un haritaları henüz yok.
+  - İlk 4 bölümün 40 haritası oynanabilir ve sırayla açılır: Kıyı (1-1…1-10), Takımada (2-1…2-10), Bozkır (3-1…3-10), Orman-Dağ (4-1…4-10). Her haritada boss var. Bölüm 5-10'un haritaları henüz yok.
 
 Tasarım ve yol haritası: [docs/MVP_PLAN.md](docs/MVP_PLAN.md) · Değişiklikler: [docs/CHANGELOG.md](docs/CHANGELOG.md) · Asset promptları: [docs/ASSET_PROMPTS.md](docs/ASSET_PROMPTS.md) · Tasarım belgeleri ve uygulama planları: [docs/superpowers/](docs/superpowers/)
 

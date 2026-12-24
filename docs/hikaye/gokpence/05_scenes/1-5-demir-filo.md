@@ -126,8 +126,6 @@ Muhribin adı `[new]`: ***Karayel***.
 -Ece: Filo büyük, kristaller de çok. Hepsini dikkatle toplayın komutanım.
 - `lowHp` · **Çaylak** (bugün Koca değil):
 -Çaylak: Komutanım, uçak çok yoruldu! Lütfen dikkat edin, lütfen!
-- `noDamageBroken` · **Usta** (bugün Koca değil):
--Usta: Bir çizik. Devam edin.
 
 ## Görev sonu raporu
 
@@ -154,7 +152,7 @@ Muhribin adı `[new]`: ***Karayel***.
 > **USTA:** Bazı işler bir günde bitmez.
 
 ## Ara anlatım: Uğurlama
-> Muhrip battığında Koca telsizde tek kelime etmemişti. O akşam sofrayı da kurmadı. Mutfakta Usta çorbayı karıştırdı, kimse bir şey sormadı.
+> Muhrip battığında Koca telsizde tek kelime etmemişti. O akşam sofrayı da kurmadı. Mutfakta Usta sessizce çay demledi, kimse bir şey sormadı.
 > Gece yarısı Çaylak onu pistin ucunda buldu. Koca'nın elinde iki bardak çay vardı; birini denize doğru, korkuluğun üstüne bırakmıştı.
 > Çaylak hiçbir şey sormadı. Yanına oturdu ve denize baktı.
 > "On iki yıl," dedi Koca bir süre sonra, kimseye bakmadan. "Bir gün bile yarı yolda bırakmadı beni."

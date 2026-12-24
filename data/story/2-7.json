@@ -178,16 +178,6 @@
           "text": "Komutanım, gövde zorlanıyor. Adaya inip nefeslenelim, sonra devam!"
         }
       ]
-    },
-    {
-      "on": "noDamageBroken",
-      "optional": true,
-      "lines": [
-        {
-          "who": "caylak",
-          "text": "Ah! Bi çizik... Olsun komutanım, akşam ben kapatırım onu."
-        }
-      ]
     }
   ],
   "win": [

@@ -8,6 +8,7 @@ import { Hangar, MapScreen } from './Panels';
 import { CrewScreen } from './Crew';
 import { Banner, Boot, Curtain, Fps, Letterbox, Result } from './Screens';
 import { StoryScreen } from './Story';
+import { Tutorial } from './Tutorial';
 
 export function App({ c }: { c: Controller }) {
   const screen = useUi((s) => s.screen);
@@ -23,6 +24,7 @@ export function App({ c }: { c: Controller }) {
       <AnimatePresence>{screen === 'crew' && <CrewScreen key="crew" c={c} />}</AnimatePresence>
       <AnimatePresence>{screen === 'result' && <Result key="result" c={c} />}</AnimatePresence>
       <AnimatePresence>{screen === 'story' && <StoryScreen key="story" c={c} />}</AnimatePresence>
+      <Tutorial c={c} />
       <PauseOverlay c={c} />
       <Curtain />
       <AnimatePresence>{screen === 'boot' && <Boot key="boot" />}</AnimatePresence>

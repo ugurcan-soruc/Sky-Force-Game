@@ -1,8 +1,8 @@
 import { enemyById } from '../data';
 import type { EnemyDef, MapDef, SpawnEvent, ZoneEvent } from '../types';
 import { BOSS_CLEAR_TIMEOUT, SCROLL_SPEED, ZONE_RADIUS, type FieldDef } from './constants';
-import { groundPairDist, groundShoreDist, groundStructRadius, type Clearing, type LandmarkMap } from './landmarks';
-import { coastHeight, coastX, featureBlocksGround, landDist, type TerrainProfile } from './terrain';
+import { groundBodyRadius, groundPairDist, groundShoreDist, groundStructRadius, type Clearing, type LandmarkMap } from './landmarks';
+import { coastHeight, coastX, featureBlocksGround, featureKindDist, landDist, type TerrainProfile } from './terrain';
 
 /**
  * Ağaçsız alanlar (açıklıklar): kara birimleri ağaç taçlarından geçemediği için haritadaki güzergâh ve mevzi noktaları
@@ -67,7 +67,11 @@ export function zoneSpotX(ev: ZoneEvent, z: number, field: FieldDef, terrain: Te
       if (best < Infinity) break;
     }
   }
-  return Math.max(-field.halfW + ZONE_RADIUS, Math.min(maxX, x));
+  x = Math.max(-maxX, Math.min(maxX, x));
+  // nehir ya da göl suyuna taşıyorsa sudan en uzak yere kayar (4-7 Uzungöl)
+  const kuru = (xx: number) => Math.min(ZONE_RADIUS, featureKindDist('river', xx, z));
+  if (kuru(x) < ZONE_RADIUS) for (let xx = -maxX; xx <= maxX; xx += 0.5) if (kuru(xx) > kuru(x) + 0.01) x = xx;
+  return x;
 }
 
 /** hareketli kara aracının (tank, kuşatma tankı, roketli kamyon) ekrandan çıkana / bekleme konumuna kadar yürüyeceği z uzunluğu */
@@ -124,7 +128,7 @@ function groundSpots(map: MapDef, origin: number, field: FieldDef, terrain: Terr
           field.halfW,
           def.radius,
           want,
-          (xx) => landDist(xx, z, terrain) >= margin && !featureBlocksGround(xx, z, def.radius) && !base.hit(xx, z, sr) && !live.some((o) => (o.x - xx) ** 2 + (o.z - z) ** 2 < groundPairDist(def.radius, o.def.radius) ** 2),
+          (xx) => landDist(xx, z, terrain) >= margin && !featureBlocksGround(xx, z, groundBodyRadius(def.radius), def.behavior === 'static') && !base.hit(xx, z, sr) && !live.some((o) => (o.x - xx) ** 2 + (o.z - z) ** 2 < groundPairDist(def.radius, o.def.radius) ** 2),
         );
         if (lx === null) continue;
         const spot = { def, x: lx, z, at: ev.at };

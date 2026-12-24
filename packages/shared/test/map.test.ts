@@ -109,8 +109,8 @@ describe('1-1 bölüm tasarımı', () => {
     const map = mapById('1-1');
     expect(map.length).toBeGreaterThanOrEqual(600);
     const count = (f: (e: string) => boolean) => map.spawns.filter((s) => f(s.enemy)).reduce((n, s) => n + s.count, 0);
-    // boş aralıklar jet/helikopter dalgalarıyla dolduruldu (tools/balans/bosluk-doldur.mjs): dron dışı sayı bu yüzden 45'ten yüksek
-    expect(count((e) => e !== 'swarm_drone')).toBeLessThanOrEqual(65);
+    // boş aralıklar jet/helikopter dalgalarıyla dolduruldu (tools/balans/bosluk-doldur.mjs, tools/harita/bekleme-doldur.mjs): dron dışı sayı bu yüzden 45'ten yüksek
+    expect(count((e) => e !== 'swarm_drone')).toBeLessThanOrEqual(75);
     expect(count(() => true)).toBeLessThanOrEqual(165);
   });
 });

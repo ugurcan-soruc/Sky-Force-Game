@@ -10,9 +10,15 @@ const menuFiles = import.meta.glob('../../assets/audio/music/main_menu/*.{mp3,og
 const gameFiles = import.meta.glob('../../assets/audio/music/ingame/*.{mp3,ogg}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const sfxFiles = import.meta.glob('../../assets/audio/sound_effects/*.{mp3,ogg,wav}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 
+/** Boss savaşlarına özel parça: dosya adındaki ayırt edici parça (normal görev listesinden ayrılır) */
+const BOSS_TRACK_MATCH = 'bad-augmentation';
+const bossEntries = Object.entries(gameFiles).filter(([path]) => path.toLowerCase().includes(BOSS_TRACK_MATCH));
+const gameEntries = Object.entries(gameFiles).filter(([path]) => !path.toLowerCase().includes(BOSS_TRACK_MATCH));
+
 export const MUSIC = {
   menu: Object.values(menuFiles),
-  game: Object.values(gameFiles),
+  game: gameEntries.map(([, url]) => url),
+  boss: bossEntries.map(([, url]) => url),
 };
 
 export type Playlist = keyof typeof MUSIC;

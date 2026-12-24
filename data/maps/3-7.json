@@ -62,8 +62,8 @@
       }
     ],
     "features": [
-      { "kind": "caravanserai", "at": 374, "l": 12, "x": -6.5, "w": 12 },
-      { "kind": "caravanserai", "at": 739, "l": 12, "x": 6.5, "w": 12 },
+      { "kind": "caravanserai", "at": 374, "l": 22, "x": -7, "w": 16 },
+      { "kind": "caravanserai", "at": 739, "l": 22, "x": 7, "w": 16 },
       { "kind": "field", "at": 540, "l": 80, "x": 7, "w": 8 }
     ]
   },
@@ -119,9 +119,10 @@
       "at": 11,
       "enemy": "spark_drone",
       "pattern": "pair",
-      "count": 4,
-      "x": -4,
-      "width": 10
+      "count": 5,
+      "x": 3,
+      "width": 10,
+      "drop": "weapon"
     },
     {
       "at": 14,
@@ -142,16 +143,15 @@
       "tier": "nightmare"
     },
     {
-      "at": 22,
+      "at": 32,
       "enemy": "spark_drone",
       "pattern": "line",
-      "count": 2,
-      "x": 3,
-      "width": 10,
-      "drop": "weapon"
+      "count": 4,
+      "x": -4,
+      "width": 10
     },
     {
-      "at": 44,
+      "at": 55,
       "enemy": "old_fighter",
       "pattern": "pair",
       "count": 2,
@@ -159,23 +159,7 @@
       "entry": "arc"
     },
     {
-      "at": 54,
-      "enemy": "spark_drone",
-      "pattern": "pair",
-      "count": 3,
-      "x": 3,
-      "width": 10
-    },
-    {
-      "at": 72,
-      "enemy": "spark_drone",
-      "pattern": "v",
-      "count": 2,
-      "x": 5,
-      "width": 10
-    },
-    {
-      "at": 91,
+      "at": 78,
       "enemy": "old_fighter",
       "pattern": "pair",
       "count": 3,
@@ -183,7 +167,31 @@
       "entry": "arc"
     },
     {
-      "at": 118,
+      "at": 99,
+      "enemy": "spark_drone",
+      "pattern": "snake",
+      "count": 2,
+      "x": 4,
+      "width": 10
+    },
+    {
+      "at": 120,
+      "enemy": "spark_drone",
+      "pattern": "stagger",
+      "count": 4,
+      "x": 3,
+      "width": 10
+    },
+    {
+      "at": 133,
+      "enemy": "spark_drone",
+      "pattern": "snake",
+      "count": 2,
+      "x": 4,
+      "width": 10
+    },
+    {
+      "at": 157,
       "enemy": "old_fighter",
       "pattern": "line",
       "count": 2,
@@ -191,23 +199,15 @@
       "entry": "arc"
     },
     {
-      "at": 137,
+      "at": 175,
       "enemy": "spark_drone",
-      "pattern": "snake",
-      "count": 3,
-      "x": 0,
-      "width": 10
-    },
-    {
-      "at": 158,
-      "enemy": "spark_drone",
-      "pattern": "snake",
+      "pattern": "v",
       "count": 4,
-      "x": 4,
+      "x": 5,
       "width": 10
     },
     {
-      "at": 186,
+      "at": 196,
       "enemy": "old_fighter",
       "pattern": "pair",
       "count": 2,
@@ -215,18 +215,10 @@
       "entry": "arc"
     },
     {
-      "at": 205,
-      "enemy": "spark_drone",
-      "pattern": "v",
-      "count": 2,
-      "x": 5,
-      "width": 10
-    },
-    {
-      "at": 220,
+      "at": 215,
       "enemy": "spark_drone",
       "pattern": "snake",
-      "count": 2,
+      "count": 5,
       "x": 0,
       "width": 10
     },
@@ -239,11 +231,10 @@
     },
     {
       "at": 254,
-      "enemy": "spark_drone",
-      "pattern": "stagger",
-      "count": 4,
-      "x": 3,
-      "width": 10
+      "enemy": "old_fighter",
+      "pattern": "pair",
+      "count": 3,
+      "x": -4
     },
     {
       "at": 258,
@@ -255,17 +246,18 @@
     {
       "at": 261,
       "enemy": "old_fighter",
-      "pattern": "pair",
-      "count": 3,
-      "x": -4
-    },
-    {
-      "at": 261,
-      "enemy": "old_fighter",
       "pattern": "line",
       "count": 2,
       "x": 4,
       "tier": "hard"
+    },
+    {
+      "at": 279,
+      "enemy": "spark_drone",
+      "pattern": "stagger",
+      "count": 2,
+      "x": 3,
+      "width": 10
     },
     {
       "at": 286,
@@ -278,7 +270,7 @@
       "at": 289,
       "enemy": "crop_duster",
       "pattern": "pair",
-      "count": 1,
+      "count": 2,
       "x": 0,
       "width": 10
     },
@@ -315,11 +307,12 @@
       "x": 0
     },
     {
-      "at": 325,
-      "enemy": "old_fighter",
-      "pattern": "stagger",
-      "count": 2,
-      "x": -3,
+      "at": 327,
+      "enemy": "crop_duster",
+      "pattern": "line",
+      "count": 1,
+      "x": 1.5,
+      "width": 10,
       "entry": "arc"
     },
     {
@@ -331,12 +324,12 @@
       "tier": "hard"
     },
     {
-      "at": 338,
-      "enemy": "spark_drone",
+      "at": 340,
+      "enemy": "old_fighter",
       "pattern": "pair",
       "count": 2,
-      "x": 3,
-      "width": 10
+      "x": -3,
+      "entry": "arc"
     },
     {
       "at": 354,
@@ -355,11 +348,10 @@
     },
     {
       "at": 371,
-      "enemy": "spark_drone",
-      "pattern": "stagger",
-      "count": 2,
-      "x": 3,
-      "width": 10
+      "enemy": "crop_duster",
+      "pattern": "line",
+      "count": 1,
+      "x": 4
     },
     {
       "at": 372,
@@ -379,18 +371,11 @@
       "tier": "nightmare"
     },
     {
-      "at": 384,
-      "enemy": "old_fighter",
-      "pattern": "line",
+      "at": 385,
+      "enemy": "spark_drone",
+      "pattern": "stagger",
       "count": 2,
-      "x": 5
-    },
-    {
-      "at": 390,
-      "enemy": "crop_duster",
-      "pattern": "pair",
-      "count": 1,
-      "x": 0,
+      "x": 3,
       "width": 10
     },
     {
@@ -416,13 +401,11 @@
       "x": 0
     },
     {
-      "at": 411,
-      "enemy": "crop_duster",
+      "at": 415,
+      "enemy": "old_fighter",
       "pattern": "line",
       "count": 2,
-      "x": 1.5,
-      "width": 10,
-      "entry": "arc"
+      "x": 5
     },
     {
       "at": 422,
@@ -434,20 +417,20 @@
     },
     {
       "at": 425,
-      "enemy": "crop_duster",
-      "pattern": "pair",
-      "count": 2,
-      "x": 0,
-      "width": 10
-    },
-    {
-      "at": 425,
       "enemy": "spark_drone",
       "pattern": "v",
       "count": 4,
       "x": 0,
       "width": 10,
       "tier": "hard"
+    },
+    {
+      "at": 436,
+      "enemy": "old_fighter",
+      "pattern": "pair",
+      "count": 2,
+      "x": 0,
+      "entry": "arc"
     },
     {
       "at": 446,
@@ -466,11 +449,21 @@
       "x": 4
     },
     {
-      "at": 461,
-      "enemy": "old_fighter",
-      "pattern": "v",
+      "at": 460,
+      "enemy": "crop_duster",
+      "pattern": "line",
+      "count": 1,
+      "x": 1.5,
+      "width": 10,
+      "entry": "arc"
+    },
+    {
+      "at": 464,
+      "enemy": "crop_duster",
+      "pattern": "pair",
       "count": 2,
-      "x": 3
+      "x": 0,
+      "width": 10
     },
     {
       "at": 477,
@@ -482,12 +475,20 @@
       "tier": "hard"
     },
     {
-      "at": 479,
-      "enemy": "old_fighter",
+      "at": 477,
+      "enemy": "crop_duster",
       "pattern": "pair",
       "count": 2,
-      "x": 0,
+      "x": 2,
+      "width": 10,
       "entry": "arc"
+    },
+    {
+      "at": 487,
+      "enemy": "old_fighter",
+      "pattern": "v",
+      "count": 1,
+      "x": 3
     },
     {
       "at": 493,
@@ -512,15 +513,6 @@
       "x": 0
     },
     {
-      "at": 509,
-      "enemy": "crop_duster",
-      "pattern": "line",
-      "count": 2,
-      "x": 2,
-      "width": 10,
-      "entry": "arc"
-    },
-    {
       "at": 514,
       "enemy": "spark_drone",
       "pattern": "snake",
@@ -528,6 +520,13 @@
       "x": -3,
       "width": 10,
       "tier": "hard"
+    },
+    {
+      "at": 517,
+      "enemy": "spaa",
+      "pattern": "land",
+      "count": 1,
+      "x": -3
     },
     {
       "at": 518,
@@ -538,12 +537,13 @@
       "tier": "nightmare"
     },
     {
-      "at": 533,
-      "enemy": "spark_drone",
-      "pattern": "stagger",
-      "count": 1,
-      "x": 0,
-      "width": 10
+      "at": 531,
+      "enemy": "crop_duster",
+      "pattern": "line",
+      "count": 2,
+      "x": -2,
+      "width": 10,
+      "entry": "arc"
     },
     {
       "at": 540,
@@ -561,12 +561,19 @@
       "tier": "hard"
     },
     {
-      "at": 556,
+      "at": 546,
       "enemy": "old_fighter",
-      "pattern": "line",
+      "pattern": "v",
       "count": 2,
-      "x": 0,
-      "entry": "arc"
+      "x": 3
+    },
+    {
+      "at": 564,
+      "enemy": "crop_duster",
+      "pattern": "pair",
+      "count": 2,
+      "x": -2.5,
+      "width": 10
     },
     {
       "at": 566,
@@ -584,15 +591,6 @@
       "x": 5,
       "width": 10,
       "tier": "hard"
-    },
-    {
-      "at": 575,
-      "enemy": "crop_duster",
-      "pattern": "line",
-      "count": 2,
-      "x": -2,
-      "width": 10,
-      "entry": "arc"
     },
     {
       "at": 582,
@@ -618,11 +616,12 @@
       "x": 0
     },
     {
-      "at": 600,
+      "at": 610,
       "enemy": "old_fighter",
       "pattern": "line",
-      "count": 1,
-      "x": 3
+      "count": 2,
+      "x": 0,
+      "entry": "arc"
     },
     {
       "at": 614,
@@ -633,10 +632,10 @@
       "tier": "hard"
     },
     {
-      "at": 619,
+      "at": 628,
       "enemy": "spark_drone",
-      "pattern": "stagger",
-      "count": 1,
+      "pattern": "snake",
+      "count": 4,
       "x": 0,
       "width": 10,
       "drop": "heal"
@@ -666,14 +665,6 @@
       "tier": "hard"
     },
     {
-      "at": 655,
-      "enemy": "old_fighter",
-      "pattern": "pair",
-      "count": 2,
-      "x": -5,
-      "entry": "arc"
-    },
-    {
       "at": 657,
       "enemy": "spaa",
       "pattern": "land",
@@ -682,7 +673,14 @@
       "tier": "nightmare"
     },
     {
-      "at": 677,
+      "at": 658,
+      "enemy": "artillery",
+      "pattern": "land",
+      "count": 1,
+      "x": 3
+    },
+    {
+      "at": 676,
       "enemy": "old_fighter",
       "pattern": "pair",
       "count": 2,
@@ -711,19 +709,11 @@
       "x": 0
     },
     {
-      "at": 690,
-      "enemy": "spark_drone",
-      "pattern": "stagger",
-      "count": 2,
-      "x": 0,
-      "width": 10
-    },
-    {
-      "at": 704,
+      "at": 700,
       "enemy": "crop_duster",
       "pattern": "pair",
       "count": 2,
-      "x": -2.5,
+      "x": -1.5,
       "width": 10
     },
     {
@@ -753,6 +743,15 @@
       "tier": "nightmare"
     },
     {
+      "at": 726,
+      "enemy": "crop_duster",
+      "pattern": "line",
+      "count": 2,
+      "x": 2.5,
+      "width": 10,
+      "entry": "arc"
+    },
+    {
       "at": 730,
       "enemy": "pylon",
       "pattern": "land",
@@ -776,11 +775,11 @@
       "tier": "hard"
     },
     {
-      "at": 756,
-      "enemy": "crop_duster",
-      "pattern": "pair",
+      "at": 762,
+      "enemy": "spark_drone",
+      "pattern": "v",
       "count": 2,
-      "x": -1.5,
+      "x": 0,
       "width": 10
     },
     {
@@ -806,12 +805,11 @@
       "x": 0
     },
     {
-      "at": 798,
-      "enemy": "crop_duster",
-      "pattern": "line",
+      "at": 792,
+      "enemy": "old_fighter",
+      "pattern": "pair",
       "count": 2,
-      "x": 2.5,
-      "width": 10,
+      "x": -5,
       "entry": "arc"
     },
     {
@@ -824,12 +822,28 @@
       "tier": "nightmare"
     },
     {
+      "at": 800,
+      "enemy": "spark_drone",
+      "pattern": "v",
+      "count": 3,
+      "x": 0,
+      "width": 10
+    },
+    {
       "at": 802,
       "enemy": "spaa",
       "pattern": "land",
       "count": 1,
       "x": -4,
       "tier": "hard"
+    },
+    {
+      "at": 813,
+      "enemy": "crop_duster",
+      "pattern": "pair",
+      "count": 1,
+      "x": 0,
+      "width": 10
     },
     {
       "at": 821,
@@ -847,17 +861,9 @@
       "tier": "hard"
     },
     {
-      "at": 830,
-      "enemy": "crop_duster",
-      "pattern": "pair",
-      "count": 2,
-      "x": 0,
-      "width": 10
-    },
-    {
-      "at": 846,
+      "at": 832,
       "enemy": "old_fighter",
-      "pattern": "pair",
+      "pattern": "line",
       "count": 3,
       "x": -4
     },
@@ -877,6 +883,14 @@
       "x": 0,
       "width": 10,
       "tier": "hard"
+    },
+    {
+      "at": 850,
+      "enemy": "crop_duster",
+      "pattern": "pair",
+      "count": 1,
+      "x": 0,
+      "width": 10
     },
     {
       "at": 864,
@@ -902,36 +916,28 @@
       "x": 0
     },
     {
-      "at": 890,
-      "enemy": "old_fighter",
-      "pattern": "pair",
-      "count": 2,
-      "x": -3,
-      "entry": "arc"
+      "at": 891,
+      "enemy": "spark_drone",
+      "pattern": "stagger",
+      "count": 4,
+      "x": 3,
+      "width": 10
     },
     {
-      "at": 912,
+      "at": 917,
       "enemy": "old_fighter",
-      "pattern": "v",
+      "pattern": "line",
       "count": 2,
       "x": 0,
       "entry": "arc"
     },
     {
-      "at": 916,
-      "enemy": "spark_drone",
-      "pattern": "stagger",
-      "count": 1,
-      "x": 3,
-      "width": 10
-    },
-    {
-      "at": 936,
-      "enemy": "spark_drone",
-      "pattern": "stagger",
-      "count": 3,
-      "x": 3,
-      "width": 10
+      "at": 939,
+      "enemy": "old_fighter",
+      "pattern": "pair",
+      "count": 2,
+      "x": -3,
+      "entry": "arc"
     },
     {
       "at": 954,

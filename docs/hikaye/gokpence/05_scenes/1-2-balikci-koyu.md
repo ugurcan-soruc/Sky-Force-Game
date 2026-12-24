@@ -107,7 +107,6 @@ Durum: **telsiz satırlarını Claude yazdı, kullanıcının 1-1 üslubuyla; ku
 -Koca: Komutanım, gövde zorlanıyor. Siz uçağı toparlayın, etrafı ben kollarım.
 - `abilityFirst` (alternatif) · Çaylak taktığı karıştırıcıyla gurur duyuyor.
 -Çaylak: Karıştırıcı devrede! Söylemiştim, hiçbiri tetiğe basamıyor şimdi!
-- `noDamageBroken`: 1-1'deki satır.
 
 ## Görev sonu raporu
 
@@ -137,4 +136,4 @@ Durum: **telsiz satırlarını Claude yazdı, kullanıcının 1-1 üslubuyla; ku
 > Koyun yolu açıldığında iskeleden hangara kadar yalnızca bir adam çıktı. Yaşlı bir balıkçıydı; kapıya gelmeden önce dönüp koyun ağzında teknelerin battığı yere uzun süre baktı. Sonra Koca'yı buldu, elini sıktı ve tek kelime etmeden gitti.
 > Koca o akşam sofrayı yine kurdu. Çorbayı herkese o koydu, Usta'ya ilk tabağı o verdi.
 > Ama kendisi oturmadı.
-> Çaylak bir ara başını kaldırıp pistin ucuna baktı. Sonra kimseye bir şey demeden çorbasına döndü.
+> Çaylak bir ara başını kaldırıp pistin ucuna baktı. Sonra kimseye bir şey demeden ekmeğini bölmeye döndü.

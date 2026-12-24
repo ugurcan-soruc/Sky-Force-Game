@@ -1,4 +1,4 @@
-import { AIRCRAFT, K2_SPLASH_R, CHAPTERS, CONSUMABLE_KINDS, CONSUMABLE_NAMES, SHIELD_DURATION, MAPS, OVERDRIVE_DURATION, PIERCE_DURATION, POWER_DURATION, MAGNET_DURATION, SIM_DT, World, aircraftById, applyRunRewards, SCORING, botInput, buyUpgrade as purchaseUpgrade, enemyById, enemyScale, isMapUnlocked, isTierUnlocked, mapById, markCleared, setTerrain, storyFor, unlockAircraft, unlockBlocker, upgradesUnlocked, HANGAR_TUTORIAL, type ConsumableKind, type PickupKind, type RunResult, type StoryLine, type Tier, type UpgradeKey, type WorldEvent } from '@gokpence/shared';
+import { AIRCRAFT, K2_SPLASH_R, CHAPTERS, TIERS, TIER_NAMES, allMedalsWon, CONSUMABLE_KINDS, CONSUMABLE_NAMES, SHIELD_DURATION, MAPS, OVERDRIVE_DURATION, PIERCE_DURATION, POWER_DURATION, MAGNET_DURATION, SIM_DT, World, aircraftById, applyRunRewards, SCORING, botInput, buyUpgrade as purchaseUpgrade, enemyById, enemyScale, isMapUnlocked, isTierUnlocked, mapById, markCleared, setTerrain, storyFor, unlockAircraft, unlockBlocker, upgradesUnlocked, HANGAR_TUTORIAL, type ConsumableKind, type PickupKind, type RunResult, type StoryLine, type Tier, type UpgradeKey, type WorldEvent } from '@gokpence/shared';
 import { sfx, type BoomSize, type Volumes } from '../audio/sfx';
 import { RESULT_MUSIC_DELAY } from '../audio/tuning';
 import { DEV_AVAILABLE, devBus, devFlags, devUpgradeLevels, gameSpeed, isUnlockAll, type DevCommand } from '../dev/dev';
@@ -18,6 +18,7 @@ import { saveButtonsLeft } from './buttonSide';
 import { fpsMeter, saveFpsShown } from './fpsMeter';
 import { loadStoryPref, saveStoryPref, type StoryPref } from './storyPrefs';
 import { RadioDirector } from './radio';
+import { TUT_PREFIX, abilityIntro, abilityReady, basicCards, bossCard, chainCard, currentDevice, loadTutorialOn, lowHpCard, pickupCard, repairCard, saveTutorialOn, shieldCard, tierCard, watchDevice, type TutCard, type TutFocus } from './tutorial';
 import { radioPages, ui, type StoryItem, type StoryView, type UiState } from './uiStore';
 
 /**
@@ -34,6 +35,15 @@ const EXIT_EASE = 2.4;
 const TOAST_TIME = 2.8;
 /** sıradaki bildirim gelmeden önce en az bu kadar gösterilir */
 const TOAST_MIN = 1.6;
+/** görev içinde iki eğitim kartı arasındaki en kısa süre ve ilk kartın en erken anı (sn) */
+const TUT_GAP = 5;
+/** kutu tam görünür halde bu kadar durunca kartı açılır (sn) */
+const TUT_SEE_SEC = 1;
+/** kutunun üst göstergelerin, telsiz satırının ve alt düğmelerin altında kalmadığı aralık (ekran yüksekliğine oran) */
+const TUT_TOP_FRAC = 0.28;
+const TUT_BOTTOM_FRAC = 0.88;
+/** kart kapanınca oyun bu sürede ağır çekimden normale döner (sn): parmak uçağa dönebilsin */
+const TUT_EASE = 0.9;
 /** ölçüm turu (?perf=1&bot=1): sabit sahne, her cihazda aynı; `&map=3-5` ile başka harita ölçülebilir */
 const PERF_MAP = (typeof location !== 'undefined' && new URLSearchParams(location.search).get('map')) || '1-1';
 const PERF_AIRCRAFT = 'tb2';
@@ -107,6 +117,13 @@ export class Controller {
   /** Ayarlar: hikâye sahneleri ve görev içi telsiz açık mı */
   private prefs: Record<StoryPref, boolean> = { story: loadStoryPref('story'), radio: loadStoryPref('radio') };
   private toastT = 0;
+  /** eğitim: açık mı, sıradaki karta kalan süre, kart kapanalı geçen süre, kart kimliği */
+  private tutOn = loadTutorialOn();
+  /** güçlendirme kutusu / onarım bölgesi kaç saniyedir tam görünür (settledFocus) */
+  private tutVisible = new WeakMap<object, number>();
+  private tutWait = 0;
+  private tutSince = TUT_EASE;
+  private tutId = 0;
   private toastId = 0;
   /** ölçüm turu çalışıyor: bot girdisi, ölümsüz dünya, kayda/ödüle asla yazılmaz */
   private perfTour = false;
@@ -141,7 +158,7 @@ export class Controller {
   /** harita ilk kez temizlenince sonuç ekranından çıkarken gösterilecek ara anlatım */
   private pendingInterlude: StoryView | null = null;
 
-  constructor(private r: Renderer, stage: HTMLElement) {
+  constructor(private r: Renderer, private stage: HTMLElement) {
     this.input = new Input(stage, {
       toWorld: (px, py) => this.screenToWorld(px, py),
       shipHit: (px, py) => this.shipHit(px, py),
@@ -152,6 +169,7 @@ export class Controller {
     this.floaters = new Floaters(floatersEl);
     this.partTags = new PartTags(floatersEl);
     this.shipOverlay = new ShipOverlay(floatersEl.parentElement ?? stage, floatersEl.nextElementSibling);
+    watchDevice(window);
     devBus.addEventListener('cmd', (e) => this.devCommand((e as CustomEvent<DevCommand>).detail));
     devBus.addEventListener('refresh', () => this.r.applyFlags());
     window.addEventListener('keydown', (e) => {
@@ -224,6 +242,126 @@ export class Controller {
     saveStoryPref(p, on);
     // görev sürerken telsiz kapatılırsa ekrandaki satır da kalkar; yönetmen izlemeyi sürdürür, açılınca sıradaki satır gelir
     if (p === 'radio' && !on && this.radioOn) this.radioLine(null);
+  }
+
+  /** Eğitim kartları açık mı (Ayarlar) */
+  tutorialPref(): boolean {
+    return this.tutOn;
+  }
+
+  setTutorialPref(on: boolean): void {
+    this.tutOn = on;
+    saveTutorialOn(on);
+    if (!on && ui.get().tut) this.closeTutorial();
+  }
+
+  /** Görülmüş bütün eğitim kartları yeniden gösterilir (hangar tanıtımı dahil) */
+  replayTutorial(): void {
+    const p = store.profile;
+    p.storySeen = p.storySeen.filter((k) => !k.startsWith('tut:'));
+    store.save();
+    this.setTutorialPref(true);
+  }
+
+  tutorialNext(): void {
+    const t = ui.get().tut;
+    if (!t || ui.get().paused) return;
+    if (t.index + 1 < t.cards.length) ui.set({ tut: { ...t, index: t.index + 1 } });
+    else this.closeTutorial();
+  }
+
+  tutorialSkip(): void {
+    if (!ui.get().paused) this.closeTutorial();
+  }
+
+  private closeTutorial(): void {
+    ui.set({ tut: null });
+    this.tutWait = TUT_GAP;
+    this.tutSince = 0;
+    this.input.reset();
+    this.input.enabled = this.phase === 'ready' || this.phase === 'playing';
+  }
+
+  private showTutorial(cards: TutCard[]): void {
+    if (!cards.length) return;
+    // süren sürükleme ve basılı tuş kart kapanınca uçağı kaydırmasın
+    this.input.reset();
+    this.input.enabled = false;
+    ui.set({ tut: { id: ++this.tutId, cards, index: 0 } });
+  }
+
+  private tutSeen(key: string): boolean {
+    return store.profile.storySeen.includes(TUT_PREFIX + key);
+  }
+
+  /** sahnedeki noktayı aydınlatan odak; ekranın dışındaysa null */
+  private worldFocus(x: number, y: number, z: number, r: number): TutFocus {
+    const s = this.r.project(x, y, z);
+    const w = this.stage.clientWidth;
+    const h = this.stage.clientHeight;
+    return s.x > r && s.y > r && s.x < w - r && s.y < h - r ? { x: s.x, y: s.y, r } : null;
+  }
+
+  /**
+   * Sahnedeki nesne arayüz bantlarının dışında, tam görünür halde TUT_SEE_SEC durduysa odağı; yoksa null.
+   * Kutu belirir belirmez ya da ekranın kenarındayken kart açılırsa oyuncu neyin anlatıldığını göremiyor.
+   */
+  private settledFocus(o: { x: number; y: number; z: number }, r: number, raw: number): TutFocus {
+    const f = this.worldFocus(o.x, o.y, o.z, r);
+    const h = this.stage.clientHeight;
+    if (!f || !('y' in f) || f.y - r < h * TUT_TOP_FRAC || f.y + r > h * TUT_BOTTOM_FRAC) {
+      this.tutVisible.delete(o);
+      return null;
+    }
+    const t = (this.tutVisible.get(o) ?? 0) + raw;
+    this.tutVisible.set(o, t);
+    return t >= TUT_SEE_SEC ? f : null;
+  }
+
+  /** Uçuştan önce (dünya donuk): ilk görevde temel ders, yeni uçakta yeteneği, Zor/Kâbus'a ilk çıkışta uyarı */
+  private readyTutorial(): void {
+    const w = this.world;
+    if (!w || !this.tutOn || this.perfTour) return;
+    const d = currentDevice();
+    const p = w.player;
+    const cards: TutCard[] = [];
+    if (this.firstTime(`${TUT_PREFIX}basic`)) cards.push(...basicCards(d, this.worldFocus(p.x, p.y, p.z, 44)));
+    const ab = aircraftById(w.aircraftId).ability;
+    if (this.firstTime(`${TUT_PREFIX}air:${w.aircraftId}`)) cards.push(abilityIntro(d, ab.id, ab.name, ab.desc));
+    const tc = tierCard(this.runTier);
+    if (tc && this.firstTime(`${TUT_PREFIX}tier:${this.runTier}`)) cards.push(tc);
+    this.showTutorial(cards);
+  }
+
+  /** Görev içinde ilk kez karşılaşılan şey: oyun donar, tek kart açılır */
+  private watchTutorial(w: World, raw: number): void {
+    this.tutSince += raw;
+    if (!this.tutOn || this.perfTour || w.finished || !w.player.alive) return;
+    this.tutWait -= raw;
+    // görünürlük süresi kart arası beklemede de işler
+    let pick: { kind: PickupKind; f: TutFocus } | null = null;
+    for (const k of w.pickups) {
+      if (this.tutSeen(`pick:${k.kind}`)) continue;
+      const f = this.settledFocus(k, 40, raw);
+      if (f) pick ??= { kind: k.kind, f };
+    }
+    let repair: TutFocus = null;
+    if (!this.tutSeen('repair')) for (const z of w.zones) repair = this.settledFocus(z, 60, raw) ?? repair;
+    if (this.tutWait > 0 || ui.get().bossBand) return;
+    const d = currentDevice();
+    const p = w.player;
+    const ac = aircraftById(w.aircraftId);
+    const show = (key: string, card: TutCard) => {
+      if (this.firstTime(TUT_PREFIX + key)) this.showTutorial([card]);
+    };
+    const boss = ui.get().boss;
+    if (boss && !this.tutSeen('boss')) return show('boss', bossCard(boss.parts.length > 0));
+    if (p.hp / p.maxHp <= LOW_HP_FRAC && !this.tutSeen('lowHp')) return show('lowHp', lowHpCard());
+    if (pick) return show(`pick:${pick.kind}`, pickupCard(pick.kind, pick.f));
+    if (!this.tutSeen(`use:${ac.id}`) && p.abilityCd <= 0 && p.rollTimer <= 0 && p.abilityTimer <= 0 && !w.abilityNoTarget) return show(`use:${ac.id}`, abilityReady(d, ac.ability.name));
+    if (p.consumables.shield > 0 && !this.tutSeen('shield')) return show('shield', shieldCard(d));
+    if (repair) return show('repair', repairCard(repair));
+    if (w.multiplier >= 2 && !this.tutSeen('chain')) show('chain', chainCard());
   }
 
   /** Özel yetenek ve kalkan düğmelerinin tarafı (Ayarlar); HUD'a anında yansır */
@@ -373,6 +511,21 @@ export class Controller {
     return isUnlockAll() || isTierUnlocked(store.profile, id, tier, this.mapOrder());
   }
 
+  /**
+   * Menüdeki görev düğmesinin haritası. Normal: ilerlemedeki sıradaki harita. Zor/Kâbus: o kademede açık olup
+   * henüz bütün madalyaları alınmamış ilk harita; hiç açık harita yoksa null (kademe kilitli).
+   */
+  menuMap(tier: Tier): string | null {
+    if (tier === 'normal') return this.nextMapId();
+    const open = this.mapOrder().filter((id) => this.isMapUnlocked(id) && this.isTierUnlocked(id, tier));
+    return open.find((id) => !store.profile.bestScore[tier][id]) ?? open.find((id) => !allMedalsWon(store.profile, id, tier)) ?? open[open.length - 1] ?? null;
+  }
+
+  /** Menüdeki kademe düğmesi: Normal → Zor → Kâbus → Normal */
+  cycleTier(): void {
+    this.setTier(TIERS[(TIERS.indexOf(ui.get().tier) + 1) % TIERS.length]!);
+  }
+
   /** Menü/harita ekranında seçili kademe */
   setTier(tier: Tier): void {
     ui.set({ tier });
@@ -499,7 +652,7 @@ export class Controller {
     sfx.takeoff();
     this.r.setCameraMode('game');
     // başlık bandı perde açılınca girer (perde altında ağır karede animasyonu takılmasın); giriş süresi de o an başlar
-    const banner = { title: `${map.id} · ${map.name.toLocaleUpperCase('tr')}`, sub: `${ac.name} · Bölüm ${map.chapter}: ${CHAPTERS.find((ch) => ch.id === map.chapter)?.name ?? ""}`, tone: 'info' as const };
+    const banner = { title: `${map.id} · ${map.name.toLocaleUpperCase('tr')}`, sub: `${this.runTier === 'normal' ? '' : `${TIER_NAMES[this.runTier].toLocaleUpperCase('tr')} · `}${ac.name} · Bölüm ${map.chapter}: ${CHAPTERS.find((ch) => ch.id === map.chapter)?.name ?? ""}`, tone: 'info' as const };
     const covered = ui.get().curtain;
     this.curtainHold = covered;
     this.curtainT = 0;
@@ -507,6 +660,7 @@ export class Controller {
     this.pendingBanner = covered ? banner : null;
     ui.set({
       screen: 'intro',
+      runTier: this.runTier,
       result: null,
       rewards: null,
       banner: covered ? null : banner,
@@ -722,7 +876,7 @@ export class Controller {
       // giriş sahnesi perde açılınca baştan oynar
       if (this.phase === 'intro') this.phaseT = 0;
     }
-    const paused = ui.get().paused;
+    const paused = ui.get().paused || ui.get().tut !== null;
     const dt = paused ? 0 : this.perfTour ? raw : raw * gameSpeed();
     this.phaseT += raw;
     this.freezeDt = paused ? 0 : raw;
@@ -754,6 +908,7 @@ export class Controller {
             this.input.reset();
             this.input.gate = true;
             ui.set({ screen: 'game', banner: null });
+            this.readyTutorial();
           }
         }
         break;
@@ -761,7 +916,8 @@ export class Controller {
         // dünya donuk: World.step yok, harita/düşman beklemez; yalnız sahne çizilir
         break;
       case 'playing':
-        this.stepWorld(dt * this.slowMo(raw, paused), true);
+        this.stepWorld(dt * this.slowMo(raw, paused) * Math.min(1, 0.25 + (0.75 * this.tutSince) / TUT_EASE), true);
+        if (!paused && this.world) this.watchTutorial(this.world, raw);
         if (PERF_ON && this.perfCheck()) break;
         if (this.radio && this.world) {
           this.radio.watch(this.world);
@@ -840,7 +996,7 @@ export class Controller {
     this.acc = 0;
     ui.set({ screen: 'game', banner: null });
     // klavye ipucu: dokunmatik cihazda gösterilmez
-    if (!window.matchMedia('(pointer: coarse)').matches) this.toast(`BOŞLUK: ${aircraftById(this.world.aircraftId ?? ui.get().aircraft).ability.name.toLocaleLowerCase('tr')} · B: kalkan`);
+    if (currentDevice() === 'desktop') this.toast(`BOŞLUK: ${aircraftById(this.world.aircraftId ?? ui.get().aircraft).ability.name.toLocaleLowerCase('tr')} · B: kalkan`);
     this.radio?.trigger('mapStart');
     if (PERF_ON) perf.playing();
   }
@@ -898,7 +1054,7 @@ export class Controller {
     }
     const ship = this.shipScreen();
     const hpPct = hpPercent(w.player.hp, w.player.maxHp);
-    this.shipOverlay.update({ ship, ready: this.phase === 'ready' && !ui.get().paused, hpPct: ship ? hpPct : null });
+    this.shipOverlay.update({ ship, ready: this.phase === 'ready' && !ui.get().paused && !ui.get().tut, hpPct: ship ? hpPct : null });
   }
 
   private stepWorld(dt: number, withInput: boolean): void {
@@ -964,7 +1120,9 @@ export class Controller {
     this.bandT = 0;
     this.partTags.clear();
     this.lowHpOn = false;
-    ui.set({ boss: null, bossBand: null, missions: [] });
+    this.tutWait = TUT_GAP;
+    this.tutSince = TUT_EASE;
+    ui.set({ boss: null, bossBand: null, missions: [], tut: null });
   }
 
   /** Aktif boss'un HUD bilgisi (yoksa null). Yeni boss belirince uyarı sirenini çalar. */
@@ -1058,6 +1216,16 @@ export class Controller {
         this.partTags.destroyed(ev.uid, ev.part, ev.x, ev.y, ev.z);
         if (typeof rr.bossPartDestroyed === 'function') rr.bossPartDestroyed.call(this.r, ev);
         break;
+      case 'kill': {
+        const w = this.world;
+        if (w && !w.finished && enemyById(ev.enemy).boss !== undefined) {
+          const bossAlive = w.enemies.some((e) => e.hp > 0 && e.def.boss !== undefined);
+          const moreBoss = w.map.spawns.some((s) => s.at > w.distance && enemyById(s.enemy).boss !== undefined);
+          // ara boss düştüyse ve sahnede başka boss kalmadıysa görev müziğine yumuşakça dön
+          if (!bossAlive && moreBoss) sfx.playMusic('game');
+        }
+        break;
+      }
       case 'bossPhase': {
         if (typeof rr.bossPhase === 'function') rr.bossPhase.call(this.r, ev);
         if (ev.phase === 'hold') {
@@ -1067,6 +1235,7 @@ export class Controller {
           const w = this.world;
           const last = !w || !w.map.spawns.some((s) => s.at > w.distance && enemyById(s.enemy).boss !== undefined);
           ui.set({ bossBand: { id: ++this.bandId, name: bossBandName(def.name), sub: bossBandSub(last ? 'final' : 'mini'), kind: def.boss === 'final' ? 'final' : 'mini' } });
+          sfx.playMusic('boss');
         } else if (ev.phase === 'core') {
           this.toast(ARMOR_BROKEN_TEXT, 'lose');
         } else if (ev.phase === 'stage' && ev.stage !== undefined) {

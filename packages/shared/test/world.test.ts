@@ -617,14 +617,19 @@ describe('hangar yükseltmeleri', () => {
     expect(new Set(UPGRADES.map((u) => u.category)).size).toBe(6);
     expect(upgradeLevel(p, 'tb2', 'fireRate')).toBe(0);
     expect(upgradeCost('fireRate', 0)).toBe(250);
+    // uçağa göre fiyat: TB2'nin bütün seti 9.750 Öz → bu kademe 70 (10'a yuvarlı)
+    const c0 = upgradeCost('fireRate', 0, 'tb2')!;
+    const c1 = upgradeCost('fireRate', 1, 'tb2')!;
+    expect(c0).toBe(70);
+    p.oz = c0 + c1 - 1;
 
     expect(buyUpgrade(p, 'tb2', 'fireRate')).toBe(true);
-    expect(p.oz).toBe(250);
+    expect(p.oz).toBe(c1 - 1);
     expect(upgradeLevel(p, 'tb2', 'fireRate')).toBe(1);
 
-    // sonraki seviye 600 Öz -> yetersiz
+    // sonraki seviyeye 1 Öz eksik
     expect(buyUpgrade(p, 'tb2', 'fireRate')).toBe(false);
-    expect(p.oz).toBe(250);
+    expect(p.oz).toBe(c1 - 1);
     expect(upgradeLevel(p, 'tb2', 'fireRate')).toBe(1);
 
     // maks seviyede satın alma reddedilir

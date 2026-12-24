@@ -141,8 +141,6 @@ Durum: **Claude yazdı, kullanıcının üslubuyla; kullanıcı kontrol edecek.*
 -Ece: Kristaller her zamankinden büyük. Muhrip uzun süre onarılmış olmalı.
 - `lowHp` · **Koca:**
 -Koca: Komutanım, gövde zorlanıyor. Şimşeği bekleyin, sonra vurun.
-- `noDamageBroken` · **Koca:**
--Koca: Yara izleri yiğidin nişanesidir komutanım. Bugün taşıyacak çok izimiz olacak!
 
 ## Görev sonu raporu
 

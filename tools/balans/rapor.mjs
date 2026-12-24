@@ -35,7 +35,9 @@ const repeatOz = firsts.reduce((n, x) => n + x.r.oz, 0) / firsts.length;
 const repeatXp = firsts.reduce((n, x) => n + Math.round(x.r.score * ECONOMY.xpPerPoint), 0) / firsts.length;
 const runOz = (i) => (i < firsts.length ? firsts[i].rw.oz + firsts[i].rw.medalOz : repeatOz);
 const runXp = (i) => (i < firsts.length ? firsts[i].rw.xp : repeatXp);
-const upgradeTotal = UPGRADES.reduce((n, u) => n + u.costs.reduce((a, b) => a + b, 0), 0);
+/** maliyet tablosu TB2 fiyatlarıyla */
+const tb2Mul = S.upgradeCostMul('tb2');
+const upgradeTotal = tb2Mul * UPGRADES.reduce((n, u) => n + u.costs.reduce((a, b) => a + b, 0), 0);
 /** `share` gelirin bu maliyete ayrılan payı (1 = her şey buna) */
 function runsFor(oz, share = 1) {
   if (oz <= 0) return 1;
@@ -78,8 +80,8 @@ let cumulative = 0;
 for (const u of UPGRADES) {
   let sum = 0;
   u.costs.forEach((c, i) => {
-    sum += c;
-    L.push(`| ${u.name} | ${i + 1} | ${fmt(c)} | ${fmt(sum)} | ${runsFor(sum)} |`);
+    sum += c * tb2Mul;
+    L.push(`| ${u.name} | ${i + 1} | ${fmt(c * tb2Mul)} | ${fmt(sum)} | ${runsFor(sum)} |`);
   });
   cumulative += sum;
 }

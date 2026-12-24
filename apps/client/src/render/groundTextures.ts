@@ -1,3 +1,5 @@
+import type { GroundKind } from '@gokpence/shared';
+import { groundLookUniform } from './groundLook';
 import type { Camera } from '@babylonjs/core/Cameras/camera';
 import { Constants } from '@babylonjs/core/Engines/constants';
 import { Effect } from '@babylonjs/core/Materials/effect';
@@ -109,7 +111,7 @@ export class GroundAlbedo {
 
     this.mat = new ShaderMaterial('groundAlbedoMat', scene, { vertex: 'gkGround', fragment: 'gkGround' }, {
       attributes: ['position', 'uv'],
-      uniforms: ['uCoast', 'uKey', 'uKeyN', 'uIsl', 'uGrade', 'uC0', 'uC1', 'uC2', 'uR0', 'uR1', 'uNOa', 'uNOb', 'uZoff', 'uLane', 'uPlaza', 'uFeat', 'uFeatB', 'uDetail', 'uLight', 'uTone'],
+      uniforms: ['uCoast', 'uKey', 'uKeyN', 'uIsl', 'uGrade', 'uC0', 'uC1', 'uC2', 'uR0', 'uR1', 'uNOa', 'uNOb', 'uZoff', 'uLane', 'uPlaza', 'uFeat', 'uFeatB', 'uDetail', 'uGnd', 'uLight', 'uTone'],
       samplers: ['uNoise', 'uTerr', 'uZone', 'uParcel'],
     });
     this.mat.backFaceCulling = false;
@@ -143,7 +145,8 @@ export class GroundAlbedo {
    * @param detail   [çimen, kum, çakıl] detay şiddeti (1 = varsayılan)
    * @param bakeScale pişirme ışık kısması S (terrain.ts BAKE_LIGHT_SCALE); ekran doğrusal değeri = renk × pozlama
    * @param grade    hava tonu: rgb çarpanı + doygunluk (gökyüzü teması; [1,1,1,1] = gün ışığı)
-   * @param steppe   Bozkır biyomu (shader uDetail.w): hafif yanık izleri, açık setli tuzla
+   * @param ground   harita zemini (MapTheme.ground, groundLook.ts)
+   * @param landKind biyom zemini (shader uDetail.w): 1 Bozkır (hafif yanık izleri, açık setli tuzla), 2 Orman-Dağ (nemli çayır), 0 diğer
    */
   render(
     data: GroundData,
@@ -151,8 +154,9 @@ export class GroundAlbedo {
     detail: [number, number, number],
     bakeScale: number,
     grade: readonly [number, number, number, number] = [1, 1, 1, 1],
-    steppe = false,
+    landKind: 0 | 1 | 2 = 0,
     strips = 1,
+    ground?: GroundKind,
   ): void {
     this.terr.update(data.terr);
     this.zone.update(data.zone);
@@ -176,7 +180,8 @@ export class GroundAlbedo {
     m.setFloat('uZoff', u.uZoff);
     m.setArray4('uLane', u.uLane);
     m.setArray4('uPlaza', u.uPlaza);
-    m.setVector4('uDetail', { x: detail[0], y: detail[1], z: detail[2], w: steppe ? 1 : 0 });
+    m.setVector4('uDetail', { x: detail[0], y: detail[1], z: detail[2], w: landKind });
+    m.setArray4('uGnd', groundLookUniform(ground));
     m.setVector3('uLight', { x: invLight[0], y: invLight[1], z: invLight[2] });
     m.setVector2('uTone', { x: GROUND_EXPOSURE, y: bakeScale });
     if (strips <= 1) this.rt.render();

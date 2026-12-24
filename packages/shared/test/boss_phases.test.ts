@@ -88,7 +88,9 @@ describe('boss verisi: evreler, zırh, hareket', () => {
       expect(d.core, `${d.id} core`).toBeDefined();
       expect(d.armor, `${d.id} armor`).toBeGreaterThan(0);
       expect(d.armor!, `${d.id} armor`).toBeLessThan(1);
-      expect(d.maneuver?.kinds.length, `${d.id} maneuver`).toBeGreaterThanOrEqual(2);
+      // bina boss (rooted) hareket etmez
+      if (d.rooted) expect(d.maneuver, `${d.id} maneuver`).toBeUndefined();
+      else expect(d.maneuver?.kinds.length, `${d.id} maneuver`).toBeGreaterThanOrEqual(2);
       const ws = d.weapons!;
       expect(ws.filter((w) => w.from === 2).length, `${d.id} 2. evre silahı`).toBeGreaterThanOrEqual(1);
       expect(ws.filter((w) => w.from === 3).length, `${d.id} 3. evre silahı`).toBeGreaterThanOrEqual(1);
@@ -103,6 +105,7 @@ describe('boss verisi: evreler, zırh, hareket', () => {
 
   it('hareket türleri türe göre: hava boss\'unda dalış, gemide dönüş, kara boss\'unda atılma; her boss yana kayar', () => {
     for (const d of BOSSES) {
+      if (d.rooted) continue;
       const k = d.maneuver!.kinds;
       expect(k, d.id).toContain('slide');
       if (d.layer === 'air') expect(k, d.id).toContain('dive');
@@ -642,23 +645,90 @@ describe('boss hareketi', () => {
   it('hava boss\'u: yana kayar, dalış yapar ve geri çekilir; dz hiçbir kare bekleme çizgisinden uzaklaşma sınırını aşmaz; hız sürekli (kare başına sıçrama yok)', () => {
     const def = enemyById('gunship');
     const want = FIELD.maxDz + def.hold!;
-    const { log } = watch('gunship', 60 * 60);
+    const { w, log } = watch('gunship', 60 * 60);
     const dzMin = Math.min(...log.map((l) => l.z - want));
     const dzMax = Math.max(...log.map((l) => l.z - want));
-    expect(dzMin).toBeLessThanOrEqual(-def.maneuver!.dz! * 0.95); // dalış tepe noktasına varır
-    expect(dzMin).toBeGreaterThanOrEqual(-def.maneuver!.dz! - 1e-6);
+    // dalış oyuncunun yerine kadar iner, ötesine geçmez
+    const reach = want - (w.player.z - w.scroll);
+    expect(dzMin).toBeLessThanOrEqual(-reach + 0.5);
+    expect(dzMin).toBeGreaterThanOrEqual(-reach - 0.5);
     expect(dzMax).toBeLessThanOrEqual(1 + 1e-6); // geri çekilme (windup) <= 1
     expect(log.some((l) => l.kind === 'dive')).toBe(true);
     expect(log.some((l) => l.kind === 'slide')).toBe(true);
     expect(log.at(-1)!.kind).not.toBe('yok');
     const xs = log.map((l) => l.x);
     expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(5);
-    // süreklilik: yanal hız kare başına en çok 0,4 birim/sn değişir; z (atılma tepe hızı ~14 birim/sn) kare başına en çok 0,25 birim
+    // süreklilik: yanal hız kare başına en çok 0,4 birim/sn değişir; z (dalış tepe hızı ~23 birim/sn) kare başına en çok 0,42 birim
     for (let i = 2; i < log.length; i++) {
       expect(Math.abs(log[i]!.vx - log[i - 1]!.vx), `kare ${i}`).toBeLessThan(0.4);
-      expect(Math.abs(log[i]!.z - log[i - 1]!.z), `kare ${i}`).toBeLessThan(0.25);
+      expect(Math.abs(log[i]!.z - log[i - 1]!.z), `kare ${i}`).toBeLessThan(0.42);
     }
   });
+
+  for (const id of ['gunship', 'bomber', 'bomber_heavy', 'heavy_lifter', 'ace_fighter', 'water_bomber']) {
+    for (const stay of [true, false]) {
+      it(`${id}: dalış ${stay ? 'yerinde duran oyuncuya çarpar' : 'uyarıda yana çekilen oyuncuya değmez'}`, () => {
+        const { w, e } = holdWorld(id);
+        (w as unknown as { opts: { god?: boolean } }).opts.god = false;
+        const p = w.player;
+        let lock: number | undefined;
+        let hits = 0;
+        for (let i = 0; i < 60 * 40; i++) {
+          refill(e);
+          p.hp = p.maxHp;
+          const mv = e.mv!;
+          const dive = mv.kind === 'dive' || mv.kind === 'charge';
+          if (!dive && lock !== undefined) break;
+          if (dive) lock ??= mv.toX;
+          // kaçış: gerçek girdiyle yana (uçağın kendi hızıyla)
+          w.step(dive && !stay ? { ...idle, axisX: lock! > 0 ? -1 : 1 } : idle);
+          if (dive) hits += evs(w, 'playerHit').filter((x) => x.cause === 'contact').length;
+        }
+        expect(lock).toBeDefined();
+        if (stay) expect(hits).toBeGreaterThan(0);
+        else expect(hits).toBe(0);
+      });
+    }
+  }
+
+  for (const id of ['siege_tank', 'harvester', 'walker_fortress', 'tunnel_borer', 'feller']) {
+    it(`${id}: baskında oyuncuya sokulur, yaklaşırken susar, yakından ateş eder ve yerine döner`, () => {
+      const { w, e } = holdWorld(id);
+      // yapısız, ağaçsız açık arazi: baskın yolu hep serbest
+      (w as unknown as { groundFreeAt: () => boolean }).groundFreeAt = () => true;
+      let moved = 0;
+      let quiet = 0;
+      let close = 0;
+      let raids = 0;
+      let z0 = 0;
+      let on = false;
+      for (let i = 0; i < 60 * 60 && raids < 2; i++) {
+        refill(e);
+        w.player.hp = w.player.maxHp;
+        const mv = e.mv!;
+        if (mv.kind === 'charge' && !on) z0 = e.z;
+        if (mv.kind !== 'charge' && on) {
+          raids++;
+          expect(Math.abs(e.z - z0)).toBeLessThan(0.6);
+        }
+        const before = on;
+        on = mv.kind === 'charge';
+        const at = (mv.wind ?? 0) + (mv.lunge ?? 0);
+        const t = mv.t;
+        w.step(idle);
+        if (!on || !before) continue;
+        moved = Math.max(moved, z0 - e.z);
+        const shots = evs(w, 'enemyFire').filter((x) => x.uid === e.uid).length + evs(w, 'bossWarn').filter((x) => x.uid === e.uid && x.kind === 'weapon').length;
+        // ilk karelerde görünen, uyarıdan önce namluya sürülmüş mermidir
+        if (t < at - 0.05) quiet += t > 0.1 ? shots : 0;
+        else close += shots;
+      }
+      expect(raids).toBeGreaterThan(0);
+      expect(moved).toBeGreaterThan(8);
+      expect(quiet).toBe(0);
+      expect(close).toBeGreaterThan(0);
+    });
+  }
 
   it('dalış ve atılma öncesi bossWarn (uyarı = geri çekilme süresi), dalışta x oyuncunun uyarı anındaki x\'ine kilitlenir', () => {
     const { w, e } = holdWorld('bomber');

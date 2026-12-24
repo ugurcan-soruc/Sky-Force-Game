@@ -185,16 +185,6 @@
           "text": "Komutanım, gövde zorlanıyor. Adaya uğrayalım, akşam kaçmaz!"
         }
       ]
-    },
-    {
-      "on": "noDamageBroken",
-      "optional": true,
-      "lines": [
-        {
-          "who": "koca",
-          "text": "Yara izleri yiğidin nişanesidir komutanım. Akşam ışığında daha da güzel görünür!"
-        }
-      ]
     }
   ],
   "win": [

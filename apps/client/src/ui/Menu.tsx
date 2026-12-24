@@ -1,4 +1,4 @@
-import { AIRCRAFT, aircraftById, mapById } from '@gokpence/shared';
+import { AIRCRAFT, TIER_NAMES, TIERS, aircraftById, mapById, previousTier } from '@gokpence/shared';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { isUnlockAll } from '../dev/dev';
@@ -18,8 +18,10 @@ export function Menu({ c }: { c: Controller }) {
   const idx = AIRCRAFT.findIndex((a) => a.id === aircraftId);
   const p = store.profile;
   // görev düğmesi: ilerlemedeki sıradaki harita (temizlenmemiş ilk; hepsi temizse sonuncusu)
-  const mapId = c.nextMapId();
   const tier = useUi((s) => s.tier);
+  const tierMap = c.menuMap(tier);
+  const mapId = tierMap ?? c.nextMapId();
+  const prevTier = previousTier(tier);
   const best = p.bestScore[tier][mapId] ?? 0;
 
   const cycle = (dir: number) => {
@@ -77,10 +79,30 @@ export function Menu({ c }: { c: Controller }) {
         }}
       >
         <AircraftCard c={c} id={ac.id} onPrev={() => cycle(-1)} onNext={() => cycle(1)} />
-        <motion.button className="btn primary" variants={item} whileTap={{ scale: 0.97 }} disabled={!canFly} onClick={() => c.startMission(mapId)}>
-          <span>{canFly ? 'GÖREVE BAŞLA' : 'KİLİTLİ'}</span>
-          <small>{`${mapId} ${mapById(mapId).name.toLocaleUpperCase('tr')}`}</small>
-        </motion.button>
+        <motion.div className="go-row" variants={item}>
+          <button
+            className={`tier-cycle tier-${tier} interactive`}
+            onClick={() => c.cycleTier()}
+            aria-label={`Zorluk: ${TIER_NAMES[tier]}. Değiştirmek için dokun`}
+          >
+            <small>ZORLUK</small>
+            <span>{TIER_NAMES[tier].toLocaleUpperCase('tr')}</span>
+            <span className="tier-pips" aria-hidden="true">
+              {TIERS.map((x, k) => (
+                <i key={x} className={k <= TIERS.indexOf(tier) ? 'on' : ''} />
+              ))}
+            </span>
+          </button>
+          <button className="btn primary" disabled={!canFly || !tierMap} onClick={() => c.startMission(mapId, tier)}>
+            <span>{canFly && tierMap ? 'GÖREVE BAŞLA' : 'KİLİTLİ'}</span>
+            <small>{`${mapId} ${mapById(mapId).name.toLocaleUpperCase('tr')}`}</small>
+          </button>
+        </motion.div>
+        {!tierMap && prevTier && (
+          <div className="tier-lock">
+            {TIER_NAMES[tier]} için bir haritanın bütün madalyalarını {TIER_NAMES[prevTier]} kademesinde topla.
+          </div>
+        )}
         <div className="btn-row">
           <motion.button ref={hangarBtn} className="btn" variants={item} whileTap={{ scale: 0.97 }} onClick={() => c.openScreen('hangar')}>
             <span>HANGAR</span>

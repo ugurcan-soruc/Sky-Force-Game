@@ -183,16 +183,6 @@
           "text": "Komutanım, uçak ölmek üzere! Adaya inin, lütfen!"
         }
       ]
-    },
-    {
-      "on": "noDamageBroken",
-      "optional": true,
-      "lines": [
-        {
-          "who": "koca",
-          "text": "Fırtına iz bırakır komutanım. Yara izleri yiğidin nişanesidir."
-        }
-      ]
     }
   ],
   "win": [

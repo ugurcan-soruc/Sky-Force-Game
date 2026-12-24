@@ -1,7 +1,7 @@
 // Boşluk doldurma: ekranda canlı düşman olmayan ve SINIR saniyeden uzun her aralığa haritanın KENDİ hava dalgalarını dağıtır
 // (ölçüt ve pilotlar: packages/shared/test/gap.helpers.ts). Düşman eklenmez: kalabalık dalga bölünür (ör. 5 -> 3+2) ya da üst üste
 // binen dalgalardan biri boşluğa kaydırılır; haritadaki toplam adet ve tür dağılımı aynı kalır.
-// Yerinde kalanlar: kara/deniz birimleri, yapılar, boss'lar, üst kademeye ayrılmış gruplar. Garantili düşürme taşıyan ya da türünü
+// Yerinde kalanlar: kara/deniz birimleri, teleferik kabinleri (halat haritaya sabit), yapılar, boss'lar, üst kademeye ayrılmış gruplar. Garantili düşürme taşıyan ya da türünü
 // ilk kez gösteren (telsiz: firstSight) dalganın asıl parçası yerinden en çok NUDGE birim oynar.
 // Yöntem: her dalganın ekranda göründüğü aralık tek başına benzetilerek ölçülür, en az değişiklikle (az taşıma, az bölme) boşlukları
 // kapatan dağılım aranır, sonuç gerçek koşularla (RUNS) doğrulanır; kalan boşluk varsa orası sıkılaştırılıp yeniden aranır.
@@ -46,7 +46,7 @@ const PATTERNS = { swarm: ['line', 'v', 'snake', 'stagger', 'pair'], pass: ['pai
 
 /** Harita kurallarının (maps.test.ts, encounter_load.test.ts, tuning.test.ts) ihlal sayısı, kural başına. Dağıtma hiçbirini artırmamalı; haritada zaten olan sayılmaz. */
 function violations(sp, map, dens) {
-  const v = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+  const v = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
   for (let i = 2; i < sp.length; i++) {
     const [a, b, c] = [sp[i - 2], sp[i - 1], sp[i]];
     if (a.enemy === b.enemy && b.enemy === c.enemy && a.pattern === b.pattern && b.pattern === c.pattern) v[0]++;
@@ -92,6 +92,9 @@ function violations(sp, map, dens) {
   }
   v[7] = trio ? 0 : 1;
   v[8] = mix ? 0 : 1;
+  // Normal'de ilk boss'a kadar iki dalga arası en çok 33 birim (tuning.test.ts)
+  const nb = sp.filter((s) => !s.tier);
+  for (let i = 0; i < nb.length && !def(nb[i]).boss; i++) v[10] += Math.max(0, nb[i].at - (i ? nb[i - 1].at : 0) - 33);
   // açılış hafif: ilk %20'de helikopter yok
   v[9] = air.filter((s) => s.at < map.length * 0.2 && def(s).behavior === 'hover').length;
   return v;
@@ -155,7 +158,7 @@ function search(map, head, start, tight, round) {
   head.forEach((s, i) => {
     if (!s.tier) first[s.enemy] ??= i;
   });
-  const movable = head.map((s, i) => i).filter((i) => isAir(head[i]) && !head[i].tier);
+  const movable = head.map((s, i) => i).filter((i) => isAir(head[i]) && PATTERNS[def(head[i]).behavior] && !head[i].tier);
   /** boss öncesi son üç kayıttaki öncü gemiler/kara birimleri orada kalır */
   const lead = (l) => l.slice(-4, -1).filter((s) => def(s).layer !== 'air').length;
   const lead0 = lead(head);

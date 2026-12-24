@@ -213,6 +213,7 @@ export const RAM_DAMAGE: Readonly<Record<string, number>> = {
   interceptor: 2,
   old_fighter: 2,
   crop_duster: 2,
+  fire_plane: 2,
   helicopter: 1.5,
   tiltrotor: 1.5,
 };
@@ -298,7 +299,7 @@ export const MAM_L_COUNT = 2;
 export const MAM_L_SPEED = 0.9;
 export const MAM_L_BOSS = 0.03;
 /** TB2'nin önceliklediği zırhlı kara araçları (düşman kimlikleri) */
-export const ARMORED_VEHICLES: readonly string[] = ['tank', 'apc', 'rocket_truck', 'artillery', 'spaa', 'sam_site', 'aa_gun'];
+export const ARMORED_VEHICLES: readonly string[] = ['tank', 'apc', 'rocket_truck', 'artillery', 'spaa', 'sam_site', 'aa_gun', 'logging_truck', 'excavator', 'tunnel_gun'];
 /** TB3 İHA-122: işaretleme süresi (sn; küme merkezleri), füze sayısı, hız oranı (süpersonik; ~0,45 sn'de varır), alan yarıçapı (düşman gövde kenarına kadar), boss payı */
 export const IHA122_COOLDOWN = 30;
 export const IHA122_MARK = 0.4;

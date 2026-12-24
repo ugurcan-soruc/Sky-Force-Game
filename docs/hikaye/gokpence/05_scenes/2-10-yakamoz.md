@@ -165,8 +165,6 @@ Durum: **Claude yazdı, kullanıcının üslubuyla; kullanıcı onayladı (2026-
 -Ece: Kristaller burada en büyük hâlinde. Öz bu suları üç yıldır besliyor.
 - `lowHp` · **Kurtarma:**
 -Kurtarma: Komutanım, uçağınız zorlanıyor! Kurtarma sizi bekler, siz adaya uğrayın!
-- `noDamageBroken` · **Koca:**
--Koca: Yara izleri yiğidin nişanesidir komutanım. Bugünkünü hep hatırlayacağız!
 
 ## Görev sonu raporu
 

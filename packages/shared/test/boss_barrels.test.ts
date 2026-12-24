@@ -27,7 +27,8 @@ const BOSSES = ENEMIES.filter((d) => d.boss);
 /** namludan çıkan (yönlü) desenler: bir parçaya bağlı olmalı (çekirdek fazı silahı hariç) */
 const DIRECTIONAL = new Set(['aimed', 'burst', 'fan', 'sweep', 'flank', 'spiral', 'homing']);
 const WEAPON_COUNT: Record<string, number> = { frigate: 11, destroyer: 15, gunship: 9, bomber: 11, bomber_heavy: 15, siege_tank: 10, sub_boss: 10,
-  heavy_lifter: 10, harvester: 10, howitzer_base: 11, substation: 10, ace_fighter: 11, walker_fortress: 11 };
+  heavy_lifter: 10, harvester: 10, howitzer_base: 11, substation: 10, ace_fighter: 11, walker_fortress: 11,
+  tunnel_borer: 10, water_bomber: 11, feller: 10, cable_station: 12, dam_keeper: 11 };
 
 const bound = (w: WeaponDef): boolean => w.part !== undefined || w.parts !== undefined;
 

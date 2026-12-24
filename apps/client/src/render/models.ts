@@ -3,6 +3,8 @@ import type { AssetContainer } from '@babylonjs/core/assetContainer';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader';
 import type { Material } from '@babylonjs/core/Materials/material';
+import type { UniformBuffer } from '@babylonjs/core/Materials/uniformBuffer';
+import { MaterialPluginBase } from '@babylonjs/core/Materials/materialPluginBase';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
@@ -831,6 +833,8 @@ const GROUND_IDS = new Set([
   'tank', 'aa_gun', 'bunker', 'radar', 'depot', 'siege_tank', 'sam_site', 'rocket_truck',
   // Bölüm 3 ve ek kara hedefleri (data/enemies.json layer: ground)
   'apc', 'artillery', 'spaa', 'pylon', 'transformer', 'harvester', 'howitzer_base', 'substation', 'walker_fortress',
+  // Bölüm 4 kara hedefleri (data/enemies.json layer: ground)
+  'logging_truck', 'excavator', 'tunnel_gun', 'turbine_house', 'tunnel_borer', 'feller', 'cable_station', 'dam_keeper',
 ]);
 
 export interface EnemyModel {
@@ -1247,7 +1251,53 @@ export type DecorKind =
   | 'juniper'
   | 'fruitTree'
   | 'tamarisk'
-  | 'steppeShrub';
+  | 'steppeShrub'
+  // Karadeniz (Bölüm 4; dekor_karadeniz.py): ladin, kayın, kızılağaç, fındık, ormangülü ve yer yapıları (shared ForestPropKind)
+  | 'spruce'
+  | 'beech'
+  | 'alder'
+  | 'hazel'
+  | 'rhododendron'
+  | 'yayla_house'
+  | 'serender'
+  | 'monastery'
+  | 'dam_wall'
+  | 'cable_pylon'
+  | 'mine_tower'
+  | 'tea_factory'
+  // Bölüm 4 gerçek yer işaretleri (dekor_karadeniz_yer.py; shared ForestLandmarkKind)
+  | 'mine_adit'
+  | 'coal_cart'
+  | 'coal_pier'
+  | 'tea_hill'
+  | 'tea_harvest'
+  | 'tea_cableway'
+  | 'tunnel_portal'
+  | 'viaduct'
+  | 'hazel_harvest'
+  | 'paraglider'
+  | 'twin_mosque'
+  | 'lake_pier'
+  | 'aqueduct'
+  | 'log_pile'
+  | 'fire_tower'
+  | 'switchyard'
+  | 'tunnel_ridge'
+  | 'tunnel_ridge_end'
+  | 'road_cut'
+  | 'dam_rockfill'
+  | 'dam_arch'
+  | 'cable_wreck'
+  | 'yayla_herd'
+  // üs çevresi (dekor_cevre.py; bkz. shared BASE_RING)
+  | 'ruinCoast'
+  | 'ruinIslands'
+  | 'ruinSteppe'
+  | 'ruinForest'
+  | 'outpostCoast'
+  | 'outpostIslands'
+  | 'outpostSteppe'
+  | 'outpostForest';
 /** Kodla çizilen yer tutucusu olan türler. Diğerleri yalnızca modeli eklenince haritada görünür. */
 /** Bu türe manifest'ten (kullanıcının eklediği) model var mı */
 export const hasCustomDecor = (kind: DecorKind): boolean => (decorManifest[kind]?.length ?? 0) > 0;
@@ -1288,7 +1338,7 @@ const DECOR_FIT: Record<DecorKind, { height?: number; length?: number }> = {
   baseTile: { length: 4 },
   helipad: { length: 4.4 },
   chimney: { height: 3.6 },
-  caravanserai: { length: 11 },
+  caravanserai: { length: 20 },
   // köprü: en uzun yatay kenar bridge öğesinin boyuna (w) ölçeklenir (yerleşimde s = w / BRIDGE_ARCH_LEN)
   bridge_arch: { length: BRIDGE_ARCH_LEN },
   poplar: { height: 4.2 },
@@ -1305,6 +1355,52 @@ const DECOR_FIT: Record<DecorKind, { height?: number; length?: number }> = {
   fruitTree: { height: 1.9 },
   tamarisk: { height: 1.1 },
   steppeShrub: { height: 0.35 },
+  spruce: { height: 3.8 },
+  beech: { height: 2.9 },
+  alder: { height: 2.6 },
+  hazel: { height: 1.4 },
+  rhododendron: { height: 0.6 },
+  // taban ölçüleri shared terrain.ts PROP_HALF ile aynı
+  yayla_house: { length: 3.4 },
+  serender: { length: 2.4 },
+  monastery: { length: 13 },
+  dam_wall: { length: 18 },
+  // teleferik: kablo boyu direk aralığıdır (haritada 12 birimde bir), hat kesintisiz görünür
+  cable_pylon: { length: 12 },
+  mine_tower: { length: 8 },
+  tea_factory: { length: 8 },
+  mine_adit: { length: 14 },
+  coal_cart: { length: 6.5 },
+  coal_pier: { length: 12 },
+  tea_hill: { length: 13 },
+  tea_harvest: { length: 4.2 },
+  tea_cableway: { length: 9 },
+  tunnel_portal: { length: 13 },
+  viaduct: { length: 12.1 },
+  hazel_harvest: { length: 6 },
+  paraglider: { length: 2.8 },
+  twin_mosque: { length: 6.5 },
+  lake_pier: { length: 5.5 },
+  aqueduct: { length: 13 },
+  log_pile: { length: 4 },
+  fire_tower: { length: 4 },
+  switchyard: { length: 7 },
+  // 36 m = 12 birim: viyadükle aynı ölçek, 12 birimde bir dizilir
+  tunnel_ridge: { length: 52 / 3 },
+  tunnel_ridge_end: { length: 52 / 3 },
+  road_cut: { length: 16 },
+  dam_rockfill: { length: 20 },
+  dam_arch: { length: 22 },
+  cable_wreck: { length: 10 },
+  yayla_herd: { length: 5.5 },
+  ruinCoast: { length: 5 },
+  ruinIslands: { length: 5 },
+  ruinSteppe: { length: 5 },
+  ruinForest: { length: 5 },
+  outpostCoast: { length: 4.5 },
+  outpostIslands: { length: 4.5 },
+  outpostSteppe: { length: 4.5 },
+  outpostForest: { length: 4.5 },
 };
 
 const natureMats = new Map<number, StandardMaterial>();
@@ -1422,6 +1518,101 @@ async function textureLuminance(tex: BaseTexture): Promise<number | null> {
   }
 }
 
+/** Pişirilen köşe renkli dekorun (kaya, dağ) öz ışığı: emissive köşe rengiyle çarpılır, gölgeli yanlar kararmaz ama tek renge de boyanmaz. */
+class VertexGlowPlugin extends MaterialPluginBase {
+  constructor(material: PBRMaterial) {
+    // katsayı malzemenin metadata'sında: taban kurucu `getCustomCode`u alt sınıf alanları atanmadan çağırır
+    super(material, 'VertexGlow', 210, undefined, true, true);
+  }
+  override getClassName(): string {
+    return 'VertexGlowPlugin';
+  }
+  override getCustomCode(type: string): Record<string, string> | null {
+    if (type !== 'fragment') return null;
+    return { CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION: `#if defined(VERTEXCOLOR) || defined(INSTANCESCOLOR)\nfinalEmissive += vColor.rgb * ${Number(this._material.metadata?.vertexGlow ?? 0).toFixed(4)};\n#endif` };
+  }
+}
+
+/** Haritanın dekor görünümü (setDecorLook): yaprak rengi ve yukarı bakan yüzeylere kar. Uniform olduğu için harita değişince malzeme yeniden derlenmez. */
+const decorLook = { snow: 0, leaf: [1, 1, 1] as readonly number[], hill: [0, 0, 0, 0] as readonly number[] };
+/** `hill`: tepe ve dağ modellerinin otu haritanın ot rengine döner (doğrusal rgb, w = pay) */
+export function setDecorLook(l: { snow: number; leaf: readonly number[]; hill: readonly number[] }): void {
+  Object.assign(decorLook, { snow: l.snow, leaf: l.leaf, hill: l.hill });
+}
+/** yaprağını renklendirme payı: geniş yapraklı ağaç tam, ladin (her mevsim yeşil) az */
+const leafShare = (name: string): number => (/_(kizilagac|kayin|findik|ormangulu)_(koyu|acik)/.test(name) ? 1 : /_ladin_(koyu|acik)/.test(name) ? 0.3 : 0);
+
+/**
+ * Otoyol modellerinde asfaltı işaretler (köşe rengi alfası 0): karda araç geçen şerit temiz kalır, kar banket ve refüjde birikir.
+ * Şeritler dekor_karadeniz_yer.py `_yolserit`: iki yönde x = ±(1,9..9,3), yukarı bakan ve gri köşeler.
+ */
+function markAsphalt(m: Mesh): void {
+  if (!m.material || /etek/.test(m.material.name)) return;
+  const p = m.getVerticesData('position');
+  const n = m.getVerticesData('normal');
+  const c = m.getVerticesData('color');
+  if (!p || !n || !c) return;
+  const count = p.length / 3;
+  const st = c.length / count;
+  const out = new Float32Array(count * 4);
+  for (let i = 0; i < count; i++) {
+    const r = c[i * st]!;
+    const g = c[i * st + 1]!;
+    const b = c[i * st + 2]!;
+    const x = Math.abs(p[i * 3]!);
+    const road = x > 1.85 && x < 9.35 && n[i * 3 + 1]! > 0.9 && Math.max(r, g, b) - Math.min(r, g, b) < 0.3;
+    out.set([r, g, b, road ? 0 : 1], i * 4);
+  }
+  m.setVerticesData('color', out, false, 4);
+  m.hasVertexAlpha = false;
+}
+
+class DecorLookPlugin extends MaterialPluginBase {
+  constructor(material: PBRMaterial) {
+    super(material, 'DecorLook', 220, undefined, true, true);
+  }
+  override getClassName(): string {
+    return 'DecorLookPlugin';
+  }
+  override getUniforms(): { ubo: { name: string; size: number; type: string }[]; fragment: string } {
+    return { ubo: [{ name: 'gkLook', size: 4, type: 'vec4' }, { name: 'gkHill', size: 4, type: 'vec4' }], fragment: 'uniform vec4 gkLook;\nuniform vec4 gkHill;' };
+  }
+  override bindForSubMesh(ubo: UniformBuffer): void {
+    const k = Number(this._material.metadata?.leafShare ?? 0);
+    // kışın orman gülü çiçek açmaz: mor çiçek koyu yeşile döner
+    const l = decorLook.snow > 0 && /ormangulu_acik/.test(this._material.name) ? [0.22, 1.1, 0.25] : decorLook.leaf;
+    const h = decorLook.hill;
+    ubo.updateFloat4('gkLook', 1 + (l[0]! - 1) * k, 1 + (l[1]! - 1) * k, 1 + (l[2]! - 1) * k, decorLook.snow);
+    ubo.updateFloat4('gkHill', h[0]!, h[1]!, h[2]!, /dk_dogal/.test(this._material.name) ? h[3]! : 0);
+  }
+  override getCustomCode(type: string): Record<string, string> | null {
+    // opak malzemede Babylon köşe alfasını geçirmez; asfalt işareti (markAsphalt) için elle geçirilir
+    if (type === 'vertex') return { CUSTOM_VERTEX_MAIN_END: '#if defined(VERTEXCOLOR) && !defined(VERTEXALPHA) && !defined(INSTANCESCOLOR)\nvColor.a = color.a;\n#endif' };
+    if (type !== 'fragment') return null;
+    return {
+      CUSTOM_FRAGMENT_DEFINITIONS: `#ifndef GK_SNOW
+#define GK_SNOW
+float gkSnow(vec3 n, vec3 p) {
+  float w = sin(p.x * 3.1 + sin(p.z * 2.3) * 1.7) * sin(p.z * 3.7 + sin(p.x * 1.9) * 1.3);
+  return smoothstep(0.35, 0.8, abs(n.y) + w * 0.16);
+}
+#endif`,
+      CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION: `float gkS = gkLook.w * gkSnow(vNormalW, vPositionW) * 0.88;
+#if defined(VERTEXCOLOR) && !defined(VERTEXALPHA) && !defined(INSTANCESCOLOR)
+gkS *= smoothstep(0.3, 0.9, vColor.a);
+#endif
+vec3 gkA = max(surfaceAlbedo, vec3(0.02));
+float gkG = gkHill.w * smoothstep(0.02, 0.25, (gkA.g - max(gkA.r, gkA.b)) / gkA.g);
+vec3 gkT = mix(vec3(1.0), gkHill.rgb * (dot(gkA, vec3(0.3, 0.59, 0.11)) / max(dot(gkHill.rgb, vec3(0.3, 0.59, 0.11)), 0.01)) / gkA, gkG);
+finalDiffuse *= gkT;
+finalEmissive *= gkT;
+gkA = max(gkA * gkT, vec3(0.02));
+finalDiffuse = mix(finalDiffuse * gkLook.rgb, finalDiffuse / gkA * vec3(0.7, 0.75, 0.82), gkS);
+finalEmissive = mix(finalEmissive * gkLook.rgb, vec3(0.2, 0.22, 0.25), gkS);`,
+    };
+  }
+}
+
 /**
  * GLB dekorun kendi PBR malzemesi ortam dokusu olmadan (yalnızca güneş + gök ışığı) tepeden çok koyu
  * pişiyordu. Metalikliği kapat, dokuyu ölçüp model başına tek kazançla hedef parlaklığa çek ve
@@ -1479,8 +1670,20 @@ async function brightenDecorVariant(meshes: Mesh[], light = 1, live = false): Pr
     mat.indexOfRefraction = 1.5;
     mat.roughness = Math.max(mat.roughness ?? 1, 0.75);
     const leafy = LEAFY.test(mat.name);
+    mat.metadata.leafShare = leafShare(mat.name);
+    new DecorLookPlugin(mat);
     // canlı LOD'da köşe renkli malzemenin emissive'i yok: pişmiş hâldeki emissive payı kadar açılır
-    const g = (leafy ? gLeaf : gSolid) * light * (vcol.has(mat) ? DECOR_LIGHT.liveVcolBoost : 1);
+    const g = (leafy ? gLeaf : gSolid) * light * (vcol.has(mat) && live ? DECOR_LIGHT.liveVcolBoost : 1);
+    if (vcol.has(mat) && !live) {
+      // eteği saydamlaşan kaya/dağ: kendi arka yüzleri öne çıkmasın diye derinlik de yazılır
+      if (mat.needAlphaBlending() || /etek/.test(mat.name)) {
+        mat.transparencyMode = PBRMaterial.PBRMATERIAL_ALPHABLEND;
+        mat.forceDepthWrite = true;
+        for (const m of meshes) if (m.material === mat) m.hasVertexAlpha = true;
+      }
+      mat.metadata.vertexGlow = L.solidEmissive * g;
+      new VertexGlowPlugin(mat);
+    }
     const tint = leafy ? L.leafTint : [1, 1, 1];
     const c = new Color3(mat.albedoColor.r * tint[0]! * g, mat.albedoColor.g * tint[1]! * g, mat.albedoColor.b * tint[2]! * g);
     mat.albedoColor = c;
@@ -1589,6 +1792,7 @@ export async function loadDecorVariants(scene: Scene, lod?: readonly DecorKind[]
               }
               for (const n of c.transformNodes) n.dispose();
               for (const m of c.meshes) if (!meshes.includes(m as Mesh)) m.dispose();
+              if (/road_cut|viaduct|tunnel_portal/.test(src.url)) for (const m of meshes) markAsphalt(m);
               // boyutla ve tabana oturt
               let min = new Vector3(Infinity, Infinity, Infinity);
               let max = new Vector3(-Infinity, -Infinity, -Infinity);

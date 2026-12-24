@@ -1,5 +1,5 @@
 import { CHAPTERS, ECONOMY } from './data';
-import type { Profile } from './profile';
+import type { Profile, Tier } from './profile';
 import type { RunResult } from './sim/world';
 
 /** Haritanın kampanyadaki sırası (1-1 → 0). Bilinmeyen harita 0 sayılır. */
@@ -8,14 +8,16 @@ export function mapIndex(mapId: string): number {
   return Math.max(0, all.indexOf(mapId));
 }
 
-/** Haritaya göre Öz düşüş çarpanı: her harita tabana %3 ekler (doğrusal). */
-export function dropMultiplier(mapId: string): number {
-  return 1 + mapIndex(mapId) * ECONOMY.dropGrowthPerMap;
+/** Bir görevde kazanılması beklenen Öz (data/economy.json missionOz): bölüm, haritanın sırası ve kademeye göre. */
+export function missionOz(mapId: string, tier: Tier = 'normal'): number {
+  const m = ECONOMY.missionOz;
+  const i = mapIndex(mapId);
+  return m.first + ((m.last - m.first) * (i % 10)) / 9 + Math.floor(i / 10) * m.perChapter + m.tierBonus[tier];
 }
 
-/** Bir düşmanın düşürdüğü toplam Öz (puanıyla orantılı, en az 1). */
-export function ozDropValue(enemyScore: number, mapId: string): number {
-  return Math.max(1, Math.round(enemyScore * ECONOMY.ozPerPoint * dropMultiplier(mapId)));
+/** Düşman puanı başına Öz: görev hedefi haritadaki toplam düşman puanına bölünür, düşman sayısı kazancı değiştirmez. */
+export function ozPerScore(mapId: string, tier: Tier, totalScore: number): number {
+  return totalScore > 0 ? (missionOz(mapId, tier) * ECONOMY.missionOz.dropMargin) / totalScore : 0;
 }
 
 /** `level` → `level + 1` için gereken XP. */

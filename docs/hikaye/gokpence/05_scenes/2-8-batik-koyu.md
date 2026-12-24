@@ -124,7 +124,7 @@ Durum: **Claude yazdı, kullanıcının üslubuyla; kullanıcı onayladı (2026-
 - **Kontrol:** Görev başarılı.
 -Kontrol: Görünürde düşman birliği yok. Denizaltılar battı, düğüm koptu. Fuu... Görev başarılı. Halkanın ortasına giden bütün kapılar açık.
 - **Koca:** Eve çağırıyor.
--Koca: Hadi komutanım, eve dönelim. Bu akşam çorba benden!
+-Koca: Hadi komutanım, eve dönelim. Bu akşam sardalya benden!
 - **Çaylak:** Mezarlığa veda ediyor.
 -Çaylak: Hoşça kalın gemiler... Rahat uyuyun...
 - **Ece:** Kısa.
@@ -143,8 +143,6 @@ Durum: **Claude yazdı, kullanıcının üslubuyla; kullanıcı onayladı (2026-
 -Ece: Bu kristaller çok eski. Öz burada üç yıldır büyüyor.
 - `lowHp` · **Koca:**
 -Koca: Komutanım, gövde zorlanıyor. Bir adaya uğrayalım, mezarlık bizi beklesin!
-- `noDamageBroken` · **Koca:**
--Koca: Yara izleri yiğidin nişanesidir komutanım. Gemiler de böyle anlatır hikâyesini.
 
 ## Görev sonu raporu
 
@@ -169,7 +167,7 @@ Durum: **Claude yazdı, kullanıcının üslubuyla; kullanıcı onayladı (2026-
 > **KOCA:** Uyursun çaylak, ben uyandırırım. Yarın yine gideriz!
 
 ## Ara anlatım: Eşik
-> O akşam Koca çorbayı pişirdi, herkese dağıttı, sonra kendi tabağını almadan hangarın kapısına çıktı.
+> O akşam Koca sardalyaları ızgarada çevirdi, herkese dağıttı, sonra kendi tabağını almadan hangarın kapısına çıktı.
 > Ece de oradaydı. Eşiğe oturmuş, karanlık denize bakıyordu. Koca bir şey sormadan yanına oturdu.
 > "Ben onu oraya götürdüm Koca," dedi Ece. "Fırtına çıktığında kaptan geri dönelim dedi. Ben hayır dedim. Sonra gemi battı, örnekler suya karıştı. Kimse ölmedi, ama her şey oradan başladı."
 > Koca uzun süre sustu. Sonra Ece'nin omzuna koca elini koydu.

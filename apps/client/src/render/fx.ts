@@ -14,8 +14,9 @@ import type { Scene } from '@babylonjs/core/scene';
 import { ENEMY_BULLET_LIFE, type AbilityMunition, type Bullet } from '@gokpence/shared';
 import { buildMergedGlb } from './models';
 import { DEFAULT_PALETTE, hexToRgb, shotHalo, type RGB } from './palette';
+import { ShotSprites, SPRITE, type SpriteKind } from './shotSprites';
 import { BAKE_LAYER } from './terrain';
-import { radialTexture, type FxTextures } from './textures';
+import type { FxTextures } from './textures';
 
 /** Mermiler (thin instance), patlamalar, kıvılcımlar, şok halkası, anlık ışık. */
 
@@ -33,11 +34,11 @@ function colorMesh(m: Mesh, r: number, g: number, b: number): Mesh {
 }
 
 /**
- * Oyuncu roket/füze konturu: yeşil, ekranda sabit piksel kalınlıkta. Dünya birimi kalınlık her karede kameradan
+ * Oyuncu roket/füze konturu: koyu lacivert, ekranda sabit piksel kalınlıkta. Dünya birimi kalınlık her karede kameradan
  * hesaplanır (renderer → PlayerBullets.setOutlineWidth); buradaki değer yalnız ilk kare içindir.
  * Thin instance ağında tek ek çizim çağrısı (OutlineRenderer THIN_INSTANCES destekler).
  */
-const PLAYER_SHOT_OUTLINE_COLOR = new Color3(0.25, 1, 0.4);
+const PLAYER_SHOT_OUTLINE_COLOR = new Color3(0.015, 0.05, 0.12);
 const PLAYER_SHOT_OUTLINE_W0 = 0.12;
 
 /** yetenek mühimmatı konturu: koyu; beyaz tuz üstünde açık gri gövde kontursuz kayboluyordu */
@@ -72,17 +73,11 @@ function buildRocketMesh(scene: Scene): Mesh {
   finV.bakeCurrentTransformIntoVertices();
   parts.push(colorMesh(finV, 0.22, 0.26, 0.32));
 
-  const flame = MeshBuilder.CreateCylinder('rFlame', { diameterTop: 0.16, diameterBottom: 0, height: 0.55, tessellation: 8 }, scene);
-  flame.rotation.x = Math.PI / 2;
-  flame.position.z = -0.72;
-  flame.bakeCurrentTransformIntoVertices();
-  parts.push(colorMesh(flame, 1, 0.62, 0.15));
-
   const merged = Mesh.MergeMeshes(parts, true, true)!;
   merged.name = 'pRocket';
   const mat = new StandardMaterial('pRocketMat', scene);
   mat.diffuseColor = Color3.White();
-  mat.emissiveColor = new Color3(0.55, 0.48, 0.38);
+  mat.emissiveColor = new Color3(1, 1, 1);
   mat.disableLighting = true;
   merged.material = mat;
   outlineShot(merged);
@@ -105,22 +100,6 @@ function buildPowerGlowMesh(scene: Scene): Mesh {
   mat.alphaMode = Constants.ALPHA_ADD;
   m.material = mat;
   return m;
-}
-
-/** Kanat topu mermisi: küçük, ince, soluk mavi-gri kurşun (ana mermiden ayırt edilsin). +z'ye bakar, boy ~0.42. */
-function buildWingGunMesh(scene: Scene): Mesh {
-  const body = MeshBuilder.CreateCylinder('wgBody', { diameter: 0.05, height: 0.42, tessellation: 6 }, scene);
-  body.rotation.x = Math.PI / 2;
-  body.bakeCurrentTransformIntoVertices();
-  const merged = colorMesh(body, 0.62, 0.7, 0.8);
-  merged.name = 'pWingGun';
-  const mat = new StandardMaterial('pWingGunMat', scene);
-  mat.diffuseColor = Color3.White();
-  mat.emissiveColor = new Color3(0.3, 0.34, 0.4);
-  mat.disableLighting = true;
-  mat.alpha = 0.75;
-  merged.material = mat;
-  return merged;
 }
 
 /**
@@ -171,7 +150,7 @@ function buildGlideMesh(scene: Scene): Mesh {
   merged.name = 'pGlide';
   const mat = new StandardMaterial('pGlideMat', scene);
   mat.diffuseColor = Color3.White();
-  mat.emissiveColor = new Color3(0.55, 0.5, 0.45);
+  mat.emissiveColor = new Color3(1.35, 1.35, 1.4);
   mat.disableLighting = true;
   merged.material = mat;
   outlineShot(merged);
@@ -334,19 +313,6 @@ function buildEnemyMissileMesh(scene: Scene): Mesh {
   return merged;
 }
 
-/** Halka/spiral mermisi (flak): küçük yuvarlak küre + iki dik hale halkası (dönüşüyle titreşir) + zemin halesi. */
-function buildFlakMesh(scene: Scene): Mesh {
-  const p = new ShotParts();
-  p.add(MeshBuilder.CreateSphere('eFlakCore', { diameter: 0.38, segments: 8 }, scene), HOT_WHITE);
-  p.add(MeshBuilder.CreateSphere('eFlakHalo', { diameter: 0.58, segments: 8 }, scene), [0.1, 0.03, 0], 0.8);
-  p.add(MeshBuilder.CreateTorus('eFlakRingA', { diameter: 0.78, thickness: 0.1, tessellation: 16 }, scene), [0.2, 0.08, 0], 1);
-  const ringB = MeshBuilder.CreateTorus('eFlakRingB', { diameter: 0.78, thickness: 0.1, tessellation: 16 }, scene);
-  ringB.rotation.x = Math.PI / 2;
-  ringB.bakeCurrentTransformIntoVertices();
-  p.add(ringB, [0.2, 0.08, 0], 1);
-  return p.finish('eFlak', scene, 1);
-}
-
 /** Güdümlü füzenin kuyruk lambası: yanıp sönen beyaz-kırmızı küre (kuyruk ucunda, mermi yönüyle döner). */
 function buildMissileLampMesh(scene: Scene): Mesh {
   const m = MeshBuilder.CreateSphere('eLamp', { diameter: 0.42 * ENEMY_MISSILE_SCALE, segments: 6 }, scene);
@@ -361,14 +327,6 @@ function buildMissileLampMesh(scene: Scene): Mesh {
   const i = shotMats.indexOf(mat);
   if (i >= 0) shotMats.splice(i, 1);
   return merged;
-}
-
-/** Yelpaze (fan) plazma mermisi: sivri çift koni, beyaz-pembe çekirdekten macenta kuyruğa (boy ~0.9, çap ~0.3). */
-function buildPlasmaMesh(scene: Scene): Mesh {
-  const p = new ShotParts();
-  p.grad(axial(scene, 0, 0.3, 0.3, 0.2, 6), [1.3, 0.55, 1.1], 0, [1.5, 1.3, 1.45], 0);
-  p.grad(axial(scene, 0.3, 0, 0.6, -0.25, 6), [0.7, 0.05, 0.55], 0, [1.3, 0.45, 1.05], 0);
-  return p.finish('ePlasma', scene, 1);
 }
 
 /**
@@ -600,18 +558,11 @@ export type LookKey = 'tracer' | 'shell' | 'fan' | 'missile' | 'flak';
  * haloBack/tailBack: merkezden geriye ofset (füzede hale lüle alevidir).
  */
 interface ShotLook {
-  halo: Rgb;
-  core: Rgb;
-  haloSize: number;
-  haloBack: number;
-  pulse: number;
-  pulseHz: number;
-  /** 0..1: hale boyutunda kare başı rastgele titreme (alev/izli mermi) */
-  flicker: number;
-  tail: Rgb;
-  tailLen: number;
-  tailW: number;
-  tailBack: number;
+  /** çizim türü (füzede gövde ağı ayrı, burada alevi) */
+  kind: SpriteKind;
+  /** renk; mix: bölüm hale rengine kayma payı */
+  color: Rgb;
+  mix: number;
   flash: Rgb;
   flashSize: number;
   flashDur: number;
@@ -619,28 +570,21 @@ interface ShotLook {
   impactSize: number;
 }
 
-function look(o: Omit<ShotLook, 'core'>): ShotLook {
-  const [r, g, b] = o.halo;
-  return { ...o, core: [r + (1 - r) * 0.65, g + (1 - g) * 0.65, b + (1 - b) * 0.65] };
-}
-
 const LOOKS: Record<LookKey, ShotLook> = {
-  // burst: amber izli mermi, uzun ince iz, hızlı titreme
-  tracer: look({ halo: [1, 0.7, 0.22], haloSize: 0.95, haloBack: 0, pulse: 0.2, pulseHz: 25, flicker: 0.35, tail: [1, 0.55, 0.12], tailLen: 2.8, tailW: 0.34, tailBack: 0.75, flash: [1, 0.78, 0.32], flashSize: 1.5, flashDur: 0.08, impact: [1, 0.85, 0.5], impactSize: 1.7 }),
-  // aimed: kızıl-turuncu akkor top, yavaş nabız, kısa kalın iz
-  shell: look({ halo: [1, 0.3, 0.1], haloSize: 1.35, haloBack: 0, pulse: 0.28, pulseHz: 9, flicker: 0, tail: [1, 0.36, 0.08], tailLen: 1.4, tailW: 0.6, tailBack: 0.45, flash: [1, 0.5, 0.18], flashSize: 2.1, flashDur: 0.12, impact: [1, 0.6, 0.3], impactSize: 2.3 }),
-  // fan: macenta plazma
-  fan: look({ halo: [1, 0.2, 0.78], haloSize: 1.3, haloBack: 0, pulse: 0.32, pulseHz: 13, flicker: 0, tail: [0.8, 0.14, 1], tailLen: 1.7, tailW: 0.52, tailBack: 0.5, flash: [1, 0.32, 0.86], flashSize: 2.2, flashDur: 0.12, impact: [1, 0.5, 0.92], impactSize: 2.3 }),
-  // missile: lülede titreyen alev, alev izi + duman (ayrı partikül sistemi)
-  missile: look({ halo: [1, 0.55, 0.14], haloSize: 1.05, haloBack: 0.72, pulse: 0.15, pulseHz: 30, flicker: 0.5, tail: [1, 0.42, 0.06], tailLen: 1.9, tailW: 0.44, tailBack: 0.95, flash: [1, 0.6, 0.25], flashSize: 1.8, flashDur: 0.12, impact: [1, 0.55, 0.2], impactSize: 3 }),
-  // ring: yavaş, büyük nabız; ömrü bitince havada patlar
-  flak: look({ halo: [1, 0.35, 0.1], haloSize: 1.8, haloBack: 0, pulse: 0.32, pulseHz: 5.5, flicker: 0, tail: [1, 0.3, 0.08], tailLen: 0, tailW: 0, tailBack: 0, flash: [1, 0.5, 0.18], flashSize: 2.8, flashDur: 0.18, impact: [1, 0.6, 0.3], impactSize: 2.6 }),
+  // burst: amber izli mermi, sivri damla + uzun kuyruk
+  tracer: { kind: SPRITE.tracer, color: [1, 0.5, 0.08], mix: 0.25, flash: [1, 0.66, 0.22], flashSize: 1.9, flashDur: 0.08, impact: [1, 0.75, 0.35], impactSize: 2 },
+  // aimed: içi dönen kor küre, kuyruklu yıldız izi
+  shell: { kind: SPRITE.orb, color: [1, 0.24, 0.05], mix: 0.5, flash: [1, 0.45, 0.14], flashSize: 2.5, flashDur: 0.12, impact: [1, 0.5, 0.2], impactSize: 2.6 },
+  // fan: macenta plazma mekik
+  fan: { kind: SPRITE.dart, color: [1, 0.12, 0.72], mix: 0, flash: [1, 0.28, 0.82], flashSize: 2.5, flashDur: 0.12, impact: [1, 0.4, 0.88], impactSize: 2.6 },
+  // missile: gövde ağı + lülede alev + duman izi
+  missile: { kind: SPRITE.flame, color: [1, 0.42, 0.08], mix: 0.2, flash: [1, 0.55, 0.2], flashSize: 2.2, flashDur: 0.12, impact: [1, 0.5, 0.18], impactSize: 3.2 },
+  // ring: halkalı küre; ömrü bitince havada patlar
+  flak: { kind: SPRITE.flak, color: [1, 0.3, 0.06], mix: 0.5, flash: [1, 0.45, 0.14], flashSize: 3, flashDur: 0.18, impact: [1, 0.5, 0.2], impactSize: 2.8 },
 };
 
 const WHITE: Rgb = [1, 1, 1];
 const FLAK_RING = new Color3(1, 0.45, 0.15);
-/** iz/hale doğuşta bu sürede büyür (sn) */
-const GLOW_GROW_T = 0.12;
 /** eş zamanlı geçici parıltı (namlu/çarpma/hava patlaması) üst sınırı; dolunca en eskisi ezilir */
 const FLASH_MAX = 96;
 /** füze duman partikülü / sn ve paylaşılan sistem kapasitesi */
@@ -651,110 +595,10 @@ const MUZZLE_AGE = 0.15;
 /** oyuncuya bu mesafe içinde kaybolan (ömrü bitmemiş) mermi çarpma sayılır */
 const IMPACT_R2 = 3 * 3;
 
-/**
- * Yatay (xz) birim kare parıltı ağı: thin instance başına matris + renk; toplamalı karışım, derinlik yazmaz.
- * Tüm düşman mermisi haleleri, izleri, namlu/çarpma parıltıları tek çizim çağrısındadır.
- */
-class GlowBatch {
-  private mat = new Float32Array(16 * 256);
-  private col = new Float32Array(4 * 256);
-  private n = 0;
-  readonly mesh: Mesh;
-
-  constructor(scene: Scene, tex: Texture) {
-    const m = new Mesh('eGlow', scene);
-    const vd = new VertexData();
-    vd.positions = [-0.5, 0, -0.5, 0.5, 0, -0.5, 0.5, 0, 0.5, -0.5, 0, 0.5];
-    vd.uvs = [0, 0, 1, 0, 1, 1, 0, 1];
-    vd.indices = [0, 2, 1, 0, 3, 2];
-    vd.normals = [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0];
-    vd.applyToMesh(m);
-    const mat = new StandardMaterial('eGlowMat', scene);
-    mat.diffuseTexture = tex;
-    mat.useAlphaFromDiffuseTexture = true;
-    mat.diffuseColor = Color3.White();
-    mat.specularColor = Color3.Black();
-    mat.emissiveColor = Color3.Black();
-    mat.disableLighting = true;
-    mat.backFaceCulling = false;
-    mat.fogEnabled = false;
-    mat.disableDepthWrite = true;
-    mat.alphaMode = Constants.ALPHA_ADD;
-    m.material = mat;
-    m.isPickable = false;
-    m.alwaysSelectAsActiveMesh = true;
-    // sınır kutusu örneklerle izlenmez (orijinde kalır): saydam sıralamada su/zeminden sonra çizilsin diye sabit sıra
-    m.alphaIndex = 1001;
-    this.mesh = m;
-    this.bind();
-    // sayı hiç 0 olmaz (bkz. end): ilk derlemede örnek yoksa shader INSTANCESCOLOR'suz kalır ve renk tamponu yok sayılır
-    m.thinInstanceCount = 1;
-  }
-
-  private bind(): void {
-    this.mesh.thinInstanceSetBuffer('matrix', this.mat, 16, false);
-    this.mesh.thinInstanceSetBuffer('color', this.col, 4, false);
-  }
-
-  begin(): void {
-    this.n = 0;
-  }
-
-  /** w: en (yerel x), l: boy (yerel z, yaw yönünde); renk a ile önceden çarpılır (toplamalı karışım) */
-  push(x: number, y: number, z: number, yaw: number, w: number, l: number, c: Rgb, a: number): void {
-    if (a <= 0.004 || w <= 0 || l <= 0) return;
-    if ((this.n + 1) * 16 > this.mat.length) {
-      const nm = new Float32Array(this.mat.length * 2);
-      nm.set(this.mat);
-      this.mat = nm;
-      const nc = new Float32Array(this.col.length * 2);
-      nc.set(this.col);
-      this.col = nc;
-      this.bind();
-    }
-    const cs = Math.cos(yaw);
-    const sn = Math.sin(yaw);
-    const o = this.n * 16;
-    const m = this.mat;
-    m[o] = cs * w;
-    m[o + 1] = 0;
-    m[o + 2] = -sn * w;
-    m[o + 3] = 0;
-    m[o + 4] = 0;
-    m[o + 5] = 1;
-    m[o + 6] = 0;
-    m[o + 7] = 0;
-    m[o + 8] = sn * l;
-    m[o + 9] = 0;
-    m[o + 10] = cs * l;
-    m[o + 11] = 0;
-    m[o + 12] = x;
-    m[o + 13] = y;
-    m[o + 14] = z;
-    m[o + 15] = 1;
-    const k = this.n * 4;
-    this.col[k] = c[0] * a;
-    this.col[k + 1] = c[1] * a;
-    this.col[k + 2] = c[2] * a;
-    this.col[k + 3] = a;
-    this.n++;
-  }
-
-  end(): void {
-    if (this.n === 0) {
-      // boş kare: tek sıfır ölçekli (görünmez) örnek
-      this.mat.fill(0, 0, 16);
-      this.mat[15] = 1;
-      this.col.fill(0, 0, 4);
-    }
-    this.mesh.thinInstanceCount = Math.max(1, this.n);
-    this.mesh.thinInstanceBufferUpdated('matrix');
-    this.mesh.thinInstanceBufferUpdated('color');
-  }
-}
-
 /** geçici parıltı (namlu, çarpma, flak hava patlaması): boyut büyür, parlaklık karesel söner */
 interface GlowFlash {
+  kind: SpriteKind;
+  seed: number;
   x: number;
   y: number;
   z: number;
@@ -805,15 +649,12 @@ function lookOf(b: Bullet): LookKey {
 }
 
 /**
- * Düşman mermileri: her görünüm kendi ağında (tracer/shell/plasma/missile/flak) + tek ortak parıltı ağı
- * (hale, iz, namlu parlaması, çarpma) + füzeler için tek paylaşılan duman partikül sistemi.
+ * Düşman mermileri: gövde, iz, alev, namlu ve çarpma parlaması tek sprite toplusunda (shotSprites.ts) + füze gövdesi ağı + füzeler için tek paylaşılan duman partikül sistemi.
  */
 class EnemyBullets {
-  private readonly tracer: InstancedBullets;
-  private readonly shell: InstancedBullets;
-  private readonly plasma: InstancedBullets;
   private readonly missile: InstancedBullets;
-  private readonly flak: InstancedBullets;
+  /** bölüm rengine kaydırılmış mermi renkleri (setTint) */
+  private readonly tints: Record<LookKey, Rgb> = { tracer: WHITE, shell: WHITE, fan: WHITE, missile: WHITE, flak: WHITE };
   /** füzelerin kuyruk lambası (yanıp söner) */
   private readonly lamp: InstancedBullets;
   private readonly lampMat: StandardMaterial;
@@ -822,7 +663,7 @@ class EnemyBullets {
   /** ilk karede yakalanan 3B namlu ucu farkı: [offX, tipY, offZ] */
   private readonly spawnOff = new WeakMap<Bullet, readonly [number, number, number] | null>();
   private readonly tipTmp = new Vector3();
-  private readonly glow: GlowBatch;
+  private readonly shots: ShotSprites;
   private readonly smoke: ParticleSystem;
   private smokeQ = new Float32Array(3 * 64);
   private smokeN = 0;
@@ -845,11 +686,7 @@ class EnemyBullets {
     shotMats.length = 0;
     recolors.length = 0;
     this.trails = new MissileTrails(scene);
-    this.tracer = new InstancedBullets(buildTracerMesh(scene));
-    this.shell = new InstancedBullets(buildShellMesh(scene));
-    this.plasma = new InstancedBullets(buildPlasmaMesh(scene));
     this.missile = new InstancedBullets(buildEnemyMissileMesh(scene));
-    this.flak = new InstancedBullets(buildFlakMesh(scene));
     const lampMesh = buildMissileLampMesh(scene);
     this.lampMat = lampMesh.material as StandardMaterial;
     this.lamp = new InstancedBullets(lampMesh);
@@ -858,16 +695,9 @@ class EnemyBullets {
       b.mesh.outlineWidth = PLAYER_SHOT_OUTLINE_W0;
       b.mesh.renderOutline = true;
     }
-    this.glow = new GlowBatch(
-      scene,
-      radialTexture(scene, 'tx_eglow', [
-        [0, 'rgba(255,255,255,1)'],
-        [0.16, 'rgba(255,255,255,0.85)'],
-        [0.42, 'rgba(255,255,255,0.3)'],
-        [1, 'rgba(255,255,255,0)'],
-      ]),
-    );
-    for (let i = 0; i < FLASH_MAX; i++) this.flashes.push({ x: 0, y: 0, z: 0, yaw: 0, w: 0, l: 0, c: WHITE, t: 1, dur: 1, grow: 0 });
+    this.shots = new ShotSprites(scene, 'eShots', 1001);
+    this.retint();
+    for (let i = 0; i < FLASH_MAX; i++) this.flashes.push({ kind: SPRITE.glow, seed: 0, x: 0, y: 0, z: 0, yaw: 0, w: 0, l: 0, c: WHITE, t: 1, dur: 1, grow: 0 });
 
     const ps = new ParticleSystem('eMslSmoke', SMOKE_CAP, scene);
     ps.particleTexture = tx.smoke;
@@ -899,9 +729,19 @@ class EnemyBullets {
     this.smoke = ps;
   }
 
-  /** hale renginde dış çizgisi olan mermi ağları (kuyruk lambası hariç) */
+  /** mermi renkleri: türün kendi rengi, bölüm hale rengine `mix` payıyla kayar (hale 0..1'e ölçeklenir) */
+  private retint(): void {
+    const h = shotHaloNow;
+    const m = Math.max(1, h[0], h[1], h[2]);
+    for (const k of Object.keys(LOOKS) as LookKey[]) {
+      const { color: c, mix } = LOOKS[k];
+      this.tints[k] = [c[0] + (h[0] / m - c[0]) * mix, c[1] + (h[1] / m - c[1]) * mix, c[2] + (h[2] / m - c[2]) * mix];
+    }
+  }
+
+  /** dış çizgisi olan mermi ağları (kuyruk lambası hariç) */
   private outlined(): InstancedBullets[] {
-    return [this.tracer, this.shell, this.plasma, this.missile, this.flak];
+    return [this.missile];
   }
 
   /** dış çizgi kalınlığı (dünya birimi); renderer ekranda sabit piksel tutmak için verir */
@@ -913,6 +753,7 @@ class EnemyBullets {
   setTint(halo: RGB, edge: RGB = halo): void {
     shotHaloNow = [halo[0], halo[1], halo[2]];
     for (const r of recolors) paintShot(r, shotHaloNow);
+    this.retint();
     for (const b of this.outlined()) b.mesh.outlineColor.set(edge[0], edge[1], edge[2]);
   }
 
@@ -928,8 +769,10 @@ class EnemyBullets {
     for (const f of this.flashes) if (f.t < f.dur) f.t += dt;
   }
 
-  private flash(x: number, y: number, z: number, c: Rgb, size: number, dur: number, grow: number, yaw = 0, stretch = 1): void {
+  private flash(kind: SpriteKind, x: number, y: number, z: number, c: Rgb, size: number, dur: number, grow: number, yaw = 0, stretch = 1): void {
     const f = this.flashes[this.flashIdx++ % FLASH_MAX]!;
+    f.kind = kind;
+    f.seed = Math.random() * 6;
     f.x = x;
     f.y = y;
     f.z = z;
@@ -968,12 +811,12 @@ class EnemyBullets {
     this.lastMuzzleStamp = this.stamp;
     this.lastMuzzleX = x;
     this.lastMuzzleZ = z;
-    this.flash(x, y, z, L.flash, L.flashSize, L.flashDur, 0.5);
-    this.flash(x, y, z, WHITE, L.flashSize * 0.45, L.flashDur * 0.7, 0.2);
+    this.flash(SPRITE.star, x, y, z, L.flash, L.flashSize, L.flashDur, 0.5);
+    this.flash(SPRITE.glow, x, y, z, L.flash, L.flashSize * 1.5, L.flashDur * 1.3, 0.3);
     if (key !== 'flak') {
-      // yönlü namlu ağzı alevi: atış yönünde uzun
-      const f = L.flashSize * 0.5;
-      this.flash(x + Math.sin(yaw) * f, y, z + Math.cos(yaw) * f, L.flash, L.flashSize * 0.42, L.flashDur, 0.3, yaw, 3);
+      // yönlü namlu ağzı alevi: atış yönünde uzun (alev dörtgeninin üst ucu lüle: ters çevrilir)
+      const f = L.flashSize * 0.6;
+      this.flash(SPRITE.flame, x + Math.sin(yaw) * f, y, z + Math.cos(yaw) * f, L.flash, L.flashSize * 0.5, L.flashDur, 0.3, yaw + Math.PI, 2.6);
     }
   }
 
@@ -984,8 +827,8 @@ class EnemyBullets {
     const L = LOOKS[st.look];
     if (st.life <= 0.12) {
       if (st.look === 'flak') {
-        this.flash(st.x, st.y, st.z, L.impact, 2.4, 0.32, 1.3);
-        this.flash(st.x, st.y, st.z, WHITE, 1, 0.12, 0.5);
+        this.flash(SPRITE.star, st.x, st.y, st.z, L.impact, 2.2, 0.18, 0.6);
+        this.flash(SPRITE.shock, st.x, st.y, st.z, L.impact, 1.4, 0.32, 1.4);
       }
       return;
     }
@@ -993,8 +836,9 @@ class EnemyBullets {
     const dx = st.x - ctx.x;
     const dz = st.z - ctx.z;
     if (dx * dx + dz * dz > IMPACT_R2) return;
-    this.flash(st.x, st.y, st.z, L.impact, L.impactSize, 0.22, 0.9);
-    this.flash(st.x, st.y, st.z, WHITE, L.impactSize * 0.45, 0.1, 0.4);
+    this.flash(SPRITE.star, st.x, st.y, st.z, L.impact, L.impactSize, 0.16, 0.6);
+    this.flash(SPRITE.shock, st.x, st.y, st.z, L.impact, L.impactSize * 0.7, 0.26, 1.2);
+    this.flash(SPRITE.glow, st.x, st.y, st.z, L.impact, L.impactSize * 1.4, 0.2, 0.3);
     this.hooks.impact(this.tmp.set(st.x, st.y, st.z), st.look);
   }
 
@@ -1019,15 +863,11 @@ class EnemyBullets {
     this.stamp++;
     this.smokeN = 0;
     this.smokeRead = 0;
-    this.tracer.begin();
-    this.shell.begin();
-    this.plasma.begin();
     this.missile.begin();
-    this.flak.begin();
     this.lamp.begin();
     this.trails.begin();
-    this.glow.begin();
-    const g = this.glow;
+    this.shots.begin(this.t);
+    const g = this.shots;
     let expired = 0;
     for (let i = 0; i < list.length; i++) {
       const b = list[i]!;
@@ -1080,56 +920,30 @@ class EnemyBullets {
       st.z = bz;
       st.life = b.life;
       const key = st.look;
-      switch (key) {
-        case 'tracer':
-          this.tracer.push(b, yaw, dy, 0, dx, dz);
-          break;
-        case 'missile':
-          this.missile.push(b, yaw, dy, 0, dx, dz);
-          this.lamp.push(b, yaw, dy, 0, dx, dz);
-          if (b.homing) this.trails.push(b, dy, dx, dz);
-          break;
-        case 'flak':
-          this.flak.push(b, this.t * 2.4 + b.x * 1.7 + b.z * 0.9, dy, 0, dx, dz);
-          break;
-        case 'fan':
-          this.plasma.push(b, yaw, dy, 0, dx, dz);
-          break;
-        default:
-          this.shell.push(b, yaw, dy, 0, dx, dz);
-      }
-
-      // parıltı: hale + sıcak çekirdek + iz (doğuşta büyür)
-      const L = LOOKS[key];
-      const grow = Math.min(1, age / GLOW_GROW_T);
-      const ph = this.t + st.seed;
-      let hs = L.haloSize * (1 + L.pulse * Math.sin(ph * L.pulseHz)) * (0.35 + 0.65 * grow);
-      if (L.flicker > 0) hs *= 1 - L.flicker * 0.5 + Math.random() * L.flicker;
+      const c = this.tints[key];
       const sn = Math.sin(yaw);
       const cs = Math.cos(yaw);
-      const hx = bx - sn * L.haloBack;
-      const hz = bz - cs * L.haloBack;
-      g.push(hx, y - 0.04, hz, 0, hs, hs, L.halo, 0.8);
-      g.push(hx, y - 0.02, hz, 0, hs * 0.42, hs * 0.42, L.core, 0.85);
-      if (L.tailLen > 0) {
-        const len = L.tailLen * grow;
-        const back = L.tailBack + len * 0.32;
-        g.push(bx - sn * back, y - 0.05, bz - cs * back, yaw, L.tailW, len, L.tail, 0.7);
-      }
-      if (key === 'flak') {
-        // dönen halka parıltısı: iki dik uzun parıltı (yıldız/artı) yavaşça döner
-        const r = this.t * 2.4 + st.seed;
-        g.push(bx, y - 0.03, bz, r, 0.28, hs * 1.25, L.halo, 0.55);
-        g.push(bx, y - 0.03, bz, r + Math.PI / 2, 0.28, hs * 1.25, L.halo, 0.55);
-        // ömrünün son ~0.6 sn'si: patlamadan önce hızlanan uyarı yanıp sönmesi
-        if (b.life < 0.6) g.push(bx, y, bz, 0, hs * 0.9, hs * 0.9, WHITE, 0.5 * (0.5 + 0.5 * Math.sin(this.t * 40)));
-      } else if (key === 'missile' && !b.homing && age > 0.04) {
-        // güdümlü füzenin kendi iz şeridi var (MissileTrails); yalnız güdümsüzler duman partikülü bırakır
-        st.smokeAcc += this.dt * SMOKE_RATE;
-        while (st.smokeAcc >= 1) {
-          st.smokeAcc -= 1;
-          this.queueSmoke(bx - sn * 0.85 + (Math.random() - 0.5) * 0.12, y, bz - cs * 0.85 + (Math.random() - 0.5) * 0.12);
+      if (key === 'missile') {
+        this.missile.push(b, yaw, dy, 0, dx, dz);
+        this.lamp.push(b, yaw, dy, 0, dx, dz);
+        if (b.homing) this.trails.push(b, dy, dx, dz);
+        // alev lüleden (gövde merkezinin 0,42 gerisi) başlar, arkaya uzar
+        const len = 1.9 * Math.min(1, 0.3 + age * 5);
+        const back = 0.4 + len * 0.42;
+        g.push(SPRITE.flame, bx - sn * back, y - 0.03, bz - cs * back, yaw, 0.62, len, c, 1, st.seed);
+        g.push(SPRITE.glow, bx - sn * 0.5, y - 0.05, bz - cs * 0.5, 0, 1.7, 1.7, c, 0.5);
+        if (!b.homing && age > 0.04) {
+          // güdümlü füzenin kendi iz şeridi var (MissileTrails); yalnız güdümsüzler duman partikülü bırakır
+          st.smokeAcc += this.dt * SMOKE_RATE;
+          while (st.smokeAcc >= 1) {
+            st.smokeAcc -= 1;
+            this.queueSmoke(bx - sn * 0.85 + (Math.random() - 0.5) * 0.12, y, bz - cs * 0.85 + (Math.random() - 0.5) * 0.12);
+          }
         }
+      } else {
+        g.body(LOOKS[key].kind, bx, y, bz, key === 'flak' ? 0 : yaw, c, st.seed);
+        // flak: ömrünün son ~0.6 sn'si patlamadan önce hızlanan uyarı yanıp sönmesi
+        if (key === 'flak' && b.life < 0.6) g.push(SPRITE.glow, bx, y + 0.02, bz, 0, 1.9, 1.9, WHITE, 0.6 * (0.5 + 0.5 * Math.sin(this.t * 40)));
       }
     }
     this.states.forEach(this.sweep);
@@ -1139,18 +953,14 @@ class EnemyBullets {
       const k = f.t / f.dur;
       const s = 1 + f.grow * k;
       const a = (1 - k) * (1 - k);
-      g.push(f.x, f.y, f.z, f.yaw, f.w * s, f.l * s, f.c, a);
+      g.push(f.kind, f.x, f.y, f.z, f.yaw, f.w * s, f.l * s, f.c, a, f.seed);
     }
 
     this.smoke.manualEmitCount = Math.min(this.smokeN, 48);
-    this.tracer.end();
-    this.shell.end();
-    this.plasma.end();
     this.missile.end();
-    this.flak.end();
     this.lamp.end();
     this.trails.end();
-    this.glow.end();
+    g.end();
   }
 }
 
@@ -1197,11 +1007,18 @@ const MOTOR_CORE_STOPS: TrailStops = [
   [1, 'rgba(210,214,222,0)'],
 ];
 
+/** kanat topu: buz mavisi (düşman ateşinin sıcak renklerinden ayrı) */
+const CANNON_COLOR: Rgb = [0.2, 0.78, 1];
+const ROCKET_FLAME: Rgb = [0.3, 0.72, 1];
+const POWER_COLOR: Rgb = [1, 0.3, 0.2];
+
 /** Oyuncu mermileri: 'glide' (motorsuz süzülme bombası, alevsiz) ve 'missile' (motorlu füze, alevli) ayrı ağlarda. */
 class PlayerBullets {
   private readonly glide: InstancedBullets;
   private readonly missile: InstancedBullets;
-  private readonly wing: InstancedBullets;
+  /** roket alevi, kanat topu, güçlendirilmiş mermi ışıması (tek çizim çağrısı) */
+  private readonly shots: ShotSprites;
+  private t = 0;
   /** güçlendirilmiş mermi ışıması (roketle aynı konum/yön) */
   private readonly power: InstancedBullets;
   /** Kızılelma'nın K2 kamikaze İHA'ları (GLB modeli yoksa füze ağıyla çizilir) */
@@ -1214,7 +1031,7 @@ class PlayerBullets {
   constructor(scene: Scene) {
     this.glide = new InstancedBullets(buildGlideMesh(scene));
     this.missile = new InstancedBullets(buildRocketMesh(scene));
-    this.wing = new InstancedBullets(buildWingGunMesh(scene));
+    this.shots = new ShotSprites(scene, 'pShots', 1000);
     this.power = new InstancedBullets(buildPowerGlowMesh(scene));
     const k2 = buildMergedGlb(scene, 'k2');
     this.k2 = k2 ? new InstancedBullets(k2) : null;
@@ -1253,15 +1070,21 @@ class PlayerBullets {
 
   /** roket/füze konturu kalınlığı (dünya birimi); renderer ekranda sabit piksel tutmak için her karede verir */
   setOutlineWidth(w: number): void {
-    this.glide.mesh.outlineWidth = w;
-    this.missile.mesh.outlineWidth = w;
+    // gövde küçük: kalın koyu çizgi onu lekeye çeviriyordu
+    this.glide.mesh.outlineWidth = w * 0.4;
+    this.missile.mesh.outlineWidth = w * 0.4;
     for (const a of ABIL_MUNITIONS) if (this.abil[a]) this.abil[a].mesh.outlineWidth = w;
   }
 
+  tick(dt: number): void {
+    this.t += dt;
+  }
+
   sync(list: readonly Bullet[]): void {
+    const g = this.shots;
+    g.begin(this.t);
     this.glide.begin();
     this.missile.begin();
-    this.wing.begin();
     this.power.begin();
     this.k2?.begin();
     for (const a of ABIL_MUNITIONS) {
@@ -1285,9 +1108,19 @@ class PlayerBullets {
         // TOLUN/TEBER: kendi modeliyle aynı süzülme, soluk izli
         ((b.abil && this.abil[b.abil]) || this.glide).push(b, undefined, dy, GLIDE_PITCH * pk * (b.bay ? 1.4 : 1));
         if (b.abil) this.abilTrails[b.abil]?.push(b, dy);
+        else {
+          // motorsuz: alev yok, gövdeyi zeminden ayıran soğuk ışıma ve ince iz
+          const yaw = Math.atan2(b.vx, b.vz);
+          const c = b.power ? POWER_COLOR : ROCKET_FLAME;
+          g.push(SPRITE.glow, b.x, b.y + dy - 0.12, b.z, yaw, 1.15, 2.1, c, 0.85);
+          g.push(SPRITE.flame, b.x - Math.sin(yaw) * 1.05, b.y + dy - 0.1, b.z - Math.cos(yaw) * 1.05, yaw, 0.34, 1.5, c, 0.6 * Math.min(1, a * 3), i * 1.7);
+        }
         if (b.power) this.power.push(b, undefined, dy, GLIDE_PITCH * pk * (b.bay ? 1.4 : 1));
       } else if (b.wingGun) {
-        this.wing.push(b);
+        const yaw = Math.atan2(b.vx, b.vz);
+        g.body(SPRITE.cannon, b.x, b.y, b.z, yaw, CANNON_COLOR, 0);
+        // namlu parlaması: doğduğu ilk anda
+        if ((b.age ?? 1) < 0.05) g.push(SPRITE.star, b.x, b.y + 0.05, b.z, 0, 1.1, 1.1, CANNON_COLOR, 0.9, b.x * 7);
       } else if (b.k2 && this.k2) {
         this.k2.push(b);
       } else if (b.abil) {
@@ -1295,12 +1128,16 @@ class PlayerBullets {
         this.abilTrails[b.abil]?.push(b, 0);
       } else {
         this.missile.push(b);
+        const yaw = Math.atan2(b.vx, b.vz);
+        const len = b.power ? 2 : 1.6;
+        const back = 0.42 + len * 0.42;
+        g.push(SPRITE.flame, b.x - Math.sin(yaw) * back, b.y - 0.03, b.z - Math.cos(yaw) * back, yaw, 0.5, len, b.power ? POWER_COLOR : ROCKET_FLAME, 1, i * 1.7);
         if (b.power) this.power.push(b);
       }
     }
     this.glide.end();
     this.missile.end();
-    this.wing.end();
+    g.end();
     this.power.end();
     this.k2?.end();
     for (const a of ABIL_MUNITIONS) {
@@ -1368,6 +1205,20 @@ interface Delayed {
   fn: () => void;
 }
 
+/** patlama ateş topu */
+interface Boom {
+  x: number;
+  y: number;
+  z: number;
+  size: number;
+  t: number;
+  dur: number;
+  seed: number;
+  yaw: number;
+}
+const BOOM_MAX = 24;
+const BOOM_FLASH: Rgb = [1, 0.62, 0.26];
+
 export class Fx {
   readonly playerBullets: PlayerBullets;
   readonly enemyBullets: EnemyBullets;
@@ -1392,9 +1243,15 @@ export class Fx {
   private lights: { light: PointLight; t: number }[] = [];
   private lightIdx = 0;
   private delayed: Delayed[] = [];
+  /** patlama ateş topları ve parlamaları (tek çizim çağrısı) */
+  private readonly booms: ShotSprites;
+  private readonly boomList: Boom[] = [];
+  private boomIdx = 0;
   private time = 0;
 
   constructor(private scene: Scene, private tx: FxTextures, lite = false) {
+    this.booms = new ShotSprites(scene, 'fxBooms', 999);
+    for (let i = 0; i < BOOM_MAX; i++) this.boomList.push({ x: 0, y: 0, z: 0, size: 0, t: 1, dur: 1, seed: i + 1, yaw: 0 });
     this.playerBullets = new PlayerBullets(scene);
     this.enemyBullets = new EnemyBullets(scene, tx, {
       impact: (pos, look) => {
@@ -1754,6 +1611,14 @@ export class Fx {
     const b = this.bursts[this.burstIdx++ % this.bursts.length]!;
     b.at.copyFrom(pos);
     const k = Math.sqrt(size);
+    const m = this.boomList[this.boomIdx++ % BOOM_MAX]!;
+    m.x = pos.x;
+    m.y = pos.y + 0.1;
+    m.z = pos.z;
+    m.size = 3.4 * k;
+    m.t = 0;
+    m.dur = 0.4 + 0.12 * k;
+    m.yaw = Math.random() * 6.28;
     b.fire.minEmitPower = 1 * k;
     b.fire.maxEmitPower = 4 * k;
     b.fire.manualEmitCount = Math.min(100, Math.round(18 * size));
@@ -1841,6 +1706,18 @@ export class Fx {
   update(dt: number): void {
     this.time += dt;
     this.enemyBullets.tick(dt);
+    this.playerBullets.tick(dt);
+    const g = this.booms;
+    g.begin(this.time);
+    for (const m of this.boomList) {
+      if (m.t >= m.dur) continue;
+      const k = m.t / m.dur;
+      g.push(SPRITE.fireball, m.x, m.y, m.z, m.yaw, m.size, m.size, WHITE, 1, m.seed + Math.min(0.999, k));
+      if (m.t < 0.09) g.push(SPRITE.star, m.x, m.y + 0.05, m.z, m.yaw, m.size * 1.35, m.size * 1.35, BOOM_FLASH, 1 - m.t / 0.09, m.seed);
+      g.push(SPRITE.shock, m.x, m.y - 0.05, m.z, 0, m.size * (0.5 + 1.2 * k), m.size * (0.5 + 1.2 * k), BOOM_FLASH, 0.7 * (1 - k) * (1 - k));
+      m.t += dt;
+    }
+    g.end();
     for (let i = this.delayed.length - 1; i >= 0; i--) {
       if (this.delayed[i]!.at <= this.time) {
         const d = this.delayed.splice(i, 1)[0]!;

@@ -136,6 +136,66 @@ Yay özeti `[new]`: kurulum 3-1..3-2 (yeni yer, Öz hatları izliyor) → tetik 
 - Internal: Ekip yorulur. Çaylak isim taktığı bir dronu kaybeder ve ilk kez açıkça ağlar.
 - Thematic: Kazandıkça iş zorlaşıyor; Öz artık karşılık veriyor.
 
+_Harita dağılımı: **taslak, kullanıcı onayı bekliyor (2026-12-18).** Harita/düşman ayrıntısı `docs/BOLUM4_TASARIM.md`. Etiketsiz maddeler yukarıdaki b4 özetinden, `01_world/oz.md`'den (toplu durma = ağır arıza) ve 3-10 kapanışından gelir; `[new]` öneri._
+
+Yay özeti `[new]`: kurulum 4-1..4-2 (kuzeye geliş; Öz enerji içiyor; ilk yorgunluk izleri) → tetik 4-3 (Altınkaya: Kontrol fırtına notunu ve Öz'ün "toplu durma" huyunu birleştirir, plan "vurmak"tan "kapatmak"a döner) → orta nokta 4-5 (Çay Bahçeleri: ilk santral elle kapatılır, vadideki makineler dört dakika durur; sonra Deriner'den gelen enerjiyle hepsi yeniden kalkar. Tek tek kapatmak yetmez, zinciri bir gecede kapatmak gerekir) → yorgunluk 4-6..4-7 → dip 4-8 (Borçka: kilitli santrale yalnız ağa bağlı olmayan Pırpır girebilir; şalteri indirir, kanalı su basar, sinyali kesilir) → doruk 4-9..4-10 (Çoruh barajları aynı gece; Deriner düşer) → çözülüş 4-10 kapanışı (bölgedeki makineler gerçekten durur; Kontrol'ün haritasında yeşil çizgiler şehre çekilir).
+
+Bölge ipleri `[new]`:
+- **Yorgunluk:** 4-2'de Kontrol aynı satırı iki kez okur; 4-6'da Koca'nın kahkahası telsizde gecikir; 4-7'de Kontrol raporun başına yanlış haritanın adını yazar, raporu Ece verir. 4-10'da ekip ilk kez bir görevden sonra sofraya oturmadan uyur.
+- **Ece'nin parçası:** 3-10'da Yürüyen Kale'den söktüğü çekirdek parçası. 4-2'de parçanın baraj elektriğine verdiği tepkiden Öz'ün ne kadar enerji içtiğini ölçer.
+- **Usta yerde:** 3-8'de demliği Çaylak'a bırakmıştı. 4-8 gecesi demliği bir kez geri alır, Çaylak için demler.
+- **Pırpır:** 4-5'te Çaylak Pırpır'ı kanaldan geçebilsin diye küçültür; 4-7'de Usta "dönmeyebilir kızım" der; 4-8'de gider; 4-10'da Çaylak'ın çantasında boş bir pamuk yatağı kalır.
+
+#### 4-1 Bolu Dağı (`4-1-bolu-dagi`)
+- External: Filo Bolu Dağı'nın kuzey yamacındaki eski bir orman işletmesi pistine yerleşir `[new]`. Tünelin ağzında Öz'ün sardığı tünel topları; tünelden bir Tünel Delici çıkar `[new]`.
+- Internal: Ekip bozkırdan yorgun çıkmıştır ama bunu kimse söylemez. Usta ilk kez görevi hangardan, yer istasyonunun arkasındaki sandalyeden izler `[implied]` (3-10: yerden).
+- Thematic: Öz dağı delip geçmiyor; insanların açtığı tüneli büyütüyor `[new]`.
+
+#### 4-2 Kömür Limanı (`4-2-komur-limani`)
+- External: Zonguldak. Öz termik santrali tam güçle çalıştırıyor; kömür bantları durmadan dönüyor. Santral sahası bir düşman üssü; kül tepelerinin üstünde Su Bombacısı `[new]`.
+- Internal: Ece kale çekirdeğinden söktüğü parçayı santralin hattına yaklaştırır: parça ısınır, titrer. Öz enerji içiyor `[new]`. Kontrol brifingde aynı satırı iki kez okur; kimse düzeltmez `[new]`.
+- Thematic: Öz'ün de bir açlığı var `[new]`.
+
+#### 4-3 Altınkaya (`4-3-altinkaya`)
+- External: Samsun, Kızılırmak'ın baraj gölü. 3-6'da üstünden geçilen nehir burada bir baraja dolar `[new]`. **Tetik:** Ece santralin bir türbinini kapatınca Öz'ün o hatta saldırısı bir an kesilir `[new]`.
+- Internal: Kontrol 1-4'teki fırtına notunu ve "toplu durma"yı yan yana yazar: Öz durmayı arıza sayıyor; bir bölgede her şey aynı anda durursa oradan çekilir. Plan değişir: vurmak değil, kapatmak `[implied]` (oz.md) `[new]` (sahne).
+- Thematic: Bazen kazanmak, durdurmaktır `[new]`.
+
+#### 4-4 Boztepe (`4-4-boztepe`)
+- External: Ordu. Teleferik hattı Öz'ün; kabinler havada dolaşıyor, istasyonda mahsur kalan bir okul gezisi `[new]`. Kurtarma çocukları istasyonun terasından alır.
+- Internal: Koca çocuklarla telsizden konuşur, onları güldürür; görev bitince ilk kez yorgunluktan yemek yapmayı unutur, Ece pişirir `[new]`.
+- Thematic: Kimseyi geride bırakmamak `[new]`.
+
+#### 4-5 Çay Bahçeleri (`4-5-cay-bahceleri`)
+- External: Rize. Çay fabrikasında mahsur işçiler; Fırtına Deresi üstündeki küçük santral. **Orta nokta:** Kurtarma Ece'yi santrale indirir, Ece türbinleri elle kapatır; vadideki bütün makineler dört dakika durur. Sonra Deriner'den gelen enerjiyle hepsi yeniden kalkar `[new]`.
+- Internal: Sahte zafer ve hemen ardından düşüş. Kontrol: "Tek tek kapatırsak her birini yeniden açar. Hepsini aynı gece kapatmalıyız." Çaylak o gece Pırpır'ı söküp küçültür; kanaldan geçebilsin diye `[new]`.
+- Thematic: Öz artık karşılık veriyor `[notes]`.
+
+#### 4-6 Altındere (`4-6-altindere`)
+- External: Maçka vadisi, kayaya oyulmuş eski manastır, sis. Yangın uçakları orman yangını yokken ormanı ıslatıyor; Su Bombacısı uçurumun üstünde `[new]`.
+- Internal: Koca'nın kahkahası telsizde bir an gecikir; Çaylak bunu fark eder ve bir şey demez `[new]`.
+- Thematic: Yorgunluk görünmeye başlıyor `[notes]`.
+
+#### 4-7 Uzungöl (`4-7-uzungol`)
+- External: Göl kıyısında ahşap köy, yayla yolu. İki Orman Biçeri göl kıyısındaki ormanı kesiyor; köylüler göl üstündeki kayıklarda `[new]`.
+- Internal: Kontrol raporun başına yanlış haritanın adını yazar, o akşamın raporunu Ece verir. Çaylak Pırpır'ı kablo kanalı planı için dener; Usta "Kanaldan geçer, ama dönmeyebilir kızım" der. Çaylak "Biliyorum" der ve vida sıkmaya devam eder `[new]`.
+- Thematic: Uğurlamayı önceden bilmek `[new]`.
+
+#### 4-8 Borçka (`4-8-borcka`)
+- External: Çoruh vadisinde tünel dizisi ve kilitli bir santral. Öz kapıları kilitlemiş; insan giremiyor (kural 4). Pırpır, ağa bağlı olmadığı için kablo kanalından içeri girer, ana şalteri indirir; santral susar. Kanalı su basar, Pırpır'ın sinyali kesilir. **Dip.** `[notes]` (dron kaybı) `[new]` (nasıl)
+- Internal: Çaylak açıkça ağlar. Koca teselli etmeye kalkar, Çaylak geri çevirir: "Yapma abi. Bırak üzüleyim." Koca susup yanına oturur `[notes]` (04_relationships). Usta demliği geri alır ve onun için demler `[new]`.
+- Thematic: Kaybı saklamamak `[notes]`.
+
+#### 4-9 Çoruh Kapısı (`4-9-coruh-kapisi`)
+- External: Fırtına gecesi. Çoruh boyundaki barajlar aynı gece kapatılacak: Kurtarma Ece'yi santralden santrale taşır, filo yolu açar. Teleferik İstasyonu ve Su Bombacısı son kavşağı tutuyor `[new]`.
+- Internal: Çaylak uçmaya gelir. Kimse ona "dinlen" demez. Fırtına Öz'ün sinyalini zayıflatır; Kontrol'ün 1-4 notu ilk kez sahada işe yarar `[implied]` (oz.md zaafı) `[new]`.
+- Thematic: Yorgunlukla da uçulur `[new]`.
+
+#### 4-10 Deriner (`4-10-deriner`)
+- External: Zincirin başı, Deriner Barajı. Baraj Bekçisi: dört savak kapağı ve santral. Kale düşer, Ece son şalteri indirir. **Doruk.** Bölgedeki makineler ilk kez gerçekten durur; ormanda yeşil gözler birer birer söner `[notes]`.
+- Internal: Kapanışta ekip sofraya oturmadan uyuyakalır; Koca hepsinin üstüne battaniye örter, kendisi de oturduğu yerde uyur `[new]`. Çaylak'ın çantasında boş pamuk yatağı `[new]`.
+- Thematic: Kazandıkça iş zorlaşıyor; Öz ağını toplayıp şehre çekilir `[notes]`. 1. perde sonu.
+
 ### 2. perde (Bölge 5–8)
 
 #### Bölge 5 Şehir (`b5-sehir`)

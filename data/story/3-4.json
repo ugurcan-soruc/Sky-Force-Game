@@ -120,16 +120,6 @@
           "text": "Komutanım, gövde sıkıştı, onarım noktasını kaçırmayın!"
         }
       ]
-    },
-    {
-      "on": "noDamageBroken",
-      "optional": true,
-      "lines": [
-        {
-          "who": "koca",
-          "text": "Bir sıyrıkla vadi geçilir komutanım, devam!"
-        }
-      ]
     }
   ],
   "win": [

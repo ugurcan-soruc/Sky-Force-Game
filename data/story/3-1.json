@@ -148,16 +148,6 @@
           "text": "Komutanım, gövde zorlanıyor! Ovada saklanacak yer yok, onarım noktasına kadar dayanın!"
         }
       ]
-    },
-    {
-      "on": "noDamageBroken",
-      "optional": true,
-      "lines": [
-        {
-          "who": "koca",
-          "text": "Yara izleri yiğidin nişanesidir komutanım. Bozkırın ilk tozu bu!"
-        }
-      ]
     }
   ],
   "win": [
