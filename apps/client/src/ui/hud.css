@@ -160,6 +160,26 @@
   top: calc(max(12px, env(safe-area-inset-top)) + 44px);
 }
 
+/* ---- FPS göstergesi (Ayarlar): Öz sayacının altı, telsiz kutusunun üstü ---- */
+.fps-live {
+  position: absolute;
+  left: max(12px, env(safe-area-inset-left));
+  top: calc(max(12px, env(safe-area-inset-top)) + 40px);
+  height: 20px;
+  padding: 0 7px;
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+  color: var(--ink);
+  background: rgba(6, 16, 28, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  pointer-events: none;
+}
+/* boss'ta geniş Öz sayacı barın altına inince boşalan köşeye geçer */
+.hud.has-boss .oz-counter.wide + .fps-live {
+  top: max(12px, env(safe-area-inset-top));
+}
+
 /* ---- hedef göstergeleri (sağ üst, duraklat düğmesinin altı) ---- */
 .goals {
   position: absolute;
@@ -543,9 +563,6 @@
   }
   .hud .radio {
     width: 90cqw;
-  }
-  .hud .radio-text {
-    font-size: 12px;
   }
   /* boss barı Öz sayacı ile duraklat düğmesinin arasında */
   .hud .boss {
@@ -1053,6 +1070,69 @@
 }
 
 /*
+ * Görev içi telsiz: telefonda düşmanı örtmesin diye dar iç boşluk, küçük portre ve saydam zemin. Metin en çok iki satır
+ * (uiStore radioPages). Zemin açık renk kumda da okunsun diye harflerin çevresi koyu gölgeyle ayrılır.
+ */
+.hud .radio {
+  gap: 7px;
+  padding: 4px 6px 5px 7px;
+  background: linear-gradient(90deg, rgba(4, 12, 22, 0.42), rgba(4, 12, 22, 0.14));
+}
+.hud .radio .sp-badge {
+  width: clamp(30px, 7cqw, 54px);
+  height: clamp(30px, 7cqw, 54px);
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+}
+.hud .radio-name {
+  line-height: 1.1;
+  text-shadow: 0 0 1px rgba(2, 8, 16, 0.95), 0 0 2px rgba(2, 8, 16, 0.95), 0 0 4px rgba(2, 8, 16, 0.95);
+}
+.hud .radio-text {
+  font-size: clamp(13px, 2.1cqw, 19px);
+  text-shadow: 0 0 2px rgba(2, 8, 16, 0.95), 0 0 4px rgba(2, 8, 16, 0.95);
+}
+
+/*
+ * HUD'un sık değişen parçaları kendi küçük katmanında durur. Eskiden hepsi tam ekran tek katmandı: puan ya da çubuk
+ * değişince ekran genişliğinde karolar yeniden çiziliyor, yüzen puanlar ve Öz zıplaması katmanı baştan kurduruyor, boş
+ * orta alan da her karede oyunun üstüne harmanlanıyordu.
+ */
+.hud-top,
+.hud .progress,
+.hud-bottom,
+.hud .radio,
+.hud .toast,
+.hud .boss,
+.hud ~ .lb {
+  will-change: transform;
+}
+/* boss'ta küçülür (scale 0.6): transform ipucu rakamı eski boyutunda çizilmiş bırakırdı */
+.hud .score-wrap {
+  will-change: opacity;
+}
+/* Öz sayacının kesik köşesi zemine alındı: kesim, zıplayan ikon ve sayıya da maske açtırıyordu (ek çizim geçişi) */
+.hud .oz-counter.panel {
+  background: none;
+  border-color: transparent;
+  clip-path: none;
+  /* zemin (::before) sayının altında kalsın */
+  isolation: isolate;
+}
+.hud .oz-counter::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  background: rgba(6, 16, 28, 0.82);
+  border: 1px solid var(--panel-edge);
+  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+}
+/* sönükken tam ekran boş katman tutmasın */
+.lowhp-vignette:not(.on) {
+  visibility: hidden;
+}
+
+/*
  * Yatay telefon: sahne ~210-230 px'e iner, iki yanı boş kalır. Öz sayacı ve telsiz sahnenin soluna, görevler sağına
  * çıkar; uçağın oynadığı alan açık kalır.
  */
@@ -1075,6 +1155,11 @@
       left: auto;
       right: calc(100% + 8px);
     }
+    /* pencerenin sol üst köşesi: Öz sayacıyla aynı sıra, telsizin üstü */
+    .hud .fps-live {
+      top: 12px;
+      left: calc((100cqw - 100vw) / 2 + max(12px, env(safe-area-inset-left)));
+    }
     .hud .goals {
       right: auto;
       left: calc(100% + 8px);
@@ -1088,9 +1173,7 @@
       top: 0;
       right: calc(100% + 8px);
       width: min(280px, (100vw - 100cqw) / 2 - 16px - env(safe-area-inset-left));
-    }
-    .hud .radio-text {
-      font-size: 14px;
+      padding-right: 2px;
     }
     /* en uzun bildirim iki satırda kalsın, can paneline inmesin */
     .hud .toast {

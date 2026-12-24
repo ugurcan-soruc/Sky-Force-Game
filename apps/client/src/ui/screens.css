@@ -290,6 +290,95 @@
   box-shadow: 0 0 12px rgba(255, 181, 71, 0.35);
 }
 
+/* dikey telefon: raporun bütün satırları kaydırmadan görünsün (ara toplam ve çarpan yapışık bölümün altında kalıyordu).
+   Yalnız aralıklar ve yazı boyları sıkışır; yatay telefon ve masaüstü çerçevesi bu bloğa girmez */
+@media (orientation: portrait) and (max-width: 500px) {
+  @container (max-height: 900px) {
+    .result-card {
+      max-height: 95cqh;
+      gap: 7px;
+      padding: 12px 16px 10px;
+    }
+    .result-card .result-title {
+      line-height: 1.1;
+    }
+    .result-card .rows {
+      gap: 2px;
+      padding-top: 6px;
+    }
+    .result-card .row {
+      line-height: 1.2;
+    }
+    .result-card .stats {
+      padding: 5px 0;
+    }
+    .result-card .stats > div {
+      gap: 0;
+      line-height: 1.2;
+    }
+    .result-card .stats .label {
+      letter-spacing: 0.1em;
+      line-height: 1.3;
+    }
+    .result-card .result-medals {
+      gap: 4px;
+      padding-top: 0;
+    }
+    .result-card .missions {
+      gap: 3px;
+    }
+    .result-card .missions li {
+      padding: 2px 8px;
+      line-height: 1.25;
+    }
+    .result-card .result-actions {
+      bottom: -10px;
+      margin: 0 -16px -10px;
+      padding: 7px 16px 10px;
+      gap: 6px;
+    }
+    .result-card .record-slot {
+      height: 22px;
+      margin-top: 1px;
+    }
+  }
+  @container (max-height: 720px) {
+    .result-card {
+      max-height: 97cqh;
+      gap: 5px;
+      padding: 8px 14px 8px;
+    }
+    .result-card .result-title {
+      font-size: 20px;
+    }
+    .result-card .rows {
+      gap: 0;
+      padding-top: 4px;
+    }
+    .result-card .stats {
+      padding: 3px 0;
+    }
+    .result-card .missions {
+      gap: 2px;
+    }
+    .result-card .missions li {
+      padding: 1px 8px;
+      font-size: 13px;
+      line-height: 1.2;
+    }
+    .result-card .result-actions {
+      bottom: -8px;
+      margin: 0 -14px -8px;
+      padding: 5px 14px 8px;
+      gap: 5px;
+    }
+    .result-card .result-actions .total-val {
+      font-size: 28px;
+      line-height: 1;
+    }
+  }
+}
+
 /* görev başı perdesi: menü, HUD, bant ve başlığın üstünde, açılış ekranının altında */
 .curtain {
   position: absolute;

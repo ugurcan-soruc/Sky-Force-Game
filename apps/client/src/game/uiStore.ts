@@ -1,5 +1,6 @@
 import type { ConsumableKind, MissionResult, RunResult, RunRewards, Speaker, Tier } from '@gokpence/shared';
 import { loadButtonsLeft } from './buttonSide';
+import { loadFpsShown } from './fpsMeter';
 import type { RadioLine } from './radio';
 import { useSyncExternalStore } from 'react';
 
@@ -115,6 +116,8 @@ export interface UiState {
   radio: RadioLine | null;
   /** Ayarlar: özel yetenek ve kalkan düğmeleri solda mı */
   buttonsLeft: boolean;
+  /** Ayarlar: görevde FPS göstergesi açık mı */
+  fpsShown: boolean;
   /** hikâye ekranı (screen === 'story') */
   story: StoryView | null;
   /** görevlerin anlık durumu (HUD hedefleri ~5 Hz, duraklatma ekranı) */
@@ -134,6 +137,30 @@ export interface UiState {
   /** hangar odak tanıtımında sıradaki adım (HANGAR_TOUR indeksi); null = tanıtım yok */
   hangarTour: number | null;
   hangarSheet: boolean;
+}
+
+/** telsiz kutusunda iki satıra sığan en uzun sayfa (harf); en dar kutuda (360 px ekran) ölçüldü */
+const RADIO_PAGE = 44;
+
+/** Uzun telsiz metnini kelime sınırından, birbirine yakın uzunlukta sayfalara böler; *vurgu* bölünmez */
+export function radioPages(text: string): string[] {
+  const fill = (max: number): string[] => {
+    const out: string[] = [];
+    for (const w of text.match(/\*[^*]+\*\S*|\S+/g) ?? []) {
+      const last = out[out.length - 1];
+      if (last !== undefined && last.length + 1 + w.length <= max) out[out.length - 1] = `${last} ${w}`;
+      else out.push(w);
+    }
+    return out;
+  };
+  // sayfa sayısı artmadan daralabildiği kadar daralt: son sayfada tek kelime kalmasın
+  let pages = fill(RADIO_PAGE);
+  for (let max = RADIO_PAGE - 1; max > 0; max--) {
+    const next = fill(max);
+    if (next.length > pages.length) break;
+    pages = next;
+  }
+  return pages;
 }
 
 let state: UiState = {
@@ -168,6 +195,7 @@ let state: UiState = {
   toast: null,
   radio: null,
   buttonsLeft: loadButtonsLeft(),
+  fpsShown: loadFpsShown(),
   story: null,
   missions: [],
   bestScore: 0,

@@ -2,6 +2,7 @@ import { CONSUMABLE_KINDS, CONSUMABLE_NAMES, enemyById, type ConsumableKind, typ
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import type { Controller } from '../game/controller';
+import { fpsMeter } from '../game/fpsMeter';
 import { pressAction } from '../input/input';
 import { ui, useUi, type BossState } from '../game/uiStore';
 import { stageMarkPercents } from './bossFx';
@@ -188,6 +189,7 @@ export function Hud({ c }: { c: Controller }) {
       >
         <ScoreBlock />
         <OzLive />
+        <FpsLive />
         <button className="pause-btn interactive" onClick={() => c.togglePause()} aria-label="Duraklat">
           <span />
           <span />
@@ -269,6 +271,17 @@ function ScoreBlock() {
 function OzLive() {
   const oz = useUi((s) => s.hud.oz);
   return <OzCounter oz={oz} />;
+}
+
+/** FPS göstergesi (Ayarlar): sayıyı fpsMeter doğrudan metin düğümüne yazar, React yeniden çizmez */
+function FpsLive() {
+  const on = useUi((s) => s.fpsShown);
+  if (!on) return null;
+  return (
+    <div ref={fpsMeter.attach} className="fps-live mono" aria-hidden="true">
+      {'-- FPS'}
+    </div>
+  );
 }
 
 function BossLive() {

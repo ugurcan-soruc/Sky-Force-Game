@@ -1,4 +1,4 @@
-import { AIRCRAFT, K2_SPLASH_R, CHAPTERS, CONSUMABLE_KINDS, CONSUMABLE_NAMES, SHIELD_DURATION, MAPS, OVERDRIVE_DURATION, PIERCE_DURATION, POWER_DURATION, MAGNET_DURATION, SIM_DT, World, aircraftById, applyRunRewards, SCORING, botInput, buyUpgrade as purchaseUpgrade, enemyById, isMapUnlocked, isTierUnlocked, mapById, markCleared, setTerrain, storyFor, unlockAircraft, unlockBlocker, upgradesUnlocked, HANGAR_TUTORIAL, type ConsumableKind, type PickupKind, type RunResult, type StoryLine, type Tier, type UpgradeKey, type WorldEvent } from '@gokpence/shared';
+import { AIRCRAFT, K2_SPLASH_R, CHAPTERS, CONSUMABLE_KINDS, CONSUMABLE_NAMES, SHIELD_DURATION, MAPS, OVERDRIVE_DURATION, PIERCE_DURATION, POWER_DURATION, MAGNET_DURATION, SIM_DT, World, aircraftById, applyRunRewards, SCORING, botInput, buyUpgrade as purchaseUpgrade, enemyById, enemyScale, isMapUnlocked, isTierUnlocked, mapById, markCleared, setTerrain, storyFor, unlockAircraft, unlockBlocker, upgradesUnlocked, HANGAR_TUTORIAL, type ConsumableKind, type PickupKind, type RunResult, type StoryLine, type Tier, type UpgradeKey, type WorldEvent } from '@gokpence/shared';
 import { sfx, type BoomSize, type Volumes } from '../audio/sfx';
 import { RESULT_MUSIC_DELAY } from '../audio/tuning';
 import { DEV_AVAILABLE, devBus, devFlags, devUpgradeLevels, gameSpeed, isUnlockAll, type DevCommand } from '../dev/dev';
@@ -15,9 +15,10 @@ import { field } from './layout';
 import { BOOT_SPAN, bootSpan } from './bootProgress';
 import { FramePacer, loadFpsMode, saveFpsMode, type FpsMode } from './framePacer';
 import { saveButtonsLeft } from './buttonSide';
+import { fpsMeter, saveFpsShown } from './fpsMeter';
 import { loadStoryPref, saveStoryPref, type StoryPref } from './storyPrefs';
 import { RadioDirector } from './radio';
-import { ui, type StoryItem, type StoryView, type UiState } from './uiStore';
+import { radioPages, ui, type StoryItem, type StoryView, type UiState } from './uiStore';
 
 /**
  * Oyun akışı: menü → giriş (kamera uçuşu + bant) → oyun → çıkış (ağır çekim) → sonuç → menü.
@@ -98,6 +99,8 @@ export class Controller {
   private lowHpOn = false;
   /** telsizde şu an bir satır var mı (açılış/kapanış cızırtısı için) */
   private radioOn = false;
+  /** uzun telsiz satırlarının devam sayfaları: yeni satır sayılmaz, sinyal çalmaz */
+  private readonly radioCont = new Set<string>();
   private fpsT = 0;
   private frames = 0;
   private pacer = new FramePacer(loadFpsMode());
@@ -114,7 +117,7 @@ export class Controller {
   private bootHold = true;
   private bootT = 0;
   private bootCalm = 0;
-  /** görev başı perdesi: kararma bekleniyor (coverAndLaunch) / görev kuruldu, perde açılmayı bekliyor (liftCurtain) */
+  /** görev başı ve çıkış perdesi: kararma bekleniyor (coverAndLaunch, quitMission) / iş bitti, perde açılmayı bekliyor (liftCurtain) */
   private curtainPending = false;
   private curtainHold = false;
   private curtainT = 0;
@@ -227,6 +230,12 @@ export class Controller {
   setButtonsLeft(left: boolean): void {
     ui.set({ buttonsLeft: left });
     saveButtonsLeft(left);
+  }
+
+  /** Görevdeki FPS göstergesi (Ayarlar); HUD'a anında yansır */
+  setFpsShown(on: boolean): void {
+    ui.set({ fpsShown: on });
+    saveFpsShown(on);
   }
 
   /** Ölçülen ekran yenileme hızı (Hz: 60, 90, 120, 144...) */
@@ -412,6 +421,8 @@ export class Controller {
   private coverAndLaunch(mapId: string): void {
     if (this.phase !== 'menu' || this.curtainPending) return;
     this.curtainPending = true;
+    // çıkış perdesi henüz açılmadıysa onu liftCurtain açmasın: perde bu görevin
+    this.curtainHold = false;
     ui.set({ curtain: true });
     if (PERF_ON) perf.cover(true);
     window.setTimeout(() => {
@@ -428,9 +439,11 @@ export class Controller {
   /** Perde açık kalma koşulu: görünür arazi pişmiş, ısındırma bitmiş ve kısa sakinleşme tamam (ya da CURTAIN_MAX_S) */
   private liftCurtain(ms: number): void {
     this.curtainT += ms / 1000;
-    const ready = this.r.terrainReady && !this.r.warmPending;
+    // çıkışta (menü) ısındırma beklenmez: yarıda kalan kuyruk dünya olmadan ilerlemez
+    const menu = this.phase === 'menu';
+    const ready = this.r.terrainReady && (menu || !this.r.warmPending);
     // perde altında düşman modelleri kurulur ve derlenir; iş bitince bütçe hemen 0'a çekilir ki sakin kare sayacı sıfırlanmasın
-    this.r.warmBudgetMs = ready ? 0 : CURTAIN_WARM_MS;
+    this.r.warmBudgetMs = ready || menu ? 0 : CURTAIN_WARM_MS;
     if (ready) this.curtainCalm = ms > 0 && ms < BOOT_CALM_MS ? this.curtainCalm + 1 : 0;
     else this.curtainCalm = 0;
     if (!(ready && this.curtainCalm >= CURTAIN_CALM_FRAMES) && this.curtainT < CURTAIN_MAX_S) return;
@@ -467,7 +480,18 @@ export class Controller {
     const st = storyFor(mapId);
     // telsiz yönetmeni ayar kapalıyken de kurulur ve oyunu izler; ayar yalnız satırın ekrana çıkışını açıp kapar
     // (görev ortasında açılınca sıradaki telsiz gelir; kapalıyken geçen anlar kaçırılmış sayılır)
-    this.radio = st ? new RadioDirector(st, (line) => { if (this.prefs.radio) this.radioLine(line); }) : null;
+    // uzun satırlar iki satırlık sayfalara bölünür: kutu oyun alanını örtmesin
+    this.radioCont.clear();
+    const radio = st?.radio.map((cue) => ({
+      ...cue,
+      lines: cue.lines.flatMap(({ who, text }) =>
+        radioPages(text).map((page, i) => {
+          if (i > 0) this.radioCont.add(page);
+          return { who, text: page };
+        }),
+      ),
+    }));
+    this.radio = st && radio ? new RadioDirector({ ...st, radio }, (line) => { if (this.prefs.radio) this.radioLine(line); }) : null;
     this.acc = 0;
     this.resetFeedback();
     this.timeScale = 1;
@@ -507,7 +531,7 @@ export class Controller {
   /** Turu bitirir: raporu üretir, menüye döner. Ödül, XP, madalya, en iyi puan ve kayıt yazılmaz (showResult hiç çağrılmaz). */
   private endPerfTour(why: string): void {
     perf.end(why);
-    this.quitMission();
+    this.leaveMission();
   }
 
   /** Oyun sırasında her kare: tur süresi doldu ya da harita bitti ise turu bitirir (true). Tur değilse false. */
@@ -561,8 +585,26 @@ export class Controller {
     ui.set({ screen: 'menu', banner: null, story: null });
   }
 
+  /** Görevi bırak: menü arazisinin kurulumu ekranı dondurur, önce perde kararır (oyun o sırada durur, bkz. tick), çıkış altında yapılır */
   quitMission(): void {
-    if (!this.world || (this.phase !== 'playing' && this.phase !== 'intro' && this.phase !== 'ready')) return;
+    if (this.curtainPending || !this.world || (this.phase !== 'playing' && this.phase !== 'intro' && this.phase !== 'ready')) return;
+    this.curtainPending = true;
+    this.curtainHold = false;
+    this.pendingBanner = null;
+    this.input.enabled = false;
+    sfx.stopLoops();
+    ui.set({ curtain: true });
+    if (PERF_ON) perf.cover(true);
+    window.setTimeout(() => {
+      this.curtainPending = false;
+      this.leaveMission();
+      this.curtainHold = true;
+      this.curtainT = 0;
+      this.curtainCalm = 0;
+    }, CURTAIN_IN_MS);
+  }
+
+  private leaveMission(): void {
     this.setPaused(false);
     this.world = null;
     this.resetFeedback();
@@ -597,6 +639,8 @@ export class Controller {
   }
 
   setPaused(p: boolean): void {
+    // çıkış perdesi kararırken duraklatma açılıp kapanmaz
+    if (this.curtainPending) return;
     ui.set({ paused: p, missions: p && this.world ? this.world.liveMissions() : ui.get().missions });
     this.input.reset();
     sfx.duckMusic(p);
@@ -656,13 +700,16 @@ export class Controller {
       govDtMs = dtMs;
     } else {
       const trackStability = this.phase === 'playing' && !ui.get().paused && !this.bootHold && !this.curtainHold;
-      const paced = this.pacer.step(performance.now(), trackStability);
+      // kare damgası (rAF ile aynı): performance.now() titremesi karelerin bir kısmında 0 ya da 2 sim adımı doğuruyordu
+      const paced = this.pacer.step(Number(document.timeline.currentTime ?? performance.now()), trackStability);
       if (!paced.run) return;
       dtMs = paced.dtMs;
       govDtMs = paced.govDtMs;
       // atlanan rAF karelerinden sonra Babylon partikül ve izlerinin yavaşlamaması için motor deltaTime'ını gerçek süreye eşitle
       (this.r.engine as unknown as { _deltaTime: number })._deltaTime = dtMs;
     }
+    // çıkış perdesi kararırken görev donuk: son kare ekranda kalır
+    if (this.curtainPending && this.world) return;
     const tickT0 = performance.now();
     this.simMs = 0;
     this.syncMs = 0;
@@ -769,6 +816,7 @@ export class Controller {
     if (skipRender) return;
     const renderT0 = PERF_ON ? performance.now() : 0;
     this.r.render(govDtMs, this.tickMs);
+    if (fpsMeter.text) fpsMeter.frame(performance.now());
     this.tickMs = performance.now() - tickT0;
     if (PERF_ON) perf.cpu(this.simMs, this.syncMs, renderT0 - tickT0, this.tickMs);
   }
@@ -1108,7 +1156,8 @@ export class Controller {
           if (this.phase === 'playing' && !w.finished) this.slowT = 0;
           break;
         }
-        const size: BoomSize = def.radius >= BIG_RADIUS ? 2 : def.radius >= MID_RADIUS || ev.big ? 1 : 0;
+        const r = def.radius / enemyScale(def);
+        const size: BoomSize = r >= BIG_RADIUS ? 2 : r >= MID_RADIUS || ev.big ? 1 : 0;
         sfx.explosion(size, this.pan(ev.x), ev.enemy === 'swarm_drone');
         if (size === 2) this.hitStop(HITSTOP.bigKill);
         else if (size === 1) this.hitStop(HITSTOP.kill);
@@ -1121,7 +1170,7 @@ export class Controller {
   private radioLine(line: UiState['radio']): void {
     if (line) {
       if (!this.radioOn) sfx.radioOpen();
-      else sfx.radioLine();
+      else if (!this.radioCont.has(line.text)) sfx.radioLine();
     } else if (this.radioOn) sfx.radioClose();
     this.radioOn = !!line;
     ui.set({ radio: line });

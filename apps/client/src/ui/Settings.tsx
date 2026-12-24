@@ -5,6 +5,7 @@ import type { Controller } from '../game/controller';
 import type { FpsMode } from '../game/framePacer';
 import type { StoryPref } from '../game/storyPrefs';
 import { useUi } from '../game/uiStore';
+import { isMobile } from '../render/quality';
 import './settings.css';
 
 /** Hikâye ayarları: her biri AÇIK / KAPALI seçimli bir satır */
@@ -33,6 +34,7 @@ export function SettingsBody({ c }: { c: Controller }) {
   const [fpsMode, setFpsMode] = useState<FpsMode>(() => c.fpsMode());
   const [prefs, setPrefs] = useState<Record<StoryPref, boolean>>(() => ({ story: c.storyPref('story'), radio: c.storyPref('radio') }));
   const buttonsLeft = useUi((s) => s.buttonsLeft);
+  const fpsShown = useUi((s) => s.fpsShown);
   const hz = c.detectedHz();
   const autoLocked60 = c.fpsAutoLocked60();
   const fpsOptions: { key: FpsMode; label: string }[] = [
@@ -45,11 +47,13 @@ export function SettingsBody({ c }: { c: Controller }) {
       ? 'Sabit 60 kare/sn (daha dengeli ve serin)'
       : fpsMode === 'max'
         ? `Ekran hızına kilitli (${hz} Hz)`
-        : autoLocked60
-          ? `Oynaklık algılandı · 60 FPS sabitlendi`
-          : hz > 60
-            ? `${hz} Hz · oynaksa 60 FPS'e sabitlenir`
-            : '60 Hz ekran · 60 FPS sabit';
+        : isMobile()
+          ? '60 FPS sabit (akıcı ve serin)'
+          : autoLocked60
+            ? `Oynaklık algılandı · 60 FPS sabitlendi`
+            : hz > 60
+              ? `${hz} Hz · oynaksa 60 FPS'e sabitlenir`
+              : '60 Hz ekran · 60 FPS sabit';
   return (
     <div className="settings-body">
       {ROWS.map((r) => {
@@ -108,6 +112,26 @@ export function SettingsBody({ c }: { c: Controller }) {
               }}
             >
               {o.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="fps-setting">
+        <div className="fps-head">
+          <span className="fps-label">FPS GÖSTERGESİ</span>
+          <span className="fps-hint">{fpsShown ? 'Görevde saniyedeki kare sayısı görünür' : 'Kare sayacı gizli'}</span>
+        </div>
+        <div className="fps-seg two" role="radiogroup" aria-label="FPS göstergesi">
+          {[true, false].map((on) => (
+            <button
+              key={String(on)}
+              type="button"
+              role="radio"
+              aria-checked={fpsShown === on}
+              className={`fps-opt mono${fpsShown === on ? ' active' : ''}`}
+              onClick={() => c.setFpsShown(on)}
+            >
+              {on ? 'AÇIK' : 'KAPALI'}
             </button>
           ))}
         </div>
