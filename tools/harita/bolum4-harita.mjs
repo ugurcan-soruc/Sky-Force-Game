@@ -296,7 +296,7 @@ for (const c of MAPS) {
       decor: { village: 0.35, trees: g.trees ?? 1.25, rocks: g.rocks ?? 1.2, piers: 0, conifer: 0.75 },
       groundGrade: g.grade ?? [1, 1, 1, 1],
     },
-    terrain: { flora: yer.flora, coast, ...(c.bases ? { bases: c.bases } : {}), ...(yer.features ? { features: yer.features } : {}), ...(yer.props ? { props: yer.props } : {}), ...([1, 3, 5, 7, 8].includes(c.n) ? { clearings: [{ at: L - 74, l: 34 }] } : {}) },
+    terrain: { flora: yer.flora, coast, ...(c.bases ? { bases: c.bases } : {}), ...(yer.features ? { features: yer.features } : {}), ...(yer.props ? { props: yer.props } : {}), ...([1, 3, 5, 7, 8].includes(c.n) ? { clearings: [{ at: L - 74, l: 54 }] } : {}) },
     sections,
     zones: [{ at: c.onarim ?? Math.round(L * 0.4), type: 'repair' }, { at: repairAt + 12, type: 'repair' }],
     spawns,

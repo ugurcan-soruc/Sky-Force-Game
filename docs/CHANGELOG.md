@@ -1,5 +1,11 @@
 # Değişiklikler
 
+## Kara boss'u zemine gömülmez
+
+- Kara düşmanı tabanının tamamından oturur (`seatBase` `wide`); Tünel Delici yalnız arka çıkıntısından oturuyor, yamaçta 3 birim toprağa batıyordu.
+- Hızlı harekette yükseklik görünen yatışa göre ölçülür (`seatHeight`).
+- Bölüm 4 boss alanlarında çalı ve küçük kaya çizilmez.
+
 ## Bölüm 4 haritaları birbirinden ayrı görünür
 
 - Yeni havalar: kar, aydınlık yağmur, yağmurlu gece, şafak (`SkyKind`, `atmosphere.ts`).

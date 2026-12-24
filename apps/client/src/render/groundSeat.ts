@@ -81,8 +81,15 @@ export interface SeatBase {
   h: number;
 }
 
-/** Dış hat (her yön diliminde merkeze en uzak taban köşesi ya da taban kenarı noktası) + seyreltilmiş iç taban köşeleri. */
-export function seatBase(meshes: readonly AbstractMesh[]): SeatBase {
+/** `wide`: taban noktaları gövde açıklığının en az bu payını kaplayana dek alt pay büyür (WIDE_BANDS) */
+const WIDE_SPAN = 0.65;
+const WIDE_BANDS = [0.08, 0.13, 0.2, 0.28, 0.38, 0.5];
+
+/** Dış hat (her yön diliminde merkeze en uzak taban köşesi ya da taban kenarı noktası) + seyreltilmiş iç taban köşeleri.
+ * `wide` (kara düşmanı): en alçak yeri küçük bir çıkıntı olan modelde (Tünel Delici'nin arka ayağı) eğim o çıkıntıdan ölçülüyor, gövde toprağa
+ * batıyordu; taban, gövdenin çoğunu kaplayana dek yukarı doğru genişler.
+ */
+export function seatBase(meshes: readonly AbstractMesh[], wide = false): SeatBase {
   const geo = meshes.map((m) => ({ p: m.getVerticesData('position'), ix: m.getIndices(), w: m.computeWorldMatrix(true).m }));
   const verts = geo.map(({ p, w }) => {
     const v = new Float32Array(p?.length ?? 0);
@@ -98,7 +105,30 @@ export function seatBase(meshes: readonly AbstractMesh[]): SeatBase {
     }
   }
   const h = Math.max(0, hi - lo);
-  const lim = lo + h * (h < LOW_H ? LOW_BAND : BASE_BAND);
+  const band = h < LOW_H ? LOW_BAND : BASE_BAND;
+  let base = contactPoints(geo, verts, lo + h * band, h);
+  if (!wide) return base;
+  const full = span(contactPoints(geo, verts, hi, h).pts);
+  for (const b of WIDE_BANDS) {
+    const s = span(base.pts);
+    if (s[0] >= full[0] * WIDE_SPAN && s[1] >= full[1] * WIDE_SPAN) break;
+    if (b > band) base = contactPoints(geo, verts, lo + h * b, h);
+  }
+  return base;
+}
+
+/** temas noktalarının x ve z açıklığı */
+function span(pts: Float32Array): [number, number] {
+  const r = [Infinity, -Infinity, Infinity, -Infinity];
+  for (let i = 0; i < pts.length; i++) {
+    const k = (i % 2) * 2;
+    r[k] = Math.min(r[k]!, pts[i]!);
+    r[k + 1] = Math.max(r[k + 1]!, pts[i]!);
+  }
+  return [r[1]! - r[0]!, r[3]! - r[2]!];
+}
+
+function contactPoints(geo: readonly { ix: ArrayLike<number> | null }[], verts: readonly Float32Array[], lim: number, h: number): SeatBase {
   const far = new Float64Array(SECTORS).fill(-1);
   const at = new Float64Array(SECTORS * 2);
   const add = (x: number, z: number): void => {
@@ -190,6 +220,19 @@ export function seatOnGround(x: number, z: number, yaw: number, base: SeatBase, 
   for (let i = 0; i < n; i++) y = Math.max(y, ps[i * 3 + 2]! - out.slopeX * ps[i * 3]! - out.slopeZ * ps[i * 3 + 1]!);
   out.y = y - sink;
   return out;
+}
+
+/** Verilen eğime yatmış gövdenin yüksekliği: eğim yumuşatılırken (hızlı hareket) düzlem gerisinde kalan köşe toprağa girmesin. */
+export function seatHeight(x: number, z: number, yaw: number, base: SeatBase, slopeX: number, slopeZ: number, sink = Math.min(SEAT_SINK, base.h * 0.2)): number {
+  const c = Math.cos(yaw);
+  const d = Math.sin(yaw);
+  let y = -Infinity;
+  for (let i = 0; i < base.pts.length; i += 2) {
+    const px = base.pts[i]! * c + base.pts[i + 1]! * d;
+    const pz = base.pts[i + 1]! * c - base.pts[i]! * d;
+    y = Math.max(y, meshY(x + px, z + pz) - slopeX * px - slopeZ * pz);
+  }
+  return y - sink;
 }
 
 /** Eğime yatan gövdenin [rotation.x, rotation.z] açıları (rotation.y = yaw iken): modelin +y'si zemin normaline gelir. */
