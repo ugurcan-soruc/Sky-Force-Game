@@ -1,5 +1,15 @@
 # Değişiklikler
 
+## Boss dalışı ve baskını, game-v2 birleşimi (2026-12-24)
+
+- **Hava boss'u dalışı:** boss uyarı anında oyuncunun yerine kilitlenir ve oraya kadar dalar; yerinde kalan temas hasarı alır, yana çekilen kurtulur. Uyarı en az 1,6 sn sürer; başlarken oyuncudan 9 birimden uzaktaki düşman mermileri söner, dalan boss (ve varsa ikizi) dönüşün yarısına kadar ateş etmez, iki dalış art arda gelmez. Kaçış testlerindeki bot dalış şeridinden de kaçar.
+- **Kara boss'u baskını:** oyuncunun 8,5 birim önüne sokulur (`raidPath`: en açık yol), yakından ateş eder, yerine döner. Sabit bina boss'ları kıpırdamaz.
+- **Uyarı işareti** (`bossCues.ts`): yol gibi duran şerit kalktı; kilitlenen noktada halka ve oraya uzanan oklar var.
+- **Bölüm 4 gövde kutuları** (`hitBox`): mermi görünen gövdeden geçmez. `tools/govde-olc.mjs` modelin ekrandaki siluetini ölçer.
+- **Boss canı:** savaş süresi eskisine yakın kalsın diye 14 haritada `bossHp` ayarlandı (`tools/balans/boss-sure.mjs` ölçer).
+- **Orman açıklığı** (`terrain.clearings`): 4-1, 4-3, 4-5, 4-7 ve 4-8 boss alanında ağaç bitmez.
+- **game-v2'den gelenler:** mobil kare hızı ve kalite ayarları, kare hızı göstergesi, düşmanlar %10 büyük, ekrana girmeyen düşman vurulmaz, özel güç hedefsiz atılmaz, dekor zemine oturur. Zorluk, Öz ve uçak fiyatları dev'deki gibi kaldı.
+
 ## Yeni atış görselleri, büyük kervansaray ve Öz ayarı (2026-12-24)
 
 - **Atışlar** (`render/shotSprites.ts`): düşman mermileri, izler, alevler, namlu ve isabet parlaması dokusuz çizilir: koyu kenar, doygun gövde, beyaz çekirdek, ölçülü ışıma. Türler: izli mermi, kor küre, plazma mekik, halkalı mermi. Eski parıltı katmanının malzemesi hep siyah veriyordu, hiç görünmüyordu; kaldırıldı.

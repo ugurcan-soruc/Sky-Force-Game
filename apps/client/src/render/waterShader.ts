@@ -106,17 +106,23 @@ float coastX(float z) {
 }
 
 // işaretli kara uzaklığı: karada +, denizde - (ana kara ve adalar)
-float landDist(vec2 p) {
-  float d = p.x - coastX(p.y);
+// (cx: coastX(p.y); mobilde köşede hesaplanıp taşınır)
+float landDistAt(vec2 p, float cx) {
+  float d = p.x - cx;
   for (int i = 0; i < 16; i++) {
     if (float(i) >= islN) break;
     vec3 c = isl[i];
     float dz = (p.y - c.y) * 0.75;
+    float l = length(vec2(p.x - c.x, dz));
+    if (c.z + 2.0 - l <= d) continue;   // kıvrım en çok 2.0: bu ada sonucu değiştiremez
     float a = atan(dz, p.x - c.x);
     float wob = 1.2 * sin(a * 3.0 + c.y) + 0.8 * sin(a * 5.0);
-    d = max(d, c.z + wob - length(vec2(p.x - c.x, dz)));
+    d = max(d, c.z + wob - l);
   }
   return d;
+}
+float landDist(vec2 p) {
+  return landDistAt(p, coastX(p.y));
 }
 
 // Tek Gerstner dalgası: disp (xyz ofset), grad (dh/dx, dh/dz), dy (yatay sıkışmanın normale etkisi)
@@ -150,11 +156,19 @@ uniform vec4 wakeA[${MAX_WAKES}];   // x, z, len, width (gemi merkezi ve görsel
 uniform vec4 wakeB[${MAX_WAKES}];   // speed, pruva x, pruva z, -
 varying vec3 vBase;
 varying vec3 vPos;
+#ifdef WATER_FAST
+// coastX yalnız z'ye bağlı ve yumuşak: pikselde döngü + 3 sinüs yerine köşeden ara değer (yorumda noktalı virgül olmaz, Babylon satırı böler)
+varying float vCoast;
+#endif
 ${COMMON}
 void main() {
   vec4 wp = world * vec4(position, 1.0);
   vBase = wp.xyz;
-  float d = -landDist(wp.xz);
+  float cx = coastX(wp.z);
+#ifdef WATER_FAST
+  vCoast = cx;
+#endif
+  float d = -landDistAt(wp.xz, cx);
   // kıyıda dalga sönümü: sabit deniz dekoru şeridi (kayık, iskele, SEA_DECOR_REACH) düz su hattında kalır,
   // yoksa dalga sırtı alçak kayık gövdesinin üstüne çıkıp onu gizliyordu
   float damp = smoothstep(SHORE_CALM, SHORE_CALM + 6.0, d);
@@ -180,6 +194,9 @@ export const WATER_FRAGMENT = /* glsl */ `
 precision highp float;
 varying vec3 vBase;
 varying vec3 vPos;
+#ifdef WATER_FAST
+varying float vCoast;
+#endif
 uniform float time;
 uniform vec3 camPos;
 uniform vec3 sunDir;
@@ -340,7 +357,12 @@ float wakeFoam(vec2 p, float nf, out float aer) {
 }
 
 void main() {
-  float d = -landDist(vBase.xz);      // kıyıya uzaklık (denizde pozitif)
+  // kıyıya uzaklık (denizde pozitif)
+#ifdef WATER_FAST
+  float d = -landDistAt(vBase.xz, vCoast);
+#else
+  float d = -landDist(vBase.xz);
+#endif
   if (d < -0.6) discard;
   vec2 p = vBase.xz;
   float t = time;
@@ -424,7 +446,7 @@ void main() {
 
   // --- köpükler ---
   // kıyı dalga bantları
-  float sb = shoreWaves(d, p.y, nf);
+  float sb = d < 11.0 ? shoreWaves(d, p.y, nf) : 0.0;   // 11'den açıkta 0
   // swash: kıyı kenarı ileri geri gelip gider
   float swv = 0.5 + 0.5 * sin(t * 0.85 + p.y * 0.09 + nf * 1.5);
   float es = 0.1 + 0.9 * swv;
@@ -435,12 +457,15 @@ void main() {
   float lace = (1.0 - smoothstep(0.05, 0.17, laceD)) * smoothstep(0.30, 0.52, nf + 0.2 * swv);
   float film = (1.0 - smoothstep(0.0, 1.1, d - es)) * smoothstep(-0.5, 0.1, d - es) * smoothstep(0.3, 0.7, nf) * 0.35;
   // açık deniz whitecap (rüzgâr yönünde uzamış)
-  vec2 wdir = vec2(0.85, 0.53);
-  vec2 wprp = vec2(-wdir.y, wdir.x);
-  vec2 wq = vec2(dot(p, wdir) * 0.16 - t * 0.08, dot(p, wprp) * 0.85);
-  float wc = vnoise(wq) * 0.6 + vnoise(wq * 2.3 + 7.0) * 0.4;
-  float capV = wc + 0.30 * crest + (nf - 0.5) * 0.25;
-  float caps = smoothstep(CAP_THR, CAP_THR + 0.14, capV) * smoothstep(6.0, 14.0, d) * 0.85;
+  float caps = 0.0;
+  if (d > 6.0) {
+    vec2 wdir = vec2(0.85, 0.53);
+    vec2 wprp = vec2(-wdir.y, wdir.x);
+    vec2 wq = vec2(dot(p, wdir) * 0.16 - t * 0.08, dot(p, wprp) * 0.85);
+    float wc = vnoise(wq) * 0.6 + vnoise(wq * 2.3 + 7.0) * 0.4;
+    float capV = wc + 0.30 * crest + (nf - 0.5) * 0.25;
+    caps = smoothstep(CAP_THR, CAP_THR + 0.14, capV) * smoothstep(6.0, 14.0, d) * 0.85;
+  }
   // gemi izleri
   float wk = 0.0;
   float aer = 0.0;

@@ -138,7 +138,7 @@ export class GroundAlbedo {
   }
 
   /**
-   * Parçanın albedo dokusunu çizer.
+   * Parçanın albedo girdilerini yükler; `strips` 1 ise dokuyu hemen çizer, değilse çağıran strip() ile kare kare çizer.
    * @param invLight 1 / (zemine düşen toplam ışık), kanal başına. Çıkış gama uzayı albedodur (shader sonu).
    * @param detail   [çimen, kum, çakıl] detay şiddeti (1 = varsayılan)
    * @param bakeScale pişirme ışık kısması S (terrain.ts BAKE_LIGHT_SCALE); ekran doğrusal değeri = renk × pozlama
@@ -152,6 +152,7 @@ export class GroundAlbedo {
     bakeScale: number,
     grade: readonly [number, number, number, number] = [1, 1, 1, 1],
     landKind: 0 | 1 | 2 = 0,
+    strips = 1,
   ): void {
     this.terr.update(data.terr);
     this.zone.update(data.zone);
@@ -178,7 +179,19 @@ export class GroundAlbedo {
     m.setVector4('uDetail', { x: detail[0], y: detail[1], z: detail[2], w: landKind });
     m.setVector3('uLight', { x: invLight[0], y: invLight[1], z: invLight[2] });
     m.setVector2('uTone', { x: GROUND_EXPOSURE, y: bakeScale });
+    if (strips <= 1) this.rt.render();
+  }
+
+  /** Hedefin i / n yatay şeridini çizer. Aynı dörtgen makasla kırpılır: pikseller tek seferlik çizimle aynıdır, dikiş olmaz. */
+  strip(i: number, n: number): void {
+    const { width, height } = this.rt.getSize();
+    const y0 = Math.floor((i * height) / n);
+    const engine = this.rt.getScene()!.getEngine();
+    engine.enableScissor(0, y0, width, Math.floor(((i + 1) * height) / n) - y0);
+    this.rt.skipInitialClear = i > 0;
     this.rt.render();
+    this.rt.skipInitialClear = false;
+    engine.disableScissor();
   }
 
   dispose(): void {

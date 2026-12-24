@@ -5,7 +5,7 @@
   "biome": "coast",
   "length": 876,
   "seed": 1101,
-  "tuning": { "hp": 0.92, "bossHp": 0.52, "easeIn": 1.35, "easeLen": 260 },
+  "tuning": { "hp": 0.92, "bossHp": 0.39, "easeIn": 1.35, "easeLen": 260 },
   "terrain": {
     "coast": [
       { "at": 0, "shift": 6 },

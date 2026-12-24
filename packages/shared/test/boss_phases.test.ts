@@ -327,36 +327,27 @@ describe('evre geçişi', () => {
 
 // ---------------------------------------------------------------------------------------------------------------------
 describe('çekirdek zırhı', () => {
-  it('parçalar ayaktayken çekirdek dairesine isabet armor x hasar verir, mermi yoluna devam eder ve çekirdeğe mermi başına bir kez işler', () => {
+  it('parçalar ayaktayken çekirdek dairesine isabet armor x hasar verir; mermi orada patlar, hasarı hizasındaki arkadaki parçaya da işler', () => {
     const { w, e } = holdWorld('destroyer');
     const hp0 = e.hp;
     const parts0 = sumParts(e);
     const [cx, cz] = corePos(e);
     const b = strike(w, e, cx, cz, 10);
     expect(e.def.armor).toBe(0.35);
-    expect(hp0 - e.hp).toBeCloseTo(10 * 0.35, 9);
-    expect(sumParts(e)).toBe(parts0);
-    expect(b.life, 'mermi tüketilmedi').toBeGreaterThan(0);
-    expect(b.coreUid).toBe(e.uid);
-    // aynı mermi çekirdekte kalsa da ikinci kez hasar vermez
-    priv(w).collide();
-    expect(hp0 - e.hp).toBeCloseTo(3.5, 9);
+    expect(hp0 - e.hp).toBeCloseTo(10 * 0.35 + 10, 9);
+    expect(parts0 - sumParts(e)).toBeCloseTo(10, 9);
+    expect(b.life).toBe(0);
     // güverteden geçen (parçaya ve çekirdeğe değmeyen) mermi hasar vermez
     const hp1 = e.hp;
     strike(w, e, e.x + 5, e.z + 9, 10);
     expect(e.hp).toBe(hp1);
   });
 
-  it('çekirdek, parçalar ayaktayken arkasındaki parçayı gölgelemez: mermi çekirdekten geçip parçaya da vurur', () => {
+  it('çekirdek, parçalar ayaktayken arkasındaki parçayı gölgelemez: çekirdekte patlayan mermi kıç tarete de tam hasar verir', () => {
     const { w, e } = holdWorld('frigate');
-    // çekirdek dairesi ile kıç taret hizada: önce çekirdek, sonra aynı mermi kıç tarete (aynı karede ikisi de olamaz; iki ayrı konumda)
     const stern = partIdx(e, 'turret_stern');
-    const b = strike(w, e, ...corePos(e), 5);
-    expect(b.life).toBeGreaterThan(0);
     const hp = e.parts![stern]!.hp;
-    b.x = partPos(e, stern)[0];
-    b.z = partPos(e, stern)[1];
-    priv(w).collide();
+    const b = strike(w, e, ...corePos(e), 5);
     expect(e.parts![stern]!.hp).toBeCloseTo(hp - 5, 9);
     expect(b.life).toBe(0);
   });
@@ -387,9 +378,8 @@ describe('çekirdek zırhı', () => {
     const { w, e } = holdWorld('bomber', 3);
     const partMax = e.parts!.reduce((a, p) => a + p.maxHp, 0);
     const coreMax = e.maxHp - partMax;
-    const parts0 = sumParts(e);
     for (let i = 0; i < 400; i++) strike(w, e, ...corePos(e), 50);
-    expect(sumParts(e)).toBe(parts0);
+    expect(e.parts!.some((p) => p.alive)).toBe(true);
     expect(e.hp - sumParts(e)).toBeGreaterThanOrEqual(coreMax * 0.3 - 1e-9);
     expect(e.hp - sumParts(e)).toBeLessThan(coreMax * 0.3 + 1);
     expect(e.hp).toBeGreaterThan(0);
@@ -655,23 +645,90 @@ describe('boss hareketi', () => {
   it('hava boss\'u: yana kayar, dalış yapar ve geri çekilir; dz hiçbir kare bekleme çizgisinden uzaklaşma sınırını aşmaz; hız sürekli (kare başına sıçrama yok)', () => {
     const def = enemyById('gunship');
     const want = FIELD.maxDz + def.hold!;
-    const { log } = watch('gunship', 60 * 60);
+    const { w, log } = watch('gunship', 60 * 60);
     const dzMin = Math.min(...log.map((l) => l.z - want));
     const dzMax = Math.max(...log.map((l) => l.z - want));
-    expect(dzMin).toBeLessThanOrEqual(-def.maneuver!.dz! * 0.95); // dalış tepe noktasına varır
-    expect(dzMin).toBeGreaterThanOrEqual(-def.maneuver!.dz! - 1e-6);
+    // dalış oyuncunun yerine kadar iner, ötesine geçmez
+    const reach = want - (w.player.z - w.scroll);
+    expect(dzMin).toBeLessThanOrEqual(-reach + 0.5);
+    expect(dzMin).toBeGreaterThanOrEqual(-reach - 0.5);
     expect(dzMax).toBeLessThanOrEqual(1 + 1e-6); // geri çekilme (windup) <= 1
     expect(log.some((l) => l.kind === 'dive')).toBe(true);
     expect(log.some((l) => l.kind === 'slide')).toBe(true);
     expect(log.at(-1)!.kind).not.toBe('yok');
     const xs = log.map((l) => l.x);
     expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(5);
-    // süreklilik: yanal hız kare başına en çok 0,4 birim/sn değişir; z (atılma tepe hızı ~14 birim/sn) kare başına en çok 0,25 birim
+    // süreklilik: yanal hız kare başına en çok 0,4 birim/sn değişir; z (dalış tepe hızı ~23 birim/sn) kare başına en çok 0,42 birim
     for (let i = 2; i < log.length; i++) {
       expect(Math.abs(log[i]!.vx - log[i - 1]!.vx), `kare ${i}`).toBeLessThan(0.4);
-      expect(Math.abs(log[i]!.z - log[i - 1]!.z), `kare ${i}`).toBeLessThan(0.25);
+      expect(Math.abs(log[i]!.z - log[i - 1]!.z), `kare ${i}`).toBeLessThan(0.42);
     }
   });
+
+  for (const id of ['gunship', 'bomber', 'bomber_heavy', 'heavy_lifter', 'ace_fighter', 'water_bomber']) {
+    for (const stay of [true, false]) {
+      it(`${id}: dalış ${stay ? 'yerinde duran oyuncuya çarpar' : 'uyarıda yana çekilen oyuncuya değmez'}`, () => {
+        const { w, e } = holdWorld(id);
+        (w as unknown as { opts: { god?: boolean } }).opts.god = false;
+        const p = w.player;
+        let lock: number | undefined;
+        let hits = 0;
+        for (let i = 0; i < 60 * 40; i++) {
+          refill(e);
+          p.hp = p.maxHp;
+          const mv = e.mv!;
+          const dive = mv.kind === 'dive' || mv.kind === 'charge';
+          if (!dive && lock !== undefined) break;
+          if (dive) lock ??= mv.toX;
+          // kaçış: gerçek girdiyle yana (uçağın kendi hızıyla)
+          w.step(dive && !stay ? { ...idle, axisX: lock! > 0 ? -1 : 1 } : idle);
+          if (dive) hits += evs(w, 'playerHit').filter((x) => x.cause === 'contact').length;
+        }
+        expect(lock).toBeDefined();
+        if (stay) expect(hits).toBeGreaterThan(0);
+        else expect(hits).toBe(0);
+      });
+    }
+  }
+
+  for (const id of ['siege_tank', 'harvester', 'walker_fortress', 'tunnel_borer', 'feller']) {
+    it(`${id}: baskında oyuncuya sokulur, yaklaşırken susar, yakından ateş eder ve yerine döner`, () => {
+      const { w, e } = holdWorld(id);
+      // yapısız, ağaçsız açık arazi: baskın yolu hep serbest
+      (w as unknown as { groundFreeAt: () => boolean }).groundFreeAt = () => true;
+      let moved = 0;
+      let quiet = 0;
+      let close = 0;
+      let raids = 0;
+      let z0 = 0;
+      let on = false;
+      for (let i = 0; i < 60 * 60 && raids < 2; i++) {
+        refill(e);
+        w.player.hp = w.player.maxHp;
+        const mv = e.mv!;
+        if (mv.kind === 'charge' && !on) z0 = e.z;
+        if (mv.kind !== 'charge' && on) {
+          raids++;
+          expect(Math.abs(e.z - z0)).toBeLessThan(0.6);
+        }
+        const before = on;
+        on = mv.kind === 'charge';
+        const at = (mv.wind ?? 0) + (mv.lunge ?? 0);
+        const t = mv.t;
+        w.step(idle);
+        if (!on || !before) continue;
+        moved = Math.max(moved, z0 - e.z);
+        const shots = evs(w, 'enemyFire').filter((x) => x.uid === e.uid).length + evs(w, 'bossWarn').filter((x) => x.uid === e.uid && x.kind === 'weapon').length;
+        // ilk karelerde görünen, uyarıdan önce namluya sürülmüş mermidir
+        if (t < at - 0.05) quiet += t > 0.1 ? shots : 0;
+        else close += shots;
+      }
+      expect(raids).toBeGreaterThan(0);
+      expect(moved).toBeGreaterThan(8);
+      expect(quiet).toBe(0);
+      expect(close).toBeGreaterThan(0);
+    });
+  }
 
   it('dalış ve atılma öncesi bossWarn (uyarı = geri çekilme süresi), dalışta x oyuncunun uyarı anındaki x\'ine kilitlenir', () => {
     const { w, e } = holdWorld('bomber');

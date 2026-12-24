@@ -6,7 +6,8 @@
   "length": 1280,
   "seed": 1406,
   "tuning": {
-    "hp": 1.86
+    "hp": 1.86,
+    "bossHp": 0.55
   },
   "theme": {
     "sky": "fog",

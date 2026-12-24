@@ -6,6 +6,11 @@
  */
 /** harita akış hızı (birim/sn). 6 → 4: oyuncu hedeflere odaklanabilsin diye yavaşlatıldı. */
 export const SCROLL_SPEED = 4;
+/** düşman boyu çarpanı (telefonda kolay seçilsin): çizilen model ve vurulan gövde birlikte büyür; can, hız ve hasar değişmez */
+export const ENEMY_SCALE = 1.1;
+/** boss boyu çarpanı (zaten büyükler) */
+export const BOSS_SCALE = 1;
+export const enemyScale = (def: { boss?: unknown }): number => (def.boss ? BOSS_SCALE : ENEMY_SCALE);
 /**
  * Oyun alanı (dikey 9:16 mobil ekran; kaydırma ekranda yukarı).
  * Değerler dikey kameranın gördüğü alana göre ayarlıdır; oyuncu ekranın kenarlarına kadar gidebilir.
@@ -324,7 +329,7 @@ export const TEBER_SPEED = 0.7;
 export const GOKDOGAN_BVR_BOSS = 0.075;
 export const GOKDOGAN_PART_BREAK = 0.35;
 /** güç mühimmatının en uzun uçuş süresi (sn); ekran dışı hedefe giden GÖKDOĞAN bu sürede ya da alandan çıkınca hedefini vurmuş sayılır */
-export const ABIL_MUNITION_LIFE = 3;
+export const ABIL_MUNITION_LIFE = 5;
 /** yetenek kimliği → temel bekleme süresi (sn; Yetenek Bekleme seviyesi başına ABILITY_CD_CUT sn kısalır) */
 export const ABILITY_COOLDOWN: Readonly<Record<string, number>> = {
   fici_tonosu: BARREL_ROLL_COOLDOWN,

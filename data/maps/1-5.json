@@ -5,7 +5,7 @@
   "biome": "coast",
   "length": 985,
   "seed": 1105,
-  "tuning": { "hp": 1.16, "bossHp": 0.42 },
+  "tuning": { "hp": 1.16, "bossHp": 0.51 },
   "theme": {
     "sky": "dusk",
     "coast": { "offset": 6, "amp": 0.9, "freq": 0.7692, "phase": 2340.0 },

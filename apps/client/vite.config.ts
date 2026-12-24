@@ -112,5 +112,22 @@ export default defineConfig({
     noDiscovery: true,
     include: ['react', 'react-dom', 'react-dom/client', 'react/jsx-runtime', 'react/jsx-dev-runtime', 'motion', 'motion/react'],
   },
-  build: { target: 'es2022', chunkSizeWarningLimit: 8000 },
+  build: {
+    target: 'es2022',
+    chunkSizeWarningLimit: 8000,
+    // Babylon shader'ları import() ile onlarca küçük dosyadan istiyor; biri inmezse gölge üreteci oturum boyunca başlamıyor,
+    // zemin hiç pişmiyor. WebGL (GLSL) shader'ları ve glTF malzeme bağdaştırıcısı (inmezse hiçbir GLB yüklenmez) tek dosyada;
+    // giriş paketi onu statik yükler. Kullanılmayan OpenPBR ve Gaussian splatting dışarıda. `oyun` grubu, kalan açılış
+    // modüllerini tek pakette tutar: olmazsa Rolldown girişi ~60 dosyaya bölüyor.
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'shader', priority: 1, test: /@babylonjs[\\/]core[\\/]Shaders[\\/](?!.*(openpbr|gaussianSplatting))|glTF[\\/]2\.0[\\/]pbrMaterialLoadingAdapter/ },
+            { name: 'oyun', tags: ['$initial'] },
+          ],
+        },
+      },
+    },
+  },
 });

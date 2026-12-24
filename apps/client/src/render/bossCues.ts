@@ -23,9 +23,9 @@ const ARROW_CAP = 2;
 const GLOW_MAX = 3.4;
 /** nişan ışını boyu (birim) */
 const AIM_LEN = 30;
-/** yön okunun eni ve boyu */
-const ARROW_W = 3.2;
-const ARROW_L = 16;
+/** yön oklarının eni ve hedef halkasının çapı (boss yarıçapına oranla) */
+const ARROW_W = 0.62;
+const RING_D = 2.1;
 const GLOW_COLOR = new Color3(1, 0.35, 0.6);
 const AIM_COLOR = new Color3(1, 0.26, 0.14);
 const AIM_WIDE_COLOR = new Color3(1, 0.48, 0.14);
@@ -74,6 +74,12 @@ interface AimCue {
 interface ArrowCue {
   mesh: Mesh;
   mat: StandardMaterial;
+  ring: Mesh;
+  ringMat: StandardMaterial;
+  /** kilitlenen dünya noktası */
+  tx: number;
+  ty: number;
+  tz: number;
   on: boolean;
   t: number;
   dur: number;
@@ -109,31 +115,62 @@ function aimTexture(scene: Scene): DynamicTexture {
   return t;
 }
 
-/** Aşağı (oyuncuya, -z) bakan şevron deseni; doku üstü = +z olduğundan şevronlar tuvalde aşağı bakar. */
+/** Kenarsız, yumuşak şevronlar: tuvalde aşağı (hedefe) bakar, hedefe yaklaştıkça belirginleşir. Zemini kaplayan şerit yok. */
 function arrowTexture(scene: Scene): DynamicTexture {
-  const t = new DynamicTexture('tx_boss_arrow', { width: 64, height: 128 }, scene, true);
+  const t = new DynamicTexture('tx_boss_arrow', { width: 64, height: 256 }, scene, true);
   const ctx = t.getContext() as CanvasRenderingContext2D;
-  ctx.clearRect(0, 0, 64, 128);
-  ctx.fillStyle = 'rgba(255,90,40,0.14)';
-  ctx.fillRect(0, 0, 64, 128);
-  ctx.fillStyle = 'rgba(255,60,40,0.9)';
-  ctx.fillRect(0, 0, 4, 128);
-  ctx.fillRect(60, 0, 4, 128);
-  ctx.strokeStyle = 'rgba(255,200,120,0.95)';
-  ctx.lineWidth = 9;
+  ctx.clearRect(0, 0, 64, 256);
   ctx.lineCap = 'round';
-  for (let i = 0; i < 3; i++) {
-    const y = 20 + i * 38;
-    ctx.beginPath();
-    ctx.moveTo(10, y);
-    ctx.lineTo(32, y + 20);
-    ctx.lineTo(54, y);
-    ctx.stroke();
+  ctx.lineJoin = 'round';
+  for (let i = 0; i < 5; i++) {
+    const y = 18 + i * 48;
+    const k = 0.25 + 0.75 * (i / 4);
+    for (const [w, c] of [[13, `rgba(255,70,30,${0.28 * k})`], [5, `rgba(255,215,150,${0.95 * k})`]] as const) {
+      ctx.strokeStyle = c;
+      ctx.lineWidth = w;
+      ctx.beginPath();
+      ctx.moveTo(12, y);
+      ctx.lineTo(32, y + 16);
+      ctx.lineTo(52, y);
+      ctx.stroke();
+    }
   }
   t.hasAlpha = true;
   t.update();
   t.wrapU = Texture.CLAMP_ADDRESSMODE;
   t.wrapV = Texture.CLAMP_ADDRESSMODE;
+  return t;
+}
+
+/** Hedef halkası: boss'un varacağı yer (yumuşak dolgu, kesikli çember, dört içe bakan çentik). */
+function targetTexture(scene: Scene): DynamicTexture {
+  const t = new DynamicTexture('tx_boss_target', { width: 128, height: 128 }, scene, true);
+  const ctx = t.getContext() as CanvasRenderingContext2D;
+  ctx.clearRect(0, 0, 128, 128);
+  const g = ctx.createRadialGradient(64, 64, 8, 64, 64, 58);
+  g.addColorStop(0, 'rgba(255,60,30,0.05)');
+  g.addColorStop(1, 'rgba(255,60,30,0.32)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(64, 64, 57, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,205,140,0.95)';
+  ctx.lineWidth = 5;
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4 + 0.1;
+    ctx.beginPath();
+    ctx.arc(64, 64, 57, a, a + Math.PI / 4 - 0.2);
+    ctx.stroke();
+  }
+  for (let i = 0; i < 4; i++) {
+    const a = (i * Math.PI) / 2 + Math.PI / 4;
+    ctx.beginPath();
+    ctx.moveTo(64 + Math.cos(a) * 48, 64 + Math.sin(a) * 48);
+    ctx.lineTo(64 + Math.cos(a) * 32, 64 + Math.sin(a) * 32);
+    ctx.stroke();
+  }
+  t.hasAlpha = true;
+  t.update();
   return t;
 }
 
@@ -184,17 +221,25 @@ export class BossCues {
       this.aims.push({ mesh, mat, on: false, t: 0, dur: 1, uid: 0, ox: 0, oy: 0, oz: 0, ang: Math.PI, baseWidth: 0.45, follow: false });
     }
     const atx = arrowTexture(scene);
+    const ttx = targetTexture(scene);
     for (let i = 0; i < ARROW_CAP; i++) {
       const mesh = MeshBuilder.CreatePlane(`bossArrow${i}`, { size: 1 }, scene);
       mesh.rotation.x = Math.PI / 2;
-      mesh.scaling.set(ARROW_W, ARROW_L, 1);
       mesh.ignoreNonUniformScaling = true;
       mesh.isPickable = false;
       mesh.isVisible = false;
       mesh.alphaIndex = 1101;
       const mat = addMat(scene, `bossArrowMat${i}`, atx, ARROW_COLOR);
       mesh.material = mat;
-      this.arrows.push({ mesh, mat, on: false, t: 0, dur: 1, uid: 0 });
+      const ring = MeshBuilder.CreatePlane(`bossTarget${i}`, { size: 1 }, scene);
+      ring.rotation.x = Math.PI / 2;
+      ring.ignoreNonUniformScaling = true;
+      ring.isPickable = false;
+      ring.isVisible = false;
+      ring.alphaIndex = 1101;
+      const ringMat = addMat(scene, `bossTargetMat${i}`, ttx, ARROW_COLOR);
+      ring.material = ringMat;
+      this.arrows.push({ mesh, mat, ring, ringMat, tx: 0, ty: 0, tz: 0, on: false, t: 0, dur: 1, uid: 0 });
     }
     this.shieldMesh = MeshBuilder.CreateSphere('bossShield', { diameter: 2, segments: 12 }, scene);
     this.shieldMesh.isPickable = false;
@@ -229,7 +274,7 @@ export class BossCues {
    * Görüntü hattı (pipeline) kurulduktan sonra çağrılmalı: malzeme tanımları görüntü işleme ayarına bağlı.
    */
   precompile(): void {
-    for (const m of [this.glows[0]?.mesh, this.aims[0]?.mesh, this.arrows[0]?.mesh, this.shieldMesh]) {
+    for (const m of [this.glows[0]?.mesh, this.aims[0]?.mesh, this.arrows[0]?.mesh, this.arrows[0]?.ring, this.shieldMesh]) {
       if (!m?.material) continue;
       m.computeWorldMatrix(true);
       void m.material.forceCompilationAsync(m).catch(() => undefined);
@@ -269,14 +314,19 @@ export class BossCues {
     }
   }
 
-  /** Atılma / dalış işareti: boss önünde oyuncuya doğru uzanan yön oku. */
-  move(uid: number, warn: number): void {
+  /** Dalış / baskın işareti: boss'tan kilitlediği noktaya (tx, tz) uzanan oklar ve o noktada halka; `warn` = varışa kalan süre. */
+  move(uid: number, warn: number, tx: number, ty: number, tz: number): void {
     const a = this.arrows.find((c) => !c.on) ?? this.arrows[0]!;
     a.on = true;
     a.t = 0;
     a.dur = Math.max(0.3, warn);
     a.uid = uid;
+    a.tx = tx;
+    // kara boss'unda işaret arazinin üstünde durur (yamaçta toprağa gömülmesin)
+    a.ty = ty > 6 ? ty : ty + 2;
+    a.tz = tz;
     a.mesh.isVisible = true;
+    a.ring.isVisible = true;
   }
 
   /** Kare başında çağrılır; `shield()` çağrılmayan karede kalkan gizlenir. */
@@ -352,11 +402,29 @@ export class BossCues {
       if (a.t >= a.dur || !b) {
         a.on = false;
         a.mesh.isVisible = false;
+        a.ring.isVisible = false;
         continue;
       }
-      // şerit boss'un önünden (oyuncu tarafı, -z) başlar
-      a.mesh.position.set(b.x, b.y - 0.4, b.z - b.radius * 0.6 - ARROW_L / 2);
-      a.mat.alpha = (0.45 + 0.55 * u) * (0.75 + 0.25 * Math.sin(time * (12 + 24 * u)));
+      // oklar boss'un burnundan halkanın kenarına uzanır; boss yaklaştıkça kısalır
+      const pulse = 0.75 + 0.25 * Math.sin(time * (10 + 22 * u));
+      const d = b.radius * RING_D;
+      a.ring.position.set(a.tx, a.ty - 0.35, a.tz);
+      a.ring.rotation.set(Math.PI / 2, time * 0.7, 0);
+      a.ring.scaling.setAll(d * (1.25 - 0.25 * Math.min(1, u * 3)));
+      a.ringMat.alpha = Math.min(1, u * 8) * (0.5 + 0.5 * u) * pulse;
+      const dx = a.tx - b.x;
+      const dz = a.tz - b.z;
+      const dist = Math.hypot(dx, dz);
+      const from = b.radius * 0.8;
+      const len = dist - from - d / 2;
+      a.mesh.isVisible = len > 0.6;
+      if (!a.mesh.isVisible) continue;
+      const mid = (from + len / 2) / dist;
+      a.mesh.position.set(b.x + dx * mid, a.ty - 0.4, b.z + dz * mid);
+      // doku altı (-v) hedefe bakar
+      a.mesh.rotation.set(Math.PI / 2, Math.atan2(-dx, -dz), 0);
+      a.mesh.scaling.set(b.radius * ARROW_W, len, 1);
+      a.mat.alpha = (0.4 + 0.5 * u) * pulse;
     }
   }
 
@@ -372,6 +440,7 @@ export class BossCues {
     for (const a of this.arrows) {
       a.on = false;
       a.mesh.isVisible = false;
+      a.ring.isVisible = false;
     }
     this.shieldMesh.isVisible = false;
   }

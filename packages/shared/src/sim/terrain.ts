@@ -75,6 +75,7 @@ export interface BaseArea {
   hangars: number;
 }
 let bases: BaseArea[] = [];
+let clearings: { z0: number; z1: number }[] = [];
 /** Arazi öğesi (dünya z'si): nehir, tuz gölü, pist, demiryolu, tarla... (bkz. `TerrainFeature`) */
 export interface Feature {
   kind: TerrainFeatureKind;
@@ -111,6 +112,7 @@ export function setTerrain(t: MapTerrain | null | undefined, origin = 0): void {
   keys = (t?.coast ?? []).map((k) => ({ z: origin + k.at, shift: k.shift, town: k.town ?? 0 })).sort((a, b) => a.z - b.z);
   islands = (t?.islands ?? []).map((i) => ({ x: i.x, z: origin + i.at, r: i.r }));
   bases = (t?.bases ?? []).map((b) => ({ x: b.x, w: b.w, z0: origin + b.at, z1: origin + b.at + b.l, side: b.side ?? -1, hangars: b.hangars ?? 99 }));
+  clearings = (t?.clearings ?? []).map((c) => ({ z0: origin + c.at, z1: origin + c.at + c.l }));
   features = (t?.features ?? []).map((f) => ({ kind: f.kind, x: f.x, w: f.w, z0: origin + f.at, z1: origin + f.at + f.l, amp: f.amp ?? 0, ph: f.ph ?? 0, oz: origin, style: f.style ?? 0 }));
   props = (t?.props ?? []).map((p) => ({ kind: p.kind, x: p.x, z: origin + p.at, rot: p.rot ?? 0 }));
   roads = [];
@@ -202,6 +204,13 @@ export function featureDist(f: Feature, x: number, z: number): number {
   }
   if (f.kind === 'pivot' || f.kind === 'sinkhole') return Math.hypot(x - f.x, z - (f.z0 + f.z1) / 2) - f.w / 2;
   return Math.max(Math.abs(x - f.x) - f.w / 2, zOut);
+}
+
+/** (x, z) bir orman açıklığında mı (kenar gürültüyle dalgalı: düz çizgi görünmez) */
+export function inClearing(x: number, z: number): boolean {
+  if (!clearings.length) return false;
+  const e = fbm(x * 0.21 + 11, z * 0.21 + 5) * 3;
+  return Math.abs(x) < 10.5 + e && clearings.some((c) => z > c.z0 - e && z < c.z1 + e);
 }
 
 /** (x, z) bir arazi öğesinin içinde mi (`pad`: dışa doğru pay); öğe ya da null */

@@ -16,7 +16,9 @@ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
+import { ENEMIES, enemyScale } from '@gokpence/shared';
 import { setPartOutlines } from './bossPartVisuals';
+import { installNetRetry, withRetry } from './netRetry';
 import { DEFAULT_PALETTE, hexToRgb, hullTintAmount, tintHull, type EnemyPalette, type RGB } from './palette';
 import { outlinesEnabled, setOutlineBiome } from './quality';
 import { propBlurTexture } from './textures';
@@ -50,10 +52,14 @@ const PLAYER_MODELS = new Set(['tb2', 'tb3', 'akinci', 'kizilelma', 'k2', 'mam_l
 const ENEMY_SPECULAR = 0.3;
 
 export async function loadModelManifest(scene: Scene): Promise<void> {
+  installNetRetry();
   try {
-    const res = await fetch('models/manifest.json', { cache: 'no-cache' });
-    if (!res.ok || !(res.headers.get('content-type') ?? '').includes('json')) return;
-    const json = (await res.json()) as { models?: Record<string, ManifestEntry>; decor?: typeof decorManifest };
+    const json = await withRetry(async () => {
+      const res = await fetch('models/manifest.json', { cache: 'no-cache' });
+      if (!res.ok || !(res.headers.get('content-type') ?? '').includes('json')) return null;
+      return (await res.json()) as { models?: Record<string, ManifestEntry>; decor?: typeof decorManifest };
+    });
+    if (!json) return;
     manifest = json.models ?? {};
     decorManifest = json.decor ?? {};
   } catch {
@@ -1064,7 +1070,36 @@ function buildGround(scene: Scene, id: string, root: TransformNode): TransformNo
   return turret;
 }
 
+/**
+ * Düşman modeli, sim gövdesiyle aynı oranda (enemyScale) büyütülmüş. Ölçek kökte değil kökün çocuklarında: kök ölçeğini renderer sürer
+ * (katman ölçeği, isabet sıçraması); boy, en, gölge, namlu ucu ve zemine oturma kökün altındaki ağdan ölçüldüğü için kendiliğinden uyar.
+ * Kök orijini zemin/su çizgisi: konum da çarpılır, tekerlek yerde, su hattı suda kalır.
+ */
 export function buildEnemy(scene: Scene, id: string): EnemyModel {
+  const model = buildEnemyModel(scene, id);
+  const def = ENEMIES.find((d) => d.id === id);
+  const k = def ? enemyScale(def) : 1;
+  if (k === 1) return model;
+  for (const n of model.root.getChildren() as TransformNode[]) {
+    n.position.scaleInPlace(k);
+    n.scaling.scaleInPlace(k);
+  }
+  const ab = model.afterburner;
+  if (ab) {
+    // renderer alevin scaling.z'sini doğrudan yazar: ölçek ara düğümde durur
+    const g = new TransformNode('afterburner_k', scene);
+    g.parent = model.root;
+    g.position.copyFrom(ab.position);
+    g.scaling.setAll(k);
+    ab.parent = g;
+    ab.position.setAll(0);
+    ab.scaling.setAll(1);
+  }
+  return model;
+}
+
+/** büyütmesiz model */
+export function buildEnemyModel(scene: Scene, id: string): EnemyModel {
   const root = new TransformNode(`en_${id}`, scene);
   const spinners: AbstractMesh[] = [];
   let afterburner: AbstractMesh | undefined;

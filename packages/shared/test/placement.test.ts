@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { MAPS, World, type InputFrame } from '../src';
+import { MAPS, World, enemyScale, type InputFrame } from '../src';
 import { LAND_CLEARANCE } from '../src/sim/world';
 
 const idle: InputFrame = { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
 
 /**
  * Kara hedefleri (bunker, radar, uçaksavar, depo, tank) doğduğu anda sahadaki başka bir kara hedefine
- * yarıçaplar + LAND_CLEARANCE'tan yakın düşmemeli: adada yer darken aynı noktaya yığılıyorlardı (1-1 adası).
+ * büyütmesiz yarıçaplar + LAND_CLEARANCE'tan yakın düşmemeli (düşman boyu çarpanı yerleşimi değiştirmez; büyümüş gövdelerin değmediği:
+ * ground_spacing.test.ts): adada yer darken aynı noktaya yığılıyorlardı (1-1 adası).
  */
 describe('kara hedefi yerleşimi', () => {
   for (const map of MAPS) {
@@ -24,7 +25,7 @@ describe('kara hedefi yerleşimi', () => {
           for (const o of w.enemies) {
             if (o === e || o.def.layer !== 'ground' || o.hp <= 0) continue;
             const d = Math.hypot(o.x - e.x, o.z - e.z);
-            if (d < e.def.radius + o.def.radius + LAND_CLEARANCE - 1e-6) overlaps.push(`${e.def.id}@(${e.x.toFixed(1)},${e.z.toFixed(1)}) ~ ${o.def.id} d=${d.toFixed(2)}`);
+            if (d < e.def.radius / enemyScale(e.def) + o.def.radius / enemyScale(o.def) + LAND_CLEARANCE - 1e-6) overlaps.push(`${e.def.id}@(${e.x.toFixed(1)},${e.z.toFixed(1)}) ~ ${o.def.id} d=${d.toFixed(2)}`);
           }
         }
         // oyuncu hiç ateş etmez ve hasar almaz: hedefler ekrandan çıkana dek yaşar

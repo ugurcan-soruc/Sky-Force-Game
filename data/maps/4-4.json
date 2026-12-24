@@ -6,7 +6,8 @@
   "length": 1240,
   "seed": 1404,
   "tuning": {
-    "hp": 1.82
+    "hp": 1.82,
+    "bossHp": 1.12
   },
   "theme": {
     "sky": "day",

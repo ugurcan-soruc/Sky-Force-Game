@@ -14,6 +14,16 @@ export interface BotInput {
  */
 export function botInput(w: World): BotInput {
   const p = w.player;
+  // hava boss'u dalıyorsa kilitlediği şeritten çıkar (uyarının amacı bu); geniş kalan yana kaçar
+  for (const e of w.enemies) {
+    const mv = e.mv;
+    if (e.hp <= 0 || !mv || e.def.behavior !== 'hover' || (mv.kind !== 'dive' && mv.kind !== 'charge') || mv.toX === undefined) continue;
+    const at = (mv.wind ?? 0) + (mv.lunge ?? 0);
+    // son 1,5 sn'ye kadar ateşe devam eder; boss geri çekilmeye başlayınca yeniden hizaya girer
+    if (mv.t < at - 1.5 || mv.t > at + (mv.stay ?? 0) + (mv.back ?? 0) * 0.25) continue;
+    if (Math.abs(p.x - mv.toX) < e.def.radius * 0.6 + 2.6) return { dragX: 0, dragZ: 0, axisX: mv.toX > 0 ? -1 : 1, axisZ: 0 };
+    return { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
+  }
   let tx: number | null = null;
   let best = Infinity;
   for (const e of w.enemies) {

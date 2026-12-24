@@ -6,7 +6,8 @@
   "length": 1220,
   "seed": 1403,
   "tuning": {
-    "hp": 1.8
+    "hp": 1.8,
+    "bossHp": 0.57
   },
   "theme": {
     "sky": "morning",
@@ -105,6 +106,12 @@
         "kind": "switchyard",
         "at": 690,
         "x": 8.5
+      }
+    ],
+    "clearings": [
+      {
+        "at": 1146,
+        "l": 34
       }
     ]
   },

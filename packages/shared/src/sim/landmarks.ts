@@ -1,4 +1,4 @@
-import { coastHeight, coastX, FEAT_A2, fbm, featureBlocksGround, featureDist, featureKindDist, landDist, propBlocks, terrainBases, terrainFeatures, terrainFlora, terrainProps, type BaseArea, type Feature } from './terrain';
+import { coastHeight, coastX, FEAT_A2, fbm, featureBlocksGround, featureDist, featureKindDist, inClearing, landDist, propBlocks, terrainBases, terrainFeatures, terrainFlora, terrainProps, type BaseArea, type Feature } from './terrain';
 import { DECOR_EDGE_MARGIN, fieldTypeAt, orchardPoints, pathCircles } from './layout';
 import { BEACH_W, DECOR_BIG_SCALE, DECOR_CHUNK_L, DECOR_X_MAX, DECOR_X_MIN, houseSpots, isVillageAt, villageField } from './village';
 import { Rng } from '../rng';
@@ -306,8 +306,11 @@ export function groundBodyRadius(radius: number): number {
  * köşeleri ve namlusu `groundBodyRadius` dairesinin ~0,36 dışına taşar. Yapının ayak izi + gövde + bu pay (0,36 + görsel tolerans).
  */
 export const GROUND_STRUCT_PAD = 0.42;
-/** iki kara birimi arası ek boşluk (gövde yarıçapları toplamına eklenir) */
-export const GROUND_PAIR_PAD = 0.3;
+/**
+ * iki kara birimi arası ek boşluk (gövde yarıçapları toplamına eklenir). 0,3'tü; ENEMY_SCALE ile büyüyen gövde bu boşluğu kullanır:
+ * merkez aralıkları eskisi gibi kalır, 1-1'de tanklar depoların yanında takılmaz, 1-8'de uçaksavara yer kalır.
+ */
+export const GROUND_PAIR_PAD = 0;
 /**
  * Kıyı payı: gövde merkezi `landDist >= gövde yarıçapı + bu` olmalı. Render kara ağını `landDist < 2,2`
  * (terrain.ts COAST_SINK) için suyun altına gömer; kuru kara 2,2'de başlar, kalan 0,3 köpük/swash payı.
@@ -610,7 +613,7 @@ function placeTrees(index: number, mul: LandmarkTheme, occ: Occupancy): Tree[] {
         const rot = rng.next() * 6.28;
         const h = coastHeight(jx, jz);
         const [kind, p] = floraTree(flora, jx, jz, h, u);
-        if (roll >= p * T || isVillageAt(jx, jz, undefined, undefined, h) || !occ.free(jx, jz, 0.5) || fieldTypeAt(jx, jz, 0.3)) continue;
+        if (roll >= p * T || inClearing(jx, jz) || isVillageAt(jx, jz, undefined, undefined, h) || !occ.free(jx, jz, 0.5) || fieldTypeAt(jx, jz, 0.3)) continue;
         put(kind, jx, jz, s, rot);
       }
     }

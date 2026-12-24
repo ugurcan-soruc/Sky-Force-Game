@@ -171,7 +171,7 @@ export interface BossManeuver {
   gap: number;
   /** slide/turn: yanal yer değiştirme genliği (birim) */
   slide?: number;
-  /** charge/dive: oyuncuya yaklaşma mesafesi (birim) */
+  /** hava boss'unda dalışın en az mesafesi (birim); asıl hedef oyuncunun yeridir. Kara boss'unda kullanılmaz (BOSS_RAID_GAP) */
   dz?: number;
   /** turn: en büyük pruva sapması (radyan) */
   yaw?: number;
@@ -188,6 +188,11 @@ export interface EnemyDef {
    */
   hpCut?: number;
   radius: number;
+  /**
+   * yalnız oyuncu mermisi: radius dairesine (varsa hull kutusuna) eklenen isabet kutuları (yarı boy z, yarı en x, merkez `at` [x, z];
+   * gövdeyle döner; `part` verilirse yalnız o parça ayaktayken, kopunca modeli de kalkar). Görünen gövdesi daireden taşan türlerde (uzun burun, kanat, kare yapı). Yerleşim ve alan hasarı radius/hull'la kalır.
+   */
+  hitBox?: { halfLen: number; halfWid: number; at?: [number, number]; part?: string }[];
   /**
    * gemi: gövde (isabet) kutusu, yarı boy (z) ve yarı en (x), oyun birimi. Verilmezse radius'tan türer
    * (boy radius x 0.9, en radius x 0.24; isabet dairesi radius). Verilirse mermi/bomba isabeti bu kutuyu kullanır.
@@ -385,6 +390,8 @@ export interface MapTerrain {
   bases?: { at: number; x: number; w: number; l: number; side?: -1 | 1; hangars?: number }[];
   /** Haritayı ayırt eden arazi öğeleri (zemine pişer; içine ev/ağaç girmez). Bkz. `TerrainFeature`. */
   features?: TerrainFeature[];
+  /** Orman açıklıkları: `at`..`at + l` arasında (en çok ±10,5 birim) ağaç bitmez, kenarı doğal dalgalıdır. Kara boss'unun baskın alanı. */
+  clearings?: { at: number; l: number }[];
   /** Yalnız görünüm dekoru (render; sim'e girmez, engel değildir). Bkz. `TerrainProp`. */
   props?: TerrainProp[];
   /** Bitki örtüsü ve tarla düzeni (Bozkır haritaları, İç Anadolu); yoksa Akdeniz örtüsü (zeytin, servi, palmiye). Bkz. `FloraKind`. */

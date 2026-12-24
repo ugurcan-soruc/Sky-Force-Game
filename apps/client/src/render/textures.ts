@@ -2,6 +2,7 @@ import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTextur
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import type { Scene } from '@babylonjs/core/scene';
 import type { PickupKind } from '@gokpence/shared';
+import { qualityTier } from './quality';
 
 /** Kodla üretilen yardımcı dokular (partikül, gölge, bulut). Görsel assetler GLB/PNG olarak ayrıca gelir. */
 
@@ -105,27 +106,39 @@ function pill(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h:
 }
 
 /**
- * Drop rozeti (512x512): koyu zeminli yuvarlak rozet, kalın renkli halka, beyaz ikon; altında etiket plakası.
+ * Rozet dokusunun gerçek boyu (çizim birimi 512). Telefonda (mid) düzlem ~118 px: mip'siz örneklenir, mip karışımı yazıyı
+ * buğuluyordu. Diğer katmanlarda çizim ölçeği düşük olabilir (~50 px): mip'siz yazı parçalanır.
+ */
+const PICKUP_TEX = 208;
+const pickupMips = (): boolean => qualityTier() !== 'mid';
+/** koyu dış kontur: rozet ve halka açık zeminde de ayrışır */
+const PICKUP_DARK = 'rgb(7,12,22)';
+
+/**
+ * Drop rozeti (512 birim): koyu zeminli yuvarlak rozet, kalın renkli halka, beyaz ikon; altında etiket plakası.
  * Rozet merkezi (256, 150), yarıçap 116. Kameraya dönük düzleme giydirilir; tür başına bir kez üretilir.
  */
 export function pickupBadgeTexture(scene: Scene, kind: PickupKind): Texture {
   const W = 512;
-  const t = new DynamicTexture(`tx_pk_${kind}`, { width: W, height: W }, scene, true);
+  const t = new DynamicTexture(`tx_pk_${kind}`, { width: PICKUP_TEX, height: PICKUP_TEX }, scene, pickupMips());
   const ctx = t.getContext() as CanvasRenderingContext2D;
   const st = PICKUP_STYLE[kind];
   const [r, g, b] = st.rgb.map((v) => Math.round(v * 255)) as [number, number, number];
   const cx = 256;
   const cy = 150;
   const R = 116;
+  ctx.scale(PICKUP_TEX / W, PICKUP_TEX / W);
   ctx.clearRect(0, 0, W, W);
 
-  // zemin + iç renk ışıması
+  // zemin (halkanın dışına koyu kontur olarak taşar) + iç renk ışıması
+  ctx.beginPath();
+  ctx.arc(cx, cy, R + 7, 0, Math.PI * 2);
+  ctx.fillStyle = PICKUP_DARK;
+  ctx.fill();
   ctx.beginPath();
   ctx.arc(cx, cy, R, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(7,12,22,0.94)';
-  ctx.fill();
   const gr = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);
-  gr.addColorStop(0, `rgba(${r},${g},${b},0.42)`);
+  gr.addColorStop(0, `rgba(${r},${g},${b},0.28)`);
   gr.addColorStop(1, `rgba(${r},${g},${b},0.06)`);
   ctx.fillStyle = gr;
   ctx.fill();
@@ -135,8 +148,8 @@ export function pickupBadgeTexture(scene: Scene, kind: PickupKind): Texture {
   ctx.beginPath();
   ctx.arc(cx, cy, R - 11, 0, Math.PI * 2);
   ctx.stroke();
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = 'rgba(255,255,255,0.6)';
   ctx.beginPath();
   ctx.arc(cx, cy, R - 28, 0, Math.PI * 2);
   ctx.stroke();
@@ -144,8 +157,6 @@ export function pickupBadgeTexture(scene: Scene, kind: PickupKind): Texture {
   // ikon (rozet merkezine göre)
   ctx.save();
   ctx.translate(cx, cy);
-  ctx.shadowColor = st.hex;
-  ctx.shadowBlur = 14;
   ctx.fillStyle = '#ffffff';
   if (kind === 'weapon') {
     // yukarı bakan küçük roket + "+1"
@@ -158,7 +169,6 @@ export function pickupBadgeTexture(scene: Scene, kind: PickupKind): Texture {
     ctx.quadraticCurveTo(-34, -58, -20, -82);
     ctx.closePath();
     ctx.fill();
-    ctx.shadowBlur = 0;
     ctx.fillStyle = st.hex;
     ctx.beginPath();
     ctx.moveTo(-34, 0);
@@ -212,7 +222,6 @@ export function pickupBadgeTexture(scene: Scene, kind: PickupKind): Texture {
     ctx.lineTo(6, 70);
     ctx.closePath();
     ctx.fill();
-    ctx.shadowBlur = 0;
     ctx.fillStyle = st.hex;
     ctx.fillRect(-58, 40, 64, 12);
     ctx.font = 'bold 52px system-ui, sans-serif';
@@ -244,7 +253,6 @@ export function pickupBadgeTexture(scene: Scene, kind: PickupKind): Texture {
     ctx.stroke();
     ctx.fillRect(-67, -60, 34, 70);
     ctx.fillRect(33, -60, 34, 70);
-    ctx.shadowBlur = 0;
     ctx.fillStyle = st.hex;
     ctx.fillRect(-67, -84, 34, 26);
     ctx.fillRect(33, -84, 34, 26);
@@ -266,19 +274,19 @@ export function pickupBadgeTexture(scene: Scene, kind: PickupKind): Texture {
   }
   ctx.restore();
 
-  // etiket plakası: yazı sığacak şekilde küçülür
+  // etiket plakası: yazı sığacak şekilde küçülür (3 birim aralıkla yan yana gelen dropların yazıları birbirini örtmez)
   let fs = 64;
   ctx.font = `bold ${fs}px system-ui, sans-serif`;
   let w = ctx.measureText(st.label).width;
-  if (w > 440) {
-    fs = Math.floor((fs * 440) / w);
+  if (w > 376) {
+    fs = Math.floor((fs * 376) / w);
     ctx.font = `bold ${fs}px system-ui, sans-serif`;
     w = ctx.measureText(st.label).width;
   }
   const ph = fs + 30;
   const py = 292;
-  pill(ctx, (W - w) / 2 - 26, py, w + 52, ph, ph / 2);
-  ctx.fillStyle = 'rgba(7,12,22,0.92)';
+  pill(ctx, (W - w) / 2 - 16, py, w + 32, ph, ph / 2);
+  ctx.fillStyle = PICKUP_DARK;
   ctx.fill();
   ctx.lineWidth = 6;
   ctx.strokeStyle = st.hex;
@@ -296,19 +304,23 @@ export function pickupBadgeTexture(scene: Scene, kind: PickupKind): Texture {
 }
 
 /** Drop çevresinde yavaş dönen kesikli halka (beyaz; malzeme rengiyle boyanır) */
-export function pickupRingTexture(scene: Scene, size = 256): Texture {
-  const t = new DynamicTexture('tx_pk_ring', { width: size, height: size }, scene, true);
+export function pickupRingTexture(scene: Scene, size = 256, px = 150): Texture {
+  const t = new DynamicTexture('tx_pk_ring', { width: px, height: px }, scene, pickupMips());
   const ctx = t.getContext() as CanvasRenderingContext2D;
   const c = size / 2;
+  ctx.scale(px / size, px / size);
   ctx.clearRect(0, 0, size, size);
   ctx.lineCap = 'round';
-  ctx.strokeStyle = 'rgba(255,255,255,0.95)';
-  ctx.lineWidth = 14;
-  for (let i = 0; i < 8; i++) {
-    const a0 = (i / 8) * Math.PI * 2;
-    ctx.beginPath();
-    ctx.arc(c, c, c - 18, a0, a0 + 0.5);
-    ctx.stroke();
+  // önce koyu kontur, üstüne kesikler
+  for (const [color, lw] of [[PICKUP_DARK, 23], ['#ffffff', 15]] as const) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lw;
+    for (let i = 0; i < 8; i++) {
+      const a0 = (i / 8) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.arc(c, c, c - 18, a0, a0 + 0.5);
+      ctx.stroke();
+    }
   }
   ctx.strokeStyle = 'rgba(255,255,255,0.3)';
   ctx.lineWidth = 3;

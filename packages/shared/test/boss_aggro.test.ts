@@ -88,9 +88,11 @@ describe('boss saldırganlığı: davranış', () => {
       const { w, e } = holdWorld('gunship', aggro);
       const wraps: number[] = [];
       let prev = e.volleyT ?? 0;
-      hold(w, e, 30, () => {
+      let quiet = 0; // dalışta boss susar, ritim sayacı donar: donuk süre düşülür
+      hold(w, e, 40, () => {
         const v = e.volleyT ?? 0;
-        if (v < prev) wraps.push(w.time);
+        if (v === prev) quiet += DT;
+        if (v < prev) wraps.push(w.time - quiet);
         prev = v;
       });
       expect(wraps.length).toBeGreaterThanOrEqual(3);
@@ -127,7 +129,7 @@ describe('boss saldırganlığı: davranış', () => {
       const { w, e } = holdWorld(id, aggro);
       const out: number[] = [];
       let prev = e.mv!.kind;
-      hold(w, e, 60, () => {
+      hold(w, e, 90, () => {
         if (prev !== 'idle' && e.mv!.kind === 'idle') out.push(e.mv!.next);
         prev = e.mv!.kind;
       });

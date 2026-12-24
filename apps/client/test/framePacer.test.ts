@@ -138,3 +138,71 @@ describe('FramePacer', () => {
     expect(p.autoFallbackActive).toBe(false);
   });
 });
+
+/** Ekranı `hz(t)` hızında çalıştırır; `from` ms'den sonraki çizim aralıklarını döndürür. jit: zaman damgası titremesi (ms) */
+function drive(p: FramePacer, hz: (t: number) => number, ms: number, from = 0, jit = 0): { gaps: number[]; fps: number } {
+  const gaps: number[] = [];
+  let last = -1;
+  let i = 0;
+  for (let t = 0; t < ms; t += 1000 / hz(t)) {
+    const run = p.step(t + ((i++ % 3) - 1) * jit, true).run;
+    if (!run) continue;
+    if (last >= from) gaps.push(t - last);
+    last = t;
+  }
+  return { gaps, fps: (1000 * gaps.length) / gaps.reduce((a, b) => a + b, 0) };
+}
+
+describe('FramePacer: değişen ekran hızı ve mobil', () => {
+  const to = (a: number, b: number, at: number) => (t: number) => (t < at ? a : b);
+
+  it.each([60, 90, 120, 144])("'60' modu %i Hz ekranda 60 FPS verir", (hz) => {
+    expect(drive(new FramePacer('60', false), () => hz, 10000, 1000).fps).toBeCloseTo(60, 0);
+  });
+
+  it("90 Hz'de '60' modu 1 ve 2 VSync'i şaşmadan sıralar (titremeli damgada da)", () => {
+    for (const jit of [0, 0.3]) {
+      const { gaps } = drive(new FramePacer('60', false), () => 90, 10000, 1000, jit);
+      const v = gaps.map((g) => Math.round(g / (1000 / 90)));
+      expect(v.every((n, i) => i === 0 || n + v[i - 1]! === 3)).toBe(true);
+    }
+  });
+
+  it("120 Hz'de '60' modu her zaman 2 VSync aralık verir", () => {
+    const { gaps } = drive(new FramePacer('60', false), () => 119.88, 60000, 1000, 0.3);
+    expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThan(0.01);
+  });
+
+  it("60 → 120: '60' modu geçişin ilk saniyesinde de 60 FPS kalır, Hz yenilenir", () => {
+    const p = new FramePacer('60', false);
+    expect(drive(p, to(60, 120, 2000), 3000, 2000).fps).toBeCloseTo(60, 0);
+    expect(p.detectedHz).toBe(120);
+  });
+
+  it("60 → 120: masaüstü 'auto' 120'yi görür, tutamazsa 60'a kilitlenir", () => {
+    const ok = new FramePacer('auto', false);
+    expect(drive(ok, to(60, 120, 1000), 6000, 2000).fps).toBeCloseTo(120, 0);
+    const slow = new FramePacer('auto', false);
+    drive(slow, (t) => (t < 1000 ? 60 : t % 40 < 20 ? 120 : 70), 6000);
+    expect(slow.autoFallbackActive).toBe(true);
+  });
+
+  it("120 → 60: '60' ve 'max' hiç kare atlamaz, Hz birkaç saniyede iner", () => {
+    for (const mode of ['60', 'max'] as const) {
+      const p = new FramePacer(mode, false);
+      const { gaps } = drive(p, to(120, 60, 2000), 8000, 2100);
+      expect(Math.max(...gaps)).toBeLessThan(17);
+      expect(p.detectedHz).toBe(60);
+    }
+  });
+
+  it("mobilde 'auto' 60 FPS'tir, oynaklık kilidi sayılmaz; 'max' ekran hızında kalır", () => {
+    for (const hz of [60, 90, 120]) {
+      const p = new FramePacer('auto', true);
+      expect(drive(p, () => hz, 10000, 1000).fps).toBeCloseTo(60, 0);
+      expect(p.activeTargetHz).toBe(60);
+      expect(p.autoFallbackActive).toBe(false);
+    }
+    expect(drive(new FramePacer('max', true), to(60, 120, 1000), 4000, 1500).fps).toBeCloseTo(120, 0);
+  });
+});

@@ -147,3 +147,16 @@
   background: var(--cyan);
   border-color: var(--cyan);
 }
+/* dikey telefon: ses ve beş seçenek satırı KAPAT düğmesiyle birlikte kaydırmadan sığsın */
+@media (orientation: portrait) and (max-height: 760px) {
+  .settings-modal .pause-card {
+    gap: 8px;
+  }
+  .settings-body {
+    gap: 8px;
+  }
+  .fps-setting {
+    margin-top: 0;
+    padding-top: 6px;
+  }
+}

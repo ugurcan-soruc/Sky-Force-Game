@@ -7,7 +7,7 @@
   "seed": 1410,
   "tuning": {
     "hp": 1.94,
-    "bossHp": 0.58,
+    "bossHp": 0.45,
     "bossAggro": 0.75
   },
   "theme": {

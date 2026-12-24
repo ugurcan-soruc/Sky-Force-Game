@@ -123,14 +123,14 @@ describe('boss parça canı ve hasar', () => {
     expect(e.hp - sumParts(e)).toBeCloseTo(d.hp * 2 - d.parts!.reduce((a, p) => a + p.hp, 0) * 2, 9);
   });
 
-  it('güverteye düşen mermi canı değiştirmez ve tüketilmez (mermi güverte üstünden geçer)', () => {
+  it('önünde parça olmayan güverteye düşen mermi gövdede patlar: zırhlı hasar verir, parçalara işlemez', () => {
     for (const id of ['frigate', 'destroyer', 'gunship']) {
       const { w, e } = holdWorld(id);
       const [x, z] = deckSpot(e);
       const hp0 = e.hp;
       strike(w, e, x, z, 5);
-      expect(e.hp, id).toBe(hp0);
-      expect(w.bullets, `${id} mermi sürer`).toHaveLength(1);
+      expect(hp0 - e.hp, id).toBeCloseTo(5 * (e.def.armor ?? 0.35), 9);
+      expect(w.bullets, `${id} mermi tüketildi`).toHaveLength(0);
       expect(sumParts(e)).toBeCloseTo(e.def.parts!.reduce((a, p) => a + p.hp, 0), 9);
     }
   });
@@ -416,8 +416,8 @@ describe('alan hasarı parçaya gider', () => {
     const { w, e } = holdWorld('destroyer');
     const i = partIdx(e, 'gun_fr');
     const [x, z] = partPos(e, i);
-    // sıradan bir hedefe isabet eden roket: sıçrama boss parçasına ulaşır (hedef: boss'un yanındaki sahte düşman)
-    const decoy = { ...e, uid: 9999, def: { ...e.def, parts: undefined, boss: undefined }, parts: undefined, core: undefined, x: x + 2.5, z, hp: 100, maxHp: 100 } as Enemy;
+    // sıradan bir hedefe isabet eden roket: sıçrama boss parçasına ulaşır (hedef: boss gövdesinin dışında, yanındaki sahte düşman)
+    const decoy = { ...e, uid: 9999, def: { ...e.def, parts: undefined, boss: undefined }, parts: undefined, core: undefined, x: x + Math.sign(x - e.x) * 2.5, z, hp: 100, maxHp: 100 } as Enemy;
     w.enemies.push(decoy);
     w.bullets.push({ x: decoy.x, y: e.y, z, vx: 0, vz: 0, dmg: 4, life: 1, kind: 'mam_t' });
     priv(w).collide();

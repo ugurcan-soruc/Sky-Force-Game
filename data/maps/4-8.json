@@ -7,7 +7,7 @@
   "seed": 1408,
   "tuning": {
     "hp": 1.9,
-    "bossHp": 0.58
+    "bossHp": 0.79
   },
   "theme": {
     "sky": "storm",
@@ -111,6 +111,12 @@
         "kind": "log_pile",
         "at": 1010,
         "x": 9.5
+      }
+    ],
+    "clearings": [
+      {
+        "at": 1246,
+        "l": 34
       }
     ]
   },

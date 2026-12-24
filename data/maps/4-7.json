@@ -7,7 +7,7 @@
   "seed": 1407,
   "tuning": {
     "hp": 1.88,
-    "bossHp": 0.32,
+    "bossHp": 0.41,
     "bossAggro": 0.4
   },
   "theme": {
@@ -167,6 +167,12 @@
         "kind": "serender",
         "at": 588,
         "x": 10
+      }
+    ],
+    "clearings": [
+      {
+        "at": 1226,
+        "l": 34
       }
     ]
   },

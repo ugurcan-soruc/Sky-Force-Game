@@ -9,6 +9,7 @@ import {
   GROUND_STRUCT_PAD,
   LANDMARK_MAX_R,
   LANDMARK_SPILL,
+  PLAYER_MIN_DZ,
   SCROLL_SPEED,
   World,
   botInput,
@@ -201,10 +202,10 @@ describe('gemi dışı boss: bekleme, yön, ateş, çıkış', () => {
       const o = observe(id);
       expect(o.holdFrames * DT).toBeGreaterThan(def.holdTime! * HOLD_MUL - 0.1);
       const want = FIELD.maxDz + def.hold!;
-      // boss hareketi (atılma/dalış): bekleme çizgisinden oyuncuya doğru en çok maneuver.dz, öncesinde en çok 1 birim geri çekilme (windup)
+      // boss hareketi: hava boss'u oyuncunun yerine kadar dalar (en alt PLAYER_MIN_DZ), kara boss'u baskında en çok 12 birim yaklaşır; öncesinde en çok 1 birim geri çekilme
       // uçak boss'u (flies) yatık sekiz çizer: ileri-geri 0,9 birim daha
       const loop = def.flies ? 0.9 : 0;
-      const dzMax = (def.maneuver?.dz ?? 0) + loop;
+      const dzMax = !def.maneuver ? 0 : ground ? 12 : want - PLAYER_MIN_DZ + loop;
       if (ground) {
         // kaydırma durmadan önceki yavaşlama payı: bekleme çizgisinin biraz altı (<= 0.6)
         expect(o.relMax).toBeLessThanOrEqual(want + 1 + 0.25);

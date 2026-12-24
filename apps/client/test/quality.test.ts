@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_SCALE_CAP, ResolutionGovernor, TIER_SETTINGS, detectTier, outlinesFor, scaleRange } from '../src/render/quality';
+import { FillGuard, MAX_SCALE_CAP, ResolutionGovernor, TIER_SETTINGS, detectTier, outlinesFor, scaleRange } from '../src/render/quality';
 
 describe('katman tespiti', () => {
   it('URL ?q= her şeyi ezer', () => {
@@ -42,17 +42,52 @@ describe('katman ayar tablosu', () => {
     });
   });
   it('mid ve low', () => {
-    // mid: sabit ölçek (governor yok, oyun içinde netlik değişmez) + FXAA
-    expect(TIER_SETTINGS.mid).toMatchObject({ canvasAntialias: false, hdr: false, samples: 1, fxaa: true, bloom: null, outlines: false, dynamicResolution: false, startScale: null, minScale: null, maxScale: MAX_SCALE_CAP });
+    // mid: oyunda sabit ölçek (governor yok), FXAA yok; GPU yetişmezse bir kez gpuFloor
+    expect(TIER_SETTINGS.mid).toMatchObject({ canvasAntialias: false, hdr: false, samples: 1, fxaa: false, bloom: null, outlines: false, dynamicResolution: false, startScale: null, minScale: null, maxScale: 2.1, gpuFloor: 1.6 });
     expect(TIER_SETTINGS.low).toMatchObject({ canvasAntialias: false, hdr: false, samples: 1, fxaa: false, bloom: null, outlines: false, dynamicResolution: true, startScale: 0.95, minScale: 0.7, maxScale: 1.0 });
   });
   it('ölçek aralığı: katman tavanı ve DPR kırpması', () => {
     expect(scaleRange(TIER_SETTINGS.high, 2.8125)).toEqual({ start: 2, min: 0.85, max: MAX_SCALE_CAP });
     expect(scaleRange(TIER_SETTINGS.high, 1)).toEqual({ start: 1, min: 0.85, max: 1 });
-    // telefon (DPR 2,8125): 2,0 ölçek = 768x1484 çizim (yerel çözünürlüğün ~%71'i)
-    expect(scaleRange(TIER_SETTINGS.mid, 2.8125)).toEqual({ start: 2, min: 2, max: 2 });
+    // telefon (DPR 2,8125): 2,1 tavanı
+    expect(scaleRange(TIER_SETTINGS.mid, 2.8125)).toEqual({ start: 2.1, min: 2.1, max: 2.1 });
+    expect(scaleRange(TIER_SETTINGS.mid, 3.5)).toEqual({ start: 2.1, min: 2.1, max: 2.1 });
     expect(scaleRange(TIER_SETTINGS.mid, 1)).toEqual({ start: 1, min: 1, max: 1 });
     expect(scaleRange(TIER_SETTINGS.low, 0)).toEqual({ start: 0.95, min: 0.7, max: 1 });
+  });
+});
+
+describe('FillGuard', () => {
+  const run = (dt: number, cpu: number, ms: number, g = new FillGuard()): FillGuard => {
+    for (let t = 0; t < ms; t += dt) g.update(dt, cpu);
+    return g;
+  };
+  it('yalnız GPU kaynaklı kalıcı yavaşlıkta karar verir', () => {
+    expect(run(25, 6, 6000).over).toBe(true);
+    // işlemci kaynaklı yavaşlık ölçeği düşürmez
+    expect(run(25, 18, 20000).over).toBe(false);
+    // 60 FPS tutuyor
+    expect(run(16.7, 6, 20000).over).toBe(false);
+    // kısa süreli
+    expect(run(25, 6, 2500).over).toBe(false);
+  });
+  it('düşük güç modunun düzenli 30 Hz karesi GPU darboğazı sayılmaz; karışık 33/50 sayılır', () => {
+    expect(run(33.3, 6, 20000).over).toBe(false);
+    const g = new FillGuard();
+    for (let i = 0; i < 200; i++) g.update(i % 3 ? 33.3 : 50, 6);
+    expect(g.over).toBe(true);
+    const h = new FillGuard();
+    // 45 FPS: ortanca 16,7 ama ortalama yavaş
+    for (let i = 0; i < 300; i++) h.update(i % 3 ? 16.7 : 33.3, 6);
+    expect(h.over).toBe(true);
+  });
+  it('tek tük takılma ve akıcı pencere sayacı sıfırlar', () => {
+    const g = new FillGuard();
+    for (let i = 0; i < 10; i++) {
+      run(25, 6, 2000, g);
+      run(16.7, 6, 2000, g);
+    }
+    expect(g.over).toBe(false);
   });
 });
 
