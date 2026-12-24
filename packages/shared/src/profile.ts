@@ -26,6 +26,8 @@ export interface Profile {
   bestScore: Record<Tier, Record<string, number>>;
   /** tamamlanmış (cleared) harita kimlikleri; sıradaki haritanın kilidini açar */
   cleared: string[];
+  /** Zor ve Kâbus'ta bitirilmiş haritalar (Normal: `cleared`); menüdeki sıradaki harita ve dünya haritasındaki ✓ buna bakar */
+  tierCleared: Record<'hard' | 'nightmare', string[]>;
   /** kademe → harita kimliği → kazanılmış madalya kimlikleri */
   medals: Record<Tier, Record<string, string[]>>;
   selectedAircraft: string;
@@ -47,6 +49,7 @@ export function createProfile(id: string, now: number): Profile {
     upgrades: {},
     bestScore: emptyTiers<number>(),
     cleared: [],
+    tierCleared: { hard: [], nightmare: [] },
     medals: emptyTiers<string[]>(),
     selectedAircraft: 'tb2',
     storySeen: [],
@@ -82,6 +85,24 @@ function tiered<T>(raw: unknown, version: unknown, clean: (x: unknown) => Record
   return out;
 }
 
+/** Alan yoksa (eski kayıt) madalyadan çıkarılır: madalya yalnız harita bitirilince verilir. */
+function tierCleared(raw: unknown, medals: Profile['medals']): Profile['tierCleared'] {
+  const saved = isRec(raw) ? cleanLists(raw) : null;
+  const of = (t: 'hard' | 'nightmare') => (saved ? (saved[t] ?? []) : Object.keys(medals[t]).filter((id) => medals[t][id]!.length));
+  return { hard: of('hard'), nightmare: of('nightmare') };
+}
+
+/** 1-4 ve 3-7'de zincir görevi ×4'ten ×3'e indi: kazanılmış ×4 madalyası ×3 sayılır (açılmış Zor kademesi geri kilitlenmesin) */
+function migrateMedals(medals: Profile['medals']): Profile['medals'] {
+  for (const t of TIER_IDS) {
+    for (const id of ['1-4', '3-7']) {
+      const won = medals[t][id];
+      if (won) medals[t][id] = [...new Set(won.map((m) => (m === 'chain:4' ? 'chain:3' : m)))];
+    }
+  }
+  return medals;
+}
+
 /** eski "Roket Sayısı" (salvo) seviyeleri "Roket Hasarı" (damage) olarak taşınır: ödenen Öz boşa gitmez */
 function migrateUpgrades(raw: Profile['upgrades'] | undefined): Profile['upgrades'] {
   const out: Profile['upgrades'] = {};
@@ -98,6 +119,7 @@ export function migrateProfile(raw: unknown, id: string, now: number): Profile {
   const base = createProfile(id, now);
   if (!raw || typeof raw !== 'object') return base;
   const r = raw as Partial<Profile> & { bestScore?: unknown; medals?: unknown };
+  const medals = migrateMedals(tiered(r.medals, r.version, cleanLists));
   return {
     ...base,
     ...(r as Partial<Profile>),
@@ -107,7 +129,8 @@ export function migrateProfile(raw: unknown, id: string, now: number): Profile {
     bestScore: tiered(r.bestScore, r.version, cleanNums),
     // eski kayıtta bestScore'u olan haritalar cleared sayılmaz: boş başlar
     cleared: Array.isArray(r.cleared) ? r.cleared.filter((x): x is string => typeof x === 'string') : [],
-    medals: tiered(r.medals, r.version, cleanLists),
+    tierCleared: tierCleared(r.tierCleared, medals),
+    medals,
     storySeen: Array.isArray(r.storySeen) ? r.storySeen.filter((x): x is string => typeof x === 'string') : [],
     stats: { ...base.stats, ...(r.stats ?? {}) },
   };
@@ -140,7 +163,13 @@ export function isMapUnlocked(p: Pick<Profile, 'cleared'>, mapId: string, order:
   return i === 0 || p.cleared.includes(order[i - 1]!);
 }
 
-/** Kazanılan haritayı `cleared` listesine ekler (yinelenmez); sıradaki haritanın kilidi açılır. */
-export function markCleared(p: Pick<Profile, 'cleared'>, mapId: string): void {
+/** Kazanılan haritayı `cleared` ve kademesinin listesine ekler (yinelenmez); sıradaki haritanın kilidi açılır. */
+export function markCleared(p: Pick<Profile, 'cleared' | 'tierCleared'>, mapId: string, tier: Tier = 'normal'): void {
   if (!p.cleared.includes(mapId)) p.cleared.push(mapId);
+  if (!isTierCleared(p, mapId, tier)) p.tierCleared[tier as 'hard' | 'nightmare'].push(mapId);
+}
+
+/** Harita bu kademede bitirildi mi */
+export function isTierCleared(p: Pick<Profile, 'cleared' | 'tierCleared'>, mapId: string, tier: Tier): boolean {
+  return (tier === 'normal' ? p.cleared : p.tierCleared[tier]).includes(mapId);
 }

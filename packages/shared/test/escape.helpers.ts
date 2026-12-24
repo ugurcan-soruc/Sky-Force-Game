@@ -30,12 +30,14 @@ function diveLane(w: World): { x: number; half: number } | null {
 export function dodge(w: World, want: number): InputFrame {
   const p = w.player;
   const lane = diveLane(w);
+  // şeritten çıkmış (en çok bir adımı kalmış) bot kenara kadar çekilebilir: 7,5'te kalırsa yakın kenarı geçersiz sayıp boss'un önünden geri geçiyordu
+  const edge = lane && Math.abs(p.x - lane.x) >= lane.half - MAX_STEP ? w.field.halfW : EDGE_KEEP;
   if (lane && Math.abs(want - lane.x) < lane.half) {
     // şeridin yakın kenarı; orada yer yoksa öbür kenar
     const side = Math.sign(p.x - lane.x) || (lane.x > 0 ? -1 : 1);
-    want = Math.abs(lane.x + side * lane.half) <= EDGE_KEEP ? lane.x + side * lane.half : lane.x - side * lane.half;
+    want = Math.abs(lane.x + side * lane.half) <= edge ? lane.x + side * lane.half : lane.x - side * lane.half;
   }
-  const desiredX = Math.max(-EDGE_KEEP, Math.min(EDGE_KEEP, want)); // kenara sığınma: köşede kaçış payı yok
+  const desiredX = Math.max(-edge, Math.min(edge, want)); // kenara sığınma: köşede kaçış payı yok
   // dalıştan çıkarken en geniş payda oyalanmaz: kabul payı yeter
   const aim = (lane ? null : w.escapeAim(desiredX, [], 0, FAT)) ?? w.escapeAim(desiredX, [], 0, ESCAPE_MARGIN) ?? w.escapeAim(desiredX, [], 0, 0);
   const dx = Math.max(-MAX_STEP, Math.min(MAX_STEP, (aim ?? p.x) - p.x));

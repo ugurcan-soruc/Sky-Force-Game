@@ -123,6 +123,9 @@ export function validateMissions(map: MapDef): string[] {
   if (ms[0]?.type !== 'killPct') errs.push(`${map.id}: 1. görev killPct olmalı`);
   if (ms[1]?.type !== 'noDamage') errs.push(`${map.id}: 2. görev noDamage olmalı`);
   const ids = ms.map(missionId);
+  const structs = new Set(map.spawns.filter((s) => enemyById(s.enemy).structure).map((s) => s.enemy));
+  // tek yapı türü: hepsini yıkan yüzdeyi de kazanır, 4. madalya bedavaya gelir
+  if (structs.size === 1 && ids.includes(`destroyAll:${[...structs][0]}`) && ms.some((m) => m.type === 'structuresPct')) errs.push(`${map.id}: destroyAll ile structuresPct aynı yapıları istiyor`);
   if (new Set(ids).size !== ids.length) errs.push(`${map.id}: görevler tekrar ediyor`);
   for (const m of ms) {
     // haritalar JSON: kaldırılmış bir görev türü tip denetimine takılmaz ve madalya hiç kazanılamaz

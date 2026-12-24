@@ -47,8 +47,8 @@ Durum: **Tam metin taslağı yazıldı (2026-12-18), kullanıcı onayı bekliyor
 -Kontrol: Birinci santral kapandı komutanım. Vadinin aşağısı karardı, ve karanlık kalıyor.
 
 **4. `section:Kopuk Teleferik`** · Kontrol → Çaylak
--Kontrol: Kopuk bir teleferik hattının üstündeyiz komutanım. Kabinler rüzgârda savruluyor; birbirlerine çarpıyorlar.
--Çaylak: Birbirlerini görmüyorlar galiba komutanım. Sinyal zayıf, kendi yollarını bulamıyorlar... Biraz yazık.
+-Kontrol: Kopuk bir teleferik hattının üstündeyiz komutanım. Halatlar rüzgârda savruluyor; birbirlerine çarpıyorlar.
+-Çaylak: Dronlar birbirini görmüyor galiba komutanım. Sinyal zayıf, kendi yollarını bulamıyorlar... Biraz yazık.
 
 **5. `section:Son Kavşak`** · Kurtarma → Ece → Koca
 -Kurtarma: İkinci santral! Doktor iniyor! Komutanım, yakıt yarıda, ama dönüşe yeter!

@@ -1,4 +1,4 @@
-import { CHAPTERS, MAPS, TIER_NAMES, missionId, missionLabel, previousTier, type ChapterDef, type MapDef, type Tier } from '@gokpence/shared';
+import { CHAPTERS, MAPS, TIER_NAMES, isTierCleared, missionId, missionLabel, previousTier, type ChapterDef, type MapDef, type Tier } from '@gokpence/shared';
 import { motion } from 'motion/react';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Controller } from '../game/controller';
@@ -195,13 +195,12 @@ const PLANE_SPINE = 'M0,-12 L0,6';
 
 export function WorldMap({ c, tier, canFly }: { c: Controller; tier: Tier; canFly: boolean }) {
   const { nodes, regions, lands, height } = LAYOUT;
-  const cleared = store.profile.cleared;
   const medals = store.profile.medals[tier] ?? {};
   const best = store.profile.bestScore[tier] ?? {};
   const state = (n: Node) => {
     const mapOpen = c.isMapUnlocked(n.id);
     const open = mapOpen && c.isTierUnlocked(n.id, tier);
-    const done = cleared.includes(n.id);
+    const done = isTierCleared(store.profile, n.id, tier);
     return { mapOpen, open, done, locked: !open && !done };
   };
   // bulunduğumuz yer: açık ve bitmemiş ilk görev; hepsi bittiyse son açık görev
@@ -209,20 +208,21 @@ export function WorldMap({ c, tier, canFly }: { c: Controller; tier: Tier; canFl
     const open = nodes.filter((n) => state(n).open);
     return open.find((n) => !state(n).done) ?? open[open.length - 1] ?? nodes[0]!;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tier, cleared.length]);
+  }, [tier, store.profile.cleared.length]);
   const [sel, setSel] = useState<string>(current.id);
   const selNode = nodes.find((n) => n.id === sel) ?? current;
   const scroller = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
 
-  // açılışta uçağı ekranın ortasına getir
+  // açılışta uçağı ekranın ortasına getir; kademe değişince kaydırma ve seçili harita yerinde kalır
   useLayoutEffect(() => {
     const el = scroller.current;
     const svg = svgRef.current;
     if (!el || !svg) return;
     const scale = svg.clientWidth / W;
     el.scrollTop = Math.max(0, current.y * scale - el.clientHeight * 0.55);
-  }, [current]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // fareyle sürükleyerek kaydırma (dokunmatikte tarayıcı zaten kaydırır); 5 px'ten uzun sürükleme ardından gelen tıklamayı yutar
   const drag = useRef<{ y: number; top: number; moved: boolean } | null>(null);
@@ -265,7 +265,7 @@ export function WorldMap({ c, tier, canFly }: { c: Controller; tier: Tier; canFl
   const routePts = nodes;
   // baştan kesintisiz bitirilen görevler (dev kilidi açıkken atlanan görevler rotayı bölmesin)
   let doneIdx = -1;
-  while (doneIdx + 1 < nodes.length && cleared.includes(nodes[doneIdx + 1]!.id)) doneIdx++;
+  while (doneIdx + 1 < nodes.length && state(nodes[doneIdx + 1]!).done) doneIdx++;
   const lastDone = doneIdx >= 0 ? nodes[doneIdx]! : null;
   const splitAt = lastDone ? routePts.findIndex((p) => p.x === lastDone.x && p.y === lastDone.y) : 0;
   const doneD = splitAt > 0 ? openPath(routePts.slice(0, splitAt + 1)) : '';

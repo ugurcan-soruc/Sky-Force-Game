@@ -35,8 +35,8 @@ Durum: **Tam metin taslağı yazıldı (2026-12-18), kullanıcı onayı bekliyor
 -Usta: Kanadınız kırılmasın çocuklar.
 
 **2. `section:Tünel Dizisi`** · Kontrol → Koca
--Kontrol: Tünel dizisine girdik komutanım. Yedi tünel art arda, her birinin ağzında top var.
--Koca: Yedisini de sayarak kapatıyoruz! Bir!
+-Kontrol: Tünel dizisine girdik komutanım. Tüneller art arda, ağızlarında top var.
+-Koca: Hepsini sayarak kapatıyoruz! Bir!
 
 **3. `section:Kilitli Santral`** · Kurtarma → Ece
 -Kurtarma: Santralin çatısındayım! Kapılar mühürlü gibi, kollar dönmüyor! Kurtarma çatıda bekliyor!
@@ -71,7 +71,7 @@ Durum: **Tam metin taslağı yazıldı (2026-12-18), kullanıcı onayı bekliyor
 -Koca: *kahkaha yok* Durdu. Aferin komutanım. Aferin çaylak.
 
 **10. `mapClear`: Kapanış** · Kontrol → Ece → Çaylak
--Kontrol: Borçka temiz komutanım. Tünel toplarının yedisi de sustu.
+-Kontrol: Borçka temiz komutanım. Tünel topları sustu.
 -Ece: Bu santral kapandı, ve kapalı kalacak. Düğmeye basan dronun izi orada.
 -Çaylak: ...Eve dönelim komutanım.
 

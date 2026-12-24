@@ -1,5 +1,16 @@
 # Değişiklikler
 
+## Yeni harita ve Zor/Kâbus düzeltmeleri (2026-12-24)
+
+- **Yanık izleri** (`battleBackdrop.ts`): göl, nehir, köprü, ray, toprak yol ve yapıların üstüne düşmez; yamaçta eğime yatar, düz kenarla kesilmez (`seatScorch`). Zemindeki kraterler de suyu, rayı, köprüyü ve toprak yolu kesmez (`groundShader.ts` `stripK`).
+- **Zor/Kâbus ilerlemesi:** kademe başına bitirilen haritalar tutulur (`Profile.tierCleared`; eski kayıtta madalyadan çıkarılır). Menüdeki görev kaybedilen haritayı atlamaz, bitirilip madalyasız kalan haritada takılmaz. Dünya haritasındaki ✓, rota ve kilit seçili kademeye göre; kademe değişince kaydırma ve seçili harita yerinde kalır.
+- **Sonuç ekranı:** Zor/Kâbus'ta kademe adı yazar; "Sonraki harita" düğmesi hangi kademede başlayacağını söyler (ör. 4-2 · NORMAL). Erken ölümde sayaçlar ve imha yüzdesi haritanın toplamına göre (0/0 değil), HUD ile aynı.
+- **Ana menü:** kademe kilidi yazısı düğmelerin üstüne geçti, zorluk düğmesi yerinden oynamaz.
+- **İkiz boss telsizi** (3-4, 3-7, 4-7): "ikisi de düştü" satırı ikinci boss düşünce çalar; 4-7'de "Biri düştü" ilk biçer düşünce.
+- **Metinler:** 4-8 telsizi top sayısı vermez, 4-3 Gövde telsizi makinelerin durmasını geçmiş olay olarak anlatır, 4-7 Göl Kıyısı ipucu ekskavatörleri, 4-9 Kopuk Teleferik ipucu direkleri, telsizi halatları söyler (kabin yok).
+- **Görevler:** 1-4 ve 3-7'de zincir ×4 → ×3 (kazanılmış ×4 madalyası ×3 sayılır). 4-2, 4-5, 4-9 ve 4-10'da `structuresPct` yerine zincir ×3: tek yapı türü olduğu için "hepsini yık" onu da veriyordu. `validateMissions` bu çakışmayı reddeder.
+- **Kaçış testi botu** dalış şeridinden çıkmışken oyun alanının kenarına kadar çekilebilir.
+
 ## game-v2 ile dev birleşimi (2026-12-24)
 
 - **Boş ekran en çok 5 sn** kuralı Bölüm 4 dahil 40 haritada geçerli (`enemy_gap.test.ts`): var olan hava dalgaları bölündü ya da kaydırıldı, harita verisindeki düşman sayısı ve türleri dev'deki gibi kaldı. `tools/balans/bosluk-doldur.mjs` teleferik kabinlerini yerinde bırakır ve 33 birimlik bekleme sınırını korur.

@@ -1659,9 +1659,9 @@ export class World {
 
   /**
    * Görev durumu. Koşu sürerken toplamlar haritanın planından gelir (ör. "0/3 hedef" baştan görünür);
-   * bitişte gerçekte doğanlar sayılır (ekranda kara bulunamadığı için atlanan grup olursa görev yine tutturulabilir).
+   * harita temizlenince gerçekte doğanlar sayılır (ekranda kara bulunamadığı için atlanan grup olursa görev yine tutturulabilir).
    */
-  missionStats(cleared = this.finished && !!this.result?.cleared, final = this.finished): MissionStats {
+  missionStats(cleared = this.finished && !!this.result?.cleared, final = this.finished && !!this.result?.cleared): MissionStats {
     const byEnemy: Record<string, [number, number]> = {};
     for (const [id, [k, t]] of Object.entries(this.byEnemy)) byEnemy[id] = [k, t];
     if (!final) for (const [id, n] of Object.entries(this.planned.byEnemy)) byEnemy[id] = [byEnemy[id]?.[0] ?? 0, Math.max(n, byEnemy[id]?.[1] ?? 0)];
@@ -6201,7 +6201,8 @@ export class World {
     const noDamage = this.damageTaken === 0;
     if (cleared) breakdown.push({ label: 'Harita tamamlandı', points: SCORING.mapClearBonus });
     if (cleared && noDamage) breakdown.push({ label: 'Hasarsız', points: SCORING.noDamageBonus });
-    const medals = evaluateMissions(this.map, this.missionStats(cleared, true));
+    const stats = this.missionStats(cleared, cleared);
+    const medals = evaluateMissions(this.map, stats);
     const won = medals.filter((m) => m.done).length;
     // etap sonu çarpanı: ara toplam × (1 + kazanılan madalya); zincir çarpanı etap içinde kalır
     const { subtotal, multiplier: stageMultiplier, total } = stageTotal(breakdown, won);
@@ -6213,7 +6214,7 @@ export class World {
       stageMultiplier,
       kills: this.kills,
       spawned: this.spawned,
-      killPct: this.spawned ? this.kills / this.spawned : 0,
+      killPct: stats.killPct,
       noDamage,
       cleared,
       bestMultiplier: this.bestMultiplier,

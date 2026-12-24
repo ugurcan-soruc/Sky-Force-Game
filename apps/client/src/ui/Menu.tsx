@@ -23,6 +23,8 @@ export function Menu({ c }: { c: Controller }) {
   const mapId = tierMap ?? c.nextMapId();
   const prevTier = previousTier(tier);
   const best = p.bestScore[tier][mapId] ?? 0;
+  // en iyi puan satırının yeri, bir puan varsa her kademede ayrılır (satır gelip gidince düğmeler kaymasın)
+  const anyBest = TIERS.some((t) => Object.keys(p.bestScore[t]).length > 0);
 
   const cycle = (dir: number) => {
     const next = AIRCRAFT[(idx + dir + AIRCRAFT.length) % AIRCRAFT.length]!;
@@ -79,6 +81,12 @@ export function Menu({ c }: { c: Controller }) {
         }}
       >
         <AircraftCard c={c} id={ac.id} onPrev={() => cycle(-1)} onNext={() => cycle(1)} />
+        {/* düğmelerin üstünde: menü alta yaslı, yazı çıkınca kademe düğmesi yerinden oynamaz */}
+        {!tierMap && prevTier && (
+          <div className="tier-lock">
+            {TIER_NAMES[tier]} için bir haritanın bütün madalyalarını {TIER_NAMES[prevTier]} kademesinde topla.
+          </div>
+        )}
         <motion.div className="go-row" variants={item}>
           <button
             className={`tier-cycle tier-${tier} interactive`}
@@ -98,11 +106,6 @@ export function Menu({ c }: { c: Controller }) {
             <small>{`${mapId} ${mapById(mapId).name.toLocaleUpperCase('tr')}`}</small>
           </button>
         </motion.div>
-        {!tierMap && prevTier && (
-          <div className="tier-lock">
-            {TIER_NAMES[tier]} için bir haritanın bütün madalyalarını {TIER_NAMES[prevTier]} kademesinde topla.
-          </div>
-        )}
         <div className="btn-row">
           <motion.button ref={hangarBtn} className="btn" variants={item} whileTap={{ scale: 0.97 }} onClick={() => c.openScreen('hangar')}>
             <span>HANGAR</span>
@@ -117,8 +120,8 @@ export function Menu({ c }: { c: Controller }) {
             <small>EKİP</small>
           </motion.button>
         </div>
-        {best > 0 && (
-          <motion.div className="best" variants={item}>
+        {anyBest && (
+          <motion.div className="best" variants={item} style={best > 0 ? undefined : { visibility: 'hidden' }}>
             <span className="label">En iyi {mapId}</span> <span className="mono">{fmt.format(best)}</span>
           </motion.div>
         )}

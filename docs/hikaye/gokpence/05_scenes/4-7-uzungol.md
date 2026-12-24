@@ -60,11 +60,11 @@ Durum: **Tam metin taslağı yazıldı (2026-12-18), kullanıcı onayı bekliyor
 -Çaylak: Biri savurunca öbürü bekliyor, sonra o savuruyor! Ara ara boşluk oluyor komutanım, boşluğu kollayın!
 -Koca: Birini düşürürsek öbürü tek kalır! Önce yakındakinin testeresi komutanım!
 
-**8. `bossHalf` (ikiz orman biçeri)** · Ece → Kontrol
+**8. `bossDown` (ilk orman biçeri)** · Ece → Kontrol
 -Ece: Biri düştü; öbürü kolunu daha geniş savuruyor, iki kişilik işi yapmaya çalışıyor.
 -Kontrol: Kalan biçer yalnız komutanım. Savuruşunun ucunda durduğu anı bekleyin.
 
-**9. `bossDown` (ikiz orman biçeri)** · Kontrol → Koca
+**9. `bossDown` (ikinci orman biçeri)** · Kontrol → Koca
 -Kontrol: İki biçer de durdu komutanım. Göl kıyısındaki orman güvende.
 -Koca: Ha ha ha ha! İneğin otladığı çayır da güvende komutanım!
 

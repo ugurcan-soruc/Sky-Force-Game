@@ -192,7 +192,7 @@
     {
       "at": 721,
       "name": "Kopuk Teleferik",
-      "hint": "kopan hattın kabinleri"
+      "hint": "kopan hattın direkleri"
     },
     {
       "at": 946,
@@ -1056,8 +1056,8 @@
       "enemy": "turbine_house"
     },
     {
-      "type": "structuresPct",
-      "value": 0.75
+      "type": "chain",
+      "value": 3
     }
   ]
 }

@@ -86,7 +86,7 @@
       ]
     },
     {
-      "on": "bossHalf",
+      "on": "bossDown",
       "lines": [
         {
           "who": "ece",
@@ -96,6 +96,7 @@
     },
     {
       "on": "bossDown",
+      "nth": 2,
       "lines": [
         {
           "who": "kontrol",

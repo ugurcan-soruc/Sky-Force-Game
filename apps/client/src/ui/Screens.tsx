@@ -1,5 +1,5 @@
 import { AnimatePresence, animate, motion } from 'motion/react';
-import type { RunResult } from '@gokpence/shared';
+import { TIER_NAMES, type RunResult } from '@gokpence/shared';
 import { useEffect, useState } from 'react';
 import type { Controller } from '../game/controller';
 import { useUi } from '../game/uiStore';
@@ -73,6 +73,8 @@ export function Result({ c }: { c: Controller }) {
   const res = useUi((s) => s.result);
   const rw = useUi((s) => s.rewards);
   const newBest = useUi((s) => s.newBest);
+  const tier = useUi((s) => s.tier);
+  const runTier = useUi((s) => s.runTier);
   const [done, setDone] = useState(false);
   if (!res) return null;
   // harita temizlendiyse ve sıradaki harita açıksa "Sonraki harita"
@@ -98,7 +100,7 @@ export function Result({ c }: { c: Controller }) {
         exit={{ y: '-30%', opacity: 0, transition: { duration: 0.45, ease: [0.7, 0, 0.84, 0] } }}
         transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
       >
-        <div className="label">Görev raporu · {res.mapId}</div>
+        <div className="label">Görev raporu · {res.mapId}{runTier === 'normal' ? '' : ` · ${TIER_NAMES[runTier].toLocaleUpperCase('tr')}`}</div>
         <div className={`result-title ${res.cleared ? 'win' : 'lose'}`}>{res.cleared ? 'BÖLGE TEMİZLENDİ' : 'GÖREV BAŞARISIZ'}</div>
 
         <div className="rows">
@@ -172,7 +174,7 @@ export function Result({ c }: { c: Controller }) {
             onClick={() => c.playNext(nextMap)}
           >
             <span>SONRAKİ HARİTA</span>
-            <small>{nextMap}</small>
+            <small>{tier === 'normal' ? nextMap : `${nextMap} · ${TIER_NAMES[c.startTier(nextMap)].toLocaleUpperCase('tr')}`}</small>
           </motion.button>
         )}
         <motion.button

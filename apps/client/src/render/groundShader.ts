@@ -759,6 +759,8 @@ void main() {
   float riverK = 0.0;
   // Tuz Gölü suyu: krater ve yanık izi taşımaz, toz pusuyla sararmaz
   float lakeK = 0.0;
+  // ray ve köprü şeridi: krater ve yanık izi kesmez
+  float stripK = 0.0;
   // Kızılırmak yatakları üst üste biner (geniş yatak + ana kol): kıyı uzaklığı ve derinlik birleşimden, iç kenar çizgisi oluşmaz
   float kzFd = 99.0;
   float kzDepth = 0.0;
@@ -950,6 +952,7 @@ void main() {
       bal = mix(bal, C_RAIL, 1.0 - smoothstep(0.03, 0.07, abs(ax - 0.55)));
       col = mix(col, C_MUD * (0.9 + 0.2 * n3.g), (1.0 - smoothstep(0.0, 1.5, fd)) * (1.0 - inB) * 0.5);
       col = mix(col, bal, inB);
+      stripK = max(stripK, inB);
     } else if (fa.w < 5.5) {
       // buğday tarlası: altın başak, biçerdöver şeritleri (biçilmiş/biçilmemiş), ince ekim sıraları
       float inF = 1.0 - smoothstep(-0.2, 0.2, fd + (n2.r - 0.5) * 0.5);
@@ -1023,6 +1026,7 @@ void main() {
       riverK *= 1.0 - max(inBr, sh * 0.8);
       kzK *= 1.0 - inBr;
       col = mix(col, deck, inBr);
+      stripK = max(stripK, inBr);
     } else if (fa.w < 7.5) {
       // kervansaray çevresi: sıkışmış toprak meydan
       col = mix(col, pcl, (1.0 - smoothstep(-0.5, 1.5, fd)) * 0.8);
@@ -1044,7 +1048,8 @@ void main() {
 
   // ------------------------------------------------ savaş izleri: bomba kraterleri (kümeli) ve yanık lekeleri
   // yanık alanlar: geniş, düzensiz kararmış toprak/kül yamaları (kenarı gürültüyle tırtıklı, çekirdek daha koyu)
-  float bn = smoothstep(BURN_LO, BURN_HI, burnF + (n3.g - 0.5) * 0.10) * landW * (1.0 - road * 0.7) * (1.0 - max(lakeK, kzLake));
+  float offK = max(max(lakeK, kzLake), max(riverK, stripK));
+  float bn = smoothstep(BURN_LO, BURN_HI, burnF + (n3.g - 0.5) * 0.10) * landW * (1.0 - road * 0.7) * (1.0 - offK);
   float bcore = smoothstep(BURN_HI - 0.02, BURN_HI + 0.10, burnF + (n2.g - 0.5) * 0.10);
   vec3 burnCol = mix(C_BURN, C_ASH, smoothstep(0.55, 0.92, n2.b) * 0.55) * (0.80 + 0.40 * n3.g) * (1.0 - 0.30 * bcore);
   // Bozkır: açık zeminde siyah yanık/is lekeleri ekranı benekliyor, koyu düşmanla karışıyordu; yarı şiddette ve küllü
@@ -1057,7 +1062,7 @@ void main() {
   // bomba kraterleri: seyrek ama büyük (çap ~3-7); koyu çukur, açık püskürme halkası/ışınları, çevresinde yanık is hâlesi, yanında uydu kraterler
   float crDeep;
   vec4 cf = craterField(p, kk, (n1.rg - 0.5) * 0.9, (n2.r - 0.5) * 0.30 + (n3.g - 0.5) * 0.12, crDeep);
-  float cg = mix(0.25, 1.0, smoothstep(0.20, 0.45, n0.r)) * landW * (1.0 - max(lakeK, kzLake));
+  float cg = mix(0.25, 1.0, smoothstep(0.20, 0.45, n0.r)) * landW * (1.0 - road) * (1.0 - offK);
   col = mix(col, C_SOOT * (0.85 + 0.30 * n3.g), cf.w * CR_SOOT * cg * warK);
   col = mix(col, C_EJECTA * (0.85 + 0.30 * n2.r), cf.z * CR_EJECTA * cg);
   col = mix(col, C_EJECTA * 1.15, cf.y * 0.55 * cg);

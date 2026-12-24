@@ -32,7 +32,7 @@
       "lines": [
         {
           "who": "kontrol",
-          "text": "Tünel dizisine girdik komutanım. Yedi tünel art arda, her birinin ağzında top var."
+          "text": "Tünel dizisine girdik komutanım. Tüneller art arda, ağızlarında top var."
         }
       ]
     },
@@ -116,7 +116,7 @@
       "lines": [
         {
           "who": "kontrol",
-          "text": "Borçka temiz komutanım. Tünel toplarının yedisi de sustu."
+          "text": "Borçka temiz komutanım. Tünel topları sustu."
         }
       ]
     },

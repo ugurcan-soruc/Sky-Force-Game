@@ -52,7 +52,7 @@ Durum: **Tam metin yazıldı (2026-12-17).**
 -Kontrol: Helikopterlerden biri ağır hasarlı, irtifa kaybediyor!
 -Usta: Güzel, ötekinin çapraz ateşine düşmeden bitirin.
 
-**9. `bossDown` (yük helikopteri)**
+**9. `bossDown` (ikinci yük helikopteri)**
 -Kontrol: İki yük helikopteri de düştü komutanım! Fırtına biraz dinmeye başladı.
 -Koca: Ha ha ha! Kervansaray kurtuldu komutanım!
 

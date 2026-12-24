@@ -15,7 +15,7 @@
     { "type": "killPct", "value": 1 },
     { "type": "noDamage" },
     { "type": "destroyAll", "enemy": "corvette" },
-    { "type": "chain", "value": 4 }
+    { "type": "chain", "value": 3 }
   ],
   "spawns": [
     { "at": 11, "enemy": "jet", "pattern": "pair", "count": 2, "x": 0 },

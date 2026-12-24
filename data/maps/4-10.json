@@ -1169,8 +1169,8 @@
       "enemy": "turbine_house"
     },
     {
-      "type": "structuresPct",
-      "value": 0.8
+      "type": "chain",
+      "value": 3
     }
   ]
 }

@@ -47,8 +47,8 @@ Durum: **Tam metin taslağı yazıldı (2026-12-18), kullanıcı onayı bekliyor
 -Kontrol: Gölün kuzey kıyısında türbin binalarının ilki görünüyor komutanım. Görev gereği santralleri kapatıyoruz, yani binaların hepsini.
 
 **5. `section:Gövde`** · Kontrol → Kontrol (yalnız)
--Kontrol: İlk türbin binası yıkıldı komutanım. *kısa bir sessizlik* Bir saniye... Baraj aşağısındaki bütün makineler durdu. Kamyonlar, dronlar, hepsi. Ekranımda hiçbir şey kıpırdamıyor.
--Kontrol: ...ve yeniden kalktılar. Üç saniye sürdü. Komutanım, bunu kaydettim, sonra konuşacağız.
+-Kontrol: Bir saniye komutanım... İlk türbin binası yıkılınca baraj aşağısındaki bütün makineler bir an durmuş. Kamyonlar, dronlar, hepsi. Sonra yeniden kalkmışlar.
+-Kontrol: Üç saniye sürmüş. Komutanım, bunu kaydettim, sonra konuşacağız.
 
 **6. `section:Savak`** · Koca → Çaylak
 -Koca: Savağın önüne geldik komutanım! Kapaklar tam açık, su köpürerek akıyor!

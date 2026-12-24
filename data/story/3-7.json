@@ -95,6 +95,7 @@
     {
       "on": "bossDown",
       "enemy": "heavy_lifter",
+      "nth": 2,
       "lines": [
         {
           "who": "kontrol",

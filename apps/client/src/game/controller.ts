@@ -1,4 +1,4 @@
-import { AIRCRAFT, K2_SPLASH_R, CHAPTERS, TIERS, TIER_NAMES, allMedalsWon, CONSUMABLE_KINDS, CONSUMABLE_NAMES, SHIELD_DURATION, MAPS, OVERDRIVE_DURATION, PIERCE_DURATION, POWER_DURATION, MAGNET_DURATION, SIM_DT, World, aircraftById, applyRunRewards, SCORING, botInput, buyUpgrade as purchaseUpgrade, enemyById, enemyScale, isMapUnlocked, isTierUnlocked, mapById, markCleared, setTerrain, storyFor, unlockAircraft, unlockBlocker, upgradesUnlocked, HANGAR_TUTORIAL, type ConsumableKind, type PickupKind, type RunResult, type StoryLine, type Tier, type UpgradeKey, type WorldEvent } from '@gokpence/shared';
+import { AIRCRAFT, K2_SPLASH_R, CHAPTERS, TIERS, TIER_NAMES, allMedalsWon, CONSUMABLE_KINDS, CONSUMABLE_NAMES, SHIELD_DURATION, MAPS, OVERDRIVE_DURATION, PIERCE_DURATION, POWER_DURATION, MAGNET_DURATION, SIM_DT, World, aircraftById, applyRunRewards, SCORING, botInput, buyUpgrade as purchaseUpgrade, enemyById, enemyScale, isMapUnlocked, isTierCleared, isTierUnlocked, mapById, markCleared, setTerrain, storyFor, unlockAircraft, unlockBlocker, upgradesUnlocked, HANGAR_TUTORIAL, type ConsumableKind, type PickupKind, type RunResult, type StoryLine, type Tier, type UpgradeKey, type WorldEvent } from '@gokpence/shared';
 import { sfx, type BoomSize, type Volumes } from '../audio/sfx';
 import { RESULT_MUSIC_DELAY } from '../audio/tuning';
 import { DEV_AVAILABLE, devBus, devFlags, devUpgradeLevels, gameSpeed, isUnlockAll, type DevCommand } from '../dev/dev';
@@ -513,12 +513,13 @@ export class Controller {
 
   /**
    * Menüdeki görev düğmesinin haritası. Normal: ilerlemedeki sıradaki harita. Zor/Kâbus: o kademede açık olup
-   * henüz bütün madalyaları alınmamış ilk harita; hiç açık harita yoksa null (kademe kilitli).
+   * o kademede henüz bitirilmemiş ilk harita (kaybetmek ilerletmez), hepsi bittiyse madalyası eksik ilk harita; hiç açık
+   * harita yoksa null (kademe kilitli).
    */
   menuMap(tier: Tier): string | null {
     if (tier === 'normal') return this.nextMapId();
     const open = this.mapOrder().filter((id) => this.isMapUnlocked(id) && this.isTierUnlocked(id, tier));
-    return open.find((id) => !store.profile.bestScore[tier][id]) ?? open.find((id) => !allMedalsWon(store.profile, id, tier)) ?? open[open.length - 1] ?? null;
+    return open.find((id) => !isTierCleared(store.profile, id, tier)) ?? open.find((id) => !allMedalsWon(store.profile, id, tier)) ?? open[open.length - 1] ?? null;
   }
 
   /** Menüdeki kademe düğmesi: Normal → Zor → Kâbus → Normal */
@@ -556,13 +557,17 @@ export class Controller {
   /** Çalışan görevin kademesi (sonuç kaydı bununla yapılır) */
   private runTier: Tier = 'normal';
 
+  /** Görevin başlayacağı kademe: seçili kademe bu harita için kilitliyse Normal */
+  startTier(mapId: string, tier: Tier = ui.get().tier): Tier {
+    return this.isTierUnlocked(mapId, tier) ? tier : 'normal';
+  }
+
   /** Görev düğmesi: önce hikâye ekranları (varsa), sonra görev başlar */
   startMission(mapId = this.nextMapId(), tier: Tier = ui.get().tier): void {
     if (this.phase !== 'menu') return;
     const tour = this.perfTour;
     if (!tour && (!this.isMapUnlocked(mapId) || !this.isUnlocked(ui.get().aircraft))) return;
-    // seçili kademe bu harita için kilitliyse normal'e düş
-    this.runTier = tour || this.isTierUnlocked(mapId, tier) ? tier : 'normal';
+    this.runTier = tour ? tier : this.startTier(mapId, tier);
     // ölçüm turunda hikâye ekranı yok (profil/kayıt değişmez)
     this.playStory(tour ? [] : this.preMissionStory(mapId), () => this.coverAndLaunch(mapId));
   }
@@ -1387,7 +1392,7 @@ export class Controller {
     for (const m of res.medals) if (m.done) won.add(m.id);
     p.medals[tier][res.mapId] = [...won];
     // kazanılan harita sıradaki haritanın kilidini açar (yinelenmez)
-    if (res.cleared) markCleared(p, res.mapId);
+    if (res.cleared) markCleared(p, res.mapId, tier);
     p.stats.runs++;
     p.stats.kills += res.kills;
     store.save();

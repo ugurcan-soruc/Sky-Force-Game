@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyRunRewards, applyTier, createProfile, ECONOMY, isTierUnlocked, mapById, migrateProfile, missionId, PROFILE_VERSION, stageTotal, tierScale, TIERS, type RunResult, type TierScale, World } from '../src';
+import { applyRunRewards, applyTier, createProfile, ECONOMY, isTierUnlocked, mapById, markCleared, migrateProfile, missionId, PROFILE_VERSION, stageTotal, tierScale, TIERS, type RunResult, type TierScale, World } from '../src';
 
 const order = ['1-1', '1-2', '1-3'];
 const ids = (mapId: string) => mapById(mapId).missions.map(missionId);
@@ -81,6 +81,17 @@ describe('kademe kilidi', () => {
 });
 
 describe('profil v2 göçü', () => {
+  it('kademe bitirme listesi: eski kayıtta madalyadan çıkarılır, yenisinde korunur', () => {
+    const old = migrateProfile({ version: 2, bestScore: { normal: {}, hard: { '1-1': 5, '1-2': 5 }, nightmare: {} }, medals: { normal: {}, hard: { '1-1': ['killPct:1'], '1-2': [] }, nightmare: {} } }, 'x', 1);
+    expect(old.tierCleared).toEqual({ hard: ['1-1'], nightmare: [] });
+    markCleared(old, '1-2', 'hard');
+    expect(migrateProfile(JSON.parse(JSON.stringify(old)), 'x', 1).tierCleared).toEqual({ hard: ['1-1', '1-2'], nightmare: [] });
+  });
+  it('1-4 ve 3-7: kazanılmış zincir ×4 madalyası ×3 sayılır, Zor geri kilitlenmez', () => {
+    const p = migrateProfile({ version: 2, cleared: ['1-4'], medals: { normal: { '1-4': ids('1-4').map((m) => m.replace('chain:3', 'chain:4')), '1-9': ['chain:4'] }, hard: {}, nightmare: {} } }, 'x', 1);
+    expect(isTierUnlocked(p, '1-4', 'hard', ['1-4'])).toBe(true);
+    expect(p.medals.normal['1-9']).toEqual(['chain:4']);
+  });
   it('v1 düz medals/bestScore normal altına taşınır', () => {
     const p = migrateProfile({ version: 1, medals: { '1-1': ['a'] }, bestScore: { '1-1': 500 }, oz: 7 }, 'x', 1);
     expect(p.version).toBe(PROFILE_VERSION);

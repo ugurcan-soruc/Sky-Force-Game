@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
+import { MAPS, ROAD_HW, coastHeight, featureKindDist, roadX, setTerrain, setTerrainProfile } from '@gokpence/shared';
 import chapters from '../../../data/chapters.json';
 import backdropSrc from '../src/render/battleBackdrop.ts?raw';
 import {
@@ -7,8 +8,10 @@ import {
   flakSlot,
   hash01,
   planScorch,
+  seatScorch,
   type ScorchEnv,
 } from '../src/render/battleBackdrop';
+import { meshY } from '../src/render/groundSeat';
 import { CLOUD_ALPHA_MAX, CLOUD_MIN_VIS, cloudTargetVisibility } from '../src/render/clouds';
 import { SHOT_EDGE_DARK, hexToRgb, luma, shotHalo } from '../src/render/palette';
 
@@ -57,6 +60,65 @@ describe('savaş arka planı yerleşimi', () => {
     // aynı turda (evre ilerler, konum değişmez)
     if (b.u > a.u) expect(b.x).toBe(a.x);
     expect(hash01(3, 4)).toBe(hash01(3, 4));
+  });
+});
+
+describe('yanık izleri gerçek haritalarda', () => {
+  afterAll(() => {
+    setTerrain(null);
+    setTerrainProfile(null);
+  });
+
+  it('40 haritada göl, nehir, köprü, ray ve yola taşan iz yok; izler seyrelmez', () => {
+    const bad: string[] = [];
+    let craters = 0;
+    for (const m of MAPS) {
+      setTerrainProfile(m.theme?.coast);
+      setTerrain(m.terrain, 0);
+      for (let i = 0; i <= m.length / 40; i++) {
+        for (const s of planScorch(i)) {
+          if (s.type !== 'crater') continue;
+          craters++;
+          // kül halesinin yarıçapı
+          const r = s.r * 1.45;
+          for (const kind of ['river', 'salt', 'bridge', 'rail'] as const) if (featureKindDist(kind, s.x, s.z) < r) bad.push(`${m.id} ${kind} ${Math.round(s.z)}`);
+          if (Math.abs(s.x - roadX(s.z)) < s.r * 0.9 + ROAD_HW) bad.push(`${m.id} yol ${Math.round(s.z)}`);
+        }
+      }
+    }
+    expect(MAPS.length).toBe(40);
+    expect(bad).toEqual([]);
+    expect(craters).toBeGreaterThan(3000);
+  });
+
+  it('iz zemine oturur: hiçbir yeri toprağa gömülmez (yamaçta keskin kenar yok), havada da durmaz', () => {
+    let low = Infinity;
+    const gaps: number[] = [];
+    for (const m of MAPS) {
+      setTerrainProfile(m.theme?.coast);
+      setTerrain(m.terrain, 0);
+      for (let i = 0; i <= m.length / 40; i++) {
+        for (const s of planScorch(i)) {
+          if (s.type !== 'crater') continue;
+          seatScorch(s);
+          let gap = Infinity;
+          for (let dx = -1; dx <= 1; dx += 0.25) {
+            for (let dz = -1; dz <= 1; dz += 0.25) {
+              if (Math.hypot(dx, dz) > 0.8) continue;
+              const x = dx * s.r * 1.45;
+              const z = dz * s.r * 1.45;
+              const d = s.y + s.slopeX! * x + s.slopeZ! * z - meshY(s.x + x, s.z + z);
+              low = Math.min(low, d);
+              if (dx === 0 && dz === 0) gap = d;
+            }
+          }
+          gaps.push(gap);
+        }
+      }
+    }
+    gaps.sort((a, b) => a - b);
+    expect(low).toBeGreaterThan(-0.1);
+    expect(gaps[Math.floor(gaps.length * 0.9)]).toBeLessThan(0.7);
   });
 });
 

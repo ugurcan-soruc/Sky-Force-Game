@@ -52,7 +52,7 @@ Durum: **Tam metin yazıldı (2026-12-17).**
 -Kontrol: Biçerlerden biri ağır hasarlı komutanım, tırpan ızgarası dağılıyor!
 -Usta: Güzel, acele etmeyin, ötekinin salvolarını da izleyin.
 
-**9. `bossDown` (biçer)**
+**9. `bossDown` (ikinci biçer)**
 -Kontrol: İki biçer de sustu komutanım! Vadi ağzı tamamen açıldı.
 -Koca: Ha ha ha! İkizmiş, tekmiş fark etmez komutanım!
 

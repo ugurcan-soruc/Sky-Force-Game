@@ -95,6 +95,7 @@
     {
       "on": "bossDown",
       "enemy": "harvester",
+      "nth": 2,
       "lines": [
         {
           "who": "kontrol",

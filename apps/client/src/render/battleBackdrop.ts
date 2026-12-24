@@ -1,6 +1,7 @@
 import type { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import type { Scene } from '@babylonjs/core/scene';
-import { Rng, coastHeight, featureKindDist, landDist } from '@gokpence/shared';
+import { ROAD_HW, Rng, coastHeight, featureKindDist, landDist, propBlocks, roadX } from '@gokpence/shared';
+import { seatOnGround, type GroundSeat, type SeatBase } from './groundSeat';
 import { blobTexture, dyn, finish, flush, fract, makeLayer, smooth, type ChunkListener, type Layer } from './warAmbience';
 
 /**
@@ -54,6 +55,9 @@ export interface ScorchSpot {
   r: number;
   /** 0..1 tohum: yön, kor parıltısı */
   seed: number;
+  /** zemin eğimi (seatScorch doldurur; yoksa yatay) */
+  slopeX?: number;
+  slopeZ?: number;
 }
 
 export interface ScorchEnv {
@@ -61,8 +65,20 @@ export interface ScorchEnv {
   height: (x: number, z: number) => number;
 }
 
-// Tuz Gölü'nün suyu (3-3) ne kara ne açık deniz sayılır: 0 döner, üstüne krater, yer ateşi ya da yağ lekesi konmaz
-const DEFAULT_ENV: ScorchEnv = { land: (x, z) => (featureKindDist('salt', x, z) < 0 ? 0 : landDist(x, z)), height: (x, z) => coastHeight(x, z) };
+/** kül halesinin yarıçapı (s.r katı) ve en büyük lekedeki hali */
+const HALO_R = 1.45;
+const HALO_MAX = 2.6 * HALO_R;
+/** halenin gözle görülen kısmı: bunun dışında doku neredeyse saydam */
+const HALO_SEEN = 0.8;
+/** koyu çekirdeğin en büyük yarıçapı */
+const CORE_MAX = 2.6 * 0.9;
+/** iz bu öğelere (su, köprü, ray) ve yapılara, koyu çekirdeği de toprak yola değmez */
+const KEEP_OFF = ['river', 'salt', 'bridge', 'rail'] as const;
+const keepOff = (x: number, z: number): boolean =>
+  KEEP_OFF.some((k) => featureKindDist(k, x, z) < HALO_MAX) || Math.abs(x - roadX(z)) < CORE_MAX + ROAD_HW || propBlocks(x, z, HALO_MAX);
+
+// iz konmayan yer ne kara ne açık deniz sayılır: 0 döner, üstüne krater ya da yağ lekesi gelmez
+const DEFAULT_ENV: ScorchEnv = { land: (x, z) => (keepOff(x, z) ? 0 : landDist(x, z)), height: (x, z) => coastHeight(x, z) };
 
 /**
  * Parçanın leke planı: karada 2-4 krater, denizde 0-1 yağ lekesi. Aynı indeks = aynı liste; z parça aralığında,
@@ -74,7 +90,7 @@ export function planScorch(index: number, env: ScorchEnv = DEFAULT_ENV): ScorchS
   const out: ScorchSpot[] = [];
   const nCrater = 2 + Math.floor(rng.next() * 3);
   for (let n = 0; n < nCrater; n++) {
-    for (let t = 0; t < 10; t++) {
+    for (let t = 0; t < 30; t++) {
       const x = -20 + rng.next() * 42;
       const z = z0 + rng.next() * CHUNK_L;
       if (env.land(x, z) < 3) continue;
@@ -95,6 +111,19 @@ export function planScorch(index: number, env: ScorchEnv = DEFAULT_ENV): ScorchS
   }
   out.sort((a, b) => a.z - b.z);
   return out;
+}
+
+/** birim daire: merkez ve dört halka (zemin ağı ~1 birimlik; leke altındaki tepecikler kaçmasın) */
+const DISC: SeatBase = { h: 0, pts: Float32Array.from([0, 0, ...[8, 14, 20, 26].flatMap((n, k) => Array.from({ length: n }, (_, i) => ((i + k / 4) / n) * Math.PI * 2).flatMap((a) => [(Math.cos(a) * (k + 1)) / 4, (Math.sin(a) * (k + 1)) / 4]))]) };
+const seat: GroundSeat = { x: 0, y: 0, z: 0, slopeX: 0, slopeZ: 0 };
+
+/** Krateri ekrandaki zeminin eğimine yatırır; en yüksek noktanın üstünde kalır (yamaç lekeyi keskin kenarla kesmesin). */
+export function seatScorch(s: ScorchSpot): void {
+  if (s.type !== 'crater') return;
+  seatOnGround(s.x, s.z, 0, DISC, s.r * HALO_R * HALO_SEEN, seat, true, 0);
+  s.y = seat.y + CRATER_LIFT;
+  s.slopeX = seat.slopeX;
+  s.slopeZ = seat.slopeZ;
 }
 
 /** Konum karması [0,1): uzak flak patlamasının her turdaki rastgeleliği (çevrim indeksine bağlı). */
@@ -188,7 +217,9 @@ export class BattleBackdrop implements ChunkListener {
   }
 
   onChunkBuilt(index: number, _decor: unknown): void {
-    this.plans.set(index, planScorch(index));
+    const plan = planScorch(index);
+    plan.forEach(seatScorch);
+    this.plans.set(index, plan);
   }
 
   onChunkDisposed(index: number): void {
@@ -248,8 +279,8 @@ export class BattleBackdrop implements ChunkListener {
         const yaw = s.seed * 6.28;
         if (s.type === 'crater') {
           // geniş kül halesi + koyu yanık çekirdek; bazı kraterde yanıp sönen sönmekte olan kor
-          this.writeFlat(this.scorch, s.x, s.y, s.z, s.r * 2.9, s.r * 2.5, yaw, 0.17, 0.13, 0.1, 0.3);
-          this.writeFlat(this.scorch, s.x, s.y + 0.01, s.z, s.r * 1.8, s.r * 1.55, yaw + 1.1, 0.025, 0.02, 0.018, 0.78);
+          this.writeFlat(this.scorch, s.x, s.y, s.z, s.r * 2.9, s.r * 2.5, yaw, 0.17, 0.13, 0.1, 0.3, s.slopeX, s.slopeZ);
+          this.writeFlat(this.scorch, s.x, s.y + 0.01, s.z, s.r * 1.8, s.r * 1.55, yaw + 1.1, 0.025, 0.02, 0.018, 0.78, s.slopeX, s.slopeZ);
           if (s.seed > 0.55) {
             const pulse = 0.5 + 0.5 * Math.sin(time * 2.1 + s.seed * 40);
             this.writeBillboard(this.glow, s.x + (s.seed - 0.7) * s.r, s.y + 0.25, s.z + (0.5 - s.seed) * s.r, 0.7, 0.7, 0, 1, 0.38, 0.1, 0.25 + 0.35 * pulse, 1.2);
@@ -403,18 +434,18 @@ export class BattleBackdrop implements ChunkListener {
     l.n++;
   }
 
-  private writeFlat(l: Layer, x: number, y: number, z: number, w: number, d: number, yaw: number, r: number, g: number, b: number, a: number): void {
+  private writeFlat(l: Layer, x: number, y: number, z: number, w: number, d: number, yaw: number, r: number, g: number, b: number, a: number, slopeX = 0, slopeZ = 0): void {
     if (l.n >= l.cap) return;
     const c = Math.cos(yaw);
     const s = Math.sin(yaw);
     const o = l.n * 16;
     const m = l.mtx;
     m[o] = c * w;
-    m[o + 1] = 0;
+    m[o + 1] = (slopeX * c - slopeZ * s) * w;
     m[o + 2] = -s * w;
     m[o + 3] = 0;
     m[o + 4] = s * d;
-    m[o + 5] = 0;
+    m[o + 5] = (slopeX * s + slopeZ * c) * d;
     m[o + 6] = c * d;
     m[o + 7] = 0;
     m[o + 8] = 0;

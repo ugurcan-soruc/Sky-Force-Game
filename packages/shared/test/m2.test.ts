@@ -125,6 +125,29 @@ describe('görevler ve madalyalar', () => {
     for (const m of MAPS) expect(validateMissions(m)).toEqual([]);
   });
 
+  it('tek yapı türü varken "hepsini yık" ile "yapıların %N\'i" birlikte olamaz', () => {
+    const m = mapById('4-2');
+    const bad = { ...m, missions: [...m.missions.slice(0, 2), { type: 'destroyAll' as const, enemy: 'turbine_house' }, { type: 'structuresPct' as const, value: 0.75 }] };
+    expect(validateMissions(bad)).toHaveLength(1);
+  });
+
+  it('erken ölümde sayaçlar haritanın toplamını gösterir (0/0 değil), HUD ile aynı', () => {
+    const w = new World(mapById('4-2'), 'tb2');
+    for (let i = 0; i < 60; i++) w.step(idle);
+    const live = w.liveMissions().map((m) => m.progress);
+    for (let i = 0; i < 60 * 120 && !w.finished; i++) {
+      w.player.hp = Math.min(w.player.hp, 1);
+      w.step(idle);
+    }
+    expect(w.result!.cleared).toBe(false);
+    const total = (s: string) => Number(s.split('/')[1]);
+    const at = w.map.missions.findIndex((m) => m.type === 'destroyAll');
+    expect(total(live[at]!)).toBeGreaterThan(0);
+    expect(total(w.result!.medals[at]!.progress)).toBe(total(live[at]!));
+    // "İmha" yüzdesi de madalya satırıyla aynı toplama göre
+    expect(w.result!.medals[0]!.progress).toBe(`%${Math.round(w.result!.killPct * 100)}`);
+  });
+
   it('sonuçta 4 madalya ve etap çarpanı = 1 + madalya', () => {
     const w = new World(mapById('1-1'), 'tb2', { god: true, oneShot: true });
     for (let i = 0; i < 60 * 300 && !w.finished; i++) w.step(idle);
