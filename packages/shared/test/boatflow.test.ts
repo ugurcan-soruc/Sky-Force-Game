@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { reapBosses } from './boss.helpers';
-import { BOAT_HULL_PAD, BOAT_YAW_DOWN, MAPS, World, botInput, enemyById, hullHalfLen, hullHalfWid, type Enemy } from '../src';
+import { BOAT_HULL_PAD, BOAT_YAW_DOWN, ENEMY_SCALE, MAPS, World, botInput, enemyById, hullHalfLen, hullHalfWid, type Enemy } from '../src';
 
 /** gemiler oyuncuya doğru (ekranda yukarıdan aşağıya) seyreder, pruva oyuncuya dönüktür, birbirine binmez */
 const MAX_DEV = 0.35; // düz aşağıdan en büyük pruva sapması (rad)
@@ -62,10 +62,10 @@ describe('gemi akışı: pruva oyuncuya, yukarıdan aşağıya, üst üste binme
   }, 300000);
 
   it('gemi tanımları: yeni boyutlar ve silah ofseti oranı', () => {
-    expect(enemyById('patrol_boat').radius).toBe(2.1);
-    expect(enemyById('patrol_boat').weapons![0]!.at).toEqual([0, 1.49]);
-    expect(enemyById('gunboat').radius).toBe(2.8);
-    expect(enemyById('gunboat').weapons![0]!.at).toEqual([0, 2.11]);
-    expect(enemyById('jet').radius).toBe(1.4);
+    expect(enemyById('patrol_boat').radius).toBeCloseTo(2.1 * ENEMY_SCALE, 9);
+    expect(enemyById('patrol_boat').weapons![0]!.at).toEqual([0, 1.49 * ENEMY_SCALE]);
+    expect(enemyById('gunboat').radius).toBeCloseTo(2.8 * ENEMY_SCALE, 9);
+    expect(enemyById('gunboat').weapons![0]!.at).toEqual([0, 2.11 * ENEMY_SCALE]);
+    expect(enemyById('jet').radius).toBeCloseTo(1.4 * ENEMY_SCALE, 9);
   });
 });

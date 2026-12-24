@@ -47,6 +47,7 @@ import {
   inPlayerBulletField,
   PLAYER_START_DZ,
   ENEMY_BULLET_HIT_R,
+  enemyScale,
   inBulletField,
   ENEMY_BULLET_TOTAL_CAP,
   ENEMY_BULLET_CAP,
@@ -213,9 +214,16 @@ const BOSS_SPAWN_GAP = 2.5;
 /**
  * Kara ve deniz hedefleri asıl doğumlarından bu kadar (birim) önce, AYNI dünya konumuna yerleştirilir: doğum çizgisi
  * (spawnDz) uzun ekranlarda (9:20 telefon: üst kenar ~64) ekranın içinde kaldığı için binalar/gemiler birden beliriyordu.
- * Asıl doğum anına kadar kıpırdamaz (wakeAt) ve ateş etmez; uzun ekranda görünüyorsa vurulabilir (viewTop).
+ * Asıl doğum anına kadar kıpırdamaz (wakeAt) ve ateş etmez; uzun ekranda görünüyorsa vurulabilir (viewTop, bkz. World.exposed).
  */
 const PRESPAWN_LEAD = 20;
+/**
+ * Ekrana giren düşman, gövdesi tümüyle görünüp kenardan bu sürelik yol (sn × ekrandaki hızı) kadar içeri girmeden vurulmaz.
+ * Gövdesi BIG_BODY_LEN'den uzun olanda (gemi, boss) BIG_BODY_SHOW kadarının görünmesi yeter.
+ */
+const ENTER_SHOW_T = 0.2;
+const BIG_BODY_LEN = 5;
+const BIG_BODY_SHOW = 4.5;
 /** hava boss'u: yanal süzülme açısal hızı (rad/sn; genlik def.weave) ve yanal hızdan hafif yatış (hx) katsayısı / üst sınırı */
 const BOSS_AIR_WEAVE_W = 0.7;
 const BOSS_AIR_BANK = 0.08;
@@ -424,6 +432,9 @@ function muzzleY(e: Enemy): number {
   return e.def.layer === 'air' ? e.y : e.y + 1.2;
 }
 
+/** oyuncuya çarpma yarıçapı: düşman boyu çarpanıyla büyümez (kaçınma zorlaşmasın, kaçış garantisi aynı kalsın) */
+const ramRadius = (def: EnemyDef): number => (def.radius / enemyScale(def)) * DRONE_RAM_R_K;
+
 /** gemi gövdesi: yarı boy (z) ve yarı en (x); def.hull varsa o, yoksa radius'tan türer */
 export function hullHalfLen(def: EnemyDef): number {
   return def.hull?.halfLen ?? def.radius * 0.9;
@@ -454,6 +465,28 @@ function hullGap(e: Enemy, x: number, z: number): number {
 function bodyYaw(e: Enemy): number {
   if (e.yaw !== undefined) return e.yaw;
   return e.def.behavior === 'static' ? Math.round(e.phase * 2) * (Math.PI / 2) : Math.atan2(e.hx, e.hz);
+}
+
+/** çarpışma gövdesinin (hitBox kutuları ile hull kutusu ya da radius dairesi) merkeze göre dünya sınırları: [x0, x1, z0, z1] */
+function bodyBounds(e: Enemy): [number, number, number, number] {
+  const yaw = bodyYaw(e);
+  const cy = Math.cos(yaw);
+  const sy = Math.sin(yaw);
+  const r = e.def.hull ? 0 : e.def.radius;
+  const out: [number, number, number, number] = [-r, r, -r, r];
+  const add = (cx: number, cz: number, hw: number, hl: number) => {
+    const x = cx * cy + cz * sy;
+    const z = cz * cy - cx * sy;
+    const ex = Math.abs(cy) * hw + Math.abs(sy) * hl;
+    const ez = Math.abs(sy) * hw + Math.abs(cy) * hl;
+    out[0] = Math.min(out[0], x - ex);
+    out[1] = Math.max(out[1], x + ex);
+    out[2] = Math.min(out[2], z - ez);
+    out[3] = Math.max(out[3], z + ez);
+  };
+  if (e.def.hull) add(0, 0, hullHalfWid(e.def), hullHalfLen(e.def));
+  for (const b of e.def.hitBox ?? []) add(b.at?.[0] ?? 0, b.at?.[1] ?? 0, b.halfWid, b.halfLen);
+  return out;
 }
 
 /**
@@ -744,6 +777,8 @@ export interface Enemy {
   hitFlash: number;
   /** vurulabilir alana (|x| <= halfW + EDGE_PAD) en az bir kez girdi */
   entered?: boolean;
+  /** gövdesi ekrana girdi (World.exposed): oyuncu mühimmatı ve gücü artık vurabilir; ekrandan çıkarken de açık kalır */
+  shown?: boolean;
   /** önceden yerleştirildi (kara/deniz): harita bu mesafeye varana (asıl doğum anı) kadar kıpırdamaz */
   wakeAt?: number;
   maxHp: number;
@@ -930,7 +965,7 @@ export interface Bullet {
   tx?: number;
   ty?: number;
   tz?: number;
-  /** yalnız İHA-300: kümesindeki diğer hedeflerin uid'leri (çarpınca hepsi ölür; kilitli hedef ölürse sıradakine döner) */
+  /** yalnız İHA-300: kümesindeki diğer hedeflerin uid'leri (çarpınca hepsi ölür; kilitli hedef yolda ölse de) */
   group?: number[];
  /** yalnız düşman mermisi: çıkış (namlu) yüksekliği; render ilk anlarda bundan `y`ye yükseltir */
   y0?: number;
@@ -1728,7 +1763,7 @@ export class World {
   private launchK2(): void {
     const p = this.player;
     const live = this.enemies
-      .filter((e) => e.hp > 0 && e.z > p.z && this.seen(e))
+      .filter((e) => e.hp > 0 && e.z > p.z && this.hittable(e))
       .sort((a, b) => (a.x - p.x) ** 2 + (a.z - p.z) ** 2 - ((b.x - p.x) ** 2 + (b.z - p.z) ** 2));
     const dmg = this.stats.bulletDamage * this.baseCombat.damageMul * K2_DMG_MUL;
     const offs: number[] = [];
@@ -1762,21 +1797,45 @@ export class World {
     return this.inView(e.x, e.y, e.z);
   }
 
+  /** oyuncu vurabilir mi: ekranda ve gövdesi ekrana girmiş (GÖKDOĞAN dışındaki bütün hasar ve hedef seçimi bunu kullanır) */
+  private hittable(e: Enemy): boolean {
+    return this.seen(e) && (e.shown === true || this.exposed(e));
+  }
+
+  /**
+   * Düşman gövdesi (hitBox kutuları ile hull kutusu/radius dairesi) ekrana girdi mi: üst ve yan kenardan tümüyle içeride ve
+   * ENTER_SHOW_T'lik yol kadar inmiş; BIG_BODY_LEN'den uzun gövdede BIG_BODY_SHOW kadarı görünür.
+   */
+  private exposed(e: Enemy): boolean {
+    const [x0, x1, z0, z1] = bodyBounds(e);
+    // ekrandaki giriş hızı: dron/jet kendi hızıyla, helikopter kaydırma + kendi hızıyla, kara/deniz kaydırmayla iner
+    const pad = ENTER_SHOW_T * ((e.def.layer === 'air' ? e.def.speed : SCROLL_SPEED) + (e.def.behavior === 'hover' ? SCROLL_SPEED : 0));
+    const need = (len: number) => (len > BIG_BODY_LEN ? BIG_BODY_SHOW : len + pad);
+    if (this.scroll + screenEdgeDz(this.viewTop, e.y) - (e.z + z0) < need(z1 - z0)) return false;
+    const half = screenHalfW(e.z - this.scroll, e.y);
+    return Math.min(half - (e.x + x0), half + e.x + x1) >= need(x1 - x0);
+  }
+
   private inView(x: number, y: number, z: number): boolean {
     const { sx, sy } = screenPoint(x, y, z - this.scroll);
     return Math.abs(sx) <= 1 && sy >= -1 && sy <= this.viewTop;
   }
 
-  /** yetenek hedefi olabilecek ekrandaki boss (giriş bitmiş); air: hava boss'u, değilse kara/deniz boss'u */
+  /** evre geçişi dokunulmazlığı sürüyor: hasar işlemez (bkz. applyDamage), yetenek hedefi sayılmaz */
+  private phaseShielded(e: Enemy): boolean {
+    return (e.phaseInvuln ?? 0) > 0 && !this.opts.oneShot;
+  }
+
+  /** yetenek hedefi olabilecek ekrandaki boss (giriş bitmiş, evre geçişinde değil); air: hava boss'u, değilse kara/deniz boss'u */
   private abilBoss(air: boolean): Enemy | undefined {
     return this.enemies.find(
-      (e) => e.def.boss && e.hp > 0 && (e.def.layer === 'air') === air && e.bossState !== 'approach' && !((e.introT ?? 0) > 0) && this.seen(e),
+      (e) => e.def.boss && e.hp > 0 && (e.def.layer === 'air') === air && e.bossState !== 'approach' && !((e.introT ?? 0) > 0) && !this.phaseShielded(e) && (air ? this.seen(e) : this.hittable(e)),
     );
   }
 
   /** ekrandaki canlı normal (boss olmayan) kara ve deniz düşmanları */
   private abilNormals(): Enemy[] {
-    return this.enemies.filter((e) => !e.def.boss && e.hp > 0 && e.def.layer !== 'air' && this.seen(e));
+    return this.enemies.filter((e) => !e.def.boss && e.hp > 0 && e.def.layer !== 'air' && this.hittable(e));
   }
 
   /**
@@ -1832,7 +1891,7 @@ export class World {
   private firePendingAbility(): void {
     // işaretli hedeflerden canlı ve (GÖKDOĞAN dışında) ekranda kalanlar; eksilenlerin yerine hedef yeniden seçilir
     const bvr = this.abilityId === 'gokdogan_bvr';
-    let marked = this.abilityMarks.map((m) => this.enemies.find((e) => e.uid === m.uid && e.hp > 0 && (bvr || this.seen(e)))).filter((e): e is Enemy => e !== undefined);
+    let marked = this.abilityMarks.map((m) => this.enemies.find((e) => e.uid === m.uid && e.hp > 0 && !this.phaseShielded(e) && (bvr || this.hittable(e)))).filter((e): e is Enemy => e !== undefined);
     this.cancelAbilityLaunch();
     // işaret süresinde hedef kalmadı: mühimmat boşa atılmaz, bekleme geri verilir
     if (!marked.length && this.abilityNoTarget) {
@@ -1971,12 +2030,12 @@ export class World {
     return [b.tx! / t, camZ + (b.tz! - camZ) / t];
   }
 
-  /** hedefi kalmayan yetenek mühimmatına en yakın görünen normal hedef (GÖKDOĞAN: hava, diğerleri: kara/deniz); başka mühimmatın kilitlediği sayılmaz */
+  /** hedefi ekrandan çıkan (GÖKDOĞAN & TEBER: ölen) yetenek mühimmatına en yakın görünen normal hedef (GÖKDOĞAN: hava, diğerleri: kara/deniz); başka mühimmatın kilitlediği sayılmaz */
   private abilRetarget(b: Bullet): Enemy | undefined {
     let best: Enemy | undefined;
     let bestD2 = Infinity;
     for (const e of this.enemies) {
-      if (e.def.boss || e.hp <= 0 || (e.def.layer === 'air') !== (b.abil === 'gokdogan') || !this.seen(e)) continue;
+      if (e.def.boss || e.hp <= 0 || (e.def.layer === 'air') !== (b.abil === 'gokdogan') || !(b.abil === 'gokdogan' ? this.seen(e) : this.hittable(e))) continue;
       const d2 = (e.x - b.x) ** 2 + (e.z - b.z) ** 2;
       if (d2 >= bestD2 || this.bullets.some((o) => o !== b && o.life > 0 && o.abil && o.lock === e.uid)) continue;
       best = e;
@@ -1988,13 +2047,9 @@ export class World {
   /** yetenek mühimmatının adımı: hedefine doğrudan döner, varınca patlar; alandan çıkınca ya da süresi dolunca söner */
   private moveAbil(b: Bullet, dt: number): void {
     let e = b.lock !== undefined ? this.enemies.find((o) => o.uid === b.lock && o.hp > 0) : undefined;
-    // İHA-300: kilitli hedef başka yoldan öldüyse kümesindeki sıradaki canlı hedefe döner
-    while (b.lock !== undefined && !e && b.group?.length) {
-      b.lock = b.group.shift();
-      e = this.enemies.find((o) => o.uid === b.lock && o.hp > 0);
-    }
-    // kilitli hedef öldü ya da ekrandan çıktı: en yakın boştaki hedefe döner; yoksa ölen hedefin son yerinde (enkazında) patlar
-    if (b.lock !== undefined && (!e || (b.abil !== 'gokdogan' && !this.seen(e)))) {
+    // kilitli hedef öldü: mühimmat başka hedefe dönmez, hedefin son yerinde (enkazında) patlar; yalnız GÖKDOĞAN & TEBER boştaki hedefe döner.
+    // kilitli hedef ölmeden ekrandan çıktı (GÖKDOĞAN dışında): en yakın boştaki hedefe döner, yoksa aynı hedefe gider
+    if (b.lock !== undefined && (e ? b.abil !== 'gokdogan' && !this.seen(e) : b.abil === 'gokdogan' || b.abil === 'teber')) {
       e = this.abilRetarget(b) ?? e;
       b.lock = e?.uid;
     }
@@ -2082,7 +2137,7 @@ export class World {
     }
     this.enemyBullets = this.enemyBullets.filter((b) => b.life > 0);
     for (const e of this.enemies) {
-      if (e.hp <= 0 || !this.seen(e)) continue;
+      if (e.hp <= 0 || !this.hittable(e)) continue;
       // parça fazında dalga gövdeye değil, yarıçapa değen parçaların en yakınına işler
       let part = -1;
       if (e.parts && !e.core) {
@@ -2315,7 +2370,7 @@ export class World {
     if (this.baseCombat.munition !== 'mam_l') return;
     p.seekerCd -= dt;
     if (p.seekerCd > 0) return;
-    if (!this.enemies.some((e) => e.hp > 0 && onScreen(e.x, e.y, e.z - this.scroll))) {
+    if (!this.enemies.some((e) => e.hp > 0 && onScreen(e.x, e.y, e.z - this.scroll) && this.hittable(e))) {
       p.seekerCd = 0;
       return;
     }
@@ -2355,8 +2410,8 @@ export class World {
       this.events.push({ type: 'bombHit', x: b.x, y, z: b.z });
       for (const e of this.enemies) {
         if (e.hp <= 0) continue;
-        // ekran dışındaki düşman bombadan da etkilenmez
-        if (!this.seen(e)) continue;
+        // ekrana girmemiş düşman bombadan da etkilenmez
+        if (!this.hittable(e)) continue;
         // parça fazında bomba gövdeye değil, patlama dairesine değen parçaların en yakınına işler (çekirdek fazında gövdeye)
         let part = -1;
         if (e.parts && !e.core) {
@@ -4780,7 +4835,7 @@ export class World {
     for (const e of this.enemies) {
       if (e.hp <= 0 || e.def.behavior !== 'swarm') continue;
       if (e.path && e.wakeAt === undefined) {
-        const rMax = e.def.radius * DRONE_RAM_R_K + Math.max(0, margin);
+        const rMax = ramRadius(e.def) + Math.max(0, margin);
         let lo = -1;
         let hi = -1;
         for (let j = 0; j <= ESC_MAX_FRAMES; j++) {
@@ -4791,7 +4846,7 @@ export class World {
           hi = j;
         }
         if (lo < 0) continue;
-        n = this.escWrite(n, 0, 0, 0, 0, lo, hi, e.def.radius * DRONE_RAM_R_K, 2);
+        n = this.escWrite(n, 0, 0, 0, 0, lo, hi, ramRadius(e.def), 2);
         const o = (n - 1) * ESC_REC;
         this.escBul[o + 8] = pathE.length;
         this.escBul[o + 11] = this.escBounceX(e, hi);
@@ -4814,7 +4869,7 @@ export class World {
       const vz = e.path ? e.vz : e.hz * e.def.speed + this.scrollSpeed;
       // snake dokuması: alana girmiş dronda hemen, girmemişte girdiği karenin ardından başlar (keepInField hareketten sonra işaretler)
       const j0 = e.pattern === 'snake' && !e.path ? (e.entered ? 0 : this.escEnterFrame(e.x, vx)) : Infinity;
-      const m = this.escPush(n, e.x, vx, e.z, vz, 0, ESC_MAX_FRAMES, e.def.radius * DRONE_RAM_R_K, margin, zLo, zHi, ssLo, ssHi);
+      const m = this.escPush(n, e.x, vx, e.z, vz, 0, ESC_MAX_FRAMES, ramRadius(e.def), margin, zLo, zHi, ssLo, ssHi);
       if (j0 < Infinity && m > n) {
         this.escBul[n * ESC_REC + 8] = e.t * SWARM_WEAVE_W + e.phase;
         this.escBul[n * ESC_REC + 9] = SWARM_WEAVE_AMP * SWARM_WEAVE_W * dt;
@@ -5002,7 +5057,7 @@ export class World {
         let bestDz = 0;
         // K2: atanmış hedef canlı ve önündeyse ona kilitli kalır (yoksa en yakına döner)
         const locked = b.k2Target !== undefined ? this.enemies.find((e) => e.uid === b.k2Target && e.hp > 0) : undefined;
-        if (locked && this.seen(locked)) {
+        if (locked && this.hittable(locked)) {
           const t = (CAM_Y - locked.y) / Math.max(1e-3, CAM_Y - b.y);
           const px = b.x * t;
           const pz = camZ + (b.z - camZ) * t;
@@ -5014,7 +5069,7 @@ export class World {
           }
         }
         if (bestD2 >= 0) for (const e of this.enemies) {
-          if (e.hp <= 0 || !this.seen(e)) continue;
+          if (e.hp <= 0 || !this.hittable(e)) continue;
           const t = (CAM_Y - e.y) / Math.max(1e-3, CAM_Y - b.y);
           const px = b.x * t;
           const pz = camZ + (b.z - camZ) * t;
@@ -5097,15 +5152,16 @@ export class World {
 
   private collide(): void {
     const camZ = this.scroll + CAM_DZ;
+    for (const e of this.enemies) if (!e.shown && this.exposed(e)) e.shown = true;
     for (const b of this.bullets) {
       // yetenek mühimmatı yalnız hedefinde patlar (moveAbil)
       if (b.abil) continue;
       // oyuncu mermisi önce can taşıyan düşman mermilerine (güdümlü füze) çarpar
       if (this.hitMissile(b)) continue;
-      // ekran dışında vuruş yok; ekranda görünen mermi, düşmanın merkezi henüz dışarıda olsa da görünen gövdesini vurur
+      // ekran dışında vuruş yok; gövdesi ekrana girmemiş düşmanda (shown) mermi patlamaz, girmiş olanın görünen gövdesini vurur
       if (!this.inView(b.x, b.y, b.z)) continue;
       for (const e of this.enemies) {
-        if (e.hp <= 0) continue;
+        if (e.hp <= 0 || !e.shown) continue;
         // ekranda düşmanın üstünde görünen mermi onu vurur: mermiyi kamera ışığı boyunca düşmanın yüksekliğine taşı
         const t = (CAM_Y - e.y) / Math.max(1e-3, CAM_Y - b.y);
         const px = b.x * t;
@@ -5141,7 +5197,7 @@ export class World {
           // K2: büyük alan patlaması (tam alan, yüksek oran); mühimmat seviyesinden bağımsız
           this.events.push({ type: 'splash', x: px, y: e.y, z: pz, r: K2_SPLASH_R });
           for (const other of this.enemies) {
-            if (other === e || other.hp <= 0 || !this.seen(other)) continue;
+            if (other === e || other.hp <= 0 || !this.hittable(other)) continue;
             let op = -1;
             if (other.parts && !other.core) {
               op = this.partAt(other, px, pz, K2_SPLASH_R);
@@ -5155,7 +5211,7 @@ export class World {
         } else if (b.kind === 'mam_t' || (b.kind === 'mam_l' && !b.seeker && this.baseCombat.munition !== 'mam_c')) {
           this.events.push({ type: 'splash', x: px, y: e.y, z: pz, r: ROCKET_SPLASH_R });
           for (const other of this.enemies) {
-            if (other === e || other.hp <= 0 || !this.seen(other)) continue;
+            if (other === e || other.hp <= 0 || !this.hittable(other)) continue;
             let op = -1;
             if (other.parts && !other.core) {
               op = this.partAt(other, px, pz, ROCKET_SPLASH_R);
@@ -5181,7 +5237,7 @@ export class World {
       if (e.hp <= 0 || e.def.boss) continue;
       const ram = e.def.behavior === 'swarm' ? DRONE_RAM_DMG : RAM_DAMAGE[e.def.id];
       if (!ram) continue;
-      if (!hitsPlayerShape(e.x - p.x, e.z - p.z, this.stats.hit, e.def.radius * DRONE_RAM_R_K, DMG_SPAN_K, DMG_LEN_K)) continue;
+      if (!hitsPlayerShape(e.x - p.x, e.z - p.z, this.stats.hit, ramRadius(e.def), DMG_SPAN_K, DMG_LEN_K)) continue;
       e.hp = 0;
       this.events.push({ type: 'kill', uid: e.uid, x: e.x, y: e.y, z: e.z, enemy: e.def.id, points: 0, mult: 1, big: false });
       // jet/helikopter çarpması sabit (harita hasar çarpanı uygulanmaz: damagePlayer'ın çarpanı burada geri alınır); dron çarpanlı
@@ -5379,7 +5435,7 @@ export class World {
     // boss girişinde (iniş + ad bandı: introT) dokunulmaz: savaş giriş bitince başlar
     if (e.def.boss && (e.bossState === 'approach' || (e.introT ?? 0) > 0)) return;
     // evre geçişi dokunulmazlığı: hasar işlemez
-    if ((e.phaseInvuln ?? 0) > 0 && !this.opts.oneShot) return;
+    if (this.phaseShielded(e)) return;
     e.hitFlash = 0;
     const st = part >= 0 ? e.parts![part]! : undefined;
     // dışarıdan (test/komut) eşiğin altına çekilmiş boss: evre önce ilerler

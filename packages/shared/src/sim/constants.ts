@@ -6,6 +6,11 @@
  */
 /** harita akış hızı (birim/sn). 6 → 4: oyuncu hedeflere odaklanabilsin diye yavaşlatıldı. */
 export const SCROLL_SPEED = 4;
+/** düşman boyu çarpanı (telefonda kolay seçilsin): çizilen model ve vurulan gövde birlikte büyür; can, hız ve hasar değişmez */
+export const ENEMY_SCALE = 1.1;
+/** boss boyu çarpanı (zaten büyükler) */
+export const BOSS_SCALE = 1;
+export const enemyScale = (def: { boss?: unknown }): number => (def.boss ? BOSS_SCALE : ENEMY_SCALE);
 /**
  * Oyun alanı (dikey 9:16 mobil ekran; kaydırma ekranda yukarı).
  * Değerler dikey kameranın gördüğü alana göre ayarlıdır; oyuncu ekranın kenarlarına kadar gidebilir.

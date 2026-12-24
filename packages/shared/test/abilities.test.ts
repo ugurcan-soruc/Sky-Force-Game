@@ -788,10 +788,12 @@ describe('Akıncı TOLUN-P & İHA-300', () => {
     // her hedef ya bir İHA-300'ün kilidi ya da kümesinde (bir kez)
     const covered = iha.flatMap((b) => [b.lock!, ...(b.group ?? [])]);
     expect(covered.sort()).toEqual(ground.map((e) => e.uid).sort());
-    // kilitli hedef başka yoldan ölürse İHA-300 kümesindeki sıradakine döner, kapsam yine korunur
+    // kilitli hedef (küme başı) başka yoldan ölürse İHA-300 onun enkazında patlar, kümesi yine ölür: kapsam korunur
     const grouped = iha.find((b) => b.group?.length)!;
-    ground.find((e) => e.uid === grouped.lock)!.hp = 0;
+    const head = ground.find((e) => e.uid === grouped.lock)!;
+    head.hp = 0;
     const evs = runFor(w, 2.5);
+    expect(evs.some((e) => e.type === 'abilityHit' && Math.hypot(e.x - head.x, e.z - head.z) < 0.1)).toBe(true);
     expect(evs.filter((e) => e.type === 'abilityHit' && e.abil === 'iha300').length).toBe(IHA300_MAX);
     for (const e of ground) expect(e.hp, `${e.def.id} ${e.x},${e.z - p.z}`).toBeLessThanOrEqual(0);
   });
@@ -956,6 +958,49 @@ describe('hedef kilidi: özel güç vurabileceği hedef yokken kullanılamaz', (
     });
   }
 
+  for (const [ac, bossId, normalId] of [['tb2', 'frigate', 'tank'], ['tb3', 'frigate', 'tank'], ['akinci', 'frigate', 'tank'], ['kizilelma', 'gunship', 'jet']] as const) {
+    const scene = (oneShot = false) => {
+      const w = openWorld(emptyMap(), ac, { startX: 0, god: true, oneShot });
+      quiet(w);
+      const boss = addBoss(w, bossId, 0, w.player.z + 16);
+      boss.phaseInvuln = 1.5;
+      return { w, boss };
+    };
+    it(`${ac}: evre geçişindeki dokunulmaz boss hedef sayılmaz; tek başınaysa basış harcanmaz, dokunulmazlık bitince yine hedeftir`, () => {
+      const { w, boss } = scene();
+      expect(w.abilityNoTarget).toBe(true);
+      w.step(fire);
+      expect(used(w)).toBe(false);
+      expect(w.player.abilityCd).toBe(0);
+      boss.phaseInvuln = 0;
+      expect(w.abilityNoTarget).toBe(false);
+      w.step(fire);
+      expect(w.abilityMarks.map((m) => m.uid)).toEqual([boss.uid]);
+      // oneShot (geliştirici) dokunulmazlığı yok sayar
+      expect(scene(true).w.abilityNoTarget).toBe(false);
+    });
+    it(`${ac}: boss dokunulmazken ekrandaki normal hedefe gider`, () => {
+      const { w, boss } = scene();
+      const t = addEnemy(w, normalId, 6, w.player.z + 14, 1e6);
+      w.step(fire);
+      expect(w.abilityMarks.map((m) => m.uid)).toEqual([t.uid]);
+      const hp = boss.hp;
+      stepN(w, 3 / SIM_DT);
+      expect(t.hp).toBeLessThanOrEqual(0);
+      expect(boss.hp).toBe(hp);
+    });
+    it(`${ac}: işaret süresinde evre geçişi başlarsa mühimmat fırlamaz, bekleme geri verilir`, () => {
+      const { w, boss } = scene();
+      boss.phaseInvuln = 0;
+      w.step(fire);
+      expect(w.player.abilityCd).toBeGreaterThan(0);
+      boss.phaseInvuln = 1.5;
+      stepN(w, 0.6 / SIM_DT);
+      expect(w.bullets.some((b) => b.abil)).toBe(false);
+      expect(w.player.abilityCd).toBe(0);
+    });
+  }
+
   it('kizilelma: ekran boşken ya da düşman ekran dışındayken bekleme harcanmaz, olay yayılmaz; hava, kara, deniz ve boss hedefinde çalışır', () => {
     const w = openWorld(emptyMap(), 'kizilelma', { startX: 0, god: true });
     quiet(w);
@@ -1020,4 +1065,47 @@ describe('güç mühimmatı uçuşu (TB2 Lazer İşaretleme akışı)', () => {
       expect(hit - launch).toBeLessThan(2);
     });
   }
+
+  // [uçak, mühimmat, hedef, yolda hedefi ölünce ekrandaki başka hedefe döner mi]: yalnız GÖKDOĞAN & TEBER döner
+  const lost: [string, AbilityMunition, string, boolean][] = [
+    ['tb2', 'mam_l', 'tank', false],
+    ['tb3', 'iha122', 'tank', false],
+    ['akinci', 'tolun', 'bunker', false],
+    ['akinci', 'iha300', 'tank', false],
+    ['kizilelma', 'gokdogan', 'jet', true],
+    ['kizilelma', 'teber', 'tank', true],
+  ];
+  /** `first`e kilitli mühimmat havadayken ekrana ikinci hedef girer */
+  const inFlight = (ac: string, abil: AbilityMunition, id: string) => {
+    const w = openWorld(emptyMap(), ac, { startX: 0, god: true });
+    quiet(w);
+    const first = addEnemy(w, id, 0, w.player.z + 24, 1e6);
+    w.step(fire);
+    for (let i = 0; i < 1 / SIM_DT && !w.bullets.some((b) => b.abil); i++) w.step(idle);
+    expect(w.bullets.filter((b) => b.abil).map((b) => b.abil)).toEqual([abil]);
+    const second = addEnemy(w, id, 10, w.player.z + 24, 1e6);
+    stepN(w, 6);
+    return { w, first, second };
+  };
+  for (const [ac, abil, id, turns] of lost) {
+    it(`${ac} ${abil}: hedefi yolda ölünce ${turns ? 'ekrandaki başka hedefe döner' : 'enkazda patlar, ekrandaki başka hedefe dönmez'}`, () => {
+      const { w, first, second } = inFlight(ac, abil, id);
+      const [x, z] = [first.x, first.z];
+      first.hp = 0;
+      const hits = runFor(w, 3).filter((e) => e.type === 'abilityHit');
+      expect(hits.length).toBe(1);
+      expect(second.hp <= 0).toBe(turns);
+      if (!turns) {
+        expect(Math.hypot(hits[0]!.x - x, hits[0]!.z - z)).toBeLessThan(0.1);
+        expect(second.hp).toBe(1e6);
+      }
+    });
+  }
+  it('hedefi ölmeden ekrandan çıkan mühimmat ekrandaki boştaki hedefe döner', () => {
+    const { w, first, second } = inFlight('tb2', 'mam_l', 'tank');
+    first.z = w.player.z + 120;
+    runFor(w, 3);
+    expect(second.hp).toBeLessThanOrEqual(0);
+    expect(first.hp).toBe(1e6);
+  });
 });

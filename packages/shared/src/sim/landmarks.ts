@@ -219,8 +219,11 @@ export function groundBodyRadius(radius: number): number {
  * köşeleri ve namlusu `groundBodyRadius` dairesinin ~0,36 dışına taşar. Yapının ayak izi + gövde + bu pay (0,36 + görsel tolerans).
  */
 export const GROUND_STRUCT_PAD = 0.42;
-/** iki kara birimi arası ek boşluk (gövde yarıçapları toplamına eklenir) */
-export const GROUND_PAIR_PAD = 0.3;
+/**
+ * iki kara birimi arası ek boşluk (gövde yarıçapları toplamına eklenir). 0,3'tü; ENEMY_SCALE ile büyüyen gövde bu boşluğu kullanır:
+ * merkez aralıkları eskisi gibi kalır, 1-1'de tanklar depoların yanında takılmaz, 1-8'de uçaksavara yer kalır.
+ */
+export const GROUND_PAIR_PAD = 0;
 /**
  * Kıyı payı: gövde merkezi `landDist >= gövde yarıçapı + bu` olmalı. Render kara ağını `landDist < 2,2`
  * (terrain.ts COAST_SINK) için suyun altına gömer; kuru kara 2,2'de başlar, kalan 0,3 köpük/swash payı.

@@ -65,10 +65,27 @@ import story38 from '../../../data/story/3-8.json';
 import story39 from '../../../data/story/3-9.json';
 import story310 from '../../../data/story/3-10.json';
 import hangarStory from '../../../data/story/hangar.json';
+import { enemyScale } from './sim/constants';
 import type { AircraftDef, ChapterDef, EconomyConfig, EnemyDef, MapDef, ScoringConfig } from './types';
 
 export const AIRCRAFT: readonly AircraftDef[] = aircraftJson as AircraftDef[];
-export const ENEMIES: readonly EnemyDef[] = enemiesJson as EnemyDef[];
+/** enemies.json ölçüleri büyütmesizdir: gövde, isabet kutuları, parça, silah ve namlu yerleri enemyScale ile büyür (çizilen model de aynı oranda, bkz. buildEnemy) */
+function scaleEnemy(d: EnemyDef): EnemyDef {
+  const k = enemyScale(d);
+  if (k === 1) return d;
+  const at = (p: [number, number]): [number, number] => [p[0] * k, p[1] * k];
+  return {
+    ...d,
+    radius: d.radius * k,
+    hitBox: d.hitBox?.map((b) => ({ ...b, halfLen: b.halfLen * k, halfWid: b.halfWid * k, at: b.at && at(b.at) })),
+    hull: d.hull && { halfLen: d.hull.halfLen * k, halfWid: d.hull.halfWid * k },
+    fire: d.fire && { ...d.fire, muzzle: d.fire.muzzle && d.fire.muzzle * k },
+    weapons: d.weapons?.map((w) => ({ ...w, at: at(w.at), muzzle: w.muzzle && w.muzzle * k })),
+    parts: d.parts?.map((p) => ({ ...p, at: at(p.at), radius: p.radius * k })),
+    core: d.core && { at: at(d.core.at), radius: d.core.radius * k },
+  };
+}
+export const ENEMIES: readonly EnemyDef[] = (enemiesJson as EnemyDef[]).map(scaleEnemy);
 export const CHAPTERS: readonly ChapterDef[] = chaptersJson as ChapterDef[];
 export const SCORING: ScoringConfig = scoringJson as ScoringConfig;
 export const ECONOMY: EconomyConfig = economyJson as EconomyConfig;

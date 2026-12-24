@@ -7,6 +7,7 @@ import {
   ENEMIES,
   World,
   enemyById,
+  enemyScale,
   mapById,
   screenEdgeDz,
   screenPoint,
@@ -16,7 +17,7 @@ import {
 } from '../src';
 
 /**
- * Oyuncu mühimmatı görünen gövdeden geçmez (bütün düşman türleri), ekrana giren düşman hemen vurulur, özel güç boş yere atılmaz.
+ * Oyuncu mühimmatı görünen gövdeden geçmez (bütün düşman türleri), ekrana giren düşman gövdesi görününce vurulur, özel güç boş yere atılmaz.
  * Mermiler gerçek adımlarla (World.step) uçurulur.
  */
 const idle: InputFrame = { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
@@ -25,7 +26,7 @@ const emptyMap = (): MapDef => ({ ...mapById('1-1'), length: 5000, spawns: [] })
 
 /**
  * Görünen gövdenin alt (oyuncuya bakan) kenarı: [x, z] örnekleri (enin %4, 25, 50, 75, 96'sı), düşman merkezine göre. GLB silueti,
- * kamera izdüşümüyle, ekranın 22 birim ilerisinde; rotor ve köpük hariç. full: sağlam, bare: boss'un bütün parçaları kopmuş
+ * kamera izdüşümüyle, ekranın 22 birim ilerisinde, büyütmesiz (testte enemyScale ile çarpılır); rotor ve köpük hariç. full: sağlam, bare: boss'un bütün parçaları kopmuş
  */
 const FRONT: Record<string, { full: [number, number][]; bare?: [number, number][] }> = {
   swarm_drone: { full: [[-0.65, 0.2], [-0.35, -0.2], [0.05, -0.7], [0.35, -0.2], [0.65, 0.2]] },
@@ -134,7 +135,10 @@ describe('mermi görünen gövdeden geçmez', () => {
     it(`${id}: mermi görünen gövdenin her yerinde, en çok ${MAX_DEPTH} birim girip patlar`, () => {
       const deep: string[] = [];
       for (const [front, core] of [[full, false], [bare ?? [], true]] as const) {
-        for (const [lx, z0] of front) {
+        for (const [fx, fz] of front) {
+          const k = enemyScale(enemyById(id));
+          const lx = fx * k;
+          const z0 = fz * k;
           const w = world();
           const e = add(w, id, 0, 22);
           if (e.def.boss || e.def.layer === 'sea') e.yaw = Math.PI;
@@ -180,7 +184,7 @@ describe('mermi görünen gövdeden geçmez', () => {
   });
 });
 
-describe('ekrana giren düşman hemen vurulur', () => {
+describe('ekrana giren düşman gövdesi görününce vurulur (ekran dışında asla: enemy_shown.test.ts)', () => {
   /** 9:19,5 telefon */
   const TALL = 19.5 / 16;
 
@@ -200,7 +204,9 @@ describe('ekrana giren düşman hemen vurulur', () => {
 
   it('merkezi ekranın dışında, gövdesinin ucu ekranda olan gemi vurulur (9:16)', () => {
     const w = world();
-    const e = add(w, 'corvette', 0, screenEdgeDz(1, 0) + 1.5);
+    // büyük gövde 4,5 birimi görününce açılır: korvette merkez o anda ekrana girmiş olur, fırkateynde hâlâ dışarıda
+    const e = add(w, 'frigate', 0, screenEdgeDz(1, 0) + 2);
+    e.yaw = Math.PI;
     expect(shoot(w, e, 0, 15)).toBe(true);
   });
 });
@@ -243,17 +249,24 @@ describe('özel güç boş yere mühimmat atmaz', () => {
         expect(r.wasted).toBe(0);
       });
     }
-    it(`${ac}: hedefi uçuşta ölen mühimmat ekrandaki boştaki hedefe döner`, () => {
+    // kural: hedefi yolda ölen mühimmat enkaza gider, boştaki hedefe dönmez; yalnız GÖKDOĞAN döner
+    const turns = ac === 'kizilelma';
+    it(`${ac}: hedefi uçuşta ölen mühimmat ${turns ? 'ekrandaki boştaki hedefe döner' : 'boştaki hedefe dönmez, enkazında patlar'}`, () => {
       const w = world(ac);
       const first = add(w, id, 0, 26);
       let other: Enemy | undefined;
+      let hp = 0;
       const r = use(w, () => {
         if (other || !w.bullets.some((b) => b.abil)) return;
         first.hp = 0;
-        other = add(w, id, 5, 24);
+        other = add(w, id, turns ? 5 : 8, 24);
+        hp = other.hp;
       });
-      expect(other!.hp).toBeLessThanOrEqual(0);
-      expect(r.onTarget).toBe(r.launched);
+      expect(r.launched).toBeGreaterThan(0);
+      expect(r.wasted).toBe(0);
+      expect(r.onTarget).toBe(turns ? r.launched : 0);
+      if (turns) expect(other!.hp).toBeLessThanOrEqual(0);
+      else expect(other!.hp).toBe(hp);
     });
     it(`${ac}: son hedefi uçuşta ölen mühimmat onun yerinde patlar, düz uçup gitmez`, () => {
       const w = world(ac);
