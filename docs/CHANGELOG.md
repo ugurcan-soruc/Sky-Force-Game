@@ -1,5 +1,19 @@
 # Değişiklikler
 
+## Bölüm 4 haritaları birbirinden ayrı görünür
+
+- Yeni havalar: kar, aydınlık yağmur, yağmurlu gece, şafak (`SkyKind`, `atmosphere.ts`).
+- Yeni harita zeminleri (`MapTheme.ground`, `groundLook.ts`): ot, toprak, kaya, serpme yama, tarla ve yaprak rengi haritaya göre; karda ağaç, kaya ve çatı da karlanır; otoyolun şeritleri temiz kalır, kar kenarda birikir.
+- 4-1 kar, 4-2 kömür tozu, 4-3 altın sonbahar, 4-4 boz tepe, 4-5 yağmurda çay yeşili, 4-6 sisli yosun, 4-7 gün batımında çiçekli yayla, 4-8 yağmurlu gece, 4-9 fırtınada kızıl kanyon, 4-10 şafakta kireçtaşı.
+- 4-1 hikâyesinde yağmur ve sis ifadeleri kara çevrildi.
+- Öz mıknatısı hızlandı: çekilen öz uçağın hareketine katılır.
+
+## 4-7 Uzungöl'e gerçek göl (2026-12-24)
+
+- **Göl** 500-905 arasını kaplar ("Göl Kıyısı" ve "Göl Üstü"), ekrandan geniştir ve yanlara salınır: yer yer ekran bütünüyle su, arada sağdan ya da soldan kıyı girer. Eskiden 14 birimlik düz kenarlı bir şeritti ve 710'da bitiyordu.
+- **Göl biçimi** (nehir `style: 3`): yuvarlak uç, koylu kıyı; 4-3, 4-4, 4-9 ve 4-10 göllerinin kıyısı da hafif girintili oldu. Suya krater izi düşmez.
+- **Kara birlikleri** kıyının göründüğü yerlere kaydı, yer kalmayanların yerine hava grubu geldi (`bolum4-harita.mjs` `golUstu`). Onarım bölgesi suya taşmayan yeri seçer.
+
 ## Boss dalışı ve baskını, game-v2 birleşimi (2026-12-24)
 
 - **Hava boss'u dalışı:** boss uyarı anında oyuncunun yerine kilitlenir ve oraya kadar dalar; yerinde kalan temas hasarı alır, yana çekilen kurtulur. Uyarı en az 1,6 sn sürer; başlarken oyuncudan 9 birimden uzaktaki düşman mermileri söner, dalan boss (ve varsa ikizi) dönüşün yarısına kadar ateş etmez, iki dalış art arda gelmez. Kaçış testlerindeki bot dalış şeridinden de kaçar.

@@ -10,7 +10,8 @@
     "bossHp": 0.79
   },
   "theme": {
-    "sky": "storm",
+    "sky": "night",
+    "ground": "slate",
     "coast": {
       "offset": -400,
       "amp": 0.4,
@@ -23,7 +24,13 @@
       "rocks": 1.2,
       "piers": 0,
       "conifer": 0.75
-    }
+    },
+    "groundGrade": [
+      1,
+      1,
+      1,
+      1
+    ]
   },
   "terrain": {
     "flora": "gorge",

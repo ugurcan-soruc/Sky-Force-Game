@@ -14,8 +14,9 @@ import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
 import type { Scene } from '@babylonjs/core/scene';
-import { ALT_HIGH, DECOR_BIG_SCALE, GROUND_BAKE_LEAN, Rng, SEA_DECOR_REACH, chunkLayout, featureAt, featureCenterX, featureKindDist, inBase, propBlocks, isVillageAt, coastHeight, coastX, terrainBases, terrainFeatures, terrainFlora, terrainProps, fbm, keepTwoThirds, landDist, resolveTerrainProfile, setTerrainProfile, terrainVersion, townAt, type Biome, type ChunkLayout, type Clearing, type Landmark, type DecorTheme, type FloraKind, type SteppeTreeKind, type TerrainProfile } from '@gokpence/shared';
+import { type GroundKind, ALT_HIGH, DECOR_BIG_SCALE, GROUND_BAKE_LEAN, Rng, SEA_DECOR_REACH, chunkLayout, featureAt, featureCenterX, featureKindDist, inBase, propBlocks, isVillageAt, coastHeight, coastX, terrainBases, terrainFeatures, terrainFlora, terrainProps, fbm, keepTwoThirds, landDist, resolveTerrainProfile, setTerrainProfile, terrainVersion, townAt, type Biome, type ChunkLayout, type Clearing, type Landmark, type DecorTheme, type FloraKind, type SteppeTreeKind, type TerrainProfile } from '@gokpence/shared';
 import { PERF_ON, perf } from '../perf/perf';
+import { decorLookOf } from './groundLook';
 import { setBridgeDeck } from './groundShader';
 import { GroundAlbedo, flattenVignette } from './groundTextures';
 import {
@@ -35,7 +36,7 @@ import {
   type GroundData,
 } from './groundLayout';
 import { COAST_SINK, seatBase, seatOnGround, shearToSeat, type SeatBase } from './groundSeat';
-import { BRIDGE_ARCH_LEN, PLACEHOLDER_KINDS, buildDecorBase, hex, loadDecorVariants, vertexColorMat, type DecorKind, type DecorVariant } from './models';
+import { setDecorLook, BRIDGE_ARCH_LEN, PLACEHOLDER_KINDS, buildDecorBase, hex, loadDecorVariants, vertexColorMat, type DecorKind, type DecorVariant } from './models';
 import { TUNE } from './tune';
 import type { WarmDraw } from './warmDraw';
 import { tierSettings } from './quality';
@@ -334,6 +335,8 @@ export interface TerrainTheme {
   decor?: DecorTheme;
   /** zemin hava tonu: rgb çarpanı + doygunluk */
   grade?: readonly [number, number, number, number];
+  /** harita zemini (Orman-Dağ) */
+  ground?: GroundKind;
 }
 
 /** Dekor yoğunluk çarpanları (eksik = 1) */
@@ -487,7 +490,7 @@ export class CoastTerrain {
   setTheme(t: TerrainTheme, lightKey = ''): boolean {
     const d = t.decor ?? {};
     const grade = t.grade ?? [1, 1, 1, 1];
-    const key = JSON.stringify([t.profile, d.village ?? 1, d.trees ?? 1, d.rocks ?? 1, d.piers ?? 1, d.conifer ?? -1, t.biome ?? 'coast', grade, lightKey]);
+    const key = JSON.stringify([t.profile, d.village ?? 1, d.trees ?? 1, d.rocks ?? 1, d.piers ?? 1, d.conifer ?? -1, t.biome ?? 'coast', grade, t.ground ?? '', lightKey]);
     if (key === this.themeKey) return false;
     this.themeKey = key;
     const profile = resolveTerrainProfile(t.profile);
@@ -498,6 +501,8 @@ export class CoastTerrain {
     this.mul = { village: d.village ?? 1, trees: d.trees ?? 1, rocks: d.rocks ?? 1, piers: d.piers ?? 1, conifer: d.conifer };
     this.tintBases();
     this.grade = grade;
+    this.groundKind = t.ground;
+    setDecorLook(decorLookOf(t.ground));
     setVillageDensity(this.mul.village);
     resetLayoutCaches();
     this.clearDecorCache();
@@ -603,6 +608,9 @@ export class CoastTerrain {
    * Üs parçalarını (hangar, duvar, döşeme, pist) bölgeye göre tonlar: modeller bozkır betonu için boyandı; kıyıda soğuk
    * gri-mavi, takımadada kum, ormanda yeşilimsi kamuflaj. Dekor pişirildiği için kare başına iş yok (tema değişince bir kez).
    */
+  /** harita zemini (MapTheme.ground) */
+  private groundKind: GroundKind | undefined;
+
   private tintBases(): void {
     const t = BASE_TINT[this.biome] ?? [1, 1, 1];
     for (const k of PLACEHOLDER_KINDS) {
@@ -1418,6 +1426,7 @@ export class CoastTerrain {
           this.grade,
           this.steppe ? 1 : this.forest ? 2 : 0,
           c.strips,
+          this.groundKind,
         );
       }
       // kare başına bir şerit; parça ekrana girene kadar kalan kare yetmiyorsa daha çok, ekrandaysa hepsi
@@ -1501,6 +1510,8 @@ export class CoastTerrain {
         BAKE_LIGHT_SCALE,
         this.grade,
         this.steppe ? 1 : this.forest ? 2 : 0,
+        1,
+        this.groundKind,
       );
       if (PERF_ON) perf.section('bake.albedo', performance.now() - tA);
     }

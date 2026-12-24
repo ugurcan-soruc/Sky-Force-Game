@@ -712,8 +712,11 @@ const GROUND_HEAD_BASE = 0.3;
 /** tank geri adım evresinin yolu (birim; geri + yana kayma) ve birim başına en çok geri adım sayısı */
 const GROUND_BACK_DIST = 1.5;
 const GROUND_BACK_TRIES = 3;
-/** mıknatısa yakalanan kristalin uçağa uçuş hızı (birim/sn, kaydırma hızına eklenir) */
-const MAGNET_PULL_SPEED = 20;
+/** mıknatısa yakalanan kristalin uçağa göre ilk hızı (birim/sn) ve ivmesi (birim/sn²) */
+const MAGNET_PULL_SPEED = 30;
+const MAGNET_PULL_ACCEL = 160;
+/** yakalanan kristal bu mesafeden yakınsa uçağın hareketine katılır (yaklaştıkça tam): uçak ne kadar hızlı kaçsa da peşinde sürüklenmez */
+const MAGNET_CARRY_R = 9;
 /** drop'ların (silah, overdrive, onarım) en az çekilme yarıçapı */
 const PICKUP_PULL_RADIUS = 4.5;
 /** Öz kristalinin çizim yarıçapı (render/oz.ts → RADIUS 0,58): gövdesi çembere değen kristal çekilir */
@@ -1121,6 +1124,8 @@ export interface OzCrystal {
   value: number;
   /** mıknatısa yakalandı (oyuncuya uçuyor) */
   pulled?: boolean;
+  /** yakalanalı geçen süre (sn): uçuş hızı bununla artar */
+  pullT?: number;
   /** boss kristali: bu dünya zamanında (sn) kendiliğinden çekilmeye başlar (saçılma bitince oyuncuya uçar) */
   pullAt?: number;
 }
@@ -5969,6 +5974,9 @@ export class World {
     return { span: h.span * k, length: h.length * k, chord: h.chord * k, wingZ: h.wingZ * k };
   }
 
+  /** uçağın önceki adımdaki konumu (stepCrystals) */
+  private crystalPx?: number;
+  private crystalPz?: number;
   /**
    * Kristaller saçılıp durur: dünyada sabit kalır (ileri sürüklenmez), ekran kaydıkça aşağıda geride kalır. Mıknatıs: çapı uçağın kanat açıklığı olan
    * çemberin (`magnetRadius`, merkezi kanadın ortası) gövdesiyle değen kristal oyuncuya uçar ve toplanır:
@@ -5976,6 +5984,11 @@ export class World {
    */
   private stepCrystals(dt: number): void {
     const p = this.player;
+    // uçağın geçen adımdan beri yer değiştirmesi (ilk adımda 0)
+    const mx = p.x - (this.crystalPx ?? p.x);
+    const mz = p.z - (this.crystalPz ?? p.z);
+    this.crystalPx = p.x;
+    this.crystalPz = p.z;
     const minZ = this.scroll + this.field.despawnDz;
     const collect2 = ECONOMY.collectRadius ** 2;
     const magnet2 = (this.magnetRadius + CRYSTAL_RADIUS) ** 2;
@@ -6004,11 +6017,17 @@ export class World {
         // Öz mıknatısı etkinken her kristal çekilir
         if (c.pulled || p.magnetTimer > 0 || (c.pullAt !== undefined && this.time >= c.pullAt) || w2 <= magnet2 || touchesAircraft(c.x - p.x, c.z - p.z, hit, CRYSTAL_RADIUS)) {
           c.pulled = true;
-          // yakalanan kristal hızlanarak oyuncuya uçar (kaçamaz)
-          const d = Math.sqrt(d2) || 1;
-          const step = Math.min(d, (MAGNET_PULL_SPEED + this.scrollSpeed) * dt);
-          c.x += (dx / d) * step;
-          c.z += (dz / d) * step;
+          // yakalanan kristal uçakla birlikte taşınır ve hızlanarak ona uçar (kaçamaz)
+          c.pullT = (c.pullT ?? 0) + dt;
+          const carry = clamp((1 - Math.sqrt(d2) / MAGNET_CARRY_R) * 2, 0, 1);
+          c.x += mx * carry;
+          c.z += mz * carry;
+          const ex = p.x - c.x;
+          const ez = p.z - c.z;
+          const d = Math.hypot(ex, ez) || 1;
+          const step = Math.min(d, (MAGNET_PULL_SPEED + MAGNET_PULL_ACCEL * c.pullT + this.scrollSpeed * (1 - carry)) * dt);
+          c.x += (ex / d) * step;
+          c.z += (ez / d) * step;
           c.vx = 0;
           c.vz = 0;
         }

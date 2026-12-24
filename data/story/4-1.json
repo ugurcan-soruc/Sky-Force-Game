@@ -2,7 +2,7 @@
   "map": "4-1",
   "briefing": [
     {
-      "text": "*Sundurmanın oluklu çatısında çiseleyen yağmurun sesi. Kontrol haritayı tomruk istifinin üstüne yaymış, kurşun kalemle dağın içinden geçen ince bir çizgi çiziyor.*"
+      "text": "*Sundurmanın oluklu çatısına sessizce kar yağıyor. Kontrol haritayı tomruk istifinin üstüne yaymış, kurşun kalemle dağın içinden geçen ince bir çizgi çiziyor.*"
     },
     {
       "who": "kontrol",
@@ -19,7 +19,7 @@
       "lines": [
         {
           "who": "kontrol",
-          "text": "Kuzey yoluna girdik komutanım. Görüş yüz metre, rüzgâr hafif. Sensörler önümüzde hareket görüyor, ama ne olduğunu sis yüzünden henüz seçemiyorum."
+          "text": "Kuzey yoluna girdik komutanım. Kar yağıyor, görüş yüz metre, rüzgâr hafif. Sensörler önümüzde hareket görüyor, ama ne olduğunu henüz seçemiyorum."
         },
         {
           "who": "koca",

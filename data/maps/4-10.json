@@ -11,7 +11,8 @@
     "bossAggro": 0.75
   },
   "theme": {
-    "sky": "morning",
+    "sky": "dawn",
+    "ground": "limestone",
     "coast": {
       "offset": -400,
       "amp": 0.4,
@@ -20,16 +21,16 @@
     },
     "decor": {
       "village": 0.35,
-      "trees": 1.25,
-      "rocks": 1.2,
+      "trees": 0.55,
+      "rocks": 2,
       "piers": 0,
       "conifer": 0.75
     },
     "groundGrade": [
-      0.94,
-      0.94,
-      0.84,
-      0.96
+      1,
+      1,
+      1,
+      1
     ]
   },
   "terrain": {

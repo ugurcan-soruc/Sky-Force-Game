@@ -336,6 +336,9 @@ export class Renderer {
   private hemiLight!: HemisphericLight;
   private sky: SkyPreset = skyPreset('day');
   private rain: ParticleSystem | null = null;
+  private snow: ParticleSystem | null = null;
+  /** açık renkli zemin (kar, kireçtaşı, boz tepe): düşman mermisine koyu kenar verilir */
+  private paleGround = false;
   private rainAt = new Vector3(0, 36, 0);
   private bolt = -1;
   private boltClock = 0;
@@ -3530,6 +3533,8 @@ export class Renderer {
     // mid katmanında kontur yalnız Bozkır'da açık (sarı-kahve zeminde haki gövde ayrışsın); havuzdaki kopyalar da güncellenir
     setEnemyOutlineBiome(biome);
     this.setRain(p.rain);
+    this.setSnow(!!p.snow);
+    this.paleGround = theme?.ground === 'snow' || theme?.ground === 'limestone' || theme?.ground === 'dun';
     this.bolt = -1;
     this.boltClock = 0;
     this.nextBolt = 3 + Math.random() * 3;
@@ -3553,7 +3558,7 @@ export class Renderer {
       p.groundGrade[3] * bm[3],
     ];
     const lightKey = `${theme?.sky ?? 'day'}:${biome ?? 'coast'}:${bm.join(',')}`;
-    this.terrain.setTheme({ profile, decor: theme?.decor, grade, biome }, lightKey);
+    this.terrain.setTheme({ profile, decor: theme?.decor, grade, biome, ground: theme?.ground }, lightKey);
     // savaş ortamı yoğunluğu: temada `warDensity` (sayı) varsa o, yoksa 1 (veri şeması değişmedi)
     this.war.setTheme(theme);
   }
@@ -3576,7 +3581,7 @@ export class Renderer {
     this.veinRage.copyFromFloats(...rageVeinColor(v));
     const halo = shotHalo(v);
     // Bozkır tamamen açık sarı-kahve kara: hale renginde dış çizgi zeminde kayboluyor, koyu kenar verilir (denizde hale rengi kalır)
-    this.fx.enemyBullets.setTint(halo, CHAPTERS.find((ch) => ch.id === chapter)?.biome === 'steppe' ? SHOT_EDGE_DARK : halo);
+    this.fx.enemyBullets.setTint(halo, CHAPTERS.find((ch) => ch.id === chapter)?.biome === 'steppe' || this.paleGround ? SHOT_EDGE_DARK : halo);
   }
 
   /** Yağmur: tek hafif partikül sistemi (gerilmiş çizgiler), kamera önünde dünya uzayında düşer. */
@@ -3609,6 +3614,33 @@ export class Renderer {
     else this.rain.stop();
   }
 
+  /** Kar: yağmurla aynı emitör yeri, yavaş düşen ve savrulan yumuşak taneler. */
+  private setSnow(on: boolean): void {
+    if (on && !this.snow) {
+      const r = new ParticleSystem('snow', 360, this.scene);
+      r.particleTexture = this.tx.spark;
+      r.blendMode = ParticleSystem.BLENDMODE_STANDARD;
+      r.emitter = this.rainAt;
+      r.createBoxEmitter(new Vector3(0.1, -1, -0.15), new Vector3(0.6, -1, 0.2), new Vector3(-20, -14, -32), new Vector3(20, 3, 32));
+      r.color1 = new Color4(1, 1, 1, 0.85);
+      r.color2 = new Color4(0.86, 0.92, 1, 0.6);
+      r.colorDead = new Color4(0.9, 0.95, 1, 0);
+      r.minLifeTime = 1.8;
+      r.maxLifeTime = 2.8;
+      r.minEmitPower = 7;
+      r.maxEmitPower = 12;
+      r.minSize = 0.12;
+      r.maxSize = 0.34;
+      r.emitRate = 140;
+      r.updateSpeed = 1 / 60;
+      r.isLocal = false;
+      this.snow = r;
+    }
+    if (!this.snow) return;
+    if (on) this.snow.start();
+    else this.snow.stop();
+  }
+
   /**
    * Hasar kızarması: vinyet rengi kısa süre kırmızıya döner. Eskiden tam ekran DOM katmanı (radial-gradient,
    * opacity animasyonu) WebGL tuvalinin üstünde birleştirildiği için hasar anında kare düşüyordu; vinyet zaten
@@ -3638,7 +3670,7 @@ export class Renderer {
   /** Fırtına: yağmur emitörünü kameraya bağlar, ara sıra şimşek (pozlama sıçraması) çıkarır. */
   private updateWeather(dt: number): void {
     const p = this.sky;
-    if (this.rain && p.rain) this.rainAt.set(this.camera.position.x - 3, 36, this.anchorZ + 14);
+    if ((this.rain && p.rain) || (this.snow && p.snow)) this.rainAt.set(this.camera.position.x - 3, 36, this.anchorZ + 14);
     if (!p.lightning) return;
     const ip = this.pipeline.imageProcessing;
     if (this.bolt < 0) {

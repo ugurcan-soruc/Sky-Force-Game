@@ -338,7 +338,10 @@ export type MissionDef =
 export type Biome = 'coast' | 'islands' | 'steppe' | 'forest' | 'city' | 'canyon' | 'snow' | 'spore' | 'crater' | 'hive';
 
 /** Gökyüzü/hava ön ayarı (ışık, sis, deniz paleti, bulut; yalnız render). */
-export type SkyKind = 'day' | 'morning' | 'dusk' | 'overcast' | 'storm' | 'fog';
+export type SkyKind = 'day' | 'morning' | 'dusk' | 'overcast' | 'storm' | 'fog' | 'snow' | 'rain' | 'night' | 'dawn';
+
+/** Orman-Dağ haritasının zemini (yalnız render; renkler istemcide groundLook.ts) */
+export type GroundKind = 'snow' | 'coal' | 'gold' | 'dun' | 'tea' | 'moss' | 'meadow' | 'slate' | 'canyon' | 'limestone';
 
 /** Kıyı şekli ayarı: verilmeyen alan varsayılan (bugünkü) kıyı formülünü korur. */
 export interface CoastTheme {
@@ -370,6 +373,8 @@ export interface MapTheme {
   coast?: CoastTheme;
   decor?: DecorTheme;
   sky?: SkyKind;
+  /** harita zemini (Orman-Dağ); yoksa Karadeniz çayırı */
+  ground?: GroundKind;
   /** açılış pusu (yalnız render): harita başında alçak pus, ikinci bölümün başlığı çıkınca dağılır */
   mist?: boolean;
   /** isteğe bağlı zemin tonu çarpanı [r, g, b, doygunluk] (ör. Tuz Gölü beyaz tuz düzlüğü, Kızılırmak kızıl toprak) */

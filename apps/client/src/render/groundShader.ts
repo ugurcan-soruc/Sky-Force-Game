@@ -270,6 +270,7 @@ uniform vec4 uPlaza[${MAX_PLAZAS}];
 uniform vec4 uFeat[${MAX_FEAT}];   // arazi öğesi: (x, z0 - pz, z1 - pz, tür kodu + 0,1 × görünüm çeşidi), tür 0 boş
 uniform vec4 uFeatB[${MAX_FEAT}];  // (genişlik, kıvrım genliği, faz1, faz2) — faz yerel y'ye göre (tuzda faz1 = dalga fazı)
 uniform vec4 uDetail;   // ot, kum, çakıl detayı, w = 1 Bozkır, 2 Orman-Dağ biyomu
+uniform vec4 uGnd[6];   // harita zemini (groundLook.ts): açık ot|kar, koyu ot|çıplak toprak, ağaç altı|yama, toprak|benek, kaya|açık, serpme
 uniform vec3 uLight;
 uniform vec2 uTone;
 
@@ -382,7 +383,7 @@ vec2 rot(vec2 v, float c, float s) {
 float featCX(vec4 a, vec4 b, float y) {
   float cx = a.x + b.y * (sin(y * ${f(FEAT_K1)} + b.z) + ${f(FEAT_A2)} * sin(y * ${f(FEAT_K2)} + b.w));
   // uzun nehir uçlarda görünür alanın dışına kıvrılır (shared riverBend ile aynı)
-  if (a.w < 1.5 && a.z - a.y >= ${f(RIVER_BEND_MIN)}) {
+  if (a.w < 1.25 && a.z - a.y >= ${f(RIVER_BEND_MIN)}) {
     float e0 = 1.0 - smoothstep(0.0, ${f(RIVER_BEND_L)}, y - a.y);
     float e1 = 1.0 - smoothstep(0.0, ${f(RIVER_BEND_L)}, a.z - y);
     cx += (a.x >= 0.0 ? 1.0 : -1.0) * ${f(RIVER_BEND_D)} * (e0 * e0 + e1 * e1);
@@ -391,7 +392,13 @@ float featCX(vec4 a, vec4 b, float y) {
 }
 // çeşitli nehrin (Kızılırmak) yarı genişliği: uçlara doğru sıfıra incelir (shared terrain riverTaperHalfW ile aynı)
 float riverHW(vec4 a, vec4 b, float y) {
-  return b.x * 0.5 * smoothstep(0.0, min(b.x * (a.w > 1.25 && a.w < 1.5 ? 0.6 : 2.5), (a.z - a.y) * 0.3), min(y - a.y, a.z - y));
+  if (a.w > 1.25 && a.w < 1.5) {
+    float s = y - a.y;
+    float t = 1.0 - clamp(min(s, a.z - y) / min(b.x * 0.9, (a.z - a.y) * 0.35), 0.0, 1.0);
+    float bay = 0.06 + 0.16 * clamp((b.x - 14.0) / 8.0, 0.0, 1.0);
+    return b.x * 0.5 * sqrt(1.0 - t * t) * (1.0 - bay * (1.0 + 0.7 * sin(s * 0.058 + 1.0) + 0.3 * sin(s * 0.137)));
+  }
+  return b.x * 0.5 * smoothstep(0.0, min(b.x * 2.5, (a.z - a.y) * 0.3), min(y - a.y, a.z - y));
 }
 float featDist(vec4 a, vec4 b, vec2 p) {
   float zOut = max(a.y - p.y, p.y - a.z);
@@ -594,9 +601,21 @@ void main() {
 
   if (FR > 0.5) {
     // Orman-Dağ: kuru Akdeniz otu yerine nemli çayır; maki yamaları koyu orman altı, toprak yer yer görünür
-    vec3 cay = mix(C_CAYIR_A, C_CAYIR_B, dryMix) * (1.0 + (n3.g - 0.5) * 0.4 * gK + (n2.r - 0.5) * 0.2 * gK);
-    cay = mix(cay, mix(C_ORMAN_ALTI, C_CAYIR_B, ml * 0.7), mk * 0.9);
-    land = mix(cay, land, 0.12 + 0.4 * sl);
+    vec3 cay = mix(uGnd[0].rgb, uGnd[1].rgb, dryMix) * (1.0 + (n3.g - 0.5) * 0.4 * gK + (n2.r - 0.5) * 0.2 * gK);
+    cay = mix(cay, mix(uGnd[2].rgb, uGnd[1].rgb, ml * 0.7), mk * 0.9);
+    land = mix(cay, land, (0.12 + 0.4 * sl) * (1.0 - uGnd[4].w));
+    if (uGnd[4].w > 0.5) {
+      // harita zemini: çıplak toprak, serpme yamalar (kömür tozu, yosun, çakıl) ve ince benekler (çiçek, yaprak)
+      vec3 gs = uGnd[3].rgb * (0.84 + 0.2 * n2.r + 0.24 * n3.g);
+      float bareF = n1.r * 0.55 + n0.g * 0.37 + n2.r * 0.08;
+      float bareK = smoothstep(0.62 - 0.3 * uGnd[1].w, 0.72 - 0.2 * uGnd[1].w, bareF) * step(0.01, uGnd[1].w);
+      land = mix(land, gs, max(bareK * (1.0 - mk * 0.6), sl * 0.8) * 0.9);
+      float pf = n1.g * 0.52 + n0.r * 0.4 + n2.r * 0.08;
+      float pt = smoothstep(0.66 - 0.28 * uGnd[2].w, 0.78 - 0.24 * uGnd[2].w, pf) * step(0.01, uGnd[2].w);
+      land = mix(land, uGnd[5].rgb * (0.82 + 0.36 * n3.g), pt * 0.8);
+      float sp = smoothstep(0.66, 0.74, n3.a * 0.6 + n3.b * 0.4) * smoothstep(0.42, 0.6, n1.g * 0.6 + n0.r * 0.4);
+      land = mix(land, uGnd[5].rgb * (0.9 + 0.3 * n2.r), sp * uGnd[3].w * 0.85);
+    }
   }
 
   // köy: evlerin arası çıplak, tozlu zemin
@@ -658,6 +677,7 @@ void main() {
   }
   // Orman-Dağ ekini: sık, dolgun yeşil sıralar (mısır, çay)
   if (FR > 0.5) c3 = mix(C_TEA_DARK, C_TEA, smoothstep(0.15, 0.6, fr)) * (0.86 + 0.16 * tone + 0.2 * (n3.g - 0.5));
+  if (FR > 0.5) c3 = mix(c3, mix(uGnd[1].rgb * 0.6, uGnd[0].rgb, smoothstep(0.15, 0.6, fr)) * (0.86 + 0.16 * tone), uGnd[5].w);
   vec3 fcol = c1 * w1 + c2 * w2 + c3 * w3 + c4 * w4 + c5 * w5;
   fcol *= 0.90 + 0.18 * n1.r + (n3.g - 0.5) * 0.10;
   // parsel kenarı: hafif koyulaşma ve çevresinde çit/ağaçlık şeridi
@@ -676,7 +696,8 @@ void main() {
   float strata = 0.5 + 0.5 * sin(h * 6.5 + n1.g * 5.0 + n0.r * 4.0);
   vec3 rock = mix(C_ROCK_B, C_ROCK_A, clamp(n2.r * 0.6 + strata * 0.4, 0.0, 1.0));
   float crack = max(1.0 - smoothstep(0.0, 0.035, abs(n2.g - 0.5)), (1.0 - smoothstep(0.0, 0.05, abs(n3.r - 0.5))) * 0.6);
-  rock = mix(rock, C_ROCK_DARK, crack * 0.55) * (0.9 + 0.18 * n3.g);
+  rock = mix(rock, uGnd[4].rgb * (0.72 + 0.4 * clamp(n2.r * 0.6 + strata * 0.4, 0.0, 1.0)), uGnd[4].w * FR);
+  rock = mix(rock, mix(C_ROCK_DARK, uGnd[4].rgb * 0.4, uGnd[4].w * FR), crack * 0.55) * (0.9 + 0.18 * n3.g);
   col = mix(col, rock, rk * landW);
 
   // ------------------------------------------------ ana yol, köy patikaları, meydan
@@ -718,6 +739,18 @@ void main() {
   }
   vec3 pcl = mix(C_PLAZA_DARK, C_PLAZA, smoothstep(0.15, 0.45, n3.b));
   col = mix(col, pcl, plaza);
+
+  // ------------------------------------------------ kar: düzlükte kalın, dik yamaçta kaya açıkta; yolda ezilmiş ve kirli
+  float snowK = 0.0;
+  if (uGnd[0].w > 0.01 && FR > 0.5) {
+    float sf = n0.g * 0.35 + n1.r * 0.35 + n2.r * 0.2 + n3.g * 0.1;
+    snowK = uGnd[0].w * landW * (0.86 + 0.14 * smoothstep(0.36, 0.5, sf)) * (1.0 - rk * (0.5 + 0.4 * smoothstep(0.4, 0.6, n2.g)));
+    snowK *= 1.0 - road - (1.0 - road) * max(path, plaza) * 0.5;
+    // yol kenarında kürünmüş kar birikintisi
+    snowK = max(snowK * (1.0 - mudBand * 0.3), verge * landW * smoothstep(0.3, 0.55, n2.r + 0.15));
+    vec3 snowCol = mix(vec3(0.62, 0.7, 0.82), vec3(0.92, 0.95, 0.99), smoothstep(0.3, 0.68, n1.g * 0.55 + n2.b * 0.3 + n3.g * 0.15));
+    col = mix(col, snowCol, clamp(snowK, 0.0, 1.0) * 0.96);
+  }
 
   // ------------------------------------------------ arazi öğeleri: haritayı ayırt eden nehir, tuz gölü, pist, demiryolu, tarla, tuzla
   float featMask = 0.0;
@@ -1011,18 +1044,20 @@ void main() {
 
   // ------------------------------------------------ savaş izleri: bomba kraterleri (kümeli) ve yanık lekeleri
   // yanık alanlar: geniş, düzensiz kararmış toprak/kül yamaları (kenarı gürültüyle tırtıklı, çekirdek daha koyu)
-  float bn = smoothstep(BURN_LO, BURN_HI, burnF + (n3.g - 0.5) * 0.10) * landW * (1.0 - road * 0.7) * (1.0 - lakeK);
+  float bn = smoothstep(BURN_LO, BURN_HI, burnF + (n3.g - 0.5) * 0.10) * landW * (1.0 - road * 0.7) * (1.0 - max(lakeK, kzLake));
   float bcore = smoothstep(BURN_HI - 0.02, BURN_HI + 0.10, burnF + (n2.g - 0.5) * 0.10);
   vec3 burnCol = mix(C_BURN, C_ASH, smoothstep(0.55, 0.92, n2.b) * 0.55) * (0.80 + 0.40 * n3.g) * (1.0 - 0.30 * bcore);
   // Bozkır: açık zeminde siyah yanık/is lekeleri ekranı benekliyor, koyu düşmanla karışıyordu; yarı şiddette ve küllü
   float warK = mix(1.0, 0.5, ST);
+  // karda yanık alan küllü kara döner
+  warK *= 1.0 - 0.8 * clamp(snowK, 0.0, 1.0);
   burnCol = mix(burnCol, C_ASH, ST * 0.35);
   col = mix(col, burnCol, bn * BURN_AMT * warK);
 
   // bomba kraterleri: seyrek ama büyük (çap ~3-7); koyu çukur, açık püskürme halkası/ışınları, çevresinde yanık is hâlesi, yanında uydu kraterler
   float crDeep;
   vec4 cf = craterField(p, kk, (n1.rg - 0.5) * 0.9, (n2.r - 0.5) * 0.30 + (n3.g - 0.5) * 0.12, crDeep);
-  float cg = mix(0.25, 1.0, smoothstep(0.20, 0.45, n0.r)) * landW * (1.0 - lakeK);
+  float cg = mix(0.25, 1.0, smoothstep(0.20, 0.45, n0.r)) * landW * (1.0 - max(lakeK, kzLake));
   col = mix(col, C_SOOT * (0.85 + 0.30 * n3.g), cf.w * CR_SOOT * cg * warK);
   col = mix(col, C_EJECTA * (0.85 + 0.30 * n2.r), cf.z * CR_EJECTA * cg);
   col = mix(col, C_EJECTA * 1.15, cf.y * 0.55 * cg);
@@ -1039,7 +1074,7 @@ void main() {
   float wLum = dot(col, vec3(0.299, 0.587, 0.114));
   col = mix(vec3(wLum), col, WAR_SAT) * WAR_TINT;
   col = mix(col, C_HAZE / max(dot(C_HAZE, vec3(0.299, 0.587, 0.114)), 0.001) * max(wLum, 0.02), WAR_HAZE);
-  col = mix(col, riverCol * mix(vec3(1.0), uGrade.xyz, 0.3), riverK * mix(0.65, 0.9, lakeK));
+  col = mix(col, riverCol * mix(vec3(1.0), uGrade.xyz, 0.3), riverK * mix(0.65, 0.9, max(lakeK, kzLake)));
 
   // ------------------------------------------------ tepe gölgelendirmesi (hillshade x vadi AO)
   // Kızılırmak su yüzeyi düzdür: yatağın yamaç gölgesi suya binmez (iki kıyı boyunca koyu bant tekerlek izi gibi duruyordu)

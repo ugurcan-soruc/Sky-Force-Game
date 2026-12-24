@@ -166,7 +166,7 @@ export const RIVER_BEND_D = 26;
 
 /** Nehrin ucuna yakınlığa göre yanal kayma; yön nehrin durduğu yana (x ≥ 0 sağ) */
 export function riverBend(f: Feature, z: number): number {
-  if (f.kind !== 'river' || f.z1 - f.z0 < RIVER_BEND_MIN) return 0;
+  if (f.kind !== 'river' || f.style === 3 || f.z1 - f.z0 < RIVER_BEND_MIN) return 0;
   const sm = (t: number) => {
     const u = Math.min(Math.max(t, 0), 1);
     return u * u * (3 - 2 * u);
@@ -192,6 +192,7 @@ export function featureIsBand(kind: TerrainFeatureKind): boolean {
  */
 export function featureDist(f: Feature, x: number, z: number): number {
   const zOut = Math.max(f.z0 - z, z - f.z1);
+  if (f.kind === 'river' && f.style === 3) return riverTaperDist(f, x, z);
   if (featureIsBand(f.kind)) return Math.max(Math.abs(x - featureCenterX(f, z)) - f.w / 2, zOut);
   if (f.kind === 'salt') {
     const rx = f.w / 2;
@@ -318,11 +319,18 @@ function featureFlat(kind: TerrainFeatureKind): [number, number, number] | null 
 
 /**
  * Çeşitli nehrin (style > 0) z'deki yarı genişliği: uçlardan min(2,5·w, boy·0,3) içeride sıfırdan tam genişliğe yumuşakça açılır
- * (geniş yatak dar nehre düz kesik yerine sivrilerek bağlanır). Göl (style 3) küt ve yuvarlak uçludur: min(0,6·w, boy·0,3).
+ * (geniş yatak dar nehre düz kesik yerine sivrilerek bağlanır). Göl (style 3) yuvarlak uçludur, kıyısı koylar ve burunlarla girintilidir;
+ * geniş gölde (w 14 → 22) koylar derinleşir.
  * Zemin shader'ı (`riverHW`) aynı formülü kullanır.
  */
 function riverTaperHalfW(f: Feature, z: number): number {
-  return (f.w / 2) * smooth(Math.min(z - f.z0, f.z1 - z) / Math.min(f.w * (f.style === 3 ? 0.6 : 2.5), (f.z1 - f.z0) * 0.3));
+  if (f.style === 3) {
+    const s = z - f.z0;
+    const t = 1 - Math.min(Math.max(Math.min(s, f.z1 - z) / Math.min(f.w * 0.9, (f.z1 - f.z0) * 0.35), 0), 1);
+    const bay = 0.06 + 0.16 * Math.min(Math.max((f.w - 14) / 8, 0), 1);
+    return (f.w / 2) * Math.sqrt(1 - t * t) * (1 - bay * (1 + 0.7 * Math.sin(s * 0.058 + 1) + 0.3 * Math.sin(s * 0.137)));
+  }
+  return (f.w / 2) * smooth(Math.min(z - f.z0, f.z1 - z) / Math.min(f.w * 2.5, (f.z1 - f.z0) * 0.3));
 }
 /** çeşitli nehrin yükseklik için işaretli mesafesi: daralan yatak, uçlarda yuvarlak (shader `featDist` ile aynı) */
 function riverTaperDist(f: Feature, x: number, z: number): number {

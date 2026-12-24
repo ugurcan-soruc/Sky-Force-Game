@@ -12,6 +12,7 @@
   },
   "theme": {
     "sky": "storm",
+    "ground": "canyon",
     "coast": {
       "offset": -400,
       "amp": 0.4,
@@ -20,11 +21,17 @@
     },
     "decor": {
       "village": 0.35,
-      "trees": 1.25,
-      "rocks": 1.2,
+      "trees": 0.45,
+      "rocks": 2.2,
       "piers": 0,
       "conifer": 0.75
-    }
+    },
+    "groundGrade": [
+      1.15,
+      0.95,
+      0.9,
+      1.25
+    ]
   },
   "terrain": {
     "flora": "gorge",

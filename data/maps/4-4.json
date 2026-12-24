@@ -11,6 +11,7 @@
   },
   "theme": {
     "sky": "day",
+    "ground": "dun",
     "coast": {
       "offset": -400,
       "amp": 0.4,
@@ -20,15 +21,15 @@
     "decor": {
       "village": 0.35,
       "trees": 1.25,
-      "rocks": 1.2,
+      "rocks": 1.4,
       "piers": 0,
       "conifer": 0.75
     },
     "groundGrade": [
-      0.96,
-      1.02,
-      0.8,
-      1.06
+      1,
+      1,
+      1,
+      1
     ]
   },
   "terrain": {

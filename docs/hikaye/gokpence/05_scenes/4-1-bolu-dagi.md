@@ -19,7 +19,7 @@ Durum: **Tam metin taslağı yazıldı (2026-12-18), kullanıcı onayı bekliyor
 > Usta bu kez sandıkların yanında durmadı. Sundurmanın altına bir sandalye çekti, yer istasyonunun ekranlarının arkasına koydu ve oturdu. Kimse ona yardım teklif etmedi; o da istemedi.
 
 ## Brifing
-> *Sundurmanın oluklu çatısında çiseleyen yağmurun sesi. Kontrol haritayı tomruk istifinin üstüne yaymış, kurşun kalemle dağın içinden geçen ince bir çizgi çiziyor.*
+> *Sundurmanın oluklu çatısına sessizce kar yağıyor. Kontrol haritayı tomruk istifinin üstüne yaymış, kurşun kalemle dağın içinden geçen ince bir çizgi çiziyor.*
 >
 > **KONTROL:** Gökpençe filosunun değerli askerleri, burası Orman-Dağ. Bozkırdaki hatların enerjisi buradan, Karadeniz'in barajlarından geliyor. Kuzeye geçmenin tek yolu Bolu Dağı Tüneli ve tünelin ağzı Öz'ün toplarıyla tutulmuş. Bugün o ağzı açıyoruz.
 >
@@ -34,7 +34,7 @@ Durum: **Tam metin taslağı yazıldı (2026-12-18), kullanıcı onayı bekliyor
 ## Telsiz
 
 **1. `mapStart`: Yoklama** · Kontrol → Koca → Çaylak → Usta
--Kontrol: Kuzey yoluna girdik komutanım. Görüş yüz metre, rüzgâr hafif. Sensörler önümüzde hareket görüyor, ama ne olduğunu sis yüzünden henüz seçemiyorum.
+-Kontrol: Kuzey yoluna girdik komutanım. Kar yağıyor, görüş yüz metre, rüzgâr hafif. Sensörler önümüzde hareket görüyor, ama ne olduğunu henüz seçemiyorum.
 -Koca: Seçemezsek de vururuz komutanım! Hazırız!
 -Çaylak: H-hazırız! Gerçi bu çamlar insanın tüylerini diken diken ediyor... Her biri bize bakıyormuş gibi.
 -Usta: Kanadınız kırılmasın çocuklar.

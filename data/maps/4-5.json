@@ -9,7 +9,8 @@
     "hp": 1.84
   },
   "theme": {
-    "sky": "storm",
+    "sky": "rain",
+    "ground": "tea",
     "coast": {
       "offset": -400,
       "amp": 0.4,
@@ -18,16 +19,16 @@
     },
     "decor": {
       "village": 0.35,
-      "trees": 1.25,
+      "trees": 0.9,
       "rocks": 1.2,
       "piers": 0,
       "conifer": 0.75
     },
     "groundGrade": [
-      0.86,
-      1.04,
-      0.8,
-      1.14
+      1,
+      1,
+      1,
+      1
     ]
   },
   "terrain": {

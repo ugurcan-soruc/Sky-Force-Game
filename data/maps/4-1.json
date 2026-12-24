@@ -9,7 +9,8 @@
     "hp": 1.76
   },
   "theme": {
-    "sky": "morning",
+    "sky": "snow",
+    "ground": "snow",
     "mist": true,
     "coast": {
       "offset": -400,
@@ -25,10 +26,10 @@
       "conifer": 0.75
     },
     "groundGrade": [
-      0.8,
-      0.94,
-      0.84,
-      0.94
+      1,
+      1,
+      1,
+      1
     ]
   },
   "terrain": {

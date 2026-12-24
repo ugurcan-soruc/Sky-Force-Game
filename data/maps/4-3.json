@@ -11,6 +11,7 @@
   },
   "theme": {
     "sky": "morning",
+    "ground": "gold",
     "coast": {
       "offset": -400,
       "amp": 0.4,
@@ -23,7 +24,13 @@
       "rocks": 1.2,
       "piers": 0,
       "conifer": 0.75
-    }
+    },
+    "groundGrade": [
+      1,
+      1,
+      1,
+      1
+    ]
   },
   "terrain": {
     "flora": "blacksea",

@@ -1,7 +1,7 @@
 // Bölüm 4 "Orman-Dağ" haritalarını üretir (data/maps/4-1..4-10.json): node tools/harita/bolum4-harita.mjs
 // Ritim Bölüm 3 yoğunluğunda (~40 birimde bir: hava, 2 kara, hava, bazen kara); tasarım: docs/BOLUM4_TASARIM.md.
 // Arazi öğeleri, bitki örtüsü (flora) ve Karadeniz yapıları (props) da burada: YER tablosu.
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 
 /** küçük tohumlu rastgele (mulberry32): aynı tohum → aynı harita */
 function rng(seed) {
@@ -16,45 +16,45 @@ function rng(seed) {
 }
 
 const MAPS = [
-  { n: 1, name: 'Bolu Dağı', len: 1180, sky: 'morning', sec: ['Kuzey Yolu', 'Çam Ormanı', 'Sis', 'Tünel Ağzı', 'Viyadük'],
+  { n: 1, name: 'Bolu Dağı', len: 1180, sec: ['Kuzey Yolu', 'Çam Ormanı', 'Sis', 'Tünel Ağzı', 'Viyadük'],
     hints: ['Bolu Dağı geçidine giriş', 'ağaçların arasındaki kamyonlara dikkat', 'sisin içinden gelen dronlar', 'tünel toplarını sustur', 'viyadüğü koru'],
     boss: ['tunnel_borer'], bossHint: 'tüneli delen makineyi durdur', air: ['leaf_drone', 'leaf_drone', 'old_fighter'], ground: ['logging_truck', 'tunnel_gun', 'logging_truck'],
     missions: [{ type: 'destroyAll', enemy: 'tunnel_gun' }, { type: 'destroyAll', enemy: 'logging_truck' }] },
-  { n: 2, name: 'Kömür Limanı', len: 1200, sky: 'overcast', grade: [0.84, 0.84, 0.84, 0.66], tuning: { bossHp: 0.57 }, sec: ['Zonguldak Kıyısı', 'Ocak Ağızları', 'Kömür Bandı', 'Santral Sahası', 'Kül Tepeleri'],
+  { n: 2, name: 'Kömür Limanı', len: 1200, tuning: { bossHp: 0.57 }, sec: ['Zonguldak Kıyısı', 'Ocak Ağızları', 'Kömür Bandı', 'Santral Sahası', 'Kül Tepeleri'],
     hints: ['kömür havzasına giriş', 'ocak ağızlarındaki topları yık', 'bant boyunca kamyonlar', 'türbin binalarını vur', 'kül bulutundan uçaklar'],
     boss: ['water_bomber'], bossHint: 'su bombacısını indir', air: ['leaf_drone', 'fire_plane'], ground: ['logging_truck', 'tunnel_gun', 'turbine_house', 'logging_truck'],
     bases: [{ at: 640, x: -1, w: 15, l: 32, side: -1, hangars: 3 }],
     missions: [{ type: 'destroyAll', enemy: 'turbine_house' }, { type: 'structuresPct', value: 0.75 }] },
-  { n: 3, name: 'Altınkaya', len: 1220, sky: 'morning', tuning: { bossHp: 0.57 }, sec: ['Kızılırmak Ağzı', 'Kıyı Ormanı', 'Baraj Gölü', 'Gövde', 'Savak'],
+  { n: 3, name: 'Altınkaya', len: 1220, tuning: { bossHp: 0.57 }, sec: ['Kızılırmak Ağzı', 'Kıyı Ormanı', 'Baraj Gölü', 'Gövde', 'Savak'],
     hints: ['ırmak boyunca güneye', 'ormandaki ekskavatörler', 'göl kıyısını temizle', 'gövdedeki türbin binaları', 'savak topları'],
     boss: ['feller'], bossHint: 'orman biçerini durdur', air: ['leaf_drone', 'fire_plane'], ground: ['excavator', 'logging_truck', 'turbine_house', 'tunnel_gun'],
     missions: [{ type: 'destroyAll', enemy: 'turbine_house' }, { type: 'destroyAll', enemy: 'excavator' }] },
-  { n: 4, name: 'Boztepe', len: 1240, sky: 'day', seyrek: 2, tuning: { bossHp: 1.12 }, sec: ['Ordu Sahili', 'Fındık Bahçeleri', 'Teleferik Hattı', 'Yamaç', 'İstasyon'],
+  { n: 4, name: 'Boztepe', len: 1240, seyrek: 2, tuning: { bossHp: 1.12 }, sec: ['Ordu Sahili', 'Fındık Bahçeleri', 'Teleferik Hattı', 'Yamaç', 'İstasyon'],
     hints: ['sahilden yamaca', 'bahçelerdeki makineler', 'kabinler hat boyunca iniyor', 'yamaçtaki toplar', 'istasyonu kuşat'],
     boss: ['cable_station'], bossHint: 'teleferik istasyonunu sustur', air: ['leaf_drone', 'fire_plane', 'cable_cabin'], ground: ['excavator', 'tunnel_gun', 'logging_truck', 'turbine_house'],
     bases: [{ at: 860, x: 1, w: 14, l: 28, side: 1, hangars: 2 }],
     missions: [{ type: 'destroyAll', enemy: 'cable_cabin' }, { type: 'noRepair' }] },
-  { n: 5, name: 'Çay Bahçeleri', len: 1260, sky: 'storm', seyrek: 2, grade: [0.86, 1.04, 0.8, 1.14], sec: ['Rize Sırtları', 'Teraslar', 'Çay Fabrikası', 'Fırtına Deresi', 'Küçük Santral'],
+  { n: 5, name: 'Çay Bahçeleri', len: 1260, seyrek: 2, sec: ['Rize Sırtları', 'Teraslar', 'Çay Fabrikası', 'Fırtına Deresi', 'Küçük Santral'],
     hints: ['yağmurun altında sırtlara', 'teraslardaki toplar', 'fabrika çevresini temizle', 'dere boyunca kamyonlar', 'santrali kapat'],
     boss: ['tunnel_borer'], bossHint: 'delici yine yüzeyde', air: ['leaf_drone', 'fire_plane', 'cable_cabin'], ground: ['tunnel_gun', 'excavator', 'turbine_house', 'logging_truck'],
     missions: [{ type: 'destroyAll', enemy: 'turbine_house' }, { type: 'structuresPct', value: 0.75 }] },
-  { n: 6, name: 'Altındere', len: 1280, sky: 'fog', seyrek: 2, tuning: { bossHp: 0.55 }, sec: ['Maçka Yolu', 'Orman İçi', 'Kaya Manastırı', 'Uçurum', 'Yangın Şeridi'],
+  { n: 6, name: 'Altındere', len: 1280, seyrek: 2, tuning: { bossHp: 0.55 }, sec: ['Maçka Yolu', 'Orman İçi', 'Kaya Manastırı', 'Uçurum', 'Yangın Şeridi'],
     hints: ['vadiye giriş', 'ağaçların altındaki araçlar', 'manastırın çevresindeki toplar', 'uçurum kenarında dronlar', 'yangın uçaklarını düşür'],
     boss: ['water_bomber'], bossHint: 'su bombacısı geri döndü', air: ['leaf_drone', 'fire_plane', 'fire_plane'], ground: ['logging_truck', 'tunnel_gun', 'excavator', 'turbine_house'],
     missions: [{ type: 'destroyAll', enemy: 'fire_plane' }, { type: 'chain', value: 3 }] },
-  { n: 7, name: 'Uzungöl', len: 1300, sky: 'dusk', seyrek: 2, tuning: { bossHp: 0.41, bossAggro: 0.4 }, sec: ['Yayla Yolu', 'Ahşap Köy', 'Göl Kıyısı', 'Göl Üstü', 'Yamaç Ormanı'],
+  { n: 7, name: 'Uzungöl', len: 1300, onarim: 548, seyrek: 2, tuning: { bossHp: 0.41, bossAggro: 0.4 }, sec: ['Yayla Yolu', 'Ahşap Köy', 'Göl Kıyısı', 'Göl Üstü', 'Yamaç Ormanı'],
     hints: ['yaylaya tırman', 'köyün çevresindeki makineler', 'kıyı boyunca kabinler', 'gölün üstünde açıkta kalma', 'yamaçtaki son toplar'],
     boss: ['feller'], twin: true, bossHint: 'iki biçer birden', air: ['leaf_drone', 'fire_plane', 'cable_cabin'], ground: ['excavator', 'logging_truck', 'tunnel_gun', 'turbine_house'],
     missions: [{ type: 'destroyAll', enemy: 'excavator' }, { type: 'destroyAll', enemy: 'cable_cabin' }] },
-  { n: 8, name: 'Borçka', len: 1320, sky: 'storm', seyrek: 2, tuning: { bossHp: 0.79 }, sec: ['Çoruh Vadisi', 'Tünel Dizisi', 'Kilitli Santral', 'Kablo Kanalı', 'Taşkın'],
+  { n: 8, name: 'Borçka', len: 1320, seyrek: 2, tuning: { bossHp: 0.79 }, sec: ['Çoruh Vadisi', 'Tünel Dizisi', 'Kilitli Santral', 'Kablo Kanalı', 'Taşkın'],
     hints: ['gece yağmurunda vadiye', 'tünel toplarını tek tek sustur', 'santralin türbinleri', 'kanal boyunca kamyonlar', 'taşkından önce bitir'],
     boss: ['tunnel_borer'], bossHint: 'deliciyi son kez durdur', air: ['leaf_drone', 'fire_plane', 'cable_cabin'], ground: ['tunnel_gun', 'turbine_house', 'excavator', 'logging_truck'],
     missions: [{ type: 'destroyAll', enemy: 'turbine_house' }, { type: 'destroyAll', enemy: 'tunnel_gun' }] },
-  { n: 9, name: 'Çoruh Kapısı', len: 1340, sky: 'storm', seyrek: 2, tuning: { bossHp: 0.5, bossAggro: 0.6 }, sec: ['Taşkın Vadisi', 'Köprüler', 'Baraj Zinciri', 'Kopuk Teleferik', 'Son Kavşak'],
+  { n: 9, name: 'Çoruh Kapısı', len: 1340, seyrek: 2, tuning: { bossHp: 0.5, bossAggro: 0.6 }, sec: ['Taşkın Vadisi', 'Köprüler', 'Baraj Zinciri', 'Kopuk Teleferik', 'Son Kavşak'],
     hints: ['fırtınada vadiye', 'köprülerdeki toplar', 'barajların türbinleri', 'kopan hattın kabinleri', 'kavşağı tut'],
     boss: ['cable_station', 'water_bomber'], bossHint: 'kavşağın iki bekçisi', air: ['leaf_drone', 'fire_plane', 'cable_cabin'], ground: ['turbine_house', 'tunnel_gun', 'excavator', 'logging_truck'],
     missions: [{ type: 'destroyAll', enemy: 'turbine_house' }, { type: 'structuresPct', value: 0.75 }] },
-  { n: 10, name: 'Deriner', len: 1400, sky: 'morning', seyrek: 2, tuning: { bossHp: 0.45, bossAggro: 0.75 }, sec: ['Baraj Yolu', 'Göl Kuyruğu', 'Savak Önü', 'Santral Sahası', 'Gövde'],
+  { n: 10, name: 'Deriner', len: 1400, seyrek: 2, tuning: { bossHp: 0.45, bossAggro: 0.75 }, sec: ['Baraj Yolu', 'Göl Kuyruğu', 'Savak Önü', 'Santral Sahası', 'Gövde'],
     hints: ['şafakta barajın yoluna', 'gölün kuyruğundaki kamyonlar', 'savak topları', 'santralin türbinleri', 'gövdeye son yaklaşma'],
     boss: ['dam_keeper'], bossHint: 'barajın bekçisini düşür', air: ['leaf_drone', 'fire_plane', 'leaf_drone', 'cable_cabin'], ground: ['turbine_house', 'tunnel_gun', 'excavator', 'logging_truck', 'tunnel_gun'],
     bases: [{ at: 1010, x: -1, w: 15, l: 34, side: -1, hangars: 3 }],
@@ -77,9 +77,24 @@ const R1 = F('river', 700, 260, 6, 3, { amp: 3, ph: 0.5, style: 2 });
 const R3 = F('river', 0, 760, -5, 4, { amp: 4, ph: 1.3, style: 2 });
 const R2 = F('rail', 290, 306, -7, 2.6, { amp: 1.5, ph: 0.3 });
 const R5 = F('river', 600, 300, 5, 3, { amp: 3, ph: 2, style: 2 });
-const R7 = F('river', 520, 190, -5, 14, { amp: 2, ph: 0.7, style: 3 });
+/**
+ * Uzungöl: "Göl Kıyısı" ve "Göl Üstü" kesitlerinin tamamı. Göl ekrandan geniştir ve yanlara salınır: yer yer ekran bütünüyle su,
+ * arada bir sağdan bir soldan kıyı girer (sağ ~600 ve ~820, sol ~715).
+ */
+const R7 = F('river', 500, 405, 0, 46, { amp: 12, ph: 4.2, style: 3 });
 const R9 = F('river', 0, 1340, 4, 4, { amp: 4, ph: 1.7, style: 2 });
 const R10 = F('river', 0, 760, -4, 4, { amp: 3, ph: 0.9, style: 2 });
+/** gölün kıyısı (yan: 1 sağ, -1 sol; shared riverTaperHalfW, style 3) */
+const kiyi = (r, z, yan) => {
+  const s = Math.min(Math.max(z - r.at, 0), r.l);
+  const t = 1 - Math.min(Math.min(s, r.l - s) / Math.min(r.w * 0.9, r.l * 0.35), 1);
+  const bay = 0.06 + 0.16 * Math.min(Math.max((r.w - 14) / 8, 0), 1);
+  return nehirX(r, z) + yan * (r.w / 2) * Math.sqrt(1 - t * t) * (1 - bay * (1 + 0.7 * Math.sin(s * 0.058 + 1) + 0.3 * Math.sin(s * 0.137)));
+};
+const on = (v) => Math.round(v * 10) / 10;
+const iskele = (r, z, yan) => P('lake_pier', z, on(kiyi(r, z, yan) - yan * 1.4), yan > 0 ? PI : 0);
+/** kıyıdan `d` birim içeride yapı */
+const kiyida = (kind, r, z, yan, d) => P(kind, z, on(kiyi(r, z, yan) + yan * d));
 /** aynı kıvrımda göl (style 3) */
 const gol = (r, at, l, w) => ({ ...r, at, l, w, style: 3 });
 /**
@@ -87,7 +102,7 @@ const gol = (r, at, l, w) => ({ ...r, at, l, w, style: 3 });
  * Barajda göl gövdenin arkasında kalır: gövdenin önü (savaklar) ekranın altına bakar; oyuncu göl yönünden geliyorsa rot π.
  */
 const YER = {
-  1: { flora: 'blacksea', mist: true, grade: [0.8, 0.94, 0.84, 0.94], features: [R1, kopru(R1, 830)], props: [P('yayla_house', 118, 9), P('serender', 126, 10.5), P('yayla_house', 262, -9.5), P('log_pile', 300, 9.5), P('log_pile', 420, 9.5), P('log_pile', 500, 10),
+  1: { flora: 'blacksea', mist: true, features: [R1, kopru(R1, 830)], props: [P('yayla_house', 118, 9), P('serender', 126, 10.5), P('yayla_house', 262, -9.5), P('log_pile', 300, 9.5), P('log_pile', 420, 9.5), P('log_pile', 500, 10),
     // otoyol: yarmadan tünele girer, uzun dağ sırtının altından geçer, viyadükle sıradaki dağa ulaşır (rot π: ağız ekranın altına bakar)
     P('tunnel_ridge_end', 389, -8.5, PI), P('tunnel_portal', 397.5, -8.5), ...dizi('road_cut', 408, 2), P('tunnel_portal', 430, -8.5, PI), ...dizi('tunnel_ridge', 438.5, 7), P('tunnel_portal', 519, -8.5),
     ...viyaduk(529.5, 6, -8.5), ...dizi('road_cut', 601.5, 2), P('tunnel_portal', 624, -8.5, PI), ...dizi('tunnel_ridge', 632.5, 8), P('tunnel_portal', 725, -8.5),
@@ -95,14 +110,28 @@ const YER = {
   2: { flora: 'gorge', features: [F('river', 30, 170, -13, 15, { amp: 1, ph: 0.6, style: 3 }), R2], props: [P('coal_pier', 110, -8.5, PI), P('mine_tower', 318, 9), P('mine_adit', 262, -8.5, PI), P('mine_adit', 375, 8.5, PI), P('mine_tower', 432, 9.5), P('mine_adit', 500, 8.5, PI), P('mine_tower', 560, 9),
     ...[330, 395, 450, 530, 575].map((z) => P('coal_cart', z, nehirX(R2, z))), P('mine_adit', 601, nehirX(R2, 596), PI), P('switchyard', 760, 9)] },
   3: { flora: 'blacksea', features: [R3, gol(R3, 480, 132, 14), kopru(R3, 300)], props: [P('log_pile', 360, 9.5), P('dam_rockfill', 612, nehirX(R3, 608), PI), P('switchyard', 690, 8.5)] },
-  4: { flora: 'hazelnut', grade: [0.96, 1.02, 0.8, 1.06], features: [F('river', 20, 170, -13, 15, { amp: 1, ph: 1.2, style: 3 })], props: [P('lake_pier', 80, -7, PI), P('lake_pier', 140, -7, PI), P('hazel_harvest', 270, 9), P('hazel_harvest', 345, -9), P('hazel_harvest', 405, 9), ...[[690, -7], [728, 6], [775, -3], [820, 8], [915, -8], [980, 4], [1030, -6]].map(([z, x]) => P('paraglider', z, x)), P('yayla_house', 210, 9.5), P('serender', 218, 7.5), P('yayla_house', 300, -9.5), ...direkler(500, 14, 9)] },
+  4: { flora: 'hazelnut', features: [F('river', 20, 170, -13, 15, { amp: 1, ph: 1.2, style: 3 })], props: [P('lake_pier', 80, -7, PI), P('lake_pier', 140, -7, PI), P('hazel_harvest', 270, 9), P('hazel_harvest', 345, -9), P('hazel_harvest', 405, 9), ...[[690, -7], [728, 6], [775, -3], [820, 8], [915, -8], [980, 4], [1030, -6]].map(([z, x]) => P('paraglider', z, x)), P('yayla_house', 210, 9.5), P('serender', 218, 7.5), P('yayla_house', 300, -9.5), ...direkler(500, 14, 9)] },
   5: { flora: 'tea', features: [F('field', 190, 150, -7, 9, { style: 2 }), F('field', 210, 140, 7, 9, { style: 2 }), F('field', 400, 80, -7.5, 8, { style: 2 }), R5, kopru(R5, 760)], props: [P('tea_hill', 100, 10.5), P('tea_hill', 158, -10.5), P('serender', 180, 9), P('tea_harvest', 230, -8), P('tea_cableway', 262, 8), P('tea_harvest', 305, 8), P('yayla_house', 350, 9.5), P('tea_hill', 366, -10.5), P('tea_hill', 385, 10.5), P('tea_cableway', 425, 8),
     P('tea_harvest', 445, -6), P('tea_harvest', 500, 8.5), P('tea_factory', 520, 8.5), P('tea_hill', 575, -10.5), P('tea_hill', 700, -10.5), P('tea_cableway', 740, -8), P('switchyard', 930, 8.5), P('tea_hill', 985, 10.5), P('tea_hill', 1030, -10.5)] },
-  6: { flora: 'blacksea', grade: [0.78, 0.92, 0.84, 0.92], features: [F('river', 0, 1280, -8, 3, { amp: 2, ph: 0.4, style: 2 })], props: [P('yayla_house', 150, 9.5), P('log_pile', 340, 9.5), P('aqueduct', 569, 7.5, PI), P('monastery', 582, 7, PI), P('fire_tower', 905, 9), P('log_pile', 930, 9.5), P('log_pile', 985, 9), P('fire_tower', 1050, 9)] },
-  7: { flora: 'yayla', grade: [0.92, 1.02, 0.78, 1.08], features: [R7], props: [P('yayla_herd', 170, 9), P('yayla_herd', 240, -9), P('twin_mosque', 512, nehirX(R7, 516)), ...[590, 655].map((z) => P('lake_pier', z, nehirX(R7, z) + 5.6, PI)), P('yayla_herd', 790, 9), P('yayla_herd', 870, -9), P('yayla_house', 296, 9), P('yayla_house', 310, -9), P('serender', 318, 10), P('yayla_house', 332, 9.5), P('yayla_house', 352, -9.5), P('serender', 366, -8.5), P('yayla_house', 420, 9.5), P('yayla_house', 552, 9.5), P('yayla_house', 575, 9), P('serender', 588, 10)] },
+  6: { flora: 'blacksea', features: [F('river', 0, 1280, -8, 3, { amp: 2, ph: 0.4, style: 2 })], props: [P('yayla_house', 150, 9.5), P('log_pile', 340, 9.5), P('aqueduct', 569, 7.5, PI), P('monastery', 582, 7, PI), P('fire_tower', 905, 9), P('log_pile', 930, 9.5), P('log_pile', 985, 9), P('fire_tower', 1050, 9)] },
+  7: { flora: 'yayla', features: [R7], props: [P('yayla_herd', 170, 9), P('yayla_herd', 240, -9), P('twin_mosque', 494, 10), iskele(R7, 604, 1), iskele(R7, 620, 1), iskele(R7, 712, -1), iskele(R7, 822, 1), kiyida('yayla_house', R7, 610, 1, 8.5), kiyida('serender', R7, 598, 1, 8), kiyida('yayla_house', R7, 706, -1, 8), kiyida('yayla_house', R7, 720, -1, 8.5), kiyida('serender', R7, 815, 1, 9), kiyida('yayla_house', R7, 828, 1, 9), P('yayla_herd', 935, -9), P('yayla_house', 296, 9), P('yayla_house', 310, -9), P('serender', 318, 10), P('yayla_house', 332, 9.5), P('yayla_house', 352, -9.5), P('serender', 366, -8.5), P('yayla_house', 420, 9.5)] },
   8: { flora: 'gorge', features: [F('river', 0, 1320, -7, 3.5, { amp: 2.5, ph: 0.4, style: 2 })], props: [P('tunnel_portal', 290, 9, PI), P('tunnel_portal', 375, 9, PI), P('tunnel_portal', 460, 9, PI), P('switchyard', 530, 9), P('switchyard', 640, 9), P('log_pile', 950, 9), P('log_pile', 1010, 9.5)] },
   9: { flora: 'gorge', features: [R9, gol(R9, 600, 114, 13), kopru(R9, 230), kopru(R9, 360)], props: [P('dam_wall', 604, nehirX(R9, 604)), ...direkler(790, 5, -9), P('cable_wreck', 859, -9), ...direkler(880, 4, -9), P('switchyard', 690, -9), P('log_pile', 990, -9)] },
-  10: { flora: 'gorge', grade: [0.94, 0.94, 0.84, 0.96], features: [R10, gol(R10, 180, 190, 15), gol(R10, 700, 110, 13)], props: [P('dam_arch', 700, nehirX(R10, 700)), P('switchyard', 800, 9), P('switchyard', 860, 9), P('log_pile', 330, 9.5)] },
+  10: { flora: 'gorge', features: [R10, gol(R10, 180, 190, 15), gol(R10, 700, 110, 13)], props: [P('dam_arch', 700, nehirX(R10, 700)), P('switchyard', 800, 9), P('switchyard', 860, 9), P('log_pile', 330, 9.5)] },
+};
+
+/** Her haritanın adına uygun havası, ışığı ve zemini (zemin renkleri istemcide groundLook.ts) */
+const GORUNUM = {
+  1: { sky: 'snow', ground: 'snow' }, // Bolu Dağı: kar
+  2: { sky: 'overcast', ground: 'coal', trees: 0.6, rocks: 1.4, grade: [0.92, 0.9, 0.9, 0.9] }, // Kömür Limanı: kömür tozu
+  3: { sky: 'morning', ground: 'gold' }, // Altınkaya: altın sarısı sonbahar
+  4: { sky: 'day', ground: 'dun', rocks: 1.4 }, // Boztepe: boz tepe, açık gündüz
+  5: { sky: 'rain', ground: 'tea', trees: 0.9 }, // Çay Bahçeleri: yağmurda parlak yeşil
+  6: { sky: 'fog', ground: 'moss', trees: 1.5, grade: [0.86, 0.96, 0.96, 1.05] }, // Altındere: sisli yosun
+  7: { sky: 'dusk', ground: 'meadow' }, // Uzungöl: gün batımında yayla
+  8: { sky: 'night', ground: 'slate' }, // Borçka: yağmurlu gece
+  9: { sky: 'storm', ground: 'canyon', trees: 0.45, rocks: 2.2, grade: [1.15, 0.95, 0.9, 1.25] }, // Çoruh Kapısı: fırtınada kızıl kanyon
+  10: { sky: 'dawn', ground: 'limestone', trees: 0.55, rocks: 2 }, // Deriner: şafakta gri kireçtaşı
 };
 
 /** desenler sırayla döner (her haritada formasyon çeşitliliği garanti) */
@@ -255,20 +284,21 @@ for (const c of MAPS) {
   for (let i = 0; i < 7; i++) coast.push({ at: Math.round((L / 7) * i), shift: [-0.4, 0, 0.4][i % 3] });
   coast.push({ at: L + 80, shift: 0 });
   const yer = YER[c.n];
-  const grade = yer.grade ?? c.grade;
+  const g = GORUNUM[c.n];
   const map = {
     id, chapter: 4, name: c.name, biome: 'forest', length: L, seed: 1400 + c.n,
     tuning: { hp: Math.round((1.76 + 0.02 * (c.n - 1)) * 100) / 100, ...c.tuning },
     theme: {
-      sky: c.sky,
+      sky: g.sky,
+      ground: g.ground,
       ...(yer.mist ? { mist: true } : {}),
       coast: { offset: -400, amp: 0.4, freq: 1, phase: 3000 + 170 * c.n },
-      decor: { village: 0.35, trees: 1.25, rocks: 1.2, piers: 0, conifer: 0.75 },
-      ...(grade ? { groundGrade: grade } : {}),
+      decor: { village: 0.35, trees: g.trees ?? 1.25, rocks: g.rocks ?? 1.2, piers: 0, conifer: 0.75 },
+      groundGrade: g.grade ?? [1, 1, 1, 1],
     },
     terrain: { flora: yer.flora, coast, ...(c.bases ? { bases: c.bases } : {}), ...(yer.features ? { features: yer.features } : {}), ...(yer.props ? { props: yer.props } : {}), ...([1, 3, 5, 7, 8].includes(c.n) ? { clearings: [{ at: L - 74, l: 34 }] } : {}) },
     sections,
-    zones: [{ at: Math.round(L * 0.4), type: 'repair' }, { at: repairAt + 12, type: 'repair' }],
+    zones: [{ at: c.onarim ?? Math.round(L * 0.4), type: 'repair' }, { at: repairAt + 12, type: 'repair' }],
     spawns,
     missions: [{ type: 'killPct', value: 1 }, { type: 'noDamage' }, ...c.missions],
   };
@@ -278,6 +308,53 @@ for (const c of MAPS) {
 
 // Normal modda uzun bekleme kalmasın
 await import('./bekleme-doldur.mjs');
+golUstu();
+
+/**
+ * 4-7: göl üstüne düşen kara grupları. Kıyının oyun alanına girdiği yere (en çok 45 birim, araları >= 9) kayar; yer yoksa yerine hava grubu gelir,
+ * çünkü sim suda yer bulamayınca hepsini bir sonraki kıyıya yığar.
+ */
+function golUstu() {
+  const yol = 'data/maps/4-7.json';
+  const map = JSON.parse(readFileSync(yol, 'utf8'));
+  const DZ = 60; // FieldDef.spawnDz: doğum çizgisi kaydırmadan bu kadar ileride
+  /** z'de kara birimine uygun x (kıyıdan 3 birim içeride, |x| <= 6.5) ya da null */
+  const yer = (z) => {
+    if (z < R7.at - 3 || z > R7.at + R7.l + 3) return 'kara';
+    const sag = kiyi(R7, z, 1) + 3;
+    const sol = kiyi(R7, z, -1) - 3;
+    return sag <= 6.5 ? Math.max(sag, 0) : sol >= -6.5 ? Math.min(sol, 0) : null;
+  };
+  const boss = new Set(['feller']);
+  const kara7 = map.spawns.filter((s) => s.pattern === 'land' && !boss.has(s.enemy));
+  const golde = kara7.filter((s) => yer(s.at + DZ) !== 'kara');
+  const dolu = kara7.filter((s) => !golde.includes(s)).map((s) => s.at);
+  // görev hedefleri ve yapılar önce yer alır
+  golde.sort((a, b) => (b.enemy === 'excavator') - (a.enemy === 'excavator') || (b.enemy === 'turbine_house') - (a.enemy === 'turbine_house') || a.at - b.at);
+  let kaydi = 0;
+  let hava = 0;
+  for (const s of golde) {
+    let bul = null;
+    for (let d = 0; d <= 45 && bul === null; d++) for (const at of [s.at + d, s.at - d]) {
+      const x = yer(at + DZ);
+      if (x === null || dolu.some((o) => Math.abs(o - at) < 9)) continue;
+      bul = { at, x: x === 'kara' ? s.x : on(x) };
+      break;
+    }
+    if (bul) {
+      Object.assign(s, bul);
+      dolu.push(bul.at);
+      kaydi++;
+    } else {
+      const { at, x, tier } = s;
+      for (const k of Object.keys(s)) delete s[k];
+      Object.assign(s, hava++ % 2 ? { at, enemy: 'fire_plane', pattern: 'pair', count: 2, x } : { at, enemy: 'leaf_drone', pattern: ['v', 'snake', 'stagger'][hava % 3], count: 3, width: 10, x }, tier ? { tier } : {});
+    }
+  }
+  map.spawns.sort((a, b) => a.at - b.at);
+  writeFileSync(yol, JSON.stringify(map, null, 2) + '\n');
+  console.log('4-7 göl: kıyıya kayan', kaydi, 'havaya dönen', hava);
+}
 
 function bossName(b) {
   return { tunnel_borer: 'Tünel Delici', water_bomber: 'Su Bombacısı', feller: 'Orman Biçeri', cable_station: 'Teleferik İstasyonu', dam_keeper: 'Baraj Bekçisi' }[b];

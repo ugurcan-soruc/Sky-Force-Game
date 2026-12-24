@@ -11,6 +11,7 @@
   },
   "theme": {
     "sky": "fog",
+    "ground": "moss",
     "coast": {
       "offset": -400,
       "amp": 0.4,
@@ -19,16 +20,16 @@
     },
     "decor": {
       "village": 0.35,
-      "trees": 1.25,
+      "trees": 1.5,
       "rocks": 1.2,
       "piers": 0,
       "conifer": 0.75
     },
     "groundGrade": [
-      0.78,
-      0.92,
-      0.84,
-      0.92
+      0.86,
+      0.96,
+      0.96,
+      1.05
     ]
   },
   "terrain": {
