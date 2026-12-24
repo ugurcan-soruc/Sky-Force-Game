@@ -382,6 +382,13 @@
       "tier": "hard"
     },
     {
+      "at": 378,
+      "enemy": "apc",
+      "pattern": "land",
+      "count": 1,
+      "x": 3
+    },
+    {
       "at": 398,
       "enemy": "old_fighter",
       "pattern": "stagger",
@@ -643,6 +650,13 @@
       "tier": "hard"
     },
     {
+      "at": 660,
+      "enemy": "spaa",
+      "pattern": "land",
+      "count": 1,
+      "x": 0
+    },
+    {
       "at": 678,
       "enemy": "old_fighter",
       "pattern": "line",
@@ -768,6 +782,13 @@
       "x": -5,
       "width": 10,
       "tier": "hard"
+    },
+    {
+      "at": 800,
+      "enemy": "artillery",
+      "pattern": "land",
+      "count": 1,
+      "x": -3
     },
     {
       "at": 802,

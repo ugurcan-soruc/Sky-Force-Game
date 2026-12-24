@@ -41,13 +41,16 @@ export interface AircraftDef {
   name: string;
   role: string;
   unlock: { pilotLevel: number; cost: number };
+  /** bütün geliştirmelerin toplam fiyatı; yoksa açılış fiyatının ECONOMY.upgradeSetRatio katı (data/aircraft.json dört uçakta da yazar) */
+  upgradeSetCost?: number;
   stats: AircraftStats;
   ability: { id: string; name: string; desc: string };
   model: string;
 }
 
 /** ground: karada yavaş giden araç (tank), static: yerinde duran (uçaksavar, yapılar) */
-export type EnemyBehavior = 'swarm' | 'pass' | 'boat' | 'hover' | 'ground' | 'static';
+/** cable: haritaya sabit çapraz halatta tek yönde kayan kabin (teleferik) */
+export type EnemyBehavior = 'swarm' | 'pass' | 'boat' | 'hover' | 'cable' | 'ground' | 'static';
 
 /**
  * Silah desenleri:
@@ -231,6 +234,10 @@ export interface EnemyDef {
   hold?: number;
   /** boss: tasarlanan dövüş süresi (sn): sim'i etkilemez (çıkışı tetiklemez); harita yerleşimi (ardışık boss aralığı) ve zorluk ölçümü referansı */
   holdTime?: number;
+  /** kara boss'u bir bina: yaklaşırken ve beklerken yerinden kıpırdamaz (yalnız haritayla akar) */
+  rooted?: boolean;
+  /** hava boss'u bir uçak: havada asılı kalmaz, beklerken sürekli yatarak yatık sekiz çizer */
+  flies?: boolean;
   /** kara boss'u: üs betonunda duruyorsa yana kayarken betondan çıkmaz */
   onBase?: boolean;
   /** boat: yanal zikzak genliği (birim) */
@@ -513,10 +520,13 @@ export interface ChapterDef {
 
 /** Öz ekonomisi ve pilot XP'si (data/economy.json) */
 export interface EconomyConfig {
-  /** düşman puanı başına düşen Öz (1. harita) */
-  ozPerPoint: number;
-  /** her harita taban Öz gelirine bu kadar ekler (doğrusal; 50. harita ~×2,5) */
-  dropGrowthPerMap: number;
+  /**
+   * Görev başına Öz hedefi: bölümün ilk haritası `first`, son haritası `last`; her bölüm `perChapter`, kademe `tierBonus` ekler.
+   * Haritada düşen toplam, hedefin `dropMargin` katıdır (kristallerin bir kısmı kaçar).
+   */
+  missionOz: { first: number; last: number; perChapter: number; tierBonus: Record<'normal' | 'hard' | 'nightmare', number>; dropMargin: number };
+  /** uçağın bütün geliştirmeleri, açılış fiyatının bu katı tutar */
+  upgradeSetRatio: number;
   /** bir düşmandan saçılan en fazla kristal */
   maxCrystalsPerKill: number;
   /** düşen Öz miktarının oynaklığı: değer ×(1 ± dropSpread); düşük çıkarsa hiç düşmeyebilir */

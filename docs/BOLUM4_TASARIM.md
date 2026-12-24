@@ -26,7 +26,7 @@ Bölüm 3 kadrosu burada kullanılmaz; her rol yeni tasarımla karşılanır.
 |---|---|---|---|---|---|---|
 | `leaf_drone` | Yaprak dronu | hava | sürü (spark_drone) | `swarm` | yok, çarpar | yassı, yaprak biçimli dört pervaneli küçük dron; sırtında tek yeşil göz `[new]` |
 | `fire_plane` | Yangın uçağı | hava | avcı (old_fighter) | `pass` | `sweep` su perdesi (geniş, yavaş) | yüksek kanatlı amfibi, iki motor, tekne gövde, gövde altında su kapakları `[new]` |
-| `cable_cabin` | Teleferik kabini | hava | ağır hava (crop_duster) | `hover`, ekranı yatay geçer | `fan` 3'lü | kabin + askı kolu + makara; kabinin camları yeşil damarlı `[new]` |
+| `cable_cabin` | Teleferik kabini | hava | ağır hava (crop_duster) | `cable`: çelik halatta çapraz, tek yönde | `ring` 6'lı | kabin + askı kolu + makara; kabinin camları yeşil damarlı `[new]` |
 | `logging_truck` | Tomruk kamyonu | kara | kolun öncüsü (apc) | `ground` | `burst` 3'lü | uzun burunlu kamyon, arkada tomruk yığını ve kısa vinç kolu `[new]` |
 | `excavator` | Ekskavatör | kara | uzaktan tehdit (artillery) | `ground`, yavaş | `blast`: kepçe yere vurur, uyarı halkası sonra şok | paletli, dönen kabin, uzun kol ve kepçe `[new]` |
 | `tunnel_gun` | Tünel topu | kara (yapı) | uçaksavar (spaa) | `static` | `burst` hızlı, `antiAir` | beton tünel ağzı portalı, içinden çıkan ikiz namlu `[new]` |
@@ -34,7 +34,7 @@ Bölüm 3 kadrosu burada kullanılmaz; her rol yeni tasarımla karşılanır.
 
 Mekanik notları:
 - **Su perdesi:** `sweep` deseni hazır (ilaçlama uçağında var). Yangın uçağında mermi rengi ve şekli su olur; kod değişikliği yok, yalnız görünüm. `[implied]`
-- **Teleferik kabini:** `hover` + yatay geçiş hazır. Kabin kablo boyunca gidiyormuş gibi görünsün diye ekranda ince bir kablo çizgisi gerekir: küçük bir görsel ek. `[new]`
+- **Teleferik kabini:** `cable` hareketi ve haritaya sabit halat yapıldı (`renderer.ts` `placeRope`).
 - **Ekskavatör:** `blast` + `warn` hazır (topçu). Kod değişikliği yok. `[implied]`
 - **Tünel topu:** tünel ağzına oturan sabit mevzi. Haritada `rail`/yol öğesinin yamaca girdiği yerlerde durur. `[new]`
 - **Santralleri kapat:** Bölüm 3'teki "tüm direkleri yık" görevinin karşılığı. Kod: yeni görev türü değil, mevcut "türün hepsini yık" görevi `turbine_house` ile. `[implied]`

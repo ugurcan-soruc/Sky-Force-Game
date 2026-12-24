@@ -752,6 +752,13 @@
       "tier": "nightmare"
     },
     {
+      "at": 800,
+      "enemy": "artillery",
+      "pattern": "land",
+      "count": 1,
+      "x": 3
+    },
+    {
       "at": 802,
       "enemy": "spaa",
       "pattern": "land",
@@ -936,6 +943,14 @@
       "x": -4,
       "width": 10,
       "tier": "hard"
+    },
+    {
+      "at": 999,
+      "enemy": "spark_drone",
+      "pattern": "v",
+      "count": 5,
+      "x": 0,
+      "width": 10
     },
     {
       "at": 1016,

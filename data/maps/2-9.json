@@ -84,6 +84,7 @@
     {"at": 200, "enemy": "submarine", "pattern": "sea", "count": 1},
     {"at": 204, "enemy": "dart_drone", "pattern": "stagger", "count": 4, "x": 3, "tier": "hard"},
     {"at": 218, "enemy": "tiltrotor", "pattern": "pair", "count": 2, "x": 0, "width": 12, "entry": "arc", "tier": "nightmare"},
+    { "at": 218, "enemy": "interceptor", "pattern": "line", "count": 2, "x": -4 },
     {"at": 221, "enemy": "dart_drone", "pattern": "snake", "count": 5, "x": -2, "width": 12, "entry": "arc", "side": -1, "tier": "nightmare"},
     {"at": 235, "enemy": "dart_drone", "pattern": "v", "count": 4, "x": 3, "width": 12},
     {"at": 249, "enemy": "dart_drone", "pattern": "stagger", "count": 5, "x": -3, "entry": "arc", "side": -1},

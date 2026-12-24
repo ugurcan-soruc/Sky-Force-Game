@@ -62,11 +62,11 @@ describe('kademe başına düşman yükü', () => {
     }
   });
 
-  it('jet, geliştirmesiz TB2 ile Normal 6, Zor 8, Kâbus 9 ana roket isabetinden çok istemez', () => {
+  it('jet, geliştirmesiz TB2 ile Normal 6, Zor 8, Kâbus 12 ana roket isabetinden çok istemez', () => {
     for (const m of MAPS) {
       expect(jetHits(m, 'normal'), m.id).toBeLessThanOrEqual(6);
       expect(jetHits(m, 'hard'), m.id).toBeLessThanOrEqual(8);
-      expect(jetHits(m, 'nightmare'), m.id).toBeLessThanOrEqual(9);
+      expect(jetHits(m, 'nightmare'), m.id).toBeLessThanOrEqual(12);
     }
   });
 

@@ -284,6 +284,10 @@ const AIR_SHADOW_ALPHA = 0.3;
 const PLAYER_SHADOW_ALPHA = 0.7;
 /** uçan birimin gölgesi zeminin bu kadar üstünde durur (ağaç tepeleri gölgeyi kesmesin) */
 const AIR_SHADOW_LIFT = 1.4;
+/** teleferik halatı: kabin kökünün üstündeki yükseklik (askı kıskacı), kalınlık ve ekranın iki yanına taşan boy (birim) */
+const ROPE_UP = 1.55;
+const ROPE_D = 0.13;
+const ROPE_LEN = 90;
 
 /** namlu ışığı ve drop havuz boyları */
 const MUZZLE_POOL = 8;
@@ -332,6 +336,8 @@ export class Renderer {
   private player: AircraftModel | null = null;
   private playerId = '';
   private playerShadow!: Mesh;
+  /** teleferik halatları (halatın dünya z'si → ağ); kabin düşse de ekrandan çıkana dek kalır */
+  private ropes = new Map<number, Mesh>();
   private trails: TrailMesh[] = [];
   private trailNodes: TransformNode[] = [];
   /** namlu ışığı havuzu (kanat altı istasyonları); hardpointZ uçak seçilince güncellenir */
@@ -544,7 +550,7 @@ export class Renderer {
     this.clouds = new Clouds(s);
     this.haze = new Haze(s);
     this.fx = new Fx(s, this.tx, this.tier !== 'high');
-    this.hazardFx = new HazardFx(s, this.tx, this.fx, (a) => this.kick(a, 0.5));
+    this.hazardFx = new HazardFx(s, this.fx, (a) => this.kick(a, 0.5));
     this.bossCues = new BossCues(s, this.tx);
     this.consumableFx = new ConsumableFx(s);
     // savaş ortamı: parça kurulup silinince terrain haber verir; her kare frame() içinde senkronlanır
@@ -2328,28 +2334,6 @@ export class Renderer {
         void m.material?.forceCompilationAsync(m).catch(() => undefined);
       }
     }
-    // Boss blast/beam işaretleri (hazards.ts) malzemelerini ilk patlamada kurar: ölçekli düzlem + saydam doku varyantı
-    // (NONUNIFORMSCALING, DIFFUSE + OPACITY, ışıksız) Bozkır 3-2'de boss'ta oyun içinde derleniyordu. Aynı tanımlı vekil
-    // derlenir; Effect.PersistentMode ile program önbellekte kalır, vekil atılır. hazardMat değişirse burası da güncellenmeli.
-    const hp = MeshBuilder.CreatePlane('hzWarm', { size: 1 }, this.scene);
-    hp.rotation.x = Math.PI / 2;
-    hp.scaling.set(2, 2, 1);
-    hp.setEnabled(false);
-    hp.computeWorldMatrix(true);
-    const hm = new StandardMaterial('hzWarmMat', this.scene);
-    hm.diffuseTexture = this.tx.ring;
-    hm.opacityTexture = this.tx.ring;
-    hm.disableLighting = true;
-    hm.backFaceCulling = false;
-    hm.fogEnabled = false;
-    hp.material = hm;
-    void hm
-      .forceCompilationAsync(hp)
-      .catch(() => undefined)
-      .finally(() => {
-        hp.dispose();
-        hm.dispose();
-      });
   }
 
   private syncEnemies(enemies: readonly Enemy[], dt: number): void {
@@ -2401,7 +2385,9 @@ export class Renderer {
       v.vx = e.vx;
       v.vz = e.vz;
       v.yaw = e.def.behavior === 'boat' ? e.yaw ?? Math.PI : 0;
-      const bob = air ? Math.sin(this.time * 3.5 + e.phase) * 0.18 : 0;
+      // halattaki kabin süzülmez: yüksekliği halata bağlı
+      const bob = air && !e.cable ? Math.sin(this.time * 3.5 + e.phase) * 0.18 : 0;
+      if (e.cable) this.placeRope(e.cable, e.y + ROPE_UP);
       // canlı gemi kökü su çizgisinin (y=0) altına inmez
       r.position.set(e.x, air ? e.y + bob : Math.max(0, e.y), e.z);
       if (e.def.behavior === 'boat') {
@@ -2424,6 +2410,9 @@ export class Renderer {
             this.fx.ring(p, 3.2, new Color3(0.8, 0.7, 0.55));
           }
         }
+      } else if (e.cable) {
+        // burnu halat boyunca; rüzgârda hafif sallanır, dönmez ve yatmaz
+        r.rotation.set(Math.sin(this.time * 1.7 + e.phase) * 0.03, Math.atan2(e.hx, e.hz), Math.sin(this.time * 1.2 + e.phase) * 0.06);
       } else {
         // uçtuğu yöne bakar; dönüş + yanal hıza göre yatar, ileri hıza göre burun eğer.
         // Boss: sim pruvası e.yaw (dönüş/dalış ofsetini içerir). Giriş yayındaki düşman: yön yayın teğetinden (hx/hz yay bitene dek durur)
@@ -2492,6 +2481,11 @@ export class Renderer {
         arrow.position.y = 4.2 + Math.sin(this.time * 4) * 0.5;
         arrow.rotation.y = this.time * 2;
       } else v.marker?.setEnabled(false);
+    }
+    for (const [z, m] of this.ropes) {
+      if (z > this.anchorZ - 45 && z < this.anchorZ + 120) continue;
+      m.dispose();
+      this.ropes.delete(z);
     }
     this.bossCues.endFrame();
     this.bossCues.update(dt, this.time, this.cueLookup);
@@ -2975,6 +2969,26 @@ export class Renderer {
     for (const m of this.bombPool) m.outlineWidth = ow;
   }
 
+  /** Teleferik halatı: haritaya sabit, ekranı bir uçtan öbürüne çapraz geçen çelik halat (z = c.z + c.k * x). */
+  private placeRope(c: NonNullable<Enemy['cable']>, y: number): void {
+    if (this.ropes.has(c.z)) return;
+    const m = MeshBuilder.CreateCylinder('cableRope', { height: ROPE_LEN, diameter: ROPE_D, tessellation: 6 }, this.scene);
+    let mat = this.scene.getMaterialByName('cableRopeMat') as StandardMaterial | null;
+    if (!mat) {
+      mat = new StandardMaterial('cableRopeMat', this.scene);
+      mat.diffuseColor = new Color3(0.13, 0.14, 0.16);
+      mat.specularColor = new Color3(0.2, 0.2, 0.2);
+    }
+    m.material = mat;
+    // silindir y boyunca: önce yere yatır, sonra halat yönüne çevir
+    m.rotation.set(Math.PI / 2, Math.atan2(1, c.k), 0);
+    m.position.set(0, y, c.z);
+    m.isPickable = false;
+    m.layerMask = NORMAL_MASK;
+    m.freezeWorldMatrix();
+    this.ropes.set(c.z, m);
+  }
+
   /** lift > 0: kara birimi (tank, bina, radar); gövde yüksekliği kadar güneş yönünde kayan yer gölgesi (gemide gölge yok) */
   private placeShadow(shadow: Mesh, x: number, y: number, z: number, air: boolean, mul = 1, yaw = 0, lift = 0): void {
     if (!air && !(lift > 0 && shadow.name.startsWith('shadow_'))) {
@@ -3204,6 +3218,8 @@ export class Renderer {
   clearEnemies(): void {
     for (const v of this.views.values()) this.release(v);
     this.views.clear();
+    for (const m of this.ropes.values()) m.dispose();
+    this.ropes.clear();
     for (const s of this.sinking) {
       s.done = true;
       s.view.model.root.rotation.set(0, 0, 0);

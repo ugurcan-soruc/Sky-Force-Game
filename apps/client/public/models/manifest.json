@@ -366,7 +366,7 @@
     },
     "cable_cabin": {
       "file": "cable_cabin.glb",
-      "size": 2.6,
+      "size": 3,
       "rotY": 0,
       "y": 0,
       "source": "cable_cabin_blender.glb"

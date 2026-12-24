@@ -25,7 +25,7 @@ describe('jet ateşi', () => {
           const e = w.enemies.find((x) => x.uid === ev.uid);
           if (!e || e.def.behavior !== 'pass') continue;
           const burst = Math.max(0, ...(e.def.weapons ?? []).map((k) => k.burstGap ?? 0));
-          const cont = burst > 0 && w.time - (shotAt.get(e.uid) ?? -Infinity) <= burst + 0.05;
+          const cont = burst > 0 && w.time - (shotAt.get(e.uid) ?? -Infinity) <= 2 * burst + 0.05; // 2: serinin bir mermisi üst üste binme kuralıyla elenmiş olabilir
           shotAt.set(e.uid, w.time);
           if (cont) continue;
           salvos++;

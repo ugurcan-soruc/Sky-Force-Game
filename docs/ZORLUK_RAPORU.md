@@ -473,3 +473,16 @@ Kalan: 4-7 (ikiz biçer, %94) ve 4-9 (ilk boss, %78) üç koşudan birinde kaybe
 
 - Boss öncesi takviye payı (`REINFORCE_BOSS_GAP`) ölçümden sonra 16'dan 36'ya çıktı; yalnız TB2 Bölüm 1 yeniden ölçüldü (Kâbus tam 8/10, Zor geliştirmesiz 3/10).
 - Kâbus'un kilidi Zor'da haritanın bütün madalyalarını ister ("hasar alma" dahil). Zor sertleştiği için bu koşul da zorlaştı.
+
+## Kâbus sertleştirmesi (2026-12-24)
+
+Kullanıcı yarım geliştirilmiş, kalkansız TB3 ile 2-10 ve 3-10 Kâbus'u ilk denemede geçti. Kâbus canı ×2, hasarı ×2, boss can çarpanı ×1,5 (toplam ×3); TB3'ün Kâbus hasar çarpanı 1,15.
+Ölçüm: `node tools/balans/zorluk.mjs --bots insan --tier nightmare --up yarim|tam`, iki koşu (kaydırma 0 ve 3). Bot bu oyuncudan zayıftır; değerler göreli okunmalı.
+
+| Harita | Uçak | Yarım geliştirme | Tam geliştirme |
+|---|---|---|---|
+| 2-10 | TB3 | %50, %34'te ölüm | %50, %35'te ölüm |
+| 3-10 | TB3 | %44, %37'de ölüm | %83, %92'de ölüm (boss) |
+| 3-5 | TB3 | - | %93'te ölüm (boss) |
+| 1-7 | TB2 | - | 1/2 bitirme, diğeri %98'de ölüm |
+| 4-5 | Akıncı | - | 1/1 bitirme |

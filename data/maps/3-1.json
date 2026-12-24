@@ -776,6 +776,14 @@
       "x": 0
     },
     {
+      "at": 800,
+      "enemy": "spark_drone",
+      "pattern": "v",
+      "count": 5,
+      "x": 4,
+      "width": 10
+    },
+    {
       "at": 818,
       "enemy": "old_fighter",
       "pattern": "line",

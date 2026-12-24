@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ABILITY_CD_CUT, HULL_STEP, ECONOMY, PLAYER_VISUAL_SCALE, SCROLL_SPEED, World, effectiveCombatStats, aircraftById, applyRunRewards, createProfile, dropMultiplier, mapById, ozDropValue, xpToNext, type InputFrame, type RunResult } from '../src';
+import { AIRCRAFT, enemyById, upgradeCost, ABILITY_CD_CUT, HULL_STEP, ECONOMY, PLAYER_VISUAL_SCALE, SCROLL_SPEED, World, effectiveCombatStats, aircraftById, applyRunRewards, createProfile, mapById, missionOz, xpToNext, type InputFrame, type RunResult } from '../src';
 
 const idle: InputFrame = { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
 
@@ -11,7 +11,7 @@ describe('Öz kristalleri', () => {
     const e = w.enemies[0]!;
     w.devKillAll();
     const total = w.crystals.reduce((n, c) => n + c.value, 0);
-    const mean = ozDropValue(e.def.score, '1-1');
+    const mean = e.def.score * w.ozRate;
     expect(total).toBeGreaterThanOrEqual(Math.floor(mean * (1 - ECONOMY.dropSpread)));
     expect(total).toBeLessThanOrEqual(Math.ceil(mean * (1 + ECONOMY.dropSpread)));
     // dağılır: kristaller aynı noktada değil
@@ -113,9 +113,25 @@ describe('Öz kristalleri', () => {
     expect(w.ozCollected).toBe(0);
   });
 
-  it('düşüş haritayla artar', () => {
-    expect(dropMultiplier('1-1')).toBe(1);
-    expect(ozDropValue(1000, '1-1')).toBe(Math.round(1000 * ECONOMY.ozPerPoint));
+  it('görev başına Öz hedefi: Normal 500-1000, bölüm başına +500, Zor +1000, Kâbus +2000', () => {
+    expect([missionOz('1-1'), missionOz('1-10')]).toEqual([500, 1000]);
+    expect([missionOz('2-1'), missionOz('2-10')]).toEqual([1000, 1500]);
+    expect([missionOz('4-1'), missionOz('4-10')]).toEqual([2000, 2500]);
+    expect(missionOz('4-10', 'hard')).toBe(3500);
+    expect(missionOz('4-10', 'nightmare')).toBe(4500);
+  });
+
+  it('haritada düşen toplam Öz, düşman sayısından bağımsız olarak hedefe bağlıdır', () => {
+    for (const tier of ['normal', 'hard', 'nightmare'] as const) {
+      const w = new World(mapById('2-10'), 'tb3', { tier });
+      const toplam = w.map.spawns.reduce((n, s) => n + s.count * enemyById(s.enemy).score * (enemyById(s.enemy).boss ? 1.5 : 1), 0);
+      expect(toplam * w.ozRate).toBeCloseTo(missionOz('2-10', tier) * ECONOMY.missionOz.dropMargin, 3);
+    }
+  });
+
+  it('geliştirme fiyatları pahalı uçakta artar', () => {
+    expect(AIRCRAFT.map((a) => a.upgradeSetCost)).toEqual([9750, 11475, 27000, 40500]);
+    for (const a of AIRCRAFT) expect(upgradeCost('munition', 1, a.id), a.id).toBe(Math.round((3000 * a.upgradeSetCost!) / 34900 / 10) * 10);
   });
 
   it('tam görev Öz kazandırır ve sonuçla tutarlı', () => {

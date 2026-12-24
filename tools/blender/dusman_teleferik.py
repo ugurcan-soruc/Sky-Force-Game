@@ -1,5 +1,5 @@
-"""Teleferik kabini (oyun adı: cable_cabin, Bölüm 4). Halatından kopmuş gondol: yuvarlatılmış kabin, geniş koyu camlar, kapı,
-kayak rafı, askı kolu ve makaralı kıskaç, kopuk halat uçları; altını saran Öz onu havada tutuyor. Burun +f. ~3.6 m."""
+"""Teleferik kabini (oyun adı: cable_cabin, Bölüm 4). Halata asılı gondol: yuvarlatılmış kabin, geniş koyu camlar, kapı,
+kayak rafı, askı kolu ve makaralı kıskaç; altını saran Öz onu yönetiyor. Halatın kendisini oyun çizer. Burun +f. ~3.6 m."""
 import math
 
 from b4_ortak import Kit
@@ -31,9 +31,7 @@ def build(offset=(0, 0, 0)):
     k.prof([(-.75, 1.92), (.95, 1.92), (.80, 2.18), (-.60, 2.18)], -.10, .10, 'gri', .03)
     for f in (-.52, -.18, .38, .72):
         k.axle(-.17, .17, f, 2.22, .17, 'koyu', 12)
-    k.tube([(0, -1.70, 2.10), (0, -1.2, 2.32), (0, 0, 2.40), (0, 1.3, 2.34), (0, 1.75, 2.18), (.08, 1.95, 2.0)], .04, 'siyah', 6)
-    for a in range(4):
-        k.tube([(0, -1.68, 2.1), (.14 * math.cos(a * 1.57), -1.86, 2.02 + .14 * math.sin(a * 1.57))], .012, 'celik', 3)
+    k.tube([(0, -1.86, 2.40), (0, 1.95, 2.40)], .04, 'siyah', 6)
     # Öz: altta kaldırıcı kütle, tavana tırmanan dokunaçlar, göz
     k.sph((0, 0, -.98), .55, 'kutle', 14, 8, (1.15, 1.5, .55))
     for i in range(5):

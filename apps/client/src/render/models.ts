@@ -1302,7 +1302,7 @@ const DECOR_FIT: Record<DecorKind, { height?: number; length?: number }> = {
   baseTile: { length: 4 },
   helipad: { length: 4.4 },
   chimney: { height: 3.6 },
-  caravanserai: { length: 11 },
+  caravanserai: { length: 20 },
   // köprü: en uzun yatay kenar bridge öğesinin boyuna (w) ölçeklenir (yerleşimde s = w / BRIDGE_ARCH_LEN)
   bridge_arch: { length: BRIDGE_ARCH_LEN },
   poplar: { height: 4.2 },

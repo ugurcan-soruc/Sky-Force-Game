@@ -1,5 +1,25 @@
 # Değişiklikler
 
+## Yeni atış görselleri, büyük kervansaray ve Öz ayarı (2026-12-24)
+
+- **Atışlar** (`render/shotSprites.ts`): düşman mermileri, izler, alevler, namlu ve isabet parlaması dokusuz çizilir: koyu kenar, doygun gövde, beyaz çekirdek, ölçülü ışıma. Türler: izli mermi, kor küre, plazma mekik, halkalı mermi. Eski parıltı katmanının malzemesi hep siyah veriyordu, hiç görünmüyordu; kaldırıldı.
+- **Mayın, bomba, ışın** (`render/hazards.ts`): gemiler yanıp sönen dikenli mayın bırakır (`Hazard.mine`), hava ve top saldırılarında gökten bomba düşer; geri sayım halkası, akan uyarı okları ve kıvrılan ışın. Hasar alanı ve süreler değişmedi.
+- **Oyuncu:** kanat topu iri, buz mavisi ve izli; mühimmatın kalın yeşil çizgisi yerine ince koyu çizgi ve soğuk ışıma. Hasarlar aynı.
+- **Patlamalar:** her patlamada gürültülü ateş topu, yıldız parlaması ve şok halkası (`Fx.explode`).
+- **Kervansaray** (3-7): 11 birimden 20 birime büyüdü; çini kubbeler, kızıl-krem taç kapı, çarşı tenteleri, halılar, havuz ve ağaçlar. Taç kapı oyuncuya bakar.
+- **Öz kazancı:** görev başına hedefe bağlandı (`missionOz`): Normal'de Bölüm 1 500-1.000, her bölüm +500; Zor +1.000, Kâbus +2.000. Hedef haritadaki toplam düşman puanına bölünür, düşman sayısı kazancı değiştirmez. `ozPerPoint` ve `dropGrowthPerMap` kalktı.
+- **Fiyatlar:** TB3 10.000, Akıncı 25.000, Kızılelma 45.000 Öz. Bir uçağın bütün geliştirmeleri (`upgradeSetCost`): TB2 9.750, TB3 11.475, Akıncı 27.000, Kızılelma 40.500.
+- **Düzeltme:** son boss'tan sonra ekran temizlenince kanat topu da susar (`fireWingGuns`); havada mermi kalmaz.
+- **Kâbus:** düşman canı ×1,5 → ×2, hasar ×1,7 → ×2; boss canı toplamda %14 arttı. TB3'ün Kâbus hasar çarpanı 1,15. `kazanc-tabani.json` yeni düşman dizilimiyle yeniden ölçüldü.
+
+## Halatlı teleferik, düşmana özgü ateş ve dolu haritalar (2026-12-24)
+
+- **Teleferik kabini** çelik halatta çapraz kayar (`behavior: 'cable'`), geri gitmez; halat haritaya sabittir (`renderer.ts` `placeRope`). `cable_cabin` modelinin kopuk halat uçları kaldırıldı.
+- **Modele uygun hareket:** uçak boss'lar asılı durmaz, yatık sekiz çizer (`flies`); bina boss'lar yana kaymaz (`rooted`). İlaçlama uçağı artık geçip gider (`pass`).
+- **Ateş stilleri:** Bölüm 2-4 düşmanları ve boss'ları kendine özgü ateş eder (`tools/harita/ates-stilleri.mjs` yazar). Tomruk kamyonunun yan yana üçlüsü Zor ve Kâbus'ta sıra ekler.
+- **Uzun beklemeler doldu:** Normal modda ilk boss'a kadar iki dalga arası en çok 33 birim (~8 sn), boss öncesi nefes payı hariç. `tools/harita/bekleme-doldur.mjs` 40 haritayı tarayıp boşluklara o haritanın kendi düşmanlarını ekler (142 dalga); `bolum4-harita.mjs` sonunda da çalışır. 4-1'in başına ayrıca elle dalga eklendi (`EK`).
+- **Kaldırılan kural:** "ilk %20'de yalnız dron ve jet" ve "ilk çeyrek tehdidi en düşük" testleri kalktı. Bölüm 1-2 tehdit sırası testinde %10 pay var.
+
 ## Bölüm 4 düşman modelleri, dış çizgi ve ayarlar kartı (2026-12-23)
 
 - **Bölüm 4'ün 12 modeli yeniden yapıldı** (7 düşman, 5 boss; `tools/blender/b4_ortak.py` ortak parçaları): gerçek araç fotoğraflarına bakılarak pahlı kenar, palet, piston, ızgara, kafes direk ve Öz istilası eklendi. Bu modeller artık `pisir.py` listesinde: kir, gölge ve aşınma dokusu pişirilir (önceden düz renkti). Boyalar alacakaranlık ve fırtınada ormandan ayrışsın diye aydınlatılır.

@@ -406,6 +406,13 @@
       "tier": "hard"
     },
     {
+      "at": 444,
+      "enemy": "apc",
+      "pattern": "land",
+      "count": 1,
+      "x": 0
+    },
+    {
       "at": 446,
       "enemy": "old_fighter",
       "pattern": "stagger",
@@ -820,6 +827,13 @@
       "pattern": "land",
       "count": 1,
       "x": 0
+    },
+    {
+      "at": 890,
+      "enemy": "crop_duster",
+      "pattern": "line",
+      "count": 1,
+      "x": 4
     },
     {
       "at": 908,

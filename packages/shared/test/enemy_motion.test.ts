@@ -376,7 +376,7 @@ describe('harita çeşitliliği ve determinizm', () => {
       expect(patterns.has('stagger') || patterns.has('pair'), `${m.id} kademe/karşılıklı`).toBe(true);
       const arcs = air.filter((s) => s.entry === 'arc');
       expect(arcs.length, `${m.id} yay girişi`).toBeGreaterThanOrEqual(4);
-      expect(new Set(arcs.map((s) => enemyKind(s.enemy))).size, `${m.id} yay giren türler`).toBeGreaterThanOrEqual(2);
+      expect(new Set(arcs.map((s) => s.enemy)).size, `${m.id} yay giren türler`).toBeGreaterThanOrEqual(2);
     }
   });
 
@@ -396,6 +396,69 @@ describe('harita çeşitliliği ve determinizm', () => {
   });
 });
 
-function enemyKind(id: string): string {
-  return enemyById(id).behavior;
-}
+describe('modele uygun hareket', () => {
+  for (const pattern of ['pair', 'line'] as const) {
+    it(`teleferik kabini (${pattern}): halattan ayrılmaz, geri dönmez, ekranı bir kenardan öbürüne çapraz geçip iner`, () => {
+      const w = world({ enemy: 'cable_cabin', pattern, count: 2, x: 3 });
+      const ropes = new Map<number, number>();
+      const tr = trace(w, 30, (q) => {
+        for (const e of q.enemies) {
+          const c = e.cable!;
+          expect(Math.abs(e.z - (c.z + c.k * e.x))).toBeLessThan(1e-6);
+          expect(Math.abs(c.k)).toBeGreaterThan(0.2);
+          ropes.set(e.uid, c.z);
+        }
+      });
+      expect(tr.size).toBe(2);
+      expect(new Set(ropes.values()).size).toBe(pattern === 'pair' ? 2 : 1);
+      for (const a of tr.values()) {
+        const dir = Math.sign(a[a.length - 1]!.x - a[0]!.x);
+        for (let i = 1; i < a.length; i++) expect((a[i]!.x - a[i - 1]!.x) * dir).toBeGreaterThanOrEqual(-1e-9);
+        expect(Math.abs(a[a.length - 1]!.x - a[0]!.x)).toBeGreaterThan(FIELD.halfW * 2 + 5);
+        // ekranın içinden geçer
+        expect(a.filter((s) => onScreen(s.x, 9.8, s.rel)).length * DT).toBeGreaterThan(3);
+      }
+      expect(w.enemies).toHaveLength(0);
+    });
+  }
+
+  it('ilaçlama uçağı havada asılı kalmaz: ekranda hep ilerler ve çıkar', () => {
+    const w = world({ enemy: 'crop_duster', pattern: 'line', count: 1, x: 5 });
+    w.player.x = -8;
+    const [a] = [...trace(w, 25).values()];
+    for (let i = 1; i < a!.length; i++) expect(Math.hypot((a![i]!.x - a![i - 1]!.x) / DT, a![i]!.vrel)).toBeGreaterThan(4);
+    expect(w.enemies).toHaveLength(0);
+  });
+
+  it('bina boss yerinden kıpırdamaz; uçak boss hiç durmaz', () => {
+    for (const d of ['howitzer_base', 'substation', 'cable_station', 'dam_keeper']) {
+      const e = enemyById(d);
+      expect([e.rooted, e.speed, e.weave, e.maneuver], d).toEqual([true, 0, 0, undefined]);
+    }
+    for (const d of ['bomber', 'bomber_heavy', 'ace_fighter', 'water_bomber']) expect(enemyById(d).flies, d).toBe(true);
+  });
+});
+
+describe('ateş stilleri', () => {
+  it('bir bölümün sıradan düşmanları birbirinin aynısı ateş etmez; Bölüm 3 ve 4 kendi stilini kullanır', () => {
+    const style = (id: string): string | null => {
+      const e = enemyById(id);
+      const w = e.weapons?.[0];
+      if (w) return [w.pattern, w.shots ?? w.burst ?? 1, w.shot ?? '', Math.round(w.speed)].join('/');
+      return e.fire ? ['fire', e.fire.shots ?? 1, e.fire.shot ?? '', Math.round(e.fire.speed)].join('/') : null;
+    };
+    const used = new Map<string, Set<string>>();
+    for (const m of MAPS) {
+      const s = used.get(m.id[0]!) ?? new Set<string>();
+      for (const ev of m.spawns) if (!enemyById(ev.enemy).boss) s.add(ev.enemy);
+      used.set(m.id[0]!, s);
+    }
+    for (const [ch, ids] of used) {
+      const st = [...ids].map((id) => style(id)).filter((x) => x !== null);
+      expect(new Set(st).size, `bölüm ${ch}`).toBe(st.length);
+    }
+    const own = (ch: string) => [...used.get(ch)!].map((id) => style(id)).filter((x) => x !== null);
+    const four = [...used.get('4')!].filter((id) => !used.get('3')!.has(id)).map((id) => style(id)).filter((x) => x !== null);
+    for (const x of four) expect(own('3')).not.toContain(x);
+  });
+});

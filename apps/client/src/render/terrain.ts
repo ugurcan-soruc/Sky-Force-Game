@@ -66,7 +66,7 @@ const BAKE_LIGHT_SCALE = 0.4;
 /** parça sınırında kesilmesin diye komşu parçanın kenara bu kadar yakın dekoru da çizilir */
 const EDGE_MARGIN = GROUND_MARGIN;
 /** art arda dizilen uzun yapılar: yarı boyları ve eğik pişirmedeki uzamaları EDGE_MARGIN'i aşar, komşu parçada kesilmesin */
-const LONG_KINDS: ReadonlySet<DecorKind> = new Set<DecorKind>(['viaduct', 'tunnel_portal', 'tunnel_ridge', 'tunnel_ridge_end', 'road_cut', 'mine_adit']);
+const LONG_KINDS: ReadonlySet<DecorKind> = new Set<DecorKind>(['viaduct', 'tunnel_portal', 'tunnel_ridge', 'tunnel_ridge_end', 'road_cut', 'mine_adit', 'caravanserai']);
 const LONG_MARGIN = 18;
 /** iskele modelinin ölçek 1'deki boyu (models.ts DECOR_FIT.pier.length ile aynı) */
 const PIER_LEN = 5;

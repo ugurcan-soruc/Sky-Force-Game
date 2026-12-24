@@ -847,6 +847,14 @@
       "entry": "arc"
     },
     {
+      "at": 959,
+      "enemy": "spark_drone",
+      "pattern": "v",
+      "count": 5,
+      "x": -4,
+      "width": 10
+    },
+    {
       "at": 980,
       "enemy": "old_fighter",
       "pattern": "line",

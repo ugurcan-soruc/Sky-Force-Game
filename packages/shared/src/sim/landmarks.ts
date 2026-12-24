@@ -105,8 +105,8 @@ export const PLACE_FOOT: Readonly<Record<LandmarkKind, number>> = {
   hangar: 4.2,
   // peri bacası (dekor_peri.py): taban çapı ~2,4
   chimney: 1.2,
-  // kervansaray 11 × 11 avlulu yapı
-  caravanserai: 5.6,
+  // kervansaray 14 × 20 avlulu yapı: yarı boy
+  caravanserai: 10,
   ruinCoast: 2.6,
   ruinIslands: 2.6,
   ruinSteppe: 2.6,
@@ -430,7 +430,7 @@ export function chunkLayout(index: number, mul: LandmarkTheme, S = DECOR_BIG_SCA
     if (f.kind === 'chimneys') placeChimneys(f, index, put);
     if (f.kind === 'caravanserai') {
       const cz = (f.z0 + f.z1) / 2;
-      if (cz >= z0 && cz < z0 + DECOR_CHUNK_L) put('caravanserai', f.x, coastHeight(f.x, cz) - 0.05, cz, 0, 1);
+      if (cz >= z0 && cz < z0 + DECOR_CHUNK_L) put('caravanserai', f.x, coastHeight(f.x, cz) - 0.05, cz, Math.PI, 1); // taç kapı oyuncuya bakar
     }
   }
   // Karadeniz yapıları (manastır, baraj, teleferik direği...): tabanı eve, ağaca ve çalıya kapalı

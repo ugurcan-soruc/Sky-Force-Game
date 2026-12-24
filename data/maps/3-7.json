@@ -62,8 +62,8 @@
       }
     ],
     "features": [
-      { "kind": "caravanserai", "at": 374, "l": 12, "x": -6.5, "w": 12 },
-      { "kind": "caravanserai", "at": 739, "l": 12, "x": 6.5, "w": 12 },
+      { "kind": "caravanserai", "at": 374, "l": 22, "x": -7, "w": 16 },
+      { "kind": "caravanserai", "at": 739, "l": 22, "x": 7, "w": 16 },
       { "kind": "field", "at": 540, "l": 80, "x": 7, "w": 8 }
     ]
   },
@@ -356,6 +356,13 @@
       "tier": "nightmare"
     },
     {
+      "at": 376,
+      "enemy": "crop_duster",
+      "pattern": "line",
+      "count": 1,
+      "x": 4
+    },
+    {
       "at": 398,
       "enemy": "old_fighter",
       "pattern": "line",
@@ -481,6 +488,13 @@
       "x": -3,
       "width": 10,
       "tier": "hard"
+    },
+    {
+      "at": 517,
+      "enemy": "spaa",
+      "pattern": "land",
+      "count": 1,
+      "x": -3
     },
     {
       "at": 518,
@@ -627,6 +641,13 @@
       "tier": "nightmare"
     },
     {
+      "at": 658,
+      "enemy": "artillery",
+      "pattern": "land",
+      "count": 1,
+      "x": 3
+    },
+    {
       "at": 678,
       "enemy": "old_fighter",
       "pattern": "pair",
@@ -759,6 +780,14 @@
       "x": 0,
       "width": 10,
       "tier": "nightmare"
+    },
+    {
+      "at": 800,
+      "enemy": "spark_drone",
+      "pattern": "v",
+      "count": 5,
+      "x": 0,
+      "width": 10
     },
     {
       "at": 802,

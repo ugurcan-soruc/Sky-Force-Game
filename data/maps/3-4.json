@@ -419,6 +419,13 @@
       "tier": "nightmare"
     },
     {
+      "at": 426,
+      "enemy": "artillery",
+      "pattern": "land",
+      "count": 1,
+      "x": -4
+    },
+    {
       "at": 446,
       "enemy": "spark_drone",
       "pattern": "stagger",

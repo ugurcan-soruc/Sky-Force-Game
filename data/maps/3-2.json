@@ -427,6 +427,13 @@
       "tier": "nightmare"
     },
     {
+      "at": 426,
+      "enemy": "spaa",
+      "pattern": "land",
+      "count": 1,
+      "x": 4
+    },
+    {
       "at": 446,
       "enemy": "old_fighter",
       "pattern": "line",
@@ -775,6 +782,14 @@
       "count": 2,
       "x": 4,
       "entry": "arc"
+    },
+    {
+      "at": 817,
+      "enemy": "spark_drone",
+      "pattern": "v",
+      "count": 5,
+      "x": -4,
+      "width": 10
     },
     {
       "at": 836,

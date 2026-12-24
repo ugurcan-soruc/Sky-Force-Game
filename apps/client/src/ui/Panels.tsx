@@ -155,7 +155,7 @@ export function Hangar({ c }: { c: Controller }) {
                     // sarf: pip = kapasite; 0 iken kilitli
                     const max = u.costs.length;
                     const locked = isCons && lv === 0;
-                    const cost = upgradeCost(u.key, lv);
+                    const cost = upgradeCost(u.key, lv, ac.id);
                     const canBuy = cost !== null && store.profile.oz >= cost;
                     return (
                       <Fragment key={u.key}>

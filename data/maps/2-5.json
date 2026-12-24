@@ -136,6 +136,7 @@
     {"at": 645, "enemy": "dart_drone", "pattern": "snake", "count": 5, "x": 3},
     {"at": 648, "enemy": "interceptor", "pattern": "pair", "count": 2, "x": -3, "tier": "hard"},
     {"at": 665, "enemy": "dart_drone", "pattern": "v", "count": 4, "x": 0, "width": 10, "entry": "arc", "side": -1},
+    { "at": 694, "enemy": "interceptor", "pattern": "line", "count": 2, "x": 0 },
     {"at": 722, "enemy": "dart_drone", "pattern": "stagger", "count": 4, "x": -3, "width": 12},
     {"at": 740, "enemy": "interceptor", "pattern": "pair", "count": 2, "x": 0, "entry": "arc"},
     {"at": 760, "enemy": "dart_drone", "pattern": "v", "count": 4, "x": 3, "width": 12},

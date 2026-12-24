@@ -88,7 +88,9 @@ describe('boss verisi: evreler, zırh, hareket', () => {
       expect(d.core, `${d.id} core`).toBeDefined();
       expect(d.armor, `${d.id} armor`).toBeGreaterThan(0);
       expect(d.armor!, `${d.id} armor`).toBeLessThan(1);
-      expect(d.maneuver?.kinds.length, `${d.id} maneuver`).toBeGreaterThanOrEqual(2);
+      // bina boss (rooted) hareket etmez
+      if (d.rooted) expect(d.maneuver, `${d.id} maneuver`).toBeUndefined();
+      else expect(d.maneuver?.kinds.length, `${d.id} maneuver`).toBeGreaterThanOrEqual(2);
       const ws = d.weapons!;
       expect(ws.filter((w) => w.from === 2).length, `${d.id} 2. evre silahı`).toBeGreaterThanOrEqual(1);
       expect(ws.filter((w) => w.from === 3).length, `${d.id} 3. evre silahı`).toBeGreaterThanOrEqual(1);
@@ -103,6 +105,7 @@ describe('boss verisi: evreler, zırh, hareket', () => {
 
   it('hareket türleri türe göre: hava boss\'unda dalış, gemide dönüş, kara boss\'unda atılma; her boss yana kayar', () => {
     for (const d of BOSSES) {
+      if (d.rooted) continue;
       const k = d.maneuver!.kinds;
       expect(k, d.id).toContain('slide');
       if (d.layer === 'air') expect(k, d.id).toContain('dive');

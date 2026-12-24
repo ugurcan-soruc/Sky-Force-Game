@@ -424,6 +424,13 @@
       "tier": "nightmare"
     },
     {
+      "at": 426,
+      "enemy": "spaa",
+      "pattern": "land",
+      "count": 1,
+      "x": -3
+    },
+    {
       "at": 446,
       "enemy": "old_fighter",
       "pattern": "pair",
@@ -462,6 +469,13 @@
       "x": -3,
       "width": 10,
       "tier": "nightmare"
+    },
+    {
+      "at": 492,
+      "enemy": "artillery",
+      "pattern": "land",
+      "count": 1,
+      "x": 3
     },
     {
       "at": 496,

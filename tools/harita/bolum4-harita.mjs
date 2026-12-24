@@ -116,6 +116,20 @@ const AIR = {
 };
 const XS_ALL = [-4, 0, 4];
 
+const kara = (at, enemy, x) => ({ at, enemy, pattern: 'land', count: 1, x });
+const hava = (at, enemy, pattern, count, x, extra = {}) => ({ at, enemy, pattern, count, ...(enemy === 'leaf_drone' ? { width: 10 } : {}), x, ...extra });
+/** elle eklenen dalgalar (her kademede çıkar). 4-1: baştan Sis'e kadar yalnız dron vardı ve uzun boşluklar kalıyordu */
+const EK = {
+  1: [
+    hava(24, 'old_fighter', 'line', 2, 3), kara(30, 'logging_truck', 4), kara(62, 'logging_truck', -4), hava(66, 'leaf_drone', 'pair', 4, 0),
+    hava(96, 'fire_plane', 'pair', 2, -3), kara(104, 'tunnel_gun', 4), hava(122, 'leaf_drone', 'v', 5, 3), kara(128, 'logging_truck', 0),
+    hava(156, 'fire_plane', 'line', 2, 0, { entry: 'arc' }), kara(162, 'logging_truck', -4), hava(176, 'leaf_drone', 'snake', 5, -3), kara(182, 'tunnel_gun', -4),
+    hava(208, 'fire_plane', 'stagger', 3, 3), kara(214, 'logging_truck', 4), hava(230, 'leaf_drone', 'stagger', 5, 0), kara(236, 'tunnel_gun', 0),
+    hava(310, 'fire_plane', 'pair', 2, -3), hava(316, 'leaf_drone', 'snake', 4, 3), hava(384, 'fire_plane', 'line', 3, 0), hava(392, 'leaf_drone', 'pair', 4, 0),
+    kara(398, 'logging_truck', -4), hava(424, 'fire_plane', 'stagger', 2, 3),
+  ],
+};
+
 /** görev hedefi / tekil önemli türler Normal'de kalır; yapı ve boss hiç ayrılmaz */
 const SABIT = new Set(['turbine_house', 'tunnel_borer', 'water_bomber', 'feller', 'cable_station', 'dam_keeper']);
 const JETLER = new Set(['fire_plane', 'old_fighter']);
@@ -179,7 +193,7 @@ for (const c of MAPS) {
   sections.push({ at: bossSec, name: c.boss.length > 1 ? 'Kavşağın Bekçileri' : c.twin ? 'İkiz Orman Biçeri' : bossName(c.boss[0]), hint: c.bossHint });
 
   const spawns = [];
-  // teleferik kabini askıda kalır (vurulana dek ekranın üstünde bekler): haritada en çok 5 grup, aralarında >= 120 birim
+  // teleferik kabini halatta ekranı çapraz geçer: haritada en çok 5 grup, aralarında >= 120 birim
   let cabins = 0;
   let lastCabin = -1e9;
   // zorluk: orta bölümlerde yangın uçağı dalgalarının bir kısmı yaprak dronuna döner (c.seyrek: her kaçıncısı; bkz. docs/ZORLUK_RAPORU.md)
@@ -234,6 +248,7 @@ for (const c of MAPS) {
   c.boss.forEach((b, i) => spawns.push({ at: bossSec + 4 - (c.boss.length - 1 - i) * 216, enemy: b, pattern: 'line', count: c.twin ? 2 : 1, x: c.bossX ?? 0 }));
   spawns.sort((a, b) => a.at - b.at);
   kademele(spawns, L);
+  spawns.push(...(EK[c.n] ?? []));
   spawns.sort((a, b) => a.at - b.at);
 
   const coast = [];
@@ -260,6 +275,9 @@ for (const c of MAPS) {
   writeFileSync(`data/maps/${id}.json`, JSON.stringify(map, null, 2) + '\n');
   console.log(id, c.name, L, 'dalga', spawns.length);
 }
+
+// Normal modda uzun bekleme kalmasın
+await import('./bekleme-doldur.mjs');
 
 function bossName(b) {
   return { tunnel_borer: 'Tünel Delici', water_bomber: 'Su Bombacısı', feller: 'Orman Biçeri', cable_station: 'Teleferik İstasyonu', dam_keeper: 'Baraj Bekçisi' }[b];

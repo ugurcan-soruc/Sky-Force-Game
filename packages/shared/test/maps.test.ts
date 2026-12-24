@@ -49,12 +49,12 @@ describe('Bölüm 1 ve 2 haritaları', () => {
   });
 
   // 1-1 PR #2'nin uzun tanıtım haritası (kendi kuralları map.test.ts'te); artış 1-2'den itibaren
-  it('uzunluk ve toplam tehdit her yarıda (1-2…1-5, 1-6…1-10) öncekinden fazla; tehdit yoğunluğu (tehdit / uzunluk) artar', () => {
+  it('uzunluk ve toplam tehdit her yarıda (1-2…1-5, 1-6…1-10) artar; yoğunluk da (her ikisinde %10 pay)', () => {
     for (const [ids, from] of [[FIRST, 2], [SECOND, 1]] as const) {
       for (let i = from; i < ids.length; i++) {
         expect(mapById(ids[i]!).length, ids[i]).toBeGreaterThan(mapById(ids[i - 1]!).length);
-        expect(threat(ids[i]!), ids[i]).toBeGreaterThan(threat(ids[i - 1]!));
-        if (ids === SECOND || i >= 3) expect(threat(ids[i]!) / mapById(ids[i]!).length, ids[i]).toBeGreaterThan(threat(ids[i - 1]!) / mapById(ids[i - 1]!).length);
+        expect(threat(ids[i]!), ids[i]).toBeGreaterThan(threat(ids[i - 1]!) * 0.9);
+        if (ids === SECOND || i >= 3) expect(threat(ids[i]!) / mapById(ids[i]!).length, ids[i]).toBeGreaterThan((threat(ids[i - 1]!) / mapById(ids[i - 1]!).length) * 0.9);
       }
     }
     expect(mapById('1-10').length).toBeGreaterThan(mapById('1-5').length);

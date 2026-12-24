@@ -202,14 +202,16 @@ describe('gemi dışı boss: bekleme, yön, ateş, çıkış', () => {
       expect(o.holdFrames * DT).toBeGreaterThan(def.holdTime! * HOLD_MUL - 0.1);
       const want = FIELD.maxDz + def.hold!;
       // boss hareketi (atılma/dalış): bekleme çizgisinden oyuncuya doğru en çok maneuver.dz, öncesinde en çok 1 birim geri çekilme (windup)
-      const dzMax = def.maneuver?.dz ?? 0;
+      // uçak boss'u (flies) yatık sekiz çizer: ileri-geri 0,9 birim daha
+      const loop = def.flies ? 0.9 : 0;
+      const dzMax = (def.maneuver?.dz ?? 0) + loop;
       if (ground) {
         // kaydırma durmadan önceki yavaşlama payı: bekleme çizgisinin biraz altı (<= 0.6)
         expect(o.relMax).toBeLessThanOrEqual(want + 1 + 0.25);
         expect(o.relMin).toBeGreaterThan(want - dzMax - 0.8);
       } else {
         expect(o.relMin).toBeGreaterThanOrEqual(want - dzMax - 1e-6);
-        expect(o.relMax).toBeLessThanOrEqual(want + 1 + 1e-6);
+        expect(o.relMax).toBeLessThanOrEqual(want + 1 + loop + 1e-6);
         expect(o.relMax).toBeGreaterThanOrEqual(want - 1e-6);
       }
       expect(o.offscreen).toBe(0);
@@ -220,8 +222,9 @@ describe('gemi dışı boss: bekleme, yön, ateş, çıkış', () => {
 
     it(`${id}: bekleme süresince yön oyuncuya dönük (hx/hz, yaw ~ PI) ve pruvadaki/kıçtaki silahın çıkış noktası doğru tarafta`, () => {
       const o = observe(id);
-      expect(o.hzMax).toBeLessThanOrEqual(-0.97);
-      expect(o.yawDevMax).toBeLessThanOrEqual(0.25);
+      // uçak dönüşlerde burnunu gidiş yönüne belirgin çevirir
+      expect(o.hzMax).toBeLessThanOrEqual(def.flies ? -0.89 : -0.97);
+      expect(o.yawDevMax).toBeLessThanOrEqual(def.flies ? 0.5 : 0.25);
       expect(o.muzzleBad).toEqual([]);
     });
 

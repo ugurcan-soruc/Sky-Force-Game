@@ -197,6 +197,13 @@
       "tier": "hard"
     },
     {
+      "at": 99,
+      "enemy": "excavator",
+      "pattern": "land",
+      "count": 1,
+      "x": -3
+    },
+    {
       "at": 125,
       "enemy": "leaf_drone",
       "pattern": "line",
@@ -211,6 +218,13 @@
       "count": 2,
       "x": 0,
       "tier": "nightmare"
+    },
+    {
+      "at": 153,
+      "enemy": "tunnel_gun",
+      "pattern": "land",
+      "count": 1,
+      "x": 3
     },
     {
       "at": 181,
@@ -230,11 +244,25 @@
       "tier": "hard"
     },
     {
+      "at": 211,
+      "enemy": "logging_truck",
+      "pattern": "land",
+      "count": 1,
+      "x": 4
+    },
+    {
       "at": 240,
       "enemy": "fire_plane",
       "pattern": "line",
       "count": 3,
       "x": 3
+    },
+    {
+      "at": 257,
+      "enemy": "excavator",
+      "pattern": "land",
+      "count": 1,
+      "x": -4
     },
     {
       "at": 274,
@@ -992,6 +1020,21 @@
       "count": 2,
       "x": 3,
       "tier": "hard"
+    },
+    {
+      "at": 1109,
+      "enemy": "tunnel_gun",
+      "pattern": "land",
+      "count": 1,
+      "x": 0
+    },
+    {
+      "at": 1136,
+      "enemy": "fire_plane",
+      "pattern": "pair",
+      "count": 2,
+      "x": 4,
+      "entry": "arc"
     },
     {
       "at": 1162,

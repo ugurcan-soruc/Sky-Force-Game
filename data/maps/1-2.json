@@ -35,6 +35,7 @@
     { "at": 246, "enemy": "swarm_drone", "pattern": "v", "count": 3, "x": 0, "width": 6 },
     { "at": 271, "enemy": "helicopter", "pattern": "pair", "count": 2, "width": 10, "entry": "arc", "x": 3 },
     { "at": 291, "enemy": "helicopter", "pattern": "line", "count": 1, "entry": "arc", "x": -3, "tier": "hard" },
+    { "at": 291, "enemy": "swarm_drone", "pattern": "v", "count": 5, "x": 4, "width": 10 },
     { "at": 311, "enemy": "jet", "pattern": "pair", "count": 2, "x": 0 },
     { "at": 315, "enemy": "jet", "pattern": "line", "count": 1, "x": 0, "tier": "hard" },
     { "at": 331, "enemy": "helicopter", "pattern": "line", "count": 1, "entry": "arc", "x": -3 },

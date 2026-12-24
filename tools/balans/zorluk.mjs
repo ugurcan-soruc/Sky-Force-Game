@@ -5,6 +5,7 @@
 //   --ac tb3 : uçak (tb2 varsayılan; tb3, akinci, kizilelma)
 //   --tier normal|hard|nightmare : zorluk kademesi (varsayılan normal)
 //   --up tam : bütün geliştirmeler son seviye
+//   --up yarim : yarım geliştirilmiş, kalkansız uçak
 //   --up iyi : her haritaya, iyi oyuncunun (ilerleme raporu, docs/ILERLEME_RAPORU.md) o haritaya girerken sahip olduğu TB2
 //              geliştirmeleriyle girer (1-3 sonunda açılır). Varsayılan 'yok': geliştirmesiz.
 //   insan : klavye hızıyla, 0,15 sn'de bir karar veren, yalnız ~1,6 sn ilerisini gören kaçak bot (orta oyuncu)
@@ -98,6 +99,7 @@ function wantsAbility(w) {
 }
 function upgradesFor(mapId) {
   if (UP_MODE === 'tam') return Object.fromEntries(S.UPGRADES.map((u) => [u.key, u.costs.length]));
+  if (UP_MODE === 'yarim') return { magnet: 2, fireRate: 2, damage: 2, wingGun: 2, hull: 2, abilityCd: 2, munition: 1 };
   if (UP_MODE !== 'iyi') return undefined;
   const ups = {};
   for (const [id, add] of UP_STEPS) if (mapOrder(id) <= mapOrder(mapId)) Object.assign(ups, add);

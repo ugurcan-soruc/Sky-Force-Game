@@ -63,6 +63,18 @@ describe('son boss ölünce seviye biter', () => {
     expect(w.result?.cleared).toBe(true);
   });
 
+  it('ekran temizlenince kanat topu da susar, bitişte havada mermi kalmaz', () => {
+    const w = new World(bossMap(), 'tb2', { god: true, upgrades: { wingGun: 3 } });
+    untilIntroEnds(w);
+    for (let i = 0; i < 60; i++) w.step(idle);
+    expect(w.bullets.some((b) => b.wingGun)).toBe(true);
+    boss(w)!.hp = 0;
+    let guard = 0;
+    while (!w.finished && guard++ < 60 * 20) w.step(idle);
+    expect(w.finished).toBe(true);
+    expect(w.bullets).toHaveLength(0);
+  });
+
   it('bölüm sonu boss\'u güçlendirme/sarf düşürmez', () => {
     for (let seed = 0; seed < 5; seed++) {
       const w = new World(bossMap(), 'tb2', { god: true });

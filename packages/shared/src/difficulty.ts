@@ -40,7 +40,7 @@ export interface TierScale {
 const SCALES: Record<Tier, TierScale> = {
   normal: { hp: 1, bossHp: 1, fireInterval: 1, bulletSpeed: 1, damage: 1, extraShots: 0, extraBullets: 0, reinforce: 0, density: 1, droneTurn: 0.5, jetExitAt: 14, jetSalvos: 1, chainPerStep: 4 },
   hard: { hp: 1.25, bossHp: 1.35, fireInterval: 0.82, bulletSpeed: 1.16, damage: 1.25, extraShots: 1, extraBullets: 4, reinforce: 0.5, density: 1.3, droneTurn: 0.7, jetExitAt: 10, jetSalvos: 1, chainPerStep: 7 },
-  nightmare: { hp: 1.5, bossHp: 1.75, fireInterval: 0.68, bulletSpeed: 1.3, damage: 1.7, extraShots: 2, extraBullets: 9, reinforce: 0.6, density: 1.5, droneTurn: 0.95, jetExitAt: 6, jetSalvos: 2, chainPerStep: 8 },
+  nightmare: { hp: 2, bossHp: 1.5, fireInterval: 0.68, bulletSpeed: 1.3, damage: 2, extraShots: 2, extraBullets: 9, reinforce: 0.6, density: 1.5, droneTurn: 0.95, jetExitAt: 6, jetSalvos: 2, chainPerStep: 8 },
 };
 
 export function tierScale(tier: Tier): TierScale {
@@ -76,7 +76,7 @@ export interface AircraftScale {
 }
 
 const AIRCRAFT_SCALES: Record<string, AircraftScale> = {
-  tb3: { hp: 2.4, damage: 1.35 },
+  tb3: { hp: 2.4, damage: 1.35, tierDamage: { nightmare: 1.15 } },
   akinci: { hp: 4.5, damage: 1.8, tierDamage: { hard: 1.45, nightmare: 1.1 } },
   kizilelma: { hp: 8, damage: 1.15 },
 };

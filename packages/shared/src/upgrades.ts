@@ -1,3 +1,4 @@
+import { ECONOMY, aircraftById } from './data';
 import type { Profile } from './profile';
 import type { AircraftStats } from './types';
 
@@ -52,9 +53,20 @@ export function upgradeLevel(p: Profile, aircraftId: string, key: UpgradeKey): n
   return Math.max(0, Math.min(max, Math.floor(raw)));
 }
 
-export function upgradeCost(key: UpgradeKey, level: number): number | null {
+/** UPGRADES fiyatlarının toplamı: uçağa göre fiyat bu tabloyla orantılı dağıtılır */
+const BASE_SET = UPGRADES.reduce((n, u) => n + u.costs.reduce((a, b) => a + b, 0), 0);
+
+/** Uçağın geliştirme fiyat çarpanı: bütün set, uçağın açılış fiyatıyla orantılı. */
+export function upgradeCostMul(aircraftId: string): number {
+  const ac = aircraftById(aircraftId);
+  return (ac.upgradeSetCost ?? ac.unlock.cost * ECONOMY.upgradeSetRatio) / BASE_SET;
+}
+
+/** Sonraki seviyenin fiyatı; uçak verilirse o uçağın fiyatı (10'a yuvarlı). */
+export function upgradeCost(key: UpgradeKey, level: number, aircraftId?: string): number | null {
   const costs = upgradeDef(key).costs;
-  return level >= 0 && level < costs.length ? costs[level]! : null;
+  if (level < 0 || level >= costs.length) return null;
+  return aircraftId === undefined ? costs[level]! : Math.round((costs[level]! * upgradeCostMul(aircraftId)) / 10) * 10;
 }
 
 /** Geliştirmeler Ece filoya katılınca açılır: 1-3'te filoya katılır, kristal işini o düzene sokar (hikâye) */
@@ -68,7 +80,7 @@ export function buyUpgrade(p: Profile, aircraftId: string, key: UpgradeKey): boo
   if (!upgradesUnlocked(p)) return false;
   if (!p.unlocked.includes(aircraftId)) return false;
   const lv = upgradeLevel(p, aircraftId, key);
-  const cost = upgradeCost(key, lv);
+  const cost = upgradeCost(key, lv, aircraftId);
   if (cost === null || p.oz < cost) return false;
   p.oz -= cost;
   if (!p.upgrades[aircraftId]) p.upgrades[aircraftId] = {};

@@ -61,7 +61,7 @@ out.push({
   weapons: [{ at: [0, 0], interval: 2.4, speed: 7.6, damage: 1, pattern: 'sweep', shots: 3, arc: 0.42, burstGap: 0.08, shot: 'tracer', muzzle: 1.2 }],
 });
 out.push({
-  ...get('crop_duster'), id: 'cable_cabin', name: 'Teleferik kabini', hp: 7, radius: 1.4,
+  ...get('crop_duster'), id: 'cable_cabin', name: 'Teleferik kabini', hp: 7, radius: 1.4, behavior: 'cable', speed: 3.2,
   weapons: [{ at: [0, -0.3], interval: 5, speed: 6.0, damage: 1, pattern: 'fan', shots: 3, spread: 0.36, muzzle: 1.1 }],
 });
 out.push({ ...get('apc'), id: 'logging_truck', name: 'Tomruk kamyonu', radius: 1.4 });
@@ -137,4 +137,5 @@ for (const e of out) {
 // dosyanın biçimi: her düşman tek satır
 writeFileSync(P, '[\n' + all.map((e) => '  ' + JSON.stringify(e)).join(',\n') + '\n]\n');
 console.log('eklendi/güncellendi:', out.map((e) => e.id).join(', '));
+await import('./ates-stilleri.mjs');
 for (const e of out.filter((e) => e.boss)) console.log(e.id, JSON.stringify(e.parts.map((p) => [p.id, p.at])), 'core', JSON.stringify(e.core.at));
