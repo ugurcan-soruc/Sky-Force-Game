@@ -6,6 +6,7 @@ import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
+import type { WarmDraw } from './warmDraw';
 
 /**
  * Sarf malzemesi görselleri: kalkan kabarcığı (player.shieldTimer).
@@ -64,6 +65,11 @@ export class ConsumableFx {
   /** Her kare: kalkan sim durumundan sürülür. (px, py, pz) oyuncu, time = renderer saati. */
   sync(alive: boolean, px: number, py: number, pz: number, shieldTimer: number, time: number, halfSpan: number, halfLen: number): void {
     this.syncShield(alive, px, py, pz, shieldTimer, time, halfSpan, halfLen);
+  }
+
+  /** Perde altı ilk çizim */
+  warm(w: WarmDraw): void {
+    w.open(this.shieldRoot);
   }
 
   /** Menü / oyun dışı: hepsini gizler. */

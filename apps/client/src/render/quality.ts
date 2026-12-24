@@ -115,9 +115,13 @@ const MOBILE_UA = /Android|iPhone|iPad|iPod/i;
 export function detectTier(env: TierEnv): QualityTier {
   const q = new URLSearchParams(env.search ?? '').get('q');
   if (q === 'high' || q === 'mid' || q === 'low') return q;
+  return isMobile(env) ? 'mid' : 'high';
+}
+
+/** dokunmatik/mobil cihaz mı */
+export function isMobile(env: TierEnv = readEnv()): boolean {
   const touch = !!env.coarsePointer && (env.maxTouchPoints ?? 0) > 0;
-  if (touch || MOBILE_UA.test(env.userAgent ?? '')) return 'mid';
-  return 'high';
+  return touch || MOBILE_UA.test(env.userAgent ?? '');
 }
 
 function readEnv(): TierEnv {

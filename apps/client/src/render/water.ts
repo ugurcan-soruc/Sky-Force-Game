@@ -193,7 +193,8 @@ export class Water {
   /** shader'a yüklenen kıyı anahtarı penceresinin ilk indeksi (-1 = henüz yüklenmedi) */
   private profStart = -1;
 
-  update(anchorZ: number, time: number, camPos: Vector3, fogColor: Color3, fogDensity: number): void {
+  /** holdCoast: menüde eski arazi hâlâ ekrandayken (CoastTerrain.swapping) kıyı eskisiyle aynı kalsın */
+  update(anchorZ: number, time: number, camPos: Vector3, fogColor: Color3, fogDensity: number, holdCoast = false): void {
     // Shader en çok 16 kıyı anahtarı alır; uzun haritalarda (35+ anahtar) görünen bölgeyi kapsayan kayan pencere
     // yüklenir: pencere, kameranın gerisinde kalan son anahtardan başlar (ilk anahtardan öncesi sabit kaydırma sayılır).
     const all = terrainKeys();
@@ -210,7 +211,7 @@ export class Water {
       isl.push(i);
       islKey += i.z + ',';
     }
-    if (this.terrainVer !== terrainVersion() || start !== this.profStart || islKey !== this.islKey) {
+    if (!holdCoast && (this.terrainVer !== terrainVersion() || start !== this.profStart || islKey !== this.islKey)) {
       this.terrainVer = terrainVersion();
       this.profStart = start;
       this.islKey = islKey;

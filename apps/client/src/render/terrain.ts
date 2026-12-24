@@ -36,6 +36,8 @@ import {
 } from './groundLayout';
 import { COAST_SINK, seatBase, seatOnGround, shearToSeat, type SeatBase } from './groundSeat';
 import { BRIDGE_ARCH_LEN, PLACEHOLDER_KINDS, buildDecorBase, hex, loadDecorVariants, vertexColorMat, type DecorKind, type DecorVariant } from './models';
+import { TUNE } from './tune';
+import type { WarmDraw } from './warmDraw';
 import { tierSettings } from './quality';
 
 /**
@@ -206,6 +208,9 @@ interface Chunk {
   index: number;
   /** oyunda pişirme adımı: 0 = hazırlık denetimi, 1 = albedo çizimi, 2 = gölge+doku çizimi, 3 = bitiş bekliyor */
   bakeStep: 0 | 1 | 2 | 3;
+  /** adım 1'de çizilmiş albedo şeritleri (TUNE.albedoStrips); toplam ilk şeritte sabitlenir */
+  strip: number;
+  strips: number;
   /** pişirilen orta şerit */
   ground: Mesh;
   /** kenar şeritleri (pişirilmez, düz renk) */
@@ -238,8 +243,12 @@ interface Chunk {
 
 /** oyunda bir karede sahneleme adımlarına ayrılan en fazla süre (ms); en az bir adım her zaman yapılır */
 const STAGE_BUDGET_MS = 3;
-/** oyunda bir karede dokuya pişirilen en çok ağ (çizim çağrısı): hepsi tek karede ~100 çizim, telefonda bir kare kaçırıyordu */
-const BAKE_SLICE = 40;
+/** oyunda bir karede dokuya pişirilen en çok ağ (çizim çağrısı): 40 ağlık dilim telefonda 12-20 ms JS idi, bir kare kaçırıyordu */
+const BAKE_SLICE = 20;
+/** ekranın üst kenarının ötesi (çapadan ileri, birim; uzun telefonda ~64): parça buraya girmeden pişmiş olmalı */
+const BAKE_VISIBLE_DZ = 72;
+/** albedo bittikten sonra gölge, doku dilimleri ve bitiş için ayrılan kare */
+const BAKE_TAIL_FRAMES = 12;
 
 /**
  * Pişirme dokusunun hazırlık denetimi: tam denetim yalnız ön kontrolde (preWarm: isReadyForRendering, aynı karede çizimden
@@ -467,7 +476,7 @@ export class CoastTerrain {
     this.clearKey = key;
     this.clearings = c;
     this.decorCache.clear();
-    this.reset();
+    this.stale = true;
   }
 
   /** Hazır doğa modellerini yükler; yüklenen türler yer tutucuların yerini alır. */
@@ -643,12 +652,39 @@ export class CoastTerrain {
   /** son update'teki orta parça indeksi (ready yalnızca görünür [lastCur-1..lastCur+1] bandını bekler) */
   private lastCur = 0;
 
-  update(anchorZ: number): void {
+  /** son update'in çapası ve kare başına ilerlemesi (albedo şeritlerinin hızı bunlardan) */
+  private anchor = 0;
+  private anchorStep = 0;
+
+  /** yerleşim/harita arazisi değişti: parçalar sonraki update'te yeniden kurulur */
+  private stale = false;
+  /** menüde yumuşak değişim sürüyor: eski parçalar (old) ekranda kalır, yeniler gizli (katman 0) kurulup pişer */
+  swapping = false;
+  private old: Chunk[] = [];
+  /** değişimden sonra kare başına bir tane atılan eski parçalar */
+  private trash: Chunk[] = [];
+  /** değişim bitince chunkListener'a haber verilecek yeni parçalar: indeks → dekor */
+  private late = new Map<number, Record<DecorKind, number[][]>>();
+  private wideOn = false;
+
+  /**
+   * @param soft menü: arazi değiştiyse yenisi karelere bölünerek görünmeden pişer, hepsi bitince tek karede yerine geçer
+   * (telefonda görevden menüye dönüşte tek karede kurulum + pişirme 290-430 ms donduruyordu). Kapalıysa hepsi aynı karede (perde altı).
+   */
+  update(anchorZ: number, soft = false): void {
+    this.anchorStep = Math.max(0, anchorZ - this.anchor);
+    this.anchor = anchorZ;
     // harita arazisi değişti (yeni görev/menü): pişmiş parçalar ve dekor yeniden kurulur
     if (this.terrainVer !== terrainVersion()) {
       this.terrainVer = terrainVersion();
       this.decorCache.clear();
-      this.reset();
+      this.stale = true;
+    }
+    if (this.stale) {
+      // yan uzatması olmayan parça menü kamerasında yarım görünür (görev duraklatmadan bırakıldı): o zaman hepsi aynı karede
+      const shown = this.swapping ? this.old : [...this.chunks.values()].filter((c) => c.baked);
+      if (soft && shown.length && shown.every((c) => c.wide)) this.softReset(shown);
+      else this.reset();
     }
     // sıcak hava balonları: parça kopyası bütün olarak yavaşça sürüklenir ve hafifçe iner-çıkar
     if (this.floaters.size) {
@@ -692,6 +728,13 @@ export class CoastTerrain {
         this.chunks.delete(i);
       }
     }
+    for (const c of this.old.filter((x) => x.index < first)) {
+      this.old.splice(this.old.indexOf(c), 1);
+      this.chunkListener?.onChunkDisposed(c.index);
+      this.trash.push(c);
+    }
+    const dead = this.trash.pop();
+    if (dead) this.disposeChunk(dead, false);
     for (const i of this.decorCache.keys()) if (i < first - 1 || i > last + 2) this.decorCache.delete(i);
     // baştan kurulumda hepsi birden; oyunda bir parça adım adım, kare başına bütçe kadar (takılma olmasın)
     const burst = !this.initialized;
@@ -747,11 +790,36 @@ export class CoastTerrain {
       this.decorMatrices(last + 2);
       if (PERF_ON) perf.section('terrain.decorAhead', performance.now() - tA);
     }
+    if (this.swapping && !this.building && [...this.chunks.values()].every((c) => c.baked && (c.wide || !this.wideOn))) this.swap();
+  }
+
+  /** Yumuşak değişimi başlatır: pişmiş parçalar yenileri hazır olana dek ekranda kalır. */
+  private softReset(keep: Chunk[]): void {
+    this.old = [];
+    for (const c of keep) this.chunks.delete(c.index);
+    this.reset();
+    this.old = keep;
+    this.swapping = true;
+    this.initialized = true;
+  }
+
+  /** Yeni parçalar hazır: aynı karede eskilerin yerine geçer; eskiler sonraki karelerde birer birer atılır. */
+  private swap(): void {
+    this.swapping = false;
+    for (const c of this.old) {
+      this.chunkListener?.onChunkDisposed(c.index);
+      for (const m of [c.ground, ...c.sides, ...c.live, ...(c.wide ? [c.wide] : [])]) m.setEnabled(false);
+    }
+    this.trash.push(...this.old);
+    this.old = [];
+    for (const c of this.chunks.values()) for (const m of [c.ground, ...c.sides, ...c.live, ...(c.wide ? [c.wide] : [])]) m.layerMask = MAIN_LAYER;
+    for (const [i, decor] of this.late) this.chunkListener?.onChunkBuilt(i, decor);
+    this.late.clear();
   }
 
   /** Görünen penceredeki parçalar ([lastCur-1..lastCur+1]) pişti mi; 80-130 birim ilerideki parçalar perdeyi bekletmez */
   get ready(): boolean {
-    if (!this.initialized) return false;
+    if (!this.initialized || this.stale || this.swapping) return false;
     for (let i = this.lastCur - 1; i <= this.lastCur + 1; i++) {
       const c = this.chunks.get(i);
       if (c && !c.baked) return false;
@@ -776,14 +844,20 @@ export class CoastTerrain {
       this.building = null;
     }
     for (const c of this.chunks.values()) this.disposeChunk(c);
+    for (const c of this.old) this.disposeChunk(c);
+    this.old = [];
+    this.stale = false;
+    this.swapping = false;
     this.chunks.clear();
     this.readyOk = new WeakMap();
     // baştan kurulumda görünen tüm parçalar aynı karede kurulur
     this.initialized = false;
   }
 
-  private disposeChunk(c: Chunk): void {
-    this.chunkListener?.onChunkDisposed(c.index);
+  /** @param live false: değişimden kalan eski parça (haberi verildi; dokusu havuzda birikmesin diye atılır) */
+  private disposeChunk(c: Chunk, live = true): void {
+    // dinleyicinin henüz bilmediği yeni parça silinirse aynı indeksteki eskisinin kaydı kalır
+    if (live && !this.late.delete(c.index)) this.chunkListener?.onChunkDisposed(c.index);
     if (this.stagedFor === c) this.stagedFor = null;
     c.stage = null;
     c.decor = null;
@@ -800,7 +874,7 @@ export class CoastTerrain {
     c.tex = null;
     if (t) {
       t.renderList = [];
-      if (this.rttPool.length < RTT_POOL_MAX) this.rttPool.push(t);
+      if (live && this.rttPool.length < RTT_POOL_MAX) this.rttPool.push(t);
       else t.dispose();
     }
   }
@@ -888,6 +962,7 @@ export class CoastTerrain {
    * uzatma kurulur (kare başına en çok bir), kapanınca silinir: oyunda çizim ve bellek yükü yok.
    */
   setWide(on: boolean): void {
+    this.wideOn = on;
     for (const c of this.chunks.values()) {
       if (on && c.baked && !c.wide) {
         c.wide = this.wideMesh(c);
@@ -966,6 +1041,7 @@ export class CoastTerrain {
     m.alphaIndex = 0;
     m.isPickable = false;
     m.freezeWorldMatrix();
+    m.layerMask = this.swapping ? 0 : MAIN_LAYER;
     this.onGroundCreated(m);
     return m;
   }
@@ -994,7 +1070,10 @@ export class CoastTerrain {
       this.groundMesh(`groundL_${index}`, z0, X_MIN, -BAKE_HW, 'side'),
       this.groundMesh(`groundR_${index}`, z0, BAKE_HW, X_MAX, 'side'),
     ];
-    for (const s of sides) s.freezeWorldMatrix();
+    for (const s of sides) {
+      s.freezeWorldMatrix();
+      s.layerMask = this.swapping ? 0 : MAIN_LAYER;
+    }
     ground.freezeWorldMatrix();
     yield;
     const skirts = [
@@ -1066,7 +1145,7 @@ export class CoastTerrain {
           m.makeGeometryUnique();
           m.setEnabled(true);
           m.isVisible = true;
-          m.layerMask = MAIN_LAYER;
+          m.layerMask = this.swapping ? 0 : MAIN_LAYER;
           // Canlı binalar/iskeleler ortak gölge haritasını örneklemez: gölge haritası yalnızca arazi pişirmede kullanılır.
           // (Zemine düşen bina gölgeleri zaten tam detaylı modelden zemine pişmiştir; canlı receiveShadows parça eklenip
           // silindikçe 170 birimlik ışık çerçevesi zıpladığı için ev/iskele yüzeylerinde periyodik kararma-aydınlanma yapıyordu.)
@@ -1094,9 +1173,10 @@ export class CoastTerrain {
     }
     if (PERF_ON) perf.section('terrain.build.live', performance.now() - tLive);
     const tLis = PERF_ON ? performance.now() : 0;
-    this.chunkListener?.onChunkBuilt(index, own);
+    if (this.swapping) this.late.set(index, own);
+    else this.chunkListener?.onChunkBuilt(index, own);
     if (PERF_ON) perf.section('terrain.build.listener', performance.now() - tLis);
-    return { index, ground, sides, skirts, prep, data, decor, shadowOnly, live, crushable, wide: null, tex: null, mat: null, baked: false, stage: null, bakeStep: 0 };
+    return { index, ground, sides, skirts, prep, data, decor, shadowOnly, live, crushable, wide: null, tex: null, mat: null, baked: false, stage: null, bakeStep: 0, strip: 0, strips: 1 };
   }
 
   // ------------------------------------------------------------ pişirme
@@ -1231,7 +1311,7 @@ export class CoastTerrain {
     if (!c.tex) {
       const pooled = this.rttPool.pop();
       if (pooled) {
-        // havuzdan: boyut/ayar/mipmap gözlemcisi hazır; renderList parça kurulurken aşağıda atanır
+        // havuzdan: boyut/ayar hazır; renderList parça kurulurken aşağıda atanır
         pooled.renderList = [];
         c.tex = pooled;
         if (PERF_ON) perf.count('bake.rttReuse');
@@ -1250,11 +1330,8 @@ export class CoastTerrain {
       tex.anisotropicFilteringLevel = 8;
       tex.refreshRate = RenderTargetTexture.REFRESHRATE_RENDER_ONCE;
       tex.clearColor = new Color4(0, 0, 0, 1);
-      // pişirme bitince alt seviyeler (uzaktan bakış) kesin üretilsin
-      tex.onAfterRenderObservable.add(() => {
-        const t = tex.getInternalTexture()!;
-        if (t.generateMipMaps) this.scene.getEngine().generateMipmaps(t);
-      });
+      // alt seviyeleri (mipmap) Babylon hedef çözülürken üretir; onAfterRender'da ayrıca üretilmez: o gözlem hazırlık denetiminde de
+      // çalışıyor, denetlenen her ağ için dokunun tüm seviyelerini yeniden üretip GPU'yu yığıyordu (parça başına 6-20 kez)
       tex.activeCamera = this.bakeCam;
       tex.customIsReadyFunction = bakeMeshReady;
       c.tex = tex;
@@ -1262,21 +1339,30 @@ export class CoastTerrain {
     }
     // adım 1 (oyunda): zemin albedo geçişi ayrı karede çizilir; gölge haritası + pişirme RTT + mipmap sonraki kareye kalır
     if (!burst && c.bakeStep === 1) {
-      const sunDir = this.bakeSun();
-      const lf = this.groundLight();
-      L.sun.direction = sunDir;
-      const D = DECOR_DEFAULTS;
       const tA = PERF_ON ? performance.now() : 0;
-      this.albedo.render(
-        c.data as GroundData,
-        [1 / Math.max(0.2, lf[0]), 1 / Math.max(0.2, lf[1]), 1 / Math.max(0.2, lf[2])],
-        [this.opts.grass / D.grass, this.opts.sand / D.sand, this.opts.pebbles / D.pebbles],
-        BAKE_LIGHT_SCALE,
-        this.grade,
-        this.steppe,
-      );
+      if (c.strip === 0) {
+        c.strips = Math.max(1, TUNE.albedoStrips);
+        const sunDir = this.bakeSun();
+        const lf = this.groundLight();
+        L.sun.direction = sunDir;
+        const D = DECOR_DEFAULTS;
+        this.albedo.render(
+          c.data as GroundData,
+          [1 / Math.max(0.2, lf[0]), 1 / Math.max(0.2, lf[1]), 1 / Math.max(0.2, lf[2])],
+          [this.opts.grass / D.grass, this.opts.sand / D.sand, this.opts.pebbles / D.pebbles],
+          BAKE_LIGHT_SCALE,
+          this.grade,
+          this.steppe,
+          c.strips,
+        );
+      }
+      // kare başına bir şerit; parça ekrana girene kadar kalan kare yetmiyorsa daha çok, ekrandaysa hepsi
+      const frames = (z0 - this.anchor - BAKE_VISIBLE_DZ) / Math.max(1e-3, this.anchorStep) - BAKE_TAIL_FRAMES;
+      const left = c.strips - c.strip;
+      const n = c.strips === 1 ? 0 : this.swapping ? 1 : frames < 1 ? left : Math.ceil(left / frames);
+      for (let i = 0; i < n; i++) this.albedo.strip(c.strip++, c.strips);
       if (PERF_ON) perf.section('bake.albedo', performance.now() - tA);
-      c.bakeStep = 2;
+      if (n === left || c.strips === 1) c.bakeStep = 2;
       return true;
     }
     const tS = PERF_ON ? performance.now() : 0;
@@ -1481,6 +1567,34 @@ export class CoastTerrain {
   /** hedef → hazırlık denetimini geçmiş mesh'ler (reset'te temizlenir: tema/ayar değişince yeniden denetlenir) */
   private readyOk = new WeakMap<RenderTargetTexture, WeakSet<AbstractMesh>>();
 
+  /**
+   * Perde altı ilk çizim: açılıştaki parçalarda olmayabilen çizimler. Yan zemin uzatması (groundWide) köşe saydamlığıyla
+   * ayrı varyanttır; canlı dekor harita ortasında gelebilir (2-7'de türbin, d503).
+   */
+  warm(w: WarmDraw): void {
+    const c = [...this.chunks.values()].find((x) => x.mat);
+    if (!c) return;
+    const m = MeshBuilder.CreateGround('wideWarm', { width: 1, height: 1 }, this.scene);
+    m.setVerticesData('color', new Float32Array(16).fill(1));
+    m.hasVertexAlpha = true;
+    m.material = c.mat;
+    w.show(m);
+    w.after(() => m.dispose());
+    // canlı dekor (ev, iskele, türbin): dokulu ve dokusuz malzemeden birer temsilci
+    const reps = new Map<boolean, Mesh>();
+    for (const k of DECOR_KINDS) if (this.isLive(k)) for (const b of (this.lods[k] ?? this.bases[k]).flat()) reps.set(!!b.material?.getActiveTextures().length, b);
+    for (const b of reps.values()) {
+      const live = b.clone('liveWarm') as Mesh;
+      live.makeGeometryUnique();
+      live.setEnabled(true);
+      live.layerMask = MAIN_LAYER;
+      live.receiveShadows = false;
+      live.thinInstanceSetBuffer('matrix', new Float32Array(w.matrix().asArray()), 16, true);
+      w.show(live);
+      w.after(() => live.dispose());
+    }
+  }
+
   /** Pişmiş dokuyu zemine bağlar, pişirme artıklarını temizler. */
   private finishBake(c: Chunk): void {
     const s = this.scene;
@@ -1504,7 +1618,7 @@ export class CoastTerrain {
     c.mat = mat;
     c.ground.material = mat;
     c.ground.receiveShadows = false;
-    c.ground.layerMask = MAIN_LAYER;
+    c.ground.layerMask = this.swapping ? 0 : MAIN_LAYER;
     this.onGroundCreated(c.ground);
     c.tex!.level = 1 / BAKE_LIGHT_SCALE;
     c.baked = true;

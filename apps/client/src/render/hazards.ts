@@ -198,6 +198,21 @@ export class HazardFx {
     for (let i = 0; i < BEAM_WARM; i++) this.beams.push(this.makeBeam());
   }
 
+  /** Perde altı ilk çizim (WarmDraw) için türün boş duran ilk işareti */
+  warmRoots(blast: boolean, beam: boolean): TransformNode[] {
+    const roots: TransformNode[] = [];
+    const b = blast ? this.blasts[0] : undefined;
+    if (b && !b.h) roots.push(b.root);
+    const r = beam ? this.beams[0] : undefined;
+    if (r && !r.h) {
+      roots.push(r.root);
+      r.warnTex.vScale = r.beamTex.vScale = 2;
+    }
+    // kullanımdaki gibi eşit olmayan ölçek ve döşenmiş doku (ayrı shader varyantları); her kullanımda yeniden yazılır
+    for (const root of roots) for (const m of root.getChildMeshes()) m.scaling.set(2, 2, 1);
+    return roots;
+  }
+
   /** Menü / oyun dışı: tüm işaretleri gizler. */
   clear(): void {
     if (!this.any) return;

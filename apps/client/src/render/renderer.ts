@@ -48,9 +48,11 @@ import { BattleBackdrop } from './battleBackdrop';
 import { ENEMY_OUTLINE_WIDTH, PROP_MAX_STEP, PROP_RATE, applyEnemyPalette, brightenGroundHulls, buildAircraft, buildEnemy, glbHullBeam, infection, loadModelManifest, makeAfterburner, outlineEnemyMeshes, setEnemyLightGain, setEnemyOutlineBiome, setEnemyOutlineColor, setEnemyOutlineWidth, type AircraftModel, type EnemyModel } from './models';
 import { OzCrystals } from './oz';
 import { WARM_WINDOW_AIR, WARM_WINDOW_SLOW, warmCounts, warmOrder } from './warm';
+import { WarmDraw } from './warmDraw';
+import { TUNE } from './tune';
 import { FillGuard, ResolutionGovernor, TIER_SETTINGS, qualityTier, scaleRange, type QualityTier, type TierSettings } from './quality';
 import { seatBase, seatOnGround, seatTilt, type GroundSeat, type SeatBase } from './groundSeat';
-import { CoastTerrain } from './terrain';
+import { BAKE_LAYER, CoastTerrain } from './terrain';
 import { PICKUP_STYLE, createFxTextures, type FxTextures } from './textures';
 import { Water, type WakeSource } from './water';
 import { MAX_WAKES } from './waterShader';
@@ -272,6 +274,8 @@ const BOSS_CHAIN: Record<'mini' | 'final', { dur: number; count: number }> = {
 /** kara boss enkazı: en uzun kalış (sn) ve ekran dışı sayılma eşiği (çapa z'sine göre; sim despawnDz -22'nin biraz üstü) */
 const GROUND_WRECK_MAX = 16;
 const GROUND_WRECK_OFFSCREEN_DZ = -14;
+/** ilk çizim karesi, shader'lar hazır değilse en çok bu kadar kare ertelenir */
+const WARM_TRIES = 40;
 /** boss ölümü boyunca sürekli sarsıntı seviyesi (addShake tavanı 1.2) */
 const BOSS_SHAKE: Record<'mini' | 'final', number> = { mini: 0.3, final: 0.4 };
 const FOAM = new Color3(0.85, 0.95, 1);
@@ -371,9 +375,18 @@ export class Renderer {
   private fillGuard: FillGuard | null = null;
   private gpuLow = false;
 
-  /** Bu haritanın düşman ısındırması sürüyor mu (kuyruk ya da derleme) */
+  /** haritanın ilk çizimleri (WarmDraw) perde altında yapılmayı bekliyor; tries: shader'ı hazır olmayan kare sayısı */
+  private warmDue = false;
+  private warmTries = 0;
+  /** kuyrukta her türün ilk kopyasından sonra kalan ek kopya sayısı: kuyruk buna inince her tür çizilebilir */
+  private warmExtra = 0;
+  /** ilk çizim karesinin GPU'da bittiği an (perde o zamana dek açılmaz) */
+  private warmFence: WebGLSync | null = null;
+  private warmWorld: World | null = null;
+
+  /** Bu haritanın ısındırması sürüyor mu (kuyruk, derleme ya da ilk çizim) */
   get warmPending(): boolean {
-    return this.warmQ.length > 0 || this.warmCompiling > 0;
+    return this.warmQ.length > 0 || this.warmCompiling > 0 || this.warmDue || !this.warmDrawn();
   }
   private sinking: Sinking[] = [];
   private detachedParts: DetachedPartView[] = [];
@@ -1087,49 +1100,53 @@ export class Renderer {
   /** MAM-L lazer işaretleme / MURAD AESA kilidi başladı: işaretler updateMarks'ta `dur` boyunca (ya da abilityMarks boşalana dek) çizilir. */
   private onAbilityMark(ev: Extract<WorldEvent, { type: 'abilityMark' }>): void {
     this.markT = this.markDur = ev.dur;
-    if (!this.markFx) {
-      const s = this.scene;
-      const mat = (name: string, c: Color3, a: number): StandardMaterial => {
-        const m = new StandardMaterial(name, s);
-        m.diffuseColor = Color3.Black();
-        m.specularColor = Color3.Black();
-        m.emissiveColor = c;
-        m.disableLighting = true;
-        m.backFaceCulling = false;
-        m.fogEnabled = false;
-        m.alpha = a;
-        return m;
-      };
-      const laserMat = mat('abilLaserMat', LASER_RED, 0.85);
-      const reticleMat = mat('abilReticleMat', LASER_RED, 0.9);
-      const lockMat = mat('abilLockMat', RADAR_GREEN, 0.9);
-      const prep = (m: Mesh, material: StandardMaterial): Mesh => {
-        m.material = material;
-        m.isPickable = false;
-        m.isVisible = false;
-        m.alwaysSelectAsActiveMesh = true;
-        return m;
-      };
-      const lasers: Mesh[] = [];
-      const reticles: Mesh[] = [];
-      const locks: Mesh[] = [];
-      for (let i = 0; i < MARK_POOL; i++) {
-        // ışın: +z boyunca 0..1 (konum = çıkış noktası, lookAt hedefe, scaling.z = boy)
-        const l = MeshBuilder.CreateCylinder(`abilLaser${i}`, { height: 1, diameter: 0.07, tessellation: 6 }, s);
-        l.rotation.x = Math.PI / 2;
-        l.position.z = 0.5;
-        l.bakeCurrentTransformIntoVertices();
-        lasers.push(prep(l, laserMat));
-        reticles.push(prep(MeshBuilder.CreateTorus(`abilReticle${i}`, { diameter: 1, thickness: 0.07, tessellation: 20 }, s), reticleMat));
-        // 4 dilimli simit: köşeleri eksenlerde duran kilit karosu
-        locks.push(prep(MeshBuilder.CreateTorus(`abilLock${i}`, { diameter: 1, thickness: 0.08, tessellation: 4 }, s), lockMat));
-      }
-      this.markFx = { lasers, reticles, locks, laserMat, reticleMat, lockMat };
-    }
+    this.ensureMarkFx();
     for (const uid of ev.uids) {
       const v = this.views.get(uid);
       if (v) this.fx.ring(this.tmpP.set(v.x, v.y, v.z), Math.max(2, v.radius * 2.6), ev.kind === 'laser' ? LASER_RED : RADAR_GREEN, 0.35);
     }
+  }
+
+  /** İşaret havuzu (ilk işarette ya da görev perdesi altında kurulur) */
+  private ensureMarkFx(): void {
+    if (this.markFx) return;
+    const s = this.scene;
+    const mat = (name: string, c: Color3, a: number): StandardMaterial => {
+      const m = new StandardMaterial(name, s);
+      m.diffuseColor = Color3.Black();
+      m.specularColor = Color3.Black();
+      m.emissiveColor = c;
+      m.disableLighting = true;
+      m.backFaceCulling = false;
+      m.fogEnabled = false;
+      m.alpha = a;
+      return m;
+    };
+    const laserMat = mat('abilLaserMat', LASER_RED, 0.85);
+    const reticleMat = mat('abilReticleMat', LASER_RED, 0.9);
+    const lockMat = mat('abilLockMat', RADAR_GREEN, 0.9);
+    const prep = (m: Mesh, material: StandardMaterial): Mesh => {
+      m.material = material;
+      m.isPickable = false;
+      m.isVisible = false;
+      m.alwaysSelectAsActiveMesh = true;
+      return m;
+    };
+    const lasers: Mesh[] = [];
+    const reticles: Mesh[] = [];
+    const locks: Mesh[] = [];
+    for (let i = 0; i < MARK_POOL; i++) {
+      // ışın: +z boyunca 0..1 (konum = çıkış noktası, lookAt hedefe, scaling.z = boy)
+      const l = MeshBuilder.CreateCylinder(`abilLaser${i}`, { height: 1, diameter: 0.07, tessellation: 6 }, s);
+      l.rotation.x = Math.PI / 2;
+      l.position.z = 0.5;
+      l.bakeCurrentTransformIntoVertices();
+      lasers.push(prep(l, laserMat));
+      reticles.push(prep(MeshBuilder.CreateTorus(`abilReticle${i}`, { diameter: 1, thickness: 0.07, tessellation: 20 }, s), reticleMat));
+      // 4 dilimli simit: köşeleri eksenlerde duran kilit karosu
+      locks.push(prep(MeshBuilder.CreateTorus(`abilLock${i}`, { diameter: 1, thickness: 0.08, tessellation: 4 }, s), lockMat));
+    }
+    this.markFx = { lasers, reticles, locks, laserMat, reticleMat, lockMat };
   }
 
   /** İşaretler: lazerde oyuncudan hedefe kırmızı ışın + nabız atan nişangâh, radarda daralarak oturan yeşil kilit karosu. */
@@ -1394,6 +1411,8 @@ export class Renderer {
   sync(world: World, dt: number): void {
     if (this.warmMap !== world.map) {
       this.warmMap = world.map;
+      this.warmDue = TUNE.warmDraw;
+      this.warmTries = 0;
       for (const h of this.warmHeld) this.release(h);
       this.warmHeld = [];
       const src = JSON.stringify(world.map);
@@ -1405,13 +1424,18 @@ export class Renderer {
       this.warmQ = [];
       // kuyruk sondan tüketilir: en geç gereken tür başa yazılır, ilk doğan tür en son itilir (önce ısınır)
       const order = warmOrder(world.map.spawns, need.keys()).reverse();
+      // her türün ilk kopyası ek kopyalardan önce kurulur: perde altındaki ilk çizim hepsini görsün
+      const firsts: EnemyDef[] = [];
       for (const id of order) {
         const d = ENEMIES.find((x) => x.id === id);
         const n = need.get(id) ?? 0;
         // havuzdakiler önce geri alınır (acquire), eksik kalan kadar yeni kopya kurulur
-        if (d && n > (this.pools.get(id)?.length ?? 0)) for (let i = 0; i < n; i++) this.warmQ.push(d);
+        if (d && n > (this.pools.get(id)?.length ?? 0)) for (let i = 0; i < n; i++) (i ? this.warmQ : firsts).push(d);
       }
+      this.warmExtra = this.warmQ.length;
+      this.warmQ.push(...firsts);
     }
+    if (this.warmDue) this.warmWorld = world;
     const tW0 = performance.now();
     for (let wd = this.warmQ.pop(); wd; wd = this.warmBudgetMs > 0 && performance.now() - tW0 < this.warmBudgetMs ? this.warmQ.pop() : undefined) {
       const tW = PERF_ON ? performance.now() : 0;
@@ -2841,6 +2865,80 @@ export class Renderer {
     }
   }
 
+  /** ilk çizim karesi GPU'da bitti mi (sürücü derlemesi ana iş parçacığını bekletmez, perde erken açılırsa takılma oyuna sarkar) */
+  private warmDrawn(): boolean {
+    if (!this.warmFence) return true;
+    const gl = this.engine._gl as WebGL2RenderingContext;
+    if (gl.getSyncParameter(this.warmFence, gl.SYNC_STATUS) !== gl.SIGNALED) return false;
+    gl.deleteSync(this.warmFence);
+    this.warmFence = null;
+    return true;
+  }
+
+  /**
+   * Görev perdesi altında (warmBudgetMs > 0) haritanın efekt, düşman ve boss çizimlerini bir kareliğine açar; çağıran
+   * sahneyi çizip kapatır. Haritada kullanılmayan (tehlike alanı, onarım bölgesi, hedef işareti) açılmaz.
+   */
+  private openWarmDraw(): WarmDraw | null {
+    const w = this.warmWorld;
+    if (!this.warmDue || !w || this.warmBudgetMs <= 0 || this.warmQ.length > this.warmExtra || this.warmCompiling || !this.terrain.ready) return null;
+    const warm = new WarmDraw(this.playerPos.clone());
+    const src = JSON.stringify(w.map);
+    const defs = ENEMIES.filter((d) => src.includes(`"${d.id}"`));
+    for (const d of defs) {
+      const v = this.warmHeld.find((h) => h.kind === d.id) ?? this.pools.get(d.id)?.[0];
+      if (!v) continue;
+      for (const m of v.model.root.getChildMeshes(false)) m.renderOverlay = true;
+      warm.open(v.model.root);
+      warm.show(v.shadow);
+      warm.after(() => {
+        for (const m of v.model.root.getChildMeshes(false)) m.renderOverlay = false;
+      });
+    }
+    const arms = JSON.stringify(defs);
+    for (const r of this.hazardFx.warmRoots(/"(blast|mine)"/.test(arms), arms.includes('"beam"'))) warm.open(r);
+    this.consumableFx.warm(warm);
+    this.terrain.warm(warm);
+    if (w.missionTargets.size) {
+      const mk = this.buildMarker(1);
+      warm.open(mk);
+      warm.after(() => mk.dispose());
+    }
+    if (w.map.zones?.length) {
+      const z = this.makeZone({ id: -1 } as Zone);
+      warm.open(z.root);
+      warm.after(() => z.root.dispose());
+    }
+    this.ensureMarkFx();
+    const slot = this.pickupFree[0];
+    if (slot) {
+      const mats = this.pickupMats.weapon;
+      slot.badge.material = mats.badge;
+      slot.ring.material = mats.ring;
+      slot.glow.material = mats.glow;
+    }
+    // geri kalan açık ağlar: gizli havuzlar (halka, namlu ışığı, mermi, Öz, güçlendirme, boss ve lazer/radar işareti) ve ekran
+    // dışındakiler (yan zemin, canlı dekor); havuzdan (adı yalnız sayıyla ayrılanlardan) birer örnek yeter
+    const seen = new Set<string>();
+    const first = (name: string): boolean => {
+      const n = seen.size;
+      return seen.add(name.replace(/\d+/g, '')).size > n;
+    };
+    for (const m of this.scene.meshes) {
+      // düşman gölgeleri yukarıda tür başına bir kez açıldı
+      if (!m.isEnabled() || m.layerMask === BAKE_LAYER || m.name.startsWith('shadow_')) continue;
+      if (first(m.name)) warm.show(m);
+    }
+    for (const p of this.scene.particleSystems) if (first(p.name)) warm.emit(p);
+    if (!warm.ready() && ++this.warmTries < WARM_TRIES) {
+      warm.close();
+      return null;
+    }
+    this.warmDue = false;
+    this.warmWorld = null;
+    return warm;
+  }
+
   private release(v: EnemyView): void {
     this.dropTrails(v);
     v.model.root.setEnabled(false);
@@ -3048,14 +3146,14 @@ export class Renderer {
       this.sunLight.intensity = this.sky.sunIntensity;
       this.hemiLight.intensity = this.sky.hemiIntensity;
     }
-    this.terrain.update(this.anchorZ);
+    this.terrain.update(this.anchorZ, this.camMode !== 'game');
     this.sunLight.intensity = sunI;
     this.hemiLight.intensity = hemiI;
     if (PERF_ON) tf = perfLap('frame.terrain', tf);
     this.water.setWide(this.camMode === 'menu');
     // menüden oyuna geçerken kamera hâlâ eğik: uzatma geçiş bitene kadar kalır
     this.terrain.setWide(this.camMode === 'menu' || (this.camMode === 'game' && this.blend < 1));
-    this.water.update(this.anchorZ, this.time, this.camera.position, FOG, 0);
+    this.water.update(this.anchorZ, this.time, this.camera.position, FOG, 0, this.terrain.swapping);
     if (PERF_ON) tf = perfLap('frame.water', tf);
     this.clouds.update(this.anchorZ, devFlags.clouds * this.sky.cloudDensity, dt, this.occ, this.occN);
     if (PERF_ON) tf = perfLap('frame.clouds', tf);
@@ -3563,7 +3661,13 @@ export class Renderer {
         this.applyDprCap();
       }
     }
+    const warm = this.openWarmDraw();
     this.scene.render();
+    if (warm) {
+      warm.close();
+      const gl = this.engine._gl as WebGL2RenderingContext;
+      this.warmFence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    }
   }
 
   async showInspector(): Promise<void> {
