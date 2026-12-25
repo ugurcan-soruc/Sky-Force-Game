@@ -30,7 +30,14 @@ docs/hikaye/_kaynaklar/
 docs/hikaye/gokpence/refs/
 docs/hikaye/touchstones/
 
-# ---- sesler git'e girmez (Pixabay lisansı: dosyalar tek başına dağıtılamaz). Yoksa oyun sentez seslerle, müziksiz açılır.
+# ---- sesler git'e girmez (Pixabay lisansı: dosyalar tek başına dağıtılamaz); mühimmat sesleri CC0 ya da kendi üretimimiz, girer. Yoksa oyun sentez seslerle, müziksiz açılır.
 apps/client/assets/audio/**/*.mp3
+!apps/client/assets/audio/sound_effects/roket-ates-*.mp3
+!apps/client/assets/audio/sound_effects/fuze-*.mp3
+!apps/client/assets/audio/sound_effects/bomba-birak.mp3
+!apps/client/assets/audio/sound_effects/top-*.mp3
+!apps/client/assets/audio/sound_effects/dusman-*.mp3
+!apps/client/assets/audio/sound_effects/isin.mp3
+!apps/client/assets/audio/sound_effects/mayin-birak.mp3
 apps/client/assets/audio/**/*.ogg
 apps/client/assets/audio/**/*.wav

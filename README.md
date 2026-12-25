@@ -67,7 +67,7 @@ Modeller, dokular ve sesler **lisans nedeniyle git'e konmaz**: Fab ve Sketchfab 
 | `assets/raw/` | Ham modeller ve doku paketleri (indirilen/üretilen orijinaller) |
 | `apps/client/public/models/**/*.glb` | Oyunun kullandığı küçültülmüş modeller |
 | `apps/client/public/textures/ground/` | Zemin dokuları |
-| `apps/client/assets/audio/**/*.mp3, .ogg, .wav` | Müzikler ve ses efektleri |
+| `apps/client/assets/audio/**/*.mp3, .ogg, .wav` | Müzikler ve ses efektleri (mühimmat sesleri hariç: onlar git'te) |
 | `assets/referance_images/` | Model üretimi için referans resimler |
 
 Git'te yalnızca **tarifler** var:

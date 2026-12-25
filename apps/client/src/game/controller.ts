@@ -1,5 +1,5 @@
 import { AIRCRAFT, K2_SPLASH_R, CHAPTERS, TIERS, TIER_NAMES, allMedalsWon, CONSUMABLE_KINDS, CONSUMABLE_NAMES, SHIELD_DURATION, MAPS, OVERDRIVE_DURATION, PIERCE_DURATION, POWER_DURATION, MAGNET_DURATION, SIM_DT, World, aircraftById, applyRunRewards, SCORING, botInput, buyUpgrade as purchaseUpgrade, enemyById, enemyScale, isMapUnlocked, isTierCleared, isTierUnlocked, mapById, markCleared, setTerrain, storyFor, unlockAircraft, unlockBlocker, upgradesUnlocked, HANGAR_TUTORIAL, EndlessRun, type MapDef, type ConsumableKind, type PickupKind, type RunResult, type StoryLine, type Tier, type UpgradeKey, type WorldEvent } from '@gokpence/shared';
-import { sfx, type BoomSize, type Volumes } from '../audio/sfx';
+import { enemySound, sfx, type BoomSize, type Volumes } from '../audio/sfx';
 import { RESULT_MUSIC_DELAY } from '../audio/tuning';
 import { DEV_AVAILABLE, devBus, devFlags, devUpgradeLevels, gameSpeed, isUnlockAll, type DevCommand } from '../dev/dev';
 import { Input, SHIP_HIT_PX, bindWebViewPause } from '../input/input';
@@ -1219,7 +1219,9 @@ export class Controller {
     while (this.acc >= SIM_DT && steps < 8 && !(this.run && w.result?.cleared)) {
       const input = withInput ? (this.perfTour ? botInput(w) : this.input.frame()) : { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
       if (!w.finished) {
+        const wingCd = w.player.wingCd;
         w.step(input);
+        this.weaponSounds(w, wingCd);
       } else {
         // bittikten sonra da sahne akmaya devam eder; yarım kalan fıçı tonosu ve overdrive tamamlanır
         w.scroll += 6 * SIM_DT;
@@ -1389,18 +1391,29 @@ export class Controller {
     return Math.max(-1, Math.min(1, x / field.halfW)) * 0.7;
   }
 
+  /**
+   * Olayı olmayan silah sesleri: kanat topu (atınca bekleme sayacı yeniden dolar) ve uyarısı bitip bu adımda etkinleşen ışın / yer
+   * patlaması. Sim adımına bağlı: duraklatınca bekler, boss ölür ya da etap değişirse tehlikeyle birlikte ses de düşer.
+   */
+  private weaponSounds(w: World, wingCdBefore: number): void {
+    if (w.player.wingCd > wingCdBefore) sfx.wingGun(this.pan(w.player.x));
+    for (const h of w.hazards) if (h.onAt === w.frame && (h.kind === 'beam' || !h.mine)) sfx.enemyShot(h.kind === 'beam' ? 'enemyBeam' : 'enemyCannon', this.pan(h.x));
+  }
+
   /** Olay → ses + hit-stop eşlemesi (renderer.handleEvents'ten bağımsız). */
   private feedback(w: World, ev: WorldEvent): void {
     switch (ev.type) {
       case 'fire':
-        sfx.playerShot(this.pan(w.player.x));
+        sfx.playerShot(this.pan(w.player.x), ev.abil);
         break;
       case 'hit':
         sfx.enemyHit(this.pan(ev.x));
         break;
-      case 'enemyFire':
-        sfx.enemyShot(this.pan(ev.wx));
+      case 'enemyFire': {
+        const s = enemySound(w.enemies.find((e) => e.uid === ev.uid)?.def, ev.weapon);
+        if (s) sfx.enemyShot(s, this.pan(ev.wx));
         break;
+      }
       case 'oz': {
         // art arda toplamada perde yükselir; ses katmanı zaten ~12/sn ile sınırlar
         const now = performance.now() / 1000;

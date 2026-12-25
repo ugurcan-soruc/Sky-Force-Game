@@ -27,8 +27,10 @@ Sahne yönergeleri (`*çay bardağını bırakıyor*`) okunmaz; sayıma girmedi.
 Önsöz ve ara anlatımlar (düzyazı) için iki yol: seslendirmesiz bırakmak ya da tek bir **anlatıcı** sesi. Öneri: şimdilik seslendirmesiz, kararı Bölge 1 bitince ver.
 
 ### 1.2 Efektler
+Mühimmat ve düşman silahı sesleri dosyadan çalar (eşleme `sfx.ts`, düzeyler `tuning.ts`, lisans `ASSETS_LICENSES.md`).
+
 Bugün `apps/client/src/audio/sfx.ts` sekiz efekti WebAudio ile sentezliyor: oyuncu atışı, düşman vuruşu, düşman atışı, patlama (3 boy), oyuncu hasarı, boss uyarısı, Öz toplama, boss ölümü. Eksikler:
-- **Oyun içi:** kamikaze dron vızıltısı ve dalış ıslığı, roket türleri (MAM-C/T/L), bomba düşüşü ve infazı, fıçı tonosu "vuuş"u, mermi savuşturma, pickup (silah, overdrive, can), overdrive döngüsü, kalkan/dokunulmazlık, uçak motoru döngüsü (uçak başına), kurtarma helikopteri rotoru, gemi/tank/uçaksavar ateşi, düşük can alarmı.
+- **Oyun içi:** kamikaze dron vızıltısı ve dalış ıslığı, bomba düşüşü ve infazı, fıçı tonosu "vuuş"u, mermi savuşturma, pickup (silah, overdrive, can), overdrive döngüsü, kalkan/dokunulmazlık, uçak motoru döngüsü (uçak başına), kurtarma helikopteri rotoru, düşük can alarmı.
 - **Telsiz:** açılış "kşşt" (squelch), kapanış tıkı, hafif statik.
 - **Arayüz:** düğme, geri, kaydırma, kilitli düğme, yazı makinesi tıkırtısı (hikâye ekranı), madalya, seviye atlama, Öz sayacı, satın alma/geliştirme takma, uçak açma.
 - **Ortam:** hangar (yağmur, lamba vızıltısı, uzak alet sesleri), kıyı rüzgârı, deniz, sis, fırtına; Öz kristallerinin uğultusu (camlı dolap).

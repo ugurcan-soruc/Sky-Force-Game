@@ -1,5 +1,11 @@
 # Değişiklikler
 
+## Mühimmat sesleri (2026-12-25)
+
+- Ana roket, füzeler, ağır füze, bomba bırakma, kanat topu ve her düşman silahı türü kendi sesiyle çalar; tabanca ve roketatar sesi yalnız dosya yüklenmezse yedektir.
+- Yeni roket öncekinin kuyruğunu kısar. Işın ve yer patlamasının sesi uyarı bitince çalar.
+- Bu 17 dosya git'e girer (CC0 kayıt ya da kendi üretimimiz); öbür sesler dışarıda kalır.
+
 ## Sonsuz mod (2026-12-24)
 
 - **Sonsuz mod:** ana menüdeki SONSUZ MOD düğmesinden açılır, baştan açıktır; seçili uçak ve Hangar geliştirmeleriyle oynanır. Her etap bir haritanın son ~1 dakikası ve son boss'udur; boss düşünce perde altında yeni haritaya geçilir. Can, güçlendirmeler, zincir ve skor taşınır.

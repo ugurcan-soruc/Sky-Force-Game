@@ -11,6 +11,7 @@
  * - Simülasyona dokunmaz; yalnız istemci tarafı geri bildirimdir.
  */
 
+import { weaponShotKind, type AbilityMunition, type EnemyDef, type EnemyShotKind } from '@gokpence/shared';
 import { SAMPLE_URLS, type Playlist, type SampleName } from './bank';
 import { Music } from './music';
 import { DEFAULT_VOLUMES, PAUSE_MUSIC, TUNE, type Tune, type TuneKey } from './tuning';
@@ -35,6 +36,17 @@ const MIN_GAP = {
   hit: 0.05,
   clang: 0.08,
   enemyShot: 0.09,
+  rocket: 0.07,
+  missile: 0.12,
+  heavyMissile: 0.25,
+  bombDrop: 0.1,
+  wingGun: 0.1,
+  enemyMg: 0.12,
+  enemyCannon: 0.15,
+  enemyMissile: 0.15,
+  enemyFlak: 0.12,
+  enemyBeam: 0.3,
+  enemyMine: 0.2,
   boom: 0.04,
   bigBoom: 0.12,
   hurt: 0.15,
@@ -49,6 +61,36 @@ const MIN_GAP = {
 
 type Kind = keyof typeof MIN_GAP;
 export type BoomSize = 0 | 1 | 2;
+
+/** yeni ana roket çalınca bir önceki roketin düzeyi bu orana kısılır (seri ateş uğultuya dönmesin); son atış tam söner */
+const ROCKET_TAIL = 0.3;
+
+/** oyuncu mühimmatı → ses; mühimmatı belirtilmeyen atış ana rokettir */
+const MUNITION_SOUND = {
+  mam_l: 'missile',
+  gokdogan: 'missile',
+  iha122: 'heavyMissile',
+  iha300: 'heavyMissile',
+  teber: 'bombDrop',
+  tolun: 'bombDrop',
+} as const satisfies Record<AbilityMunition, Kind>;
+
+const ENEMY_SHOT_SOUND = {
+  tracer: 'enemyMg',
+  shell: 'enemyCannon',
+  missile: 'enemyMissile',
+  flak: 'enemyFlak',
+} as const satisfies Record<EnemyShotKind, Kind>;
+
+export type EnemySound = (typeof ENEMY_SHOT_SOUND)[EnemyShotKind] | 'enemyBeam' | 'enemyMine';
+
+/** Düşman silahının atış sesi. Işın ve yer patlaması atışta (uyarı başlarken) susar: sesleri etkin olunca çalar (null). */
+export function enemySound(def: Pick<EnemyDef, 'fire' | 'weapons'> | undefined, weapon: number): EnemySound | null {
+  const w = def?.weapons?.[weapon];
+  if (!w) return ENEMY_SHOT_SOUND[def?.fire?.shot ?? 'shell'];
+  if (w.pattern === 'beam' || w.pattern === 'blast') return null;
+  return w.pattern === 'mine' ? 'enemyMine' : ENEMY_SHOT_SOUND[weaponShotKind(w)];
+}
 
 interface PlayOpts {
   vol?: number;
@@ -75,6 +117,10 @@ class Sfx {
   private buffers: Partial<Record<SampleName, AudioBuffer>> = {};
   private voices = 0;
   private last: Partial<Record<Kind, number>> = {};
+  /** çeşitli seslerde sıradaki dosya */
+  private turn: Partial<Record<Kind, number>> = {};
+  /** son çalan ana roket (kuyruğu yeni rokette kısılır) */
+  private rocket: { gain: AudioParam; release: () => void } | null = null;
   private muted = false;
   private vol: Volumes = { ...DEFAULT_VOL };
   /** müzik / efekt kanalı sessiz (ana ses sessizliği = muted) */
@@ -272,12 +318,18 @@ class Sfx {
   // ------------------------------------------------------------ olaylar
 
   /** pan: -1..1 (sol..sağ) */
-  playerShot(pan = 0): void {
+  playerShot(pan = 0, abil?: AbilityMunition): void {
+    const key = abil ? MUNITION_SOUND[abil] : 'rocket';
+    if (this.fx(key, key, { pan, rate: jitter(key === 'heavyMissile' || key === 'bombDrop' ? 0.03 : 0.04) })) return;
     if (!this.fx('shot', 'playerShot', { pan, rate: 0.93 + Math.random() * 0.14 }))
       this.voice('shot', 0.09, pan, (t, out) => [
         this.osc('triangle', 720, 330, t, 0.06, out),
         this.noise(t, 0.03, 'highpass', 3500, 3500, 0.7, out, 0.25),
       ]);
+  }
+
+  wingGun(pan = 0): void {
+    this.fx('wingGun', 'wingGun', { pan, rate: jitter(0.04) });
   }
 
   click(): void {
@@ -297,7 +349,8 @@ class Sfx {
     this.fx('clang', 'deflect', { pan, rate: 0.9 + Math.random() * 0.3 });
   }
 
-  enemyShot(pan = 0): void {
+  enemyShot(key: EnemySound, pan = 0): void {
+    if (this.fx(key, key, { pan, rate: jitter(0.08) })) return;
     if (!this.fx('enemyShot', 'enemyShot', { pan, rate: 0.9 + Math.random() * 0.2 }))
       this.voice('enemyShot', 0.16, pan, (t, out) => [
         this.osc('sine', 150, 70, t, 0.13, out, 0.8),
@@ -439,16 +492,18 @@ class Sfx {
   /** TUNE kaydını çalar; rate TUNE'daki hızla çarpılır. */
   private fx(kind: Kind, key: TuneKey, o: { pan?: number; rate?: number; delay?: number } = {}): boolean {
     const t: Tune = TUNE[key];
-    return this.sample(kind, t.sample, { vol: t.vol, offset: t.offset, dur: t.dur, rate: (t.rate ?? 1) * (o.rate ?? 1), pan: o.pan, delay: o.delay });
+    return this.sample(kind, t.also ? [t.sample, ...t.also] : [t.sample], { vol: t.vol, offset: t.offset, dur: t.dur, rate: (t.rate ?? 1) * (o.rate ?? 1), pan: o.pan, delay: o.delay });
   }
 
   // ------------------------------------------------------------ örnek çalma
 
-  /** Bir örneği çalar; dosya yüklenmemişse false (çağıran sentez yedeğine düşebilir). */
-  private sample(kind: Kind, name: SampleName, o: PlayOpts = {}): boolean {
+  /** Bir örneği çalar (birden çok ad verilirse yüklü olanlar sırayla); dosya yüklenmemişse false (çağıran sentez yedeğine düşebilir). */
+  private sample(kind: Kind, names: SampleName[], o: PlayOpts = {}): boolean {
     const ctx = this.ctx;
     const bus = this.sfxBus;
-    const buf = this.buffers[name];
+    const bufs = names.flatMap((n) => this.buffers[n] ?? []);
+    const turn = this.turn[kind] ?? 0;
+    const buf = bufs[turn % bufs.length];
     if (!ctx || !bus || !buf) return false;
     if (this.muted || ctx.state !== 'running') return true;
     if (this.voices >= MAX_VOICES) return true;
@@ -458,12 +513,24 @@ class Sfx {
       if (prev !== undefined && t - prev < MIN_GAP[kind]) return true;
       this.last[kind] = t;
     }
+    this.turn[kind] = turn + 1;
     const src = ctx.createBufferSource();
     src.buffer = buf;
     src.playbackRate.value = o.rate ?? 1;
     const g = ctx.createGain();
     const vol = o.vol ?? 1;
     g.gain.setValueAtTime(vol, t);
+    let counted = true;
+    const release = () => {
+      if (counted) this.voices--;
+      counted = false;
+    };
+    if (kind === 'rocket') {
+      // kısılan kuyruk ses sınırından düşer: seri ateşte 9 kuyruk birikip patlama ve uyarıları susturuyordu
+      this.rocket?.gain.setTargetAtTime(vol * ROCKET_TAIL, t, 0.05);
+      this.rocket?.release();
+      this.rocket = { gain: g.gain, release };
+    }
     const offset = o.offset ?? 0;
     const full = (buf.duration - offset) / (o.rate ?? 1);
     if (o.dur !== undefined && o.dur < full) {
@@ -484,7 +551,7 @@ class Sfx {
     if (o.dur !== undefined && o.dur < full) src.stop(t + o.dur + 0.02);
     this.voices++;
     src.onended = () => {
-      this.voices--;
+      release();
       g.disconnect();
       if (tail !== g) tail.disconnect();
     };
@@ -591,6 +658,11 @@ class Sfx {
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     return g;
   }
+}
+
+/** rastgele perde: 1 ± r */
+function jitter(r: number): number {
+  return 1 - r + Math.random() * 2 * r;
 }
 
 function clamp01(v: number): number {

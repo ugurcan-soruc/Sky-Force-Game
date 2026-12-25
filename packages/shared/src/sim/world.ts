@@ -1155,8 +1155,8 @@ export type WorldEvent =
   | { type: 'oz'; value: number; x: number; y: number; z: number }
   /** lostPower: hasar geçici güçlenmeden bir kademe götürdü (tempSalvo ya da tempRateBoost); cause/by/weapon: hasar kaynağı (yalnız kayıt; by = kaynak düşmanın uid'i, weapon = silah indeksi) */
   | { type: 'playerHit'; dmg: number; lostPower: boolean; cause: 'bullet' | 'ram' | 'contact' | 'hazard'; by?: number; weapon?: number }
-  /** offs: bu atışta mühimmat çıkan istasyonların x ofsetleri (uçak merkezine göre); styles: aynı sırada istasyon stili */
-  | { type: 'fire'; offs: number[]; styles: PlayerMunitionStyle[] }
+  /** offs: bu atışta mühimmat çıkan istasyonların x ofsetleri (uçak merkezine göre); styles: aynı sırada istasyon stili; abil: yetenek ya da takipçi füze mühimmatı (yoksa ana roket) */
+  | { type: 'fire'; offs: number[]; styles: PlayerMunitionStyle[]; abil?: AbilityMunition }
   /** x, z: geminin merkezi; wx, wz: namlunun dünya konumu; weapon: silah indeksi (eski `fire` için 0); uid: ateşleyen düşman */
   | { type: 'enemyFire'; uid?: number; x: number; z: number; wx: number; wz: number; weapon: number; part?: number }
   | { type: 'bombDrop'; id: number }
@@ -1984,7 +1984,7 @@ export class World {
         const tgt = boss ?? this.abilNormals().sort((a, b) => b.hp - a.hp)[0];
         if (tgt) {
           this.launchAbil('teber', 0, TEBER_SPEED, 'glide', tgt, boss ? GOKDOGAN_BVR_BOSS * boss.maxHp : 0).bay = true;
-          this.events.push({ type: 'fire', offs: [0], styles: ['glide'] });
+          this.events.push({ type: 'fire', offs: [0], styles: ['glide'], abil: 'teber' });
         }
         break;
       }
@@ -2002,7 +2002,7 @@ export class World {
     const hp = this.stats.hardpoints;
     const offs = tg.map((_, i) => (i % 2 === 0 ? -1 : 1) * hp[(i >> 1) % hp.length]!);
     const bs = tg.map((e, i) => this.launchAbil(abil, offs[i]!, speed, style, e, shares[i] ?? 0));
-    this.events.push({ type: 'fire', offs, styles: offs.map(() => style) });
+    this.events.push({ type: 'fire', offs, styles: offs.map(() => style), abil });
     return bs;
   }
 
@@ -2454,7 +2454,7 @@ export class World {
         ...(p.pierceTimer > 0 ? { pierce: [] } : {}),
       });
     }
-    this.events.push({ type: 'fire', offs, styles: ['missile', 'missile'] });
+    this.events.push({ type: 'fire', offs, styles: ['missile', 'missile'], abil: 'mam_l' });
   }
 
   private updateBombs(dt: number): void {

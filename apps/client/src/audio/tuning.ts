@@ -4,6 +4,7 @@ import type { SampleName } from './bank';
  * SES AYARLARI: elle denemek için tek yer. Kaydet, oyun kendini yeniler (sesler ilk tıklamada yüklenir).
  *
  *   sample  hangi dosya (dosya eşlemesi bank.ts → SAMPLE_MATCH)
+ *   also    aynı sesin öbür çeşitleri; sample ile sırayla çalarlar
  *   vol     ses düzeyi: 1 = dosyanın kendi düzeyi; 2 = iki kat, 0.5 = yarısı (1'in üstü serbest)
  *   offset  dosyanın kaçıncı saniyesinden başlasın (başı sessiz dosyalar için)
  *   dur     en fazla kaç sn çalsın, sonunda yumuşakça söner (boş = dosyanın sonuna kadar)
@@ -13,8 +14,19 @@ import type { SampleName } from './bank';
  */
 export const TUNE = {
   // ---- atışlar ve isabet
-  playerShot: { sample: 'playerShot', vol: 0.95 }, // saniyede birkaç kez çalar
-  enemyShot: { sample: 'enemyShot', vol: 0.7 },
+  rocket: { sample: 'rocket1', also: ['rocket2', 'rocket3'], vol: 0.85 }, // ana roket: saniyede birkaç kez çalar
+  missile: { sample: 'missile1', also: ['missile2'], vol: 0.7 }, // MAM-L, GÖKDOĞAN, takipçi füze
+  heavyMissile: { sample: 'heavyMissile', vol: 0.75 }, // İHA-122, İHA-300
+  bombDrop: { sample: 'bombDrop', vol: 0.7 }, // TEBER, TOLUN-P
+  wingGun: { sample: 'wingGun1', also: ['wingGun2', 'wingGun3'], vol: 0.4 }, // kanat topu
+  enemyMg: { sample: 'enemyMg1', also: ['enemyMg2'], vol: 0.5 },
+  enemyCannon: { sample: 'enemyCannon', vol: 0.5 }, // top mermisi ve yer patlaması (blast)
+  enemyMissile: { sample: 'enemyMissile', vol: 0.5 },
+  enemyFlak: { sample: 'enemyFlak', vol: 0.5 },
+  enemyBeam: { sample: 'enemyBeam', vol: 0.5 },
+  enemyMine: { sample: 'enemyMine', vol: 0.5 },
+  playerShot: { sample: 'playerShot', vol: 0.95 }, // yedek: mühimmat sesi yüklenmediyse
+  enemyShot: { sample: 'enemyShot', vol: 0.7 }, // yedek: düşman silahının sesi yüklenmediyse
   hitA: { sample: 'hitA', vol: 0.8 }, // isabet sesleri dönüşümlü çalar
   hitB: { sample: 'hitB', vol: 0.9 },
   deflect: { sample: 'clang', vol: 1.1 }, // mermi sekmesi
@@ -70,6 +82,7 @@ export const RESULT_MUSIC_DELAY = 3.5;
 
 export interface Tune {
   sample: SampleName;
+  also?: SampleName[];
   vol: number;
   offset?: number;
   dur?: number;

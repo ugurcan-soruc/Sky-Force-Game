@@ -1,6 +1,6 @@
 /**
  * Ses dosyaları: apps/client/assets/audio altındaki mp3'ler derlemede paketlenir (adresleri hash'li).
- * Dosyalar git'te yok (lisans); klasör boşsa listeler boş döner, oyun sentez seslerle ve müziksiz çalışır.
+ * Mühimmat sesleri dışındaki dosyalar git'te yok (lisans); klasör boşsa listeler boş döner, oyun sentez seslerle ve müziksiz çalışır.
  *
  * - music/main_menu, music/ingame: klasöre atılan her parça otomatik olarak çalma listesine girer.
  * - sound_effects: dosya adındaki ayırt edici parçayla (SAMPLE_MATCH) bulunur; Pixabay'in yazar/numara ekleri önemli değil.
@@ -52,6 +52,23 @@ const SAMPLE_MATCH = {
   heliArrive: 'helicopter-2',
   playerShot: 'gun-shot',
   enemyShot: 'rocket-launcher',
+  rocket1: '/roket-ates-1',
+  rocket2: '/roket-ates-2',
+  rocket3: '/roket-ates-3',
+  missile1: '/fuze-ates-1',
+  missile2: '/fuze-ates-2',
+  heavyMissile: '/fuze-agir',
+  bombDrop: '/bomba-birak',
+  wingGun1: '/top-1',
+  wingGun2: '/top-2',
+  wingGun3: '/top-3',
+  enemyMg1: '/dusman-makineli-1',
+  enemyMg2: '/dusman-makineli-2',
+  enemyCannon: '/dusman-top',
+  enemyMissile: '/dusman-fuze',
+  enemyFlak: '/dusman-ucaksavar',
+  enemyBeam: '/isin',
+  enemyMine: '/mayin-birak',
   click: 'sci-fi-sfx-8',
 } as const;
 
