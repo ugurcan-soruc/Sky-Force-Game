@@ -1,6 +1,6 @@
-import { AIRCRAFT, type PickupKind } from '@gokpence/shared';
+import { AIRCRAFT } from '@gokpence/shared';
 import { describe, expect, it } from 'vitest';
-import { abilityIntro, abilityReady, basicCards, pickupCard, shieldCard, tierCard } from '../src/game/tutorial';
+import { abilityIntro, abilityReady, basicCards, shieldCard, tierCard } from '../src/game/tutorial';
 
 const all = (cards: { text: string; keys?: string[] }[]) => cards.map((c) => `${c.text} ${(c.keys ?? []).join(' ')}`).join(' ');
 
@@ -21,9 +21,7 @@ describe('eğitim kartları', () => {
     for (const [i, a] of AIRCRAFT.entries()) expect(texts[i], a.id).not.toContain(`${a.ability.desc}.`);
   });
 
-  it('her güçlendirme anlatılır; uyarı kartı yalnız Zor ve Kâbus içindir', () => {
-    const kinds: PickupKind[] = ['weapon', 'overdrive', 'heal', 'power', 'pierce', 'magnet', 'shield'];
-    for (const k of kinds) expect(pickupCard(k, null).text.length).toBeGreaterThan(20);
+  it('uyarı kartı yalnız Zor ve Kâbus içindir', () => {
     expect(tierCard('normal')).toBeNull();
     expect(tierCard('hard')?.title).toBe('ZOR');
     expect(tierCard('nightmare')?.title).toBe('KÂBUS');

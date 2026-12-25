@@ -64,15 +64,6 @@
       ]
     },
     {
-      "on": "section:Onarım",
-      "lines": [
-        {
-          "who": "usta",
-          "text": "İnin çocuklar, ikiz helikopterden önce gövdeyi mutlaka toplayın."
-        }
-      ]
-    },
-    {
       "on": "bossAppear",
       "enemy": "heavy_lifter",
       "lines": [

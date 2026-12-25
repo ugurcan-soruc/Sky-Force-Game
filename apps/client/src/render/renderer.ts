@@ -8,7 +8,7 @@ import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
 import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator';
 import { PERF_ON, perf } from '../perf/perf';
-import { makeSilhouetteShadow } from './silhouette';
+import { liftToCamera, makeSilhouetteShadow } from './silhouette';
 import { ColorCurves } from '@babylonjs/core/Materials/colorCurves';
 import { Effect } from '@babylonjs/core/Materials/effect';
 import { ImageProcessingConfiguration } from '@babylonjs/core/Materials/imageProcessingConfiguration';
@@ -297,8 +297,8 @@ const BOSS_FLASH_GAP = 0.18;
 const AIR_SHADOW_ALPHA = 0.3;
 /** oyuncu gölgesi biraz daha koyu: ağaç gölgelerinin arasında kaybolmasın */
 const PLAYER_SHADOW_ALPHA = 0.7;
-/** uçan birimin gölgesi zeminin bu kadar üstünde durur (ağaç tepeleri gölgeyi kesmesin) */
-const AIR_SHADOW_LIFT = 1.4;
+/** uçak gölgesi kameraya doğru bu kadar kaldırılır: düz ağın engebede toprağa giren kısmı kayboluyordu (1-1..1-5 ölçümü) */
+const AIR_SHADOW_LIFT = 2.5;
 /** teleferik halatı: kabin kökünün üstündeki yükseklik (askı kıskacı), kalınlık ve ekranın iki yanına taşan boy (birim) */
 const ROPE_UP = 1.55;
 const ROPE_D = 0.13;
@@ -3152,27 +3152,16 @@ export class Renderer {
     shadow.isVisible = true;
     // güneş yönünde yere düşen gölge: irtifa arttıkça uçaktan uzaklaşır
     const t = (air ? y : lift) / -SUN_DIR.y;
-    let gx = x + SUN_DIR.x * t;
-    let gz = z + SUN_DIR.z * t;
-    let gy = Math.max(0.02, coastHeight(gx, gz) + 0.05);
-    if (air) {
-      // gölge düz bir levha: kapladığı alandaki tümsek ve ağaç tepeleri kesmesin diye en yüksek noktanın üstüne serilir
-      const b = shadow.getBoundingInfo().boundingBox.maximum;
-      const rx = b.x * 0.8;
-      const rz = b.z * 0.8;
-      gy = Math.max(gy, coastHeight(gx - rx, gz), coastHeight(gx + rx, gz), coastHeight(gx, gz - rz), coastHeight(gx, gz + rz)) + AIR_SHADOW_LIFT;
-      gy = Math.min(gy, Math.max(0.02, y - 1));
-      // yükselen gölge güneş ışını boyunca uçağa yaklaşır
-      const k = (y - gy) / -SUN_DIR.y;
-      gx = x + SUN_DIR.x * k;
-      gz = z + SUN_DIR.z * k;
-    }
+    const gx = x + SUN_DIR.x * t;
+    const gz = z + SUN_DIR.z * t;
+    const gy = Math.max(0.02, coastHeight(gx, gz) + 0.05);
     shadow.position.set(gx, gy, gz);
     const sil = shadow.name.startsWith('shadow_');
     // siluet gölge gerçek boyutta kalır (hafif küçülür); leke gölge irtifayla belirgin küçülür
     const k = (sil ? Math.max(0.85, 1 - (y - gy) * 0.015) : Math.max(0.55, 1 - (y - gy) * 0.045)) * mul;
     shadow.scaling.set(k, k, k);
     if (sil) shadow.rotation.y = yaw;
+    if (air) liftToCamera(shadow, this.camera.position, AIR_SHADOW_LIFT);
   }
 
   private frame(dt: number): void {

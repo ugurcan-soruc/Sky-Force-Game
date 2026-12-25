@@ -195,7 +195,8 @@ const PLANE_SPINE = 'M0,-12 L0,6';
 
 export function WorldMap({ c, tier, canFly }: { c: Controller; tier: Tier; canFly: boolean }) {
   const { nodes, regions, lands, height } = LAYOUT;
-  const cleared = store.profile.cleared;
+  // seçili kademede tamamlananlar: işaretler, rota ve uçağın yeri moda göre değişir
+  const cleared = store.profile.tierCleared[tier];
   const medals = store.profile.medals[tier] ?? {};
   const best = store.profile.bestScore[tier] ?? {};
   const state = (n: Node) => {
@@ -212,6 +213,13 @@ export function WorldMap({ c, tier, canFly }: { c: Controller; tier: Tier; canFl
   }, [tier, cleared.length]);
   const [sel, setSel] = useState<string>(current.id);
   const selNode = nodes.find((n) => n.id === sel) ?? current;
+  // kademe değişince uçak o kademedeki sıradaki göreve gider
+  const lastTier = useRef(tier);
+  useLayoutEffect(() => {
+    if (lastTier.current === tier) return;
+    lastTier.current = tier;
+    setSel(current.id);
+  }, [tier, current]);
   const scroller = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
 

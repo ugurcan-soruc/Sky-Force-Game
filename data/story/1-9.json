@@ -41,19 +41,6 @@
       ]
     },
     {
-      "on": "section:Onarım noktası",
-      "lines": [
-        {
-          "who": "koca",
-          "text": "Burası tersanenin onarım rampası komutanım. Hasarlıysanız girin, gövde çabuk toparlanır. Yalnız sağındaki vinçte uçaksavar var, dikkat!"
-        },
-        {
-          "who": "caylak",
-          "text": "Koca abi, bu rampa gemiler için yapılmış değil mi? Uçak sığar mı?"
-        }
-      ]
-    },
-    {
       "on": "section:Tersane merkezi",
       "lines": [
         {

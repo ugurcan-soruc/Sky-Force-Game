@@ -130,8 +130,16 @@ describe('Öz kristalleri', () => {
   });
 
   it('geliştirme fiyatları pahalı uçakta artar', () => {
-    expect(AIRCRAFT.map((a) => a.upgradeSetCost)).toEqual([9750, 11475, 27000, 40500]);
-    for (const a of AIRCRAFT) expect(upgradeCost('munition', 1, a.id), a.id).toBe(Math.round((3000 * a.upgradeSetCost!) / 34900 / 10) * 10);
+    expect(AIRCRAFT.map((a) => a.upgradeSetCost)).toEqual([34500, 11475, 27000, 40500]);
+    const tb2 = aircraftById('tb2');
+    expect(Object.values(tb2.upgradeCosts!).flat().reduce((a, b) => a + b, 0)).toBe(tb2.upgradeSetCost);
+    // kullanıcı: ilk üç görevin ~3000 Öz'ü 2 hız + 1 roket + 1 ek ya da 1 hız + 2 roket + 1 ek alsın
+    const c = (key: 'fireRate' | 'damage' | 'hull' | 'magnet', lv: number) => upgradeCost(key, lv, 'tb2')!;
+    for (const s of [c('fireRate', 0) + c('fireRate', 1) + c('damage', 0) + c('hull', 0), c('fireRate', 0) + c('damage', 0) + c('damage', 1) + c('magnet', 0)]) {
+      expect(s).toBeGreaterThanOrEqual(2700);
+      expect(s).toBeLessThanOrEqual(3100);
+    }
+    for (const a of AIRCRAFT) if (!a.upgradeCosts) expect(upgradeCost('munition', 1, a.id), a.id).toBe(Math.round((3000 * a.upgradeSetCost!) / 34900 / 10) * 10);
   });
 
   it('tam görev Öz kazandırır ve sonuçla tutarlı', () => {

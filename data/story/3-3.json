@@ -68,15 +68,6 @@
       ]
     },
     {
-      "on": "section:Onarım",
-      "lines": [
-        {
-          "who": "usta",
-          "text": "İnin, motoru serinletin. Bataryanın ana kalesi hemen ileride."
-        }
-      ]
-    },
-    {
       "on": "bossAppear",
       "enemy": "howitzer_base",
       "lines": [

@@ -40,7 +40,8 @@ const ihlal = (liste) => {
 };
 
 let toplam = 0;
-for (const c of [1, 2, 3, 4])
+// Bölüm 1-3 yerleşimi game-v2 kaydırmasıyla 5 sn sınırını sağlar (tools/balans/bosluk-doldur.mjs); oraya dalga eklenmez
+for (const c of [4])
   for (let i = 1; i <= 10; i++) {
     const P = `${ROOT}/data/maps/${c}-${i}.json`;
     const metin = readFileSync(P, 'utf8');

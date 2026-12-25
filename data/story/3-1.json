@@ -68,15 +68,6 @@
       ]
     },
     {
-      "on": "section:Onarım",
-      "lines": [
-        {
-          "who": "usta",
-          "text": "Konun çocuklar. Bozkırın güneşi insanı farkında olmadan yorar."
-        }
-      ]
-    },
-    {
       "on": "bossAppear",
       "enemy": "heavy_lifter",
       "lines": [

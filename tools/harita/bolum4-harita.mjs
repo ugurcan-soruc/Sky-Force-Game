@@ -359,3 +359,5 @@ function golUstu() {
 function bossName(b) {
   return { tunnel_borer: 'Tünel Delici', water_bomber: 'Su Bombacısı', feller: 'Orman Biçeri', cable_station: 'Teleferik İstasyonu', dam_keeper: 'Baraj Bekçisi' }[b];
 }
+// Üretimden sonra 5 sn boş ekran sınırı için dalgaları yeniden dağıt (packages/shared/test/enemy_gap.test.ts):
+console.log('Şimdi çalıştır: node tools/balans/bosluk-doldur.mjs --maps 4-1,4-2,4-3,4-4,4-5,4-6,4-7,4-8,4-9,4-10');

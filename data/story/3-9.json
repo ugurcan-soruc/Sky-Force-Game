@@ -55,15 +55,6 @@
       ]
     },
     {
-      "on": "section:Onarım",
-      "lines": [
-        {
-          "who": "usta",
-          "text": "İnin çocuklar. Kırlangıç acımaz, gövdenizi sağlam tutun."
-        }
-      ]
-    },
-    {
       "on": "bossAppear",
       "enemy": "ace_fighter",
       "lines": [

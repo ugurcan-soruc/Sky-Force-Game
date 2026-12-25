@@ -12,7 +12,19 @@ describe('kademe çarpanları', () => {
     expect(tierScale('nightmare')).toMatchObject({ hp: 2, bossHp: 1.5, fireInterval: 0.68, bulletSpeed: 1.3, damage: 2, extraShots: 2, extraBullets: 9, reinforce: 0.6, density: 1.5 });
   });
   it('düşman hareketi kademeyle sertleşir: dron daha keskin döner, jet daha geç kıvrılır, salvo artar', () => {
-    const [n, h, k] = TIERS.map(tierScale) as [TierScale, TierScale, TierScale];
+    const [n, h, k] = TIERS.map((t) => tierScale(t)) as [TierScale, TierScale, TierScale];
+    // Bölüm 1: Zor, genel Kâbus'tan; Kâbus, Zor'dan sert
+    const [, h1, k1] = TIERS.map((t) => tierScale(t, 1)) as [TierScale, TierScale, TierScale];
+    for (const [a, b] of [[k, h1], [h1, k1]] as const) {
+      // Bölüm 1'de düşman canı ayrıca tuning.unitHp (1,5) ile çarpılır
+      expect(b.hp * 1.5).toBeGreaterThan(a.hp * (a === k ? 1 : 1.5));
+      expect(b.bossHp).toBeGreaterThan(a.bossHp);
+      expect(b.damage).toBeGreaterThan(a.damage);
+      expect(b.bulletSpeed).toBeGreaterThan(a.bulletSpeed);
+      expect(b.fireInterval).toBeLessThan(a.fireInterval);
+      expect(b.density).toBeGreaterThan(a.density);
+    }
+    expect(tierScale('hard', 2)).toEqual(h);
     for (const [a, b] of [[n, h], [h, k]] as const) {
       expect(b.droneTurn).toBeGreaterThan(a.droneTurn);
       expect(b.jetExitAt).toBeLessThan(a.jetExitAt);

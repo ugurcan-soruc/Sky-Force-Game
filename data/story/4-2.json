@@ -86,15 +86,6 @@
       ]
     },
     {
-      "on": "section:Onarım",
-      "lines": [
-        {
-          "who": "usta",
-          "text": "İnin, soluklanın. Kanat altını iyi kontrol edin; kül her yere dolar."
-        }
-      ]
-    },
-    {
       "on": "bossAppear",
       "lines": [
         {

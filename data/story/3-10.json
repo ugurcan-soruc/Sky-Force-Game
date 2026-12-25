@@ -64,15 +64,6 @@
       ]
     },
     {
-      "on": "section:Onarım",
-      "lines": [
-        {
-          "who": "usta",
-          "text": "İnin, nefes alın, gövdeyi tamir edin. Yürüyen Kale hemen önünüzde."
-        }
-      ]
-    },
-    {
       "on": "bossAppear",
       "enemy": "walker_fortress",
       "lines": [

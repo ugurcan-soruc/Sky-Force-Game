@@ -136,12 +136,10 @@ describe('Bölüm 1: onarım noktaları', () => {
         expect(z.dd, `${id} kıyıdan uzaklık`).toBeGreaterThanOrEqual(ZONE_RADIUS + 2.9);
         expect(z.blocked, `${id} yapı üstünde`).toBe(false);
       }
-      // her bölgeyi duyuran bir kesit var: bölgeden önceki (en geç 30 birim) son kesidin adı ya da ipucu onarımı söyler.
-      // Hikâye telsizi kesit adlarına bağlı olduğundan eski sivil kesitlerinin adı korunur, ipucu onarıma çevrilir.
+      // her bölgeden önce (en geç 30 birim) bir kesit var; yazısı oyunda çıkmaz (controller.ts)
       for (const z of zones) {
         const sec = [...(m.sections ?? [])].reverse().find((s) => s.at <= z.at)!;
         expect(z.at - sec.at, `${id} @${z.at} kesit uzaklığı`).toBeLessThanOrEqual(30);
-        expect(/onarım/i.test(`${sec.name} ${sec.hint ?? ''}`), `${id} @${z.at} kesit (${sec.name}: ${sec.hint})`).toBe(true);
       }
     });
   }

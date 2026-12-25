@@ -449,6 +449,13 @@
   ],
   "spawns": [
     {
+      "at": 11,
+      "enemy": "old_fighter",
+      "pattern": "line",
+      "count": 2,
+      "x": 3
+    },
+    {
       "at": 14,
       "enemy": "leaf_drone",
       "pattern": "v",
@@ -456,13 +463,6 @@
       "width": 10,
       "x": -5,
       "drop": "weapon"
-    },
-    {
-      "at": 24,
-      "enemy": "old_fighter",
-      "pattern": "line",
-      "count": 2,
-      "x": 3
     },
     {
       "at": 30,
@@ -528,7 +528,7 @@
     {
       "at": 122,
       "enemy": "leaf_drone",
-      "pattern": "v",
+      "pattern": "stagger",
       "count": 5,
       "width": 10,
       "x": 3
@@ -541,9 +541,9 @@
       "x": 0
     },
     {
-      "at": 140,
+      "at": 136,
       "enemy": "leaf_drone",
-      "pattern": "stagger",
+      "pattern": "v",
       "count": 5,
       "width": 10,
       "x": 3
@@ -831,26 +831,11 @@
       "x": 3
     },
     {
-      "at": 426,
-      "enemy": "leaf_drone",
-      "pattern": "snake",
-      "count": 5,
-      "width": 10,
-      "x": -5
-    },
-    {
       "at": 436,
       "enemy": "logging_truck",
       "pattern": "land",
       "count": 1,
       "x": 4
-    },
-    {
-      "at": 446,
-      "enemy": "old_fighter",
-      "pattern": "line",
-      "count": 3,
-      "x": -5
     },
     {
       "at": 450,
@@ -869,11 +854,18 @@
     },
     {
       "at": 466,
+      "enemy": "old_fighter",
+      "pattern": "line",
+      "count": 3,
+      "x": -5
+    },
+    {
+      "at": 484,
       "enemy": "leaf_drone",
-      "pattern": "stagger",
+      "pattern": "snake",
       "count": 5,
       "width": 10,
-      "x": 0
+      "x": -5
     },
     {
       "at": 486,
@@ -900,20 +892,12 @@
       "tier": "hard"
     },
     {
-      "at": 506,
+      "at": 512,
       "enemy": "leaf_drone",
       "pattern": "line",
       "count": 4,
       "width": 10,
       "x": 3
-    },
-    {
-      "at": 526,
-      "enemy": "leaf_drone",
-      "pattern": "snake",
-      "count": 4,
-      "width": 10,
-      "x": 5
     },
     {
       "at": 530,
@@ -928,6 +912,14 @@
       "pattern": "land",
       "count": 1,
       "x": -4
+    },
+    {
+      "at": 538,
+      "enemy": "leaf_drone",
+      "pattern": "snake",
+      "count": 4,
+      "width": 10,
+      "x": 5
     },
     {
       "at": 546,
@@ -971,13 +963,12 @@
       "tier": "hard"
     },
     {
-      "at": 606,
+      "at": 589,
       "enemy": "leaf_drone",
-      "pattern": "line",
+      "pattern": "stagger",
       "count": 5,
       "width": 10,
-      "x": 5,
-      "drop": "heal"
+      "x": 0
     },
     {
       "at": 610,
@@ -993,6 +984,15 @@
       "pattern": "land",
       "count": 1,
       "x": 4
+    },
+    {
+      "at": 620,
+      "enemy": "leaf_drone",
+      "pattern": "line",
+      "count": 5,
+      "width": 10,
+      "x": 5,
+      "drop": "heal"
     },
     {
       "at": 636,
@@ -1051,6 +1051,14 @@
       "tier": "hard"
     },
     {
+      "at": 687,
+      "enemy": "leaf_drone",
+      "pattern": "line",
+      "count": 5,
+      "width": 10,
+      "x": 3
+    },
+    {
       "at": 690,
       "enemy": "tunnel_gun",
       "pattern": "land",
@@ -1063,14 +1071,6 @@
       "pattern": "land",
       "count": 1,
       "x": 4
-    },
-    {
-      "at": 706,
-      "enemy": "leaf_drone",
-      "pattern": "line",
-      "count": 5,
-      "width": 10,
-      "x": 3
     },
     {
       "at": 716,
@@ -1105,7 +1105,7 @@
       "tier": "nightmare"
     },
     {
-      "at": 746,
+      "at": 745,
       "enemy": "old_fighter",
       "pattern": "line",
       "count": 2,
@@ -1120,7 +1120,7 @@
       "tier": "hard"
     },
     {
-      "at": 766,
+      "at": 762,
       "enemy": "leaf_drone",
       "pattern": "stagger",
       "count": 4,
@@ -1142,7 +1142,7 @@
       "x": 4
     },
     {
-      "at": 786,
+      "at": 790,
       "enemy": "old_fighter",
       "pattern": "pair",
       "count": 2,
@@ -1285,7 +1285,7 @@
       "at": 966,
       "enemy": "leaf_drone",
       "pattern": "stagger",
-      "count": 5,
+      "count": 2,
       "width": 10,
       "x": -3
     },
@@ -1321,6 +1321,13 @@
       "x": 4
     },
     {
+      "at": 1012,
+      "enemy": "fire_plane",
+      "pattern": "line",
+      "count": 2,
+      "x": 0
+    },
+    {
       "at": 1022,
       "enemy": "leaf_drone",
       "pattern": "line",
@@ -1331,14 +1338,15 @@
       "tier": "hard"
     },
     {
-      "at": 1023,
-      "enemy": "fire_plane",
-      "pattern": "line",
-      "count": 2,
-      "x": 0
+      "at": 1030,
+      "enemy": "leaf_drone",
+      "pattern": "stagger",
+      "count": 3,
+      "width": 10,
+      "x": -3
     },
     {
-      "at": 1050,
+      "at": 1051,
       "enemy": "leaf_drone",
       "pattern": "snake",
       "count": 4,

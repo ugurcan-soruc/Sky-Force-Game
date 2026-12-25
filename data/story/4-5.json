@@ -64,15 +64,6 @@
       ]
     },
     {
-      "on": "section:Onarım",
-      "lines": [
-        {
-          "who": "usta",
-          "text": "İnin çocuklar, Ece'yi beklemeye alın. Tünel kıpırdıyor, yamaç sallanıyor."
-        }
-      ]
-    },
-    {
       "on": "bossAppear",
       "lines": [
         {

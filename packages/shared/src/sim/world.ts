@@ -1,6 +1,6 @@
 import { aircraftById, ECONOMY, enemyById, SCORING } from '../data';
 import { ozPerScore } from '../economy';
-import { aircraftScale, applyAircraft, applyTier, tierScale, tierSpawns, type TierScale } from '../difficulty';
+import { aircraftScale, applyAircraft, applyTier, scaledCount, tierScale, tierSpawns, TIERS, type TierScale } from '../difficulty';
 import type { Tier } from '../profile';
 import { stageTotal } from '../scoring';
 import { evaluateMissions, missionTargetIds, type MissionResult, type MissionStats } from '../missions';
@@ -218,6 +218,10 @@ const BOSS_APPROACH_GAIN = 1.2;
 const BOSS_APPROACH_MIN = 0.8;
 /** farklı doğum olaylarının boss'ları arasında: önceki boss öldükten sonra sıradaki boss'un doğması için nefes payı (sn) */
 const BOSS_SPAWN_GAP = 2.5;
+/** boss eskortu (MapDef.escort): savaş başlayınca ilk grubun süresi (sn); kademeye göre (Normal, Zor, Kâbus) aralık çarpanı ve sahnedeki sıradan düşman tavanı */
+const ESCORT_FIRST = 6;
+const ESCORT_PACE = [1, 0.8, 0.62];
+const ESCORT_ALIVE = [4, 6, 9];
 /**
  * Kara ve deniz hedefleri asıl doğumlarından bu kadar (birim) önce, AYNI dünya konumuna yerleştirilir: doğum çizgisi
  * (spawnDz) uzun ekranlarda (9:20 telefon: üst kenar ~64) ekranın içinde kaldığı için binalar/gemiler birden beliriyordu.
@@ -849,6 +853,8 @@ export interface Enemy {
   vxf?: number;
   /** doğduğu SpawnEvent grubunun numarası (garantili düşürme için) */
   group?: number;
+  /** boss savaşı eskortu: ölünce puan, Öz ve görev sayacı vermez (boss'u uzatarak kazanç toplanmasın) */
+  escort?: true;
   /**
    * boss parçaları (def.parts ile aynı sırada; yalnız parçalı boss'ta). `hp` boss'un toplam canının (Enemy.hp) parçasıdır:
    * Enemy.hp = Σ canlı parça canı + çekirdek canı
@@ -1235,6 +1241,8 @@ export interface WorldOptions {
   tier?: Tier;
   /** uçağın özel yeteneği yerine bu yetenek (test/geliştirici; ör. eski yetenekleri denemek) */
   ability?: string;
+  /** rastgele kutu düşürmelerinin tohumu: istemci her oynayışta yenisini verir; yoksa haritanın sabit dizisi (testler, ölçüm) */
+  dropSeed?: number;
 }
 
 /**
@@ -1420,6 +1428,8 @@ export class World {
   private readonly bossRng: Rng;
   /** sarf drop zarları için ayrı üreteç: ana akışın rastgele dizisini değiştirmez */
   private readonly consRng: Rng;
+  /** rastgele pickup zarları; `dropSeed` yoksa ana akış (rng) */
+  private readonly dropRng: Rng;
   /** bu koşuda düşen sarf pickup sayısı (uid için) */
   private consDrops = 0;
   /** boss evre düşüşü zarları için ayrı üreteç: ana akışın rastgele dizisini değiştirmez */
@@ -1477,10 +1487,11 @@ export class World {
 
   constructor(map: MapDef, aircraftId: string, readonly opts: WorldOptions = {}) {
     const tier = opts.tier ?? 'normal';
-    this.tier = tierScale(tier);
-    this.tuning = applyAircraft(applyTier(resolveTuning(map), tier), aircraftId, tier);
+    this.tier = tierScale(tier, map.chapter);
+    this.escortRank = TIERS.indexOf(tier);
+    this.tuning = applyAircraft(applyTier(resolveTuning(map), tier, map.chapter), aircraftId, tier);
     // kademenin grupları ve sürü kalabalığı (görev sayaçları da bu sayılarla kurulur)
-    map = { ...map, spawns: tierSpawns(map.spawns, this.tuning.density, tier) };
+    map = { ...map, spawns: tierSpawns(map.spawns, this.tuning.density, tier, map.chapter) };
     this.map = map;
     let fi = -1;
     map.spawns.forEach((s, i) => {
@@ -1497,8 +1508,10 @@ export class World {
     this.rng = new Rng(map.seed);
     this.ozRng = new Rng((map.seed ^ 0x5a17) >>> 0);
     this.bossRng = new Rng((map.seed ^ 0xb055) >>> 0);
-    this.consRng = new Rng((map.seed ^ 0xc0a5) >>> 0);
-    this.phaseRng = new Rng((map.seed ^ 0x9a5e) >>> 0);
+    const drops = (opts.dropSeed ?? map.seed) >>> 0;
+    this.dropRng = opts.dropSeed === undefined ? this.rng : new Rng(drops);
+    this.consRng = new Rng((drops ^ 0xc0a5) >>> 0);
+    this.phaseRng = new Rng((drops ^ 0x9a5e) >>> 0);
     this.abilRng = new Rng((map.seed ^ 0xab17) >>> 0);
     this.caps = { ...this.baseCombat.caps };
     this.origin = opts.origin ?? 0;
@@ -2532,12 +2545,39 @@ export class World {
     if (this.bossAlive()) this.bossRest = BOSS_SPAWN_GAP;
     else this.bossRest = Math.max(0, this.bossRest - dt);
     if (this.pendingBoss.length > 0 && !this.bossAlive()) {
+      // ekranın altından çıkmış düşman boss'u bekletmez (despawnDz'ye kadar ~2 sn boş ekran oluyordu)
+      this.enemies = this.enemies.filter((e) => e.def.boss !== undefined || e.z + Math.max(e.def.radius, hullHalfLen(e.def)) > this.scroll + screenEdgeDz(-1, e.y));
       if (this.ordinaryAlive()) {
         this.bossClearT += dt;
         if (this.bossClearT >= BOSS_CLEAR_TIMEOUT) this.enemies = this.enemies.filter((e) => e.def.boss !== undefined); // sessizce: kill sayılmaz
       } else this.bossClearT = 0;
       if (this.bossRest <= 0 && !this.ordinaryAlive()) this.spawnGroup(this.pendingBoss.shift()!);
     } else this.bossClearT = 0;
+    this.stepEscort(dt);
+  }
+
+  /** eskort: sıradaki gruba kalan süre, grup sırası ve kademe sırası (0 = Normal) */
+  private escortCd = ESCORT_FIRST;
+  private escortN = 0;
+  private escortRank = 0;
+
+  /** Boss savaşırken haritanın `escort` grupları sırayla gelir. Sahnede yeterince düşman varsa bekler; boss girişinde ve boss yokken durur. */
+  private stepEscort(dt: number): void {
+    const esc = this.map.escort;
+    if (!esc?.groups.length) return;
+    if (!this.enemies.some((e) => e.def.boss !== undefined && e.hp > 0 && e.bossState === 'hold' && !((e.introT ?? 0) > 0))) {
+      if (!this.bossAlive()) this.escortCd = ESCORT_FIRST;
+      return;
+    }
+    this.escortCd -= dt;
+    if (this.escortCd > 0) return;
+    if (this.enemies.reduce((n, e) => n + (e.def.boss === undefined && e.hp > 0 ? 1 : 0), 0) >= ESCORT_ALIVE[this.escortRank]!) return;
+    this.escortCd = esc.every * ESCORT_PACE[this.escortRank]!;
+    const g = esc.groups[this.escortN % esc.groups.length]!;
+    // her tur karşı yandan
+    const flip = Math.floor(this.escortN++ / esc.groups.length) % 2 === 1 ? -1 : 1;
+    const ev: SpawnEvent = { ...g, at: this.distance, escort: true, ...(g.x ? { x: g.x * flip } : {}) };
+    this.spawnGroup({ ...ev, count: scaledCount(ev, this.tuning.density) }, false);
   }
 
   private bossAlive(): boolean {
@@ -2788,12 +2828,14 @@ export class World {
         // boss'lar (hava/kara dahil) oyuncuya dönüktür: silah ofseti pruva açısıyla döner; boss olmayanda yaw yok (ofset ham)
         yaw: def.behavior === 'boat' || def.boss ? BOAT_YAW_DOWN : undefined,
         group: ev.drop ? group : undefined,
+        escort: ev.escort,
         parts: def.parts?.map((pd) => ({ hp: pd.hp * this.tuning.hp * this.bossHp(def), maxHp: pd.hp * this.tuning.hp * this.bossHp(def), alive: true })),
         core: def.parts ? false : undefined,
       });
+      born.push(i);
+      if (ev.escort) continue;
       const be = (this.byEnemy[def.id] ??= [0, 0]);
       be[1]++;
-      born.push(i);
       if (def.structure) this.structuresTotal++;
       else this.spawned++;
     }
@@ -2805,8 +2847,10 @@ export class World {
         this.enemies.pop();
         back.push(born.pop()!);
       } while (this.enemies.length > n0 && !this.escapeAccepts([]));
-      this.spawned -= back.length;
-      this.byEnemy[def.id]![1] -= back.length;
+      if (!ev.escort) {
+        this.spawned -= back.length;
+        this.byEnemy[def.id]![1] -= back.length;
+      }
       const some = this.enemies.length > n0;
       if (ev.drop && !some) this.groupDrops.delete(group);
       // grubun bir kısmı doğduysa garantili düşürme onda kalır: geri alınan üyeler yeni grup olarak ikinci kez düşürmesin
@@ -3315,7 +3359,7 @@ export class World {
         // jet geçiş başına en çok jetSalvos (kademe) salvo, JET_FIRE_MIN_DIST'ten yakına atmaz; başka jet az önce ateş ettiyse JET_SALVO_GAP dolana dek bekler
         const jet = e.def.behavior === 'pass';
         const spent = jet && ((e.salvos ?? 0) >= this.tier.jetSalvos || this.time - this.jetSalvoAt < JET_SALVO_GAP);
-        const canShoot = !this.introOn && !spent && (e.def.antiAir ? az < 6 : az < -2) && Math.hypot(ax, az) >= (jet ? JET_FIRE_MIN_DIST : ENEMY_FIRE_MIN_DIST); // boss girişinde sayaç donuk
+        const canShoot = !this.introOn && !(e.escort && this.enemies.some((b) => b.def.boss !== undefined && b.hp > 0 && this.diving(b))) && !spent && (e.def.antiAir ? az < 6 : az < -2) && Math.hypot(ax, az) >= (jet ? JET_FIRE_MIN_DIST : ENEMY_FIRE_MIN_DIST); // boss girişinde sayaç donuk; boss dalarken eskort ateş etmez (oyuncu iki yandan sıkışmasın)
         if (canShoot) {
           e.fireCd -= dt;
           if (e.fireCd <= 0 && this.enemyBullets.length >= ENEMY_BULLET_BUDGET + this.tier.extraBullets) e.fireCd = 0; // ekran mermi bütçesi dolu: ateş ertelenir
@@ -5829,6 +5873,11 @@ export class World {
   }
 
   private kill(e: Enemy): void {
+    if (e.escort) {
+      this.events.push({ type: 'kill', uid: e.uid, x: e.x, y: e.y, z: e.z, enemy: e.def.id, points: 0, mult: this.multiplier, big: false });
+      if (this.finaleDownT === null) this.rollPickupDrop(e);
+      return;
+    }
     this.chain++;
     this.chainTimer = SCORING.chainWindow;
     this.multiplier = Math.min(SCORING.maxMultiplier, 1 + Math.floor(this.chain / this.tier.chainPerStep));
@@ -5904,8 +5953,8 @@ export class World {
     const table = e.def.boss ? DROP_TABLE_BOSS : e.def.score >= 400 ? DROP_TABLE_BIG : DROP_TABLE_SMALL;
     // rastgele düşürme: en az DROP_COOLDOWN sn arayla (bekleme sürerken zar atılmaz); boss bekleme süresine bakmaz
     if (!e.def.boss && this.time - this.lastRandomDrop < DROP_COOLDOWN) return;
-    if (this.rng.next() < dropChance(table)) {
-      const kind = randomPickupKind(this.rng.next(), table);
+    if (this.dropRng.next() < dropChance(table)) {
+      const kind = randomPickupKind(this.dropRng.next(), table);
       // roket üst üste gelmesin: son roketten WEAPON_DROP_COOLDOWN sn geçmeden rastgele zar roket çıkarsa düşürme olmaz
       if (kind === 'weapon' && this.time - this.lastWeaponDrop < WEAPON_DROP_COOLDOWN) return;
       if (kind === 'weapon') this.lastWeaponDrop = this.time;

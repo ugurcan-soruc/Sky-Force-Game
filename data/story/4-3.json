@@ -73,15 +73,6 @@
       ]
     },
     {
-      "on": "section:Onarım",
-      "lines": [
-        {
-          "who": "usta",
-          "text": "Gövdeyi toparlayın çocuklar. Savağın arkasındaki orman kıpırdıyor."
-        }
-      ]
-    },
-    {
       "on": "bossAppear",
       "lines": [
         {

@@ -64,15 +64,6 @@
       ]
     },
     {
-      "on": "section:Onarım",
-      "lines": [
-        {
-          "who": "usta",
-          "text": "İnin çocuklar. Köprü başında büyük bir biçer yolu tutmuş."
-        }
-      ]
-    },
-    {
       "on": "bossAppear",
       "enemy": "harvester",
       "lines": [

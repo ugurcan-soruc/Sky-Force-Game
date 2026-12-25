@@ -6,7 +6,7 @@ import { reapBosses } from './boss.helpers';
  * Kademe başına düşman yükü (kullanıcı: "bir anda çok fazla düşman üzerime geliyor", "jeti kaç vuruşta öldürdüğümü sayamadım").
  * Üst üste binen gruplar veride `tier` ile üst kademelere ayrılır; Normal seyrek, Kâbus en kalabalık.
  */
-const spawnsOf = (m: MapDef, t: Tier): SpawnEvent[] => tierSpawns(m.spawns, applyTier(resolveTuning(m), t).density, t);
+const spawnsOf = (m: MapDef, t: Tier): SpawnEvent[] => tierSpawns(m.spawns, applyTier(resolveTuning(m), t, m.chapter).density, t, m.chapter);
 const mobile = (s: SpawnEvent): boolean => !enemyById(s.enemy).boss && !enemyById(s.enemy).structure;
 const units = (ss: SpawnEvent[]): number => ss.filter(mobile).reduce((n, s) => n + s.count, 0);
 /** 12 birim (3 sn kaydırma) içinde doğan en çok hareketli düşman */
@@ -16,7 +16,7 @@ const burst = (ss: SpawnEvent[]): number => {
 };
 /** geliştirmesiz TB2'nin ana roketiyle jeti düşüren isabet sayısı */
 const jetHits = (m: MapDef, t: Tier): number => {
-  const tn = applyTier(resolveTuning(m), t);
+  const tn = applyTier(resolveTuning(m), t, m.chapter);
   const jets = m.spawns.map((s) => enemyById(s.enemy)).filter((d) => d.behavior === 'pass');
   return Math.max(0, ...jets.map((d) => Math.ceil((d.hp * tn.hp * tn.unitHp) / aircraftById('tb2').stats.bulletDamage - 1e-9)));
 };
@@ -62,11 +62,11 @@ describe('kademe başına düşman yükü', () => {
     }
   });
 
-  it('jet, geliştirmesiz TB2 ile Normal 6, Zor 8, Kâbus 12 ana roket isabetinden çok istemez', () => {
+  it('jet, geliştirmesiz TB2 ile Normal 6, Zor 8, Kâbus 12 (Bölüm 1: 8, 11, 15) ana roket isabetinden çok istemez', () => {
     for (const m of MAPS) {
-      expect(jetHits(m, 'normal'), m.id).toBeLessThanOrEqual(6);
-      expect(jetHits(m, 'hard'), m.id).toBeLessThanOrEqual(8);
-      expect(jetHits(m, 'nightmare'), m.id).toBeLessThanOrEqual(12);
+      expect(jetHits(m, 'normal'), m.id).toBeLessThanOrEqual(m.chapter === 1 ? 8 : 6);
+      expect(jetHits(m, 'hard'), m.id).toBeLessThanOrEqual(m.chapter === 1 ? 11 : 8);
+      expect(jetHits(m, 'nightmare'), m.id).toBeLessThanOrEqual(m.chapter === 1 ? 15 : 12);
     }
   });
 

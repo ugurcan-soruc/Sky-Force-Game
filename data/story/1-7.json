@@ -37,19 +37,6 @@
       ]
     },
     {
-      "on": "section:Onarım noktası",
-      "lines": [
-        {
-          "who": "kontrol",
-          "text": "Kıyı yolunda onarım noktası var komutanım. Hasarlıysanız girin, gövde toparlanır."
-        },
-        {
-          "who": "koca",
-          "text": "Bak şuna! Fabrikanın çatısında bir kedi oturmuş, bizi seyrediyor. Bekçisi o herhalde!"
-        }
-      ]
-    },
-    {
       "on": "section:Körfez",
       "lines": [
         {

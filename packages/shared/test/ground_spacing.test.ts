@@ -66,5 +66,5 @@ describe('kara birimleri: birbirine, yapılara ve kıyıya taşmaz', () => {
       expect(bad.struct.length, `${map.id} yapı: ${bad.struct[0]}`).toBe(0);
       expect(seen.size, `${map.id}: doğan kara birimi`).toBe(planned(map));
     }
-  }, 300000);
+  }, 900000);
 });

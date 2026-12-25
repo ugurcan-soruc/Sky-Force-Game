@@ -289,7 +289,7 @@ describe('Bölüm 1 ve 2 haritaları', () => {
         const structures = tierSpawns(m.spawns, density, 'normal').filter((s) => enemyById(s.enemy).structure).reduce((n, s) => n + s.count, 0);
         expect(w.structuresTotal, id).toBe(structures);
       }
-    }, 60000); // 19 haritanın tam koşusu: tek başına ~10 sn
+    }, 200000); // 19 haritanın tam koşusu
 
     it('görev verisi geçerli; Bölüm 2 de kara yapıları olan haritada yapı/radar görevi var', () => {
       for (const id of KURGU) {

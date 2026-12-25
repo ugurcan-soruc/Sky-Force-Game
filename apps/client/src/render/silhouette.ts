@@ -122,6 +122,13 @@ function bake(scene: Scene, key: string, root: TransformNode): Silhouette | null
   return s;
 }
 
+/** Yatay ağı kameraya doğru `h` birim yükseltir ve aynı oranda küçültür: ekrandaki yeri ve boyu değişmez. */
+export function liftToCamera(mesh: TransformNode, cam: Vector3, h: number): void {
+  const f = h / (cam.y - mesh.position.y);
+  Vector3.LerpToRef(mesh.position, cam, f, mesh.position);
+  mesh.scaling.scaleInPlace(1 - f);
+}
+
 /**
  * Modelin siluetinden yere serilen gölge ağı. Model kökü orijinde ve dönüşsüzken çağrılmalı.
  * Siluet çıkarılamazsa null döner (çağıran leke gölgeye düşer).

@@ -18,7 +18,7 @@ import { saveButtonsLeft } from './buttonSide';
 import { fpsMeter, saveFpsShown } from './fpsMeter';
 import { loadStoryPref, saveStoryPref, type StoryPref } from './storyPrefs';
 import { RadioDirector } from './radio';
-import { TUT_PREFIX, abilityIntro, abilityReady, basicCards, bossCard, chainCard, currentDevice, loadTutorialOn, lowHpCard, pickupCard, repairCard, saveTutorialOn, shieldCard, tierCard, watchDevice, type TutCard, type TutFocus } from './tutorial';
+import { TUT_PREFIX, abilityIntro, abilityReady, basicCards, bossCard, chainCard, currentDevice, loadTutorialOn, lowHpCard, saveTutorialOn, shieldCard, tierCard, watchDevice, type TutCard, type TutFocus } from './tutorial';
 import { radioPages, ui, type StoryItem, type StoryView, type UiState } from './uiStore';
 
 /**
@@ -37,11 +37,6 @@ const TOAST_TIME = 2.8;
 const TOAST_MIN = 1.6;
 /** görev içinde iki eğitim kartı arasındaki en kısa süre ve ilk kartın en erken anı (sn) */
 const TUT_GAP = 5;
-/** kutu tam görünür halde bu kadar durunca kartı açılır (sn) */
-const TUT_SEE_SEC = 1;
-/** kutunun üst göstergelerin, telsiz satırının ve alt düğmelerin altında kalmadığı aralık (ekran yüksekliğine oran) */
-const TUT_TOP_FRAC = 0.28;
-const TUT_BOTTOM_FRAC = 0.88;
 /** kart kapanınca oyun bu sürede ağır çekimden normale döner (sn): parmak uçağa dönebilsin */
 const TUT_EASE = 0.9;
 /** ölçüm turu (?perf=1&bot=1): sabit sahne, her cihazda aynı; `&map=3-5` ile başka harita ölçülebilir */
@@ -119,8 +114,6 @@ export class Controller {
   private toastT = 0;
   /** eğitim: açık mı, sıradaki karta kalan süre, kart kapanalı geçen süre, kart kimliği */
   private tutOn = loadTutorialOn();
-  /** güçlendirme kutusu / onarım bölgesi kaç saniyedir tam görünür (settledFocus) */
-  private tutVisible = new WeakMap<object, number>();
   private tutWait = 0;
   private tutSince = TUT_EASE;
   private tutId = 0;
@@ -302,22 +295,6 @@ export class Controller {
     return s.x > r && s.y > r && s.x < w - r && s.y < h - r ? { x: s.x, y: s.y, r } : null;
   }
 
-  /**
-   * Sahnedeki nesne arayüz bantlarının dışında, tam görünür halde TUT_SEE_SEC durduysa odağı; yoksa null.
-   * Kutu belirir belirmez ya da ekranın kenarındayken kart açılırsa oyuncu neyin anlatıldığını göremiyor.
-   */
-  private settledFocus(o: { x: number; y: number; z: number }, r: number, raw: number): TutFocus {
-    const f = this.worldFocus(o.x, o.y, o.z, r);
-    const h = this.stage.clientHeight;
-    if (!f || !('y' in f) || f.y - r < h * TUT_TOP_FRAC || f.y + r > h * TUT_BOTTOM_FRAC) {
-      this.tutVisible.delete(o);
-      return null;
-    }
-    const t = (this.tutVisible.get(o) ?? 0) + raw;
-    this.tutVisible.set(o, t);
-    return t >= TUT_SEE_SEC ? f : null;
-  }
-
   /** Uçuştan önce (dünya donuk): ilk görevde temel ders, yeni uçakta yeteneği, Zor/Kâbus'a ilk çıkışta uyarı */
   private readyTutorial(): void {
     const w = this.world;
@@ -338,15 +315,6 @@ export class Controller {
     this.tutSince += raw;
     if (!this.tutOn || this.perfTour || w.finished || !w.player.alive) return;
     this.tutWait -= raw;
-    // görünürlük süresi kart arası beklemede de işler
-    let pick: { kind: PickupKind; f: TutFocus } | null = null;
-    for (const k of w.pickups) {
-      if (this.tutSeen(`pick:${k.kind}`)) continue;
-      const f = this.settledFocus(k, 40, raw);
-      if (f) pick ??= { kind: k.kind, f };
-    }
-    let repair: TutFocus = null;
-    if (!this.tutSeen('repair')) for (const z of w.zones) repair = this.settledFocus(z, 60, raw) ?? repair;
     if (this.tutWait > 0 || ui.get().bossBand) return;
     const d = currentDevice();
     const p = w.player;
@@ -357,10 +325,8 @@ export class Controller {
     const boss = ui.get().boss;
     if (boss && !this.tutSeen('boss')) return show('boss', bossCard(boss.parts.length > 0));
     if (p.hp / p.maxHp <= LOW_HP_FRAC && !this.tutSeen('lowHp')) return show('lowHp', lowHpCard());
-    if (pick) return show(`pick:${pick.kind}`, pickupCard(pick.kind, pick.f));
     if (!this.tutSeen(`use:${ac.id}`) && p.abilityCd <= 0 && p.rollTimer <= 0 && p.abilityTimer <= 0 && !w.abilityNoTarget) return show(`use:${ac.id}`, abilityReady(d, ac.ability.name));
     if (p.consumables.shield > 0 && !this.tutSeen('shield')) return show('shield', shieldCard(d));
-    if (repair) return show('repair', repairCard(repair));
     if (w.multiplier >= 2 && !this.tutSeen('chain')) show('chain', chainCard());
   }
 
@@ -518,7 +484,7 @@ export class Controller {
   menuMap(tier: Tier): string | null {
     if (tier === 'normal') return this.nextMapId();
     const open = this.mapOrder().filter((id) => this.isMapUnlocked(id) && this.isTierUnlocked(id, tier));
-    return open.find((id) => !store.profile.bestScore[tier][id]) ?? open.find((id) => !allMedalsWon(store.profile, id, tier)) ?? open[open.length - 1] ?? null;
+    return open.find((id) => !store.profile.tierCleared[tier].includes(id)) ?? open.find((id) => !allMedalsWon(store.profile, id, tier)) ?? open[open.length - 1] ?? null;
   }
 
   /** Menüdeki kademe düğmesi: Normal → Zor → Kâbus → Normal */
@@ -626,6 +592,8 @@ export class Controller {
       startX: tour ? 0 : Math.max(-field.halfW, Math.min(field.halfW, this.r.playerPos.x)),
       upgrades: tour ? {} : (devUpgradeLevels() ?? store.profile.upgrades[id]),
       tier: this.runTier,
+      // rastgele kutular her oynayışta değişir; ölçüm turu tekrarlanabilir kalır
+      dropSeed: tour ? undefined : Math.floor(Math.random() * 2 ** 32),
     });
     // ağaçsız alanlar (kara birimi şeritleri, mevziler, onarım bölgeleri): render ağaçları buna göre yerleştirir
     this.r.setClearings(this.world.clearings);
@@ -1196,7 +1164,8 @@ export class Controller {
       this.radio?.onEvent(ev);
       if (ev.type === 'missionTarget') this.toast(`◆ GÖREV HEDEFİ: ${ev.name.toLocaleUpperCase('tr')} · sarı işaretli`, 'win');
       if (ev.type === 'ability') this.toast(aircraftById(w.aircraftId).ability.name.toLocaleUpperCase('tr'), 'win');
-      if (ev.type === 'section') this.toast(ev.hint ? `${ev.name.toLocaleUpperCase('tr')} · ${ev.hint}` : ev.name.toLocaleUpperCase('tr'));
+      // onarım bölgesi görüntüsüyle anlaşılır: yazısı çıkmaz (kullanıcı kararı); kesit telsizi yine tetikler
+      if (ev.type === 'section' && !/onarım/i.test(ev.name)) this.toast(ev.hint ? `${ev.name.toLocaleUpperCase('tr')} · ${ev.hint}` : ev.name.toLocaleUpperCase('tr'));
       this.bossEvent(ev);
       this.feedback(w, ev);
     }
@@ -1387,7 +1356,7 @@ export class Controller {
     for (const m of res.medals) if (m.done) won.add(m.id);
     p.medals[tier][res.mapId] = [...won];
     // kazanılan harita sıradaki haritanın kilidini açar (yinelenmez)
-    if (res.cleared) markCleared(p, res.mapId);
+    if (res.cleared) markCleared(p, res.mapId, tier);
     p.stats.runs++;
     p.stats.kills += res.kills;
     store.save();

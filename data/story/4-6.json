@@ -64,15 +64,6 @@
       ]
     },
     {
-      "on": "section:Onarım",
-      "lines": [
-        {
-          "who": "usta",
-          "text": "İnin, kanadı silin çocuklar. Sisin arkasında büyük bir motor sesi var; dört motorlu."
-        }
-      ]
-    },
-    {
       "on": "bossAppear",
       "lines": [
         {
