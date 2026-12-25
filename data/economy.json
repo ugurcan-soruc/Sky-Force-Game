@@ -1,6 +1,6 @@
 {
   "missionOz": { "first": 500, "last": 1000, "perChapter": 500, "tierBonus": { "normal": 0, "hard": 1000, "nightmare": 2000 }, "dropMargin": 1.2 },
-  "upgradeSetRatio": 1.35,
+  "upgradeSetRatio": 1.13,
   "maxCrystalsPerKill": 5,
   "dropSpread": 0.3,
   "scatterSpeed": 3.5,

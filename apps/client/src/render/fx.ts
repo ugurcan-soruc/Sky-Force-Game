@@ -1007,8 +1007,6 @@ const MOTOR_CORE_STOPS: TrailStops = [
   [1, 'rgba(210,214,222,0)'],
 ];
 
-/** kanat topu: buz mavisi (düşman ateşinin sıcak renklerinden ayrı) */
-const CANNON_COLOR: Rgb = [0.2, 0.78, 1];
 const ROCKET_FLAME: Rgb = [0.3, 0.72, 1];
 const POWER_COLOR: Rgb = [1, 0.3, 0.2];
 
@@ -1016,7 +1014,7 @@ const POWER_COLOR: Rgb = [1, 0.3, 0.2];
 class PlayerBullets {
   private readonly glide: InstancedBullets;
   private readonly missile: InstancedBullets;
-  /** roket alevi, kanat topu, güçlendirilmiş mermi ışıması (tek çizim çağrısı) */
+  /** roket alevi, güçlendirilmiş mermi ışıması (tek çizim çağrısı) */
   private readonly shots: ShotSprites;
   private t = 0;
   /** güçlendirilmiş mermi ışıması (roketle aynı konum/yön) */
@@ -1116,11 +1114,6 @@ class PlayerBullets {
           g.push(SPRITE.flame, b.x - Math.sin(yaw) * 1.05, b.y + dy - 0.1, b.z - Math.cos(yaw) * 1.05, yaw, 0.34, 1.5, c, 0.6 * Math.min(1, a * 3), i * 1.7);
         }
         if (b.power) this.power.push(b, undefined, dy, GLIDE_PITCH * pk * (b.bay ? 1.4 : 1));
-      } else if (b.wingGun) {
-        const yaw = Math.atan2(b.vx, b.vz);
-        g.body(SPRITE.cannon, b.x, b.y, b.z, yaw, CANNON_COLOR, 0);
-        // namlu parlaması: doğduğu ilk anda
-        if ((b.age ?? 1) < 0.05) g.push(SPRITE.star, b.x, b.y + 0.05, b.z, 0, 1.1, 1.1, CANNON_COLOR, 0.9, b.x * 7);
       } else if (b.k2 && this.k2) {
         this.k2.push(b);
       } else if (b.abil) {

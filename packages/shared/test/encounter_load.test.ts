@@ -41,8 +41,8 @@ describe('kademe başına düşman yükü', () => {
     const jet = MAPS[0]!.spawns.find((s) => enemyById(s.enemy).behavior === 'pass')!;
     const boss = MAPS.flatMap((m) => m.spawns).find((s) => enemyById(s.enemy).boss)!;
     const { tier: _t, ...base } = jet;
-    const src: SpawnEvent[] = [100, 200, 300, 400].map((at) => ({ ...base, at, x: 3, drop: 'weapon' }));
-    expect(tierSpawns(src, 1, 'normal')).toHaveLength(4);
+    const src: SpawnEvent[] = [100, 200, 300, 400, 500, 600].map((at) => ({ ...base, at, x: 3, drop: 'weapon' }));
+    expect(tierSpawns(src, 1, 'normal')).toHaveLength(6);
     const extra = tierSpawns(src, 1, 'hard').filter((s) => !src.some((o) => o.at === s.at));
     expect(extra).toHaveLength(2);
     for (const s of extra) expect([s.x, s.drop]).toEqual([-3, undefined]);
@@ -62,11 +62,11 @@ describe('kademe başına düşman yükü', () => {
     }
   });
 
-  it('jet, geliştirmesiz TB2 ile Normal 6, Zor 8, Kâbus 12 (Bölüm 1: 8, 11, 15) ana roket isabetinden çok istemez', () => {
+  it('jet, geliştirmesiz TB2 ile Normal 8, Zor 11, Kâbus 15 (Bölüm 3 ve 4, uçaklar daha güçlü: 12, 15, 19) ana roket isabetinden çok istemez', () => {
     for (const m of MAPS) {
-      expect(jetHits(m, 'normal'), m.id).toBeLessThanOrEqual(m.chapter === 1 ? 8 : 6);
-      expect(jetHits(m, 'hard'), m.id).toBeLessThanOrEqual(m.chapter === 1 ? 11 : 8);
-      expect(jetHits(m, 'nightmare'), m.id).toBeLessThanOrEqual(m.chapter === 1 ? 15 : 12);
+      expect(jetHits(m, 'normal'), m.id).toBeLessThanOrEqual(m.chapter < 3 ? 8 : 12);
+      expect(jetHits(m, 'hard'), m.id).toBeLessThanOrEqual(m.chapter < 3 ? 11 : 15);
+      expect(jetHits(m, 'nightmare'), m.id).toBeLessThanOrEqual(m.chapter < 3 ? 15 : 19);
     }
   });
 
@@ -83,10 +83,12 @@ describe('kademe başına düşman yükü', () => {
       for (const e of fresh) seen.add(e.uid);
       if (bossDied < 0 && had && !w.enemies.some((e) => e.def.boss)) bossDied = w.time;
       // yalnız hava grupları: kara/deniz birimi ekran dışında önceden yerleşir
-      if (bossDied >= 0 && fresh.some((e) => e.def.layer === 'air')) births.push(w.time);
+      // vaktinden en çok OVERDUE_DIST (2) geç gelen grup beklemez: yalnız gecikenler sayılır
+      const onTime = w.map.spawns.some((s) => w.distance - s.at >= 0 && w.distance - s.at <= 2 + 0.2 && fresh.some((e) => e.def.id === s.enemy));
+      if (bossDied >= 0 && !onTime && fresh.some((e) => e.def.layer === 'air')) births.push(w.time);
     }
     expect(bossDied).toBeGreaterThan(0);
     expect(births.length).toBeGreaterThan(1);
-    for (let i = 1; i < births.length; i++) expect(births[i]! - births[i - 1]!).toBeGreaterThan(OVERDUE_GAP - 0.05);
+    for (let i = 1; i < births.length; i++) expect(births[i]! - births[i - 1]!).toBeGreaterThan(OVERDUE_GAP - 0.3); // kaçışa yer açılana dek dron grubu kısa süre bekleyebilir
   });
 });

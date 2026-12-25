@@ -3,7 +3,7 @@
 // Kullanım: node tools/balans/boss_sure.mjs [--bosses frigate,destroyer] [--bots saf,insan] [--json cikti.json]
 //   saf   : kaçmayan, hep boss'un canlı parçasına hizalanan, ölümsüz bot (üst DPS sınırı; ateşi hiç kesmez)
 //   insan : zorluk.mjs'deki 'insan' botu gibi mermi/tehlikeden kaçınarak ateş eden bot (can her karede doldurulur: ölmez, isabet sayılır)
-// Profiller: tb2 = yükseltmesiz TB2; tb2orta = TB2 + (atış hızı 2, roket sayısı 1, kanat topu 1, gövde 1; mühimmat MAM-C); akinci = yükseltmesiz AKINCI.
+// Profiller: tb2 = yükseltmesiz TB2; tb2orta = TB2 + (atış hızı 2, roket sayısı 1, gövde 1; mühimmat MAM-C); akinci = yükseltmesiz AKINCI.
 // Dövüş süresi (sn) = ölüm - hold. Ölçüm tek süreçte, saniyeler sürer.
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -22,7 +22,7 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const EDGE = 7.5;
 const PROFILES = {
   tb2: { aircraft: 'tb2', upgrades: {} },
-  tb2orta: { aircraft: 'tb2', upgrades: { fireRate: 2, salvo: 1, wingGun: 1, hull: 1 } },
+  tb2orta: { aircraft: 'tb2', upgrades: { fireRate: 2, salvo: 1, hull: 1 } },
   akinci: { aircraft: 'akinci', upgrades: {} },
 };
 const BOT_IDS = arg('bots', 'saf,insan').split(',');

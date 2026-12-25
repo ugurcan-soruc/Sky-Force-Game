@@ -3,7 +3,7 @@ import { refill } from './boss.helpers';
 import { HP_SCALE, BOMB_DAMAGE, BOMB_FALL, ENEMIES, FIELD, HALI_DAMAGE_MUL, HIT_INVULN, ROCKET_SPLASH_DMG, SES_DUVARI_BOSS_DAMAGE, World, botInput, enemyById, hullHalfLen, hullHalfWid, localToWorld, mapById, type Enemy, type EnemyDef, type InputFrame, type MapDef, type MapTuning, type WorldEvent, type WorldOptions } from '../src';
 
 /** boss parça sistemi (P1): veri, parça canı, çekirdek fazı, temas, alan hasarı, bot */
-const NEUTRAL: MapTuning = { hp: 1, bossHp: 1, fireInterval: 1, bulletSpeed: 1, easeIn: 1, easeLen: 1 };
+const NEUTRAL: MapTuning = { hp: 1, bossHp: 1.25, fireInterval: 1, bulletSpeed: 1, easeIn: 1, easeLen: 1 };
 const idle: InputFrame = { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
 type Ev<T extends WorldEvent['type']> = Extract<WorldEvent, { type: T }>;
 

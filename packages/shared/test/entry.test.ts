@@ -26,7 +26,7 @@ function stays(mapIndex: number): Stay[] {
   for (let i = 0; i < 60 * 400 && !w.finished; i++) {
     w.step(idle);
     for (const e of w.enemies) {
-      if (e.hp <= 0 || e.def.layer !== 'air' || e.escort) continue; // eskort boss ölünce yarıda kalabilir
+      if (e.hp <= 0 || e.def.layer !== 'air') continue;
       let s = out.get(e.uid);
       if (!s) {
         s = { id: e.def.id, inField: 0, visible: 0, firstX: e.x, firstDz: e.z - w.scroll };

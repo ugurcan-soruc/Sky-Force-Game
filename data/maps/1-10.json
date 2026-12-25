@@ -161,38 +161,6 @@
       "value": 0.6
     }
   ],
-  "escort": {
-    "every": 11,
-    "groups": [
-      {
-        "enemy": "swarm_drone",
-        "pattern": "v",
-        "count": 3,
-        "x": 5,
-        "width": 7
-      },
-      {
-        "enemy": "jet",
-        "pattern": "line",
-        "count": 1,
-        "x": -5
-      },
-      {
-        "enemy": "swarm_drone",
-        "pattern": "pair",
-        "count": 4,
-        "x": 0,
-        "width": 14
-      },
-      {
-        "enemy": "jet",
-        "pattern": "pair",
-        "count": 2,
-        "x": 4,
-        "entry": "arc"
-      }
-    ]
-  },
   "spawns": [
     {"at":11,"enemy":"jet","pattern":"pair","count":1,"x":0},
     {"at":15,"enemy":"swarm_drone","pattern":"line","count":3,"x":0,"width":8},

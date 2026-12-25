@@ -77,4 +77,10 @@ describe('kayıt taşıma', () => {
     expect(p.upgrades.tb2).toEqual({ damage: 2, fireRate: 1 });
     expect(p.upgrades.tb3).toEqual({ damage: 3 });
   });
+  it('kaldırılan Kanat Topları silinir, ödenen Öz bir kez geri verilir', () => {
+    const p = migrateProfile({ oz: 100, upgrades: { tb2: { wingGun: 2, hull: 1 }, tb3: { wingGun: 1 } } }, 'u', 0);
+    expect(p.upgrades).toEqual({ tb2: { hull: 1 }, tb3: {} });
+    expect(p.oz).toBe(100 + 680 + 1130 + 110);
+    expect(migrateProfile(JSON.parse(JSON.stringify(p)), 'u', 0).oz).toBe(p.oz);
+  });
 });

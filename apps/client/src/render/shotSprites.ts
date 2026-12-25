@@ -28,8 +28,6 @@ export const SPRITE = {
   star: 6,
   /** ince şok halkası */
   shock: 7,
-  /** oyuncu kanat topu: buz mavisi parlak iz */
-  cannon: 8,
   /** deniz mayını (üstten, dikenli; ışığı patlamaya yaklaştıkça hızlanır). 9 ve sonrası: seed = tam sayı faz + kesir ilerleme (0..1) */
   mine: 9,
   /** patlama işareti: segmentli dönen halka + daralan geri sayım halkası + taranmış dolgu */
@@ -324,7 +322,7 @@ void main() {
     float dk = smoothstep(1.25, 0.98, d) * 0.6;
     o = vec4(mix(EDGE * dk, c, bodyA), max(dk, bodyA * 0.94));
     o.rgb += tint * 0.55 * exp(-max(0.0, d - 0.9) * 4.5) * (1.0 - bodyA);
-  } else if (kind == 14) {
+  } else {
     // bomba: üstten gövde, kuyrukta dört kanat, uçta kırmızı kuşak
     float d = caps(p, -0.34, 0.36, 0.13, 0.17);
     float fin = max(abs(p.x) - 0.27, max(-0.62 - p.y, p.y + 0.3 + abs(p.x) * 0.6));
@@ -335,22 +333,6 @@ void main() {
     vec3 g = vec3(0.42, 0.45, 0.38) * li;
     g = mix(g, vec3(1.0, 0.2, 0.06) * (0.5 + li * 0.6), smoothstep(0.03, 0.01, abs(p.y - 0.2) - 0.05));
     o = mix(o, vec4(g, 1.0), smoothstep(0.02, -0.02, d));
-  } else {
-    // oyuncu topu: koyu lacivert kenar, buz mavisi gövde, beyaz çekirdek, uzun iz
-    float d = caps(p, -0.3, 0.5, 0.05, 0.125);
-    float dc = caps(p, -0.15, 0.5, 0.02, 0.07);
-    float a = smoothstep(0.1, 0.0, d) * 0.7;
-    o = vec4(vec3(0.01, 0.05, 0.12) * a, a);
-    float b = smoothstep(0.02, -0.02, d);
-    o = mix(o, vec4(tint, 1.0), b);
-    float k = smoothstep(0.025, -0.05, dc);
-    o = mix(o, vec4(1.45, 1.5, 1.55, 1.0), k);
-    float tail = caps(p, -1.35, 0.2, 0.01, 0.11);
-    float al = smoothstep(-1.4, 0.1, p.y);
-    float w = smoothstep(0.03, -0.07, tail) * al * al;
-    o.rgb += (1.0 - o.a) * tint * w;
-    o.a += (1.0 - o.a) * w * 0.55;
-    o.rgb += tint * 0.4 * exp(-max(d, 0.0) * 9.0) * (1.0 - o.a * 0.6);
   }
   // dörtgen kenarında ışıma sıfıra iner: kare iz kalmaz
   vec2 e2 = smoothstep(vec2(1.0), vec2(0.8), abs(vP) / vHalf);
@@ -369,7 +351,6 @@ export const SPRITE_BOX: Partial<Record<SpriteKind, readonly [number, number]>> 
   [SPRITE.orb]: [1.6, 2.8],
   [SPRITE.dart]: [1.4, 3.6],
   [SPRITE.flak]: [1.7, 1.7],
-  [SPRITE.cannon]: [1, 3.4],
   [SPRITE.bomb]: [1, 1.7],
 };
 

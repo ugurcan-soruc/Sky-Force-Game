@@ -1188,9 +1188,8 @@ export class Controller {
     while (this.acc >= SIM_DT && steps < 8 && !(this.run && w.result?.cleared)) {
       const input = withInput ? (this.perfTour ? botInput(w) : this.input.frame()) : { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
       if (!w.finished) {
-        const wingCd = w.player.wingCd;
         w.step(input);
-        this.weaponSounds(w, wingCd);
+        this.weaponSounds(w);
       } else {
         // bittikten sonra da sahne akmaya devam eder; yarım kalan fıçı tonosu ve overdrive tamamlanır
         w.scroll += 6 * SIM_DT;
@@ -1362,11 +1361,10 @@ export class Controller {
   }
 
   /**
-   * Olayı olmayan silah sesleri: kanat topu (atınca bekleme sayacı yeniden dolar) ve uyarısı bitip bu adımda etkinleşen ışın / yer
+   * Olayı olmayan silah sesleri: uyarısı bitip bu adımda etkinleşen ışın / yer
    * patlaması. Sim adımına bağlı: duraklatınca bekler, boss ölür ya da etap değişirse tehlikeyle birlikte ses de düşer.
    */
-  private weaponSounds(w: World, wingCdBefore: number): void {
-    if (w.player.wingCd > wingCdBefore) sfx.wingGun(this.pan(w.player.x));
+  private weaponSounds(w: World): void {
     for (const h of w.hazards) if (h.onAt === w.frame && (h.kind === 'beam' || !h.mine)) sfx.enemyShot(h.kind === 'beam' ? 'enemyBeam' : 'enemyCannon', this.pan(h.x));
   }
 

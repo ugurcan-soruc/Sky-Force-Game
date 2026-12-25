@@ -5,7 +5,6 @@ import type { AircraftStats } from './types';
 export type UpgradeKey =
   | 'fireRate'
   | 'damage'
-  | 'wingGun'
   | 'munition'
   | 'hull'
   | 'magnet'
@@ -24,9 +23,8 @@ export interface UpgradeDef {
 }
 
 export const UPGRADES: readonly UpgradeDef[] = [
-  { key: 'fireRate', category: 'weapon', name: 'Atış Hızı', desc: 'Roket atış hızını artırır', costs: [250, 600, 1250, 2500] },
-  { key: 'damage', category: 'weapon', name: 'Roket Hasarı', desc: 'Roket hasarını artırır', costs: [400, 1000, 2250] },
-  { key: 'wingGun', category: 'weapon', name: 'Kanat Topları', desc: 'Kanatlara iki top ekler; sonraki seviyeler topları güçlendirir', costs: [450, 1100, 2400] },
+  { key: 'fireRate', category: 'weapon', name: 'Atış Hızı', desc: 'Roket atış hızını artırır', costs: [250, 600, 1250, 2500, 4000] },
+  { key: 'damage', category: 'weapon', name: 'Roket Hasarı', desc: 'Roket hasarını artırır', costs: [400, 1000, 2250, 4000] },
   { key: 'hull', category: 'hull', name: 'Gövde Zırhı', desc: 'Gövde canını artırır', costs: [300, 750, 1750] },
   { key: 'munition', category: 'munition', name: 'Mühimmat Tipi', desc: 'Roketlere alan hasarı verir; son seviye güdümlü füze rampası ekler', costs: [1500, 3000] },
   { key: 'magnet', category: 'support', name: 'Öz Mıknatısı', desc: 'Kristal çekme menzilini artırır', costs: [200, 500, 1200] },
@@ -104,7 +102,7 @@ export const ABILITY_CD_STEP = 0.9;
 export const ABILITY_CD_CUT = 2.5;
 /**
  * Bölüm içi hızlanma: roket sayısı tavana (4) ulaştıktan sonra alınan her güçlendirme atış aralığını bu kadar kısaltır.
- * Kademe tavanı hangardaki Atış Hızı seviyesine bağlı: 1 + seviye/2 (Sv0-1: 1, Sv2-3: 2, Sv4: 3).
+ * Kademe tavanı hangardaki Atış Hızı seviyesine bağlı: 1 + seviye/2 (Sv0-1: 1, Sv2-3: 2, Sv4-5: 3).
  */
 export const RATE_BOOST_STEP = 0.9;
 export function rateBoostMax(rateLv: number): number {
@@ -128,22 +126,10 @@ export interface EffectiveCombatStats {
   abilityCdCut: number;
   /** görev başına taşınan en çok sarf adedi */
   caps: ConsumableCaps;
-  /** kanat topları; yoksa null */
-  wingGun: WingGunStats | null;
 }
 
 export interface ConsumableCaps {
   shield: number;
-}
-
-export interface WingGunStats {
-  count: 2;
-  /** atış aralığı (sn) */
-  interval: number;
-  /** mermi başına mutlak hasar */
-  damage: number;
-  /** yelpaze açısı (radyan) */
-  spread: number;
 }
 
 const clampLv = (k: UpgradeKey, v: number | undefined): number =>
@@ -153,17 +139,6 @@ const clampLv = (k: UpgradeKey, v: number | undefined): number =>
 export function consumableCaps(upgrades?: Partial<Record<UpgradeKey, number>>): ConsumableCaps {
   return {
     shield: clampLv('shield', upgrades?.shield),
-  };
-}
-
-export function wingGunStats(level: number): WingGunStats | null {
-  const lv = Math.max(0, Math.min(3, Math.floor(level)));
-  if (lv === 0) return null;
-  return {
-    count: 2,
-    interval: lv >= 2 ? 0.246 : 0.32,
-    damage: lv >= 3 ? 0.7 : 0.5,
-    spread: lv >= 3 ? 0.08 : 0,
   };
 }
 
@@ -186,6 +161,5 @@ export function effectiveCombatStats(
     abilityCdMul: ABILITY_CD_STEP ** lv('abilityCd'),
     abilityCdCut: ABILITY_CD_CUT * lv('abilityCd'),
     caps: consumableCaps(upgrades),
-    wingGun: wingGunStats(lv('wingGun')),
   };
 }

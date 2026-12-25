@@ -7,7 +7,6 @@ import {
   createProfile,
   effectiveCombatStats,
   upgradeCost,
-  wingGunStats,
   SHIELD_DURATION,
   CONSUMABLE_DROP_CHANCE,
   aircraftById,
@@ -28,9 +27,7 @@ describe('sarf kapasiteleri', () => {
   it('maliyetler', () => {
     const costs = (k: Parameters<typeof upgradeCost>[0]) => UPGRADES.find((u) => u.key === k)!.costs;
     expect(costs('shield')).toEqual([750, 1500, 3000]);
-    expect(costs('wingGun')).toEqual([450, 1100, 2400]);
     expect(UPGRADES.find((u) => u.key === 'shield')!.category).toBe('consumable');
-    expect(UPGRADES.find((u) => u.key === 'wingGun')!.category).toBe('weapon');
   });
   it('buyUpgrade ile açma ve kapasite artışı', () => {
     const p = createProfile('u1', 0);
@@ -44,24 +41,15 @@ describe('sarf kapasiteleri', () => {
   });
 });
 
-describe('kanat topları', () => {
-  it('seviyeler', () => {
-    expect(wingGunStats(0)).toBeNull();
-    expect(wingGunStats(1)).toEqual({ count: 2, interval: 0.32, damage: 0.5, spread: 0 });
-    expect(wingGunStats(2)).toEqual({ count: 2, interval: 0.246, damage: 0.5, spread: 0 });
-    expect(wingGunStats(3)).toEqual({ count: 2, interval: 0.246, damage: 0.7, spread: 0.08 });
-    expect(wingGunStats(9)!.damage).toBe(0.7);
-  });
+describe('uçak değerleri', () => {
   it('effectiveCombatStats yeni alanlar ve geriye uyum', () => {
     const plain = effectiveCombatStats(base);
     expect(plain.caps).toEqual({ shield: 0 });
-    expect(plain.wingGun).toBeNull();
     expect(plain.fireInterval).toBe(base.fireInterval);
     expect(plain.damageMul).toBe(1);
     expect(plain.munition).toBe('mam_c');
     expect(plain.hpMul).toBe(1);
-    const up = effectiveCombatStats(base, { wingGun: 3, shield: 1 });
-    expect(up.wingGun).toEqual(wingGunStats(3));
+    const up = effectiveCombatStats(base, { shield: 1 });
     expect(up.caps).toEqual({ shield: 1 });
   });
   it('sabitler', () => {

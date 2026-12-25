@@ -35,22 +35,28 @@ export interface TierScale {
   jetSalvos: number;
   /** puan çarpanının bir kademesi için gereken art arda öldürme (Normal'de düşman az olduğu için daha kısa) */
   chainPerStep: number;
+  /** aynı anda ekrandaki helikopter/jet sınırı (airRoom); yoksa sınırsız */
+  airLimit?: boolean;
+  /** aynı anda ekrandaki jet sayısı en çok (airLimit yokken) */
+  jetMax?: number;
 }
 
+// bossHp: kullanıcı "boss öldürmek çok uzun sürüyor": Normal ×0,8, Zor ve Kâbus ×0,75 (bütün bölümler)
 const SCALES: Record<Tier, TierScale> = {
-  normal: { hp: 1, bossHp: 1, fireInterval: 1, bulletSpeed: 1, damage: 1, extraShots: 0, extraBullets: 0, reinforce: 0, density: 1, droneTurn: 0.5, jetExitAt: 14, jetSalvos: 1, chainPerStep: 4 },
-  hard: { hp: 1.25, bossHp: 1.35, fireInterval: 0.82, bulletSpeed: 1.16, damage: 1.25, extraShots: 1, extraBullets: 4, reinforce: 0.5, density: 1.3, droneTurn: 0.7, jetExitAt: 10, jetSalvos: 1, chainPerStep: 7 },
-  nightmare: { hp: 2, bossHp: 1.5, fireInterval: 0.68, bulletSpeed: 1.3, damage: 2, extraShots: 2, extraBullets: 9, reinforce: 0.6, density: 1.5, droneTurn: 0.95, jetExitAt: 6, jetSalvos: 2, chainPerStep: 8 },
+  normal: { hp: 1, bossHp: 0.8, fireInterval: 1, bulletSpeed: 1, damage: 1, extraShots: 0, extraBullets: 0, reinforce: 0, density: 1, droneTurn: 0.5, jetExitAt: 14, jetSalvos: 1, chainPerStep: 4, jetMax: 5 },
+  hard: { hp: 1.25, bossHp: 1.0125, fireInterval: 0.82, bulletSpeed: 1.16, damage: 1.25, extraShots: 1, extraBullets: 3, reinforce: 0.35, density: 1.2, droneTurn: 0.7, jetExitAt: 10, jetSalvos: 1, chainPerStep: 7, airLimit: true },
+  nightmare: { hp: 1.6, bossHp: 1.425, fireInterval: 0.68, bulletSpeed: 1.3, damage: 2, extraShots: 2, extraBullets: 9, reinforce: 0.5, density: 1.4, droneTurn: 0.95, jetExitAt: 6, jetSalvos: 2, chainPerStep: 8 },
 };
 
 /**
  * Bölüme özel kademe çarpanları (yoksa SCALES). Bölüm 1: kullanıcı "Zor şimdiki Kâbus'tan zor, Kâbus baya daha zor olsun"
- * (geliştirmeleri tam TB2 Kâbus'u zorlanmadan geçiyordu). Diğer bölümler sonra ele alınacak.
+ * (geliştirmeleri tam TB2 Kâbus'u zorlanmadan geçiyordu). Deneyince düşman sayısını %70'e, canını %80'e indirtti; boss canı
+ * (hp × bossHp) aynı kaldı. Sonra Zor'da "ekranda çok fazla mermi birikiyor, kaçacak yer yok": mermi tavanı, hasar ve sıklık düştü, airLimit geldi.
  */
 const CHAPTER_SCALES: Partial<Record<number, Partial<Record<Tier, TierScale>>>> = {
   1: {
-    hard: { hp: 1.4, bossHp: 1.6, fireInterval: 0.64, bulletSpeed: 1.34, damage: 2.1, extraShots: 2, extraBullets: 11, reinforce: 0.65, density: 1.55, droneTurn: 1, jetExitAt: 5.5, jetSalvos: 2, chainPerStep: 8 },
-    nightmare: { hp: 1.9, bossHp: 2, fireInterval: 0.52, bulletSpeed: 1.48, damage: 2.7, extraShots: 3, extraBullets: 16, reinforce: 0.85, density: 1.8, droneTurn: 1.25, jetExitAt: 4, jetSalvos: 3, chainPerStep: 9 },
+    hard: { hp: 1.4, bossHp: 1.2, fireInterval: 0.74, bulletSpeed: 1.34, damage: 1.6, extraShots: 1, extraBullets: 4, reinforce: 0.35, density: 1.2, droneTurn: 1, jetExitAt: 5.5, jetSalvos: 1, chainPerStep: 8, airLimit: true },
+    nightmare: { hp: 1.52, bossHp: 1.875, fireInterval: 0.52, bulletSpeed: 1.48, damage: 2.7, extraShots: 3, extraBullets: 16, reinforce: 0.6, density: 1.4, droneTurn: 1.25, jetExitAt: 4, jetSalvos: 3, chainPerStep: 9 },
   },
 };
 
@@ -61,6 +67,16 @@ export function tierScale(tier: Tier, chapter?: number): TierScale {
   return { ...scaleOf(tier, chapter) };
 }
 
+/**
+ * Kullanıcı (Zor): "aynı anda sadece helikopter en fazla 3 tane, savaş uçakları ile en fazla 2 tane olsun". Ekranda `helis` helikopter
+ * ve `jets` jet varken bir tane daha girebilir mi. Jetler yalnızken en çok 3, helikopterle birlikte en çok 2.
+ */
+export function airRoom(behavior: string, helis: number, jets: number): boolean {
+  if (behavior === 'hover') return helis < (jets > 0 ? 2 : 3);
+  if (behavior === 'pass') return helis > 2 ? false : jets < (helis > 0 ? 2 : 3);
+  return true;
+}
+
 /** Harita ayarına kademe çarpanlarını uygular (saf; girdiyi değiştirmez). */
 export function applyTier(tuning: Required<MapTuning>, tier: Tier, chapter?: number): Required<MapTuning> {
   const s = scaleOf(tier, chapter);
@@ -68,6 +84,7 @@ export function applyTier(tuning: Required<MapTuning>, tier: Tier, chapter?: num
     ...tuning,
     hp: tuning.hp * s.hp,
     bossHp: tuning.bossHp * s.bossHp,
+    unitHp: tuning.unitHp * (tier === 'normal' ? (tuning.normalUnitHp ?? 1) : 1),
     fireInterval: tuning.fireInterval * s.fireInterval,
     bulletSpeed: tuning.bulletSpeed * s.bulletSpeed,
     damage: tuning.damage * s.damage,
@@ -81,7 +98,7 @@ export function applyTier(tuning: Required<MapTuning>, tier: Tier, chapter?: num
  * oyuncu bölümleri tehdit altında bitirir. Uçak yine de TB2'den güçlüdür. Değerler ölçümle seçildi (docs/ZORLUK_RAPORU.md, "Uçak dengesi").
  */
 export interface AircraftScale {
-  /** düşman ve boss can çarpanı; kanat topu hasarı da bununla çarpılır (mutlak hasarlı, yoksa ağır uçakta etkisiz kalır) */
+  /** düşman ve boss can çarpanı */
   hp: number;
   /** düşman mermisinin hasar çarpanı (uçağın büyük canını dengeler) */
   damage: number;

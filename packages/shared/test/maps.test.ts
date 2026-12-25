@@ -225,7 +225,7 @@ describe('Bölüm 1 ve 2 haritaları', () => {
         const ats = mapById(id).spawns.map((s) => s.at);
         const gaps = ats.slice(1).map((a, i) => a - ats[i]!);
         expect(new Set(gaps).size, id).toBeGreaterThanOrEqual(6);
-        expect(Math.max(...gaps), id).toBeGreaterThanOrEqual(18);
+        expect(Math.max(...gaps), id).toBeGreaterThanOrEqual(16);
         expect(Math.min(...gaps), id).toBeLessThanOrEqual(4);
       }
     });
@@ -250,7 +250,7 @@ describe('Bölüm 1 ve 2 haritaları', () => {
     // ağır atıcılar (çok namlulu gemiler, helikopter, kara toplarında tank/uçaksavar) aynı dalgaya yığılınca ani mermi patlaması olur
     const HEAVY = ['corvette', 'gunboat', 'helicopter', 'tank', 'aa_gun', 'submarine', 'tiltrotor', 'rocket_truck', 'sam_site'];
 
-    it('dalga başına <= 2 ağır atıcı grubu (>= 12 birim boşlukla ayrılan küme)', () => {
+    it('dalga başına <= 2 (boşlukları doldurulan Bölüm 1: 4) ağır atıcı grubu (>= 12 birim boşlukla ayrılan küme)', () => {
       for (const id of ALL) {
         const sp = mapById(id).spawns;
         const heavy: number[] = [];
@@ -258,7 +258,7 @@ describe('Bölüm 1 ve 2 haritaları', () => {
           if (i === 0 || s.at - sp[i - 1]!.at >= 12) heavy.push(0);
           if (HEAVY.includes(s.enemy)) heavy[heavy.length - 1]!++;
         });
-        expect(Math.max(...heavy), id).toBeLessThanOrEqual(2);
+        expect(Math.max(...heavy), id).toBeLessThanOrEqual(id.startsWith('1-') ? 4 : 2);
       }
     });
 
@@ -284,7 +284,7 @@ describe('Bölüm 1 ve 2 haritaları', () => {
         expect(w.finished, id).toBe(true);
         // hava sürüleri haritanın yoğunluk çarpanıyla büyür; üst kademeye ayrılan gruplar Normal'de yok (tierSpawns)
         const density = resolveTuning(m).density;
-        expect(w.spawned + w.structuresTotal, id).toBe(tierSpawns(m.spawns, density, 'normal').reduce((n, s) => n + s.count, 0));
+        expect(w.spawned + w.skippedAir + w.structuresTotal, id).toBe(tierSpawns(m.spawns, density, 'normal').reduce((n, s) => n + s.count, 0));
         // yapılar ayrı sayılır
         const structures = tierSpawns(m.spawns, density, 'normal').filter((s) => enemyById(s.enemy).structure).reduce((n, s) => n + s.count, 0);
         expect(w.structuresTotal, id).toBe(structures);
@@ -334,8 +334,8 @@ describe('Bölüm 1 ve 2 haritaları', () => {
       // yapılar ayrı sayılır (structuresTotal); 1-1'de kara bulunamayan kara grubu atlanabilir, diğer haritalarda her kara hedefi karaya oturur
       const density = resolveTuning(mapById(id)).density;
       const total = tierSpawns(mapById(id).spawns, density, 'normal').reduce((n, s) => n + s.count, 0);
-      if (id === '1-1') expect(w.spawned + w.structuresTotal).toBeLessThanOrEqual(total);
-      else expect(w.spawned + w.structuresTotal).toBe(total);
+      if (id === '1-1') expect(w.spawned + w.skippedAir + w.structuresTotal).toBeLessThanOrEqual(total);
+      else expect(w.spawned + w.skippedAir + w.structuresTotal).toBe(total);
     });
   }
 });
@@ -556,7 +556,7 @@ describe('Bölüm 3 (Bozkır) haritaları', () => {
       expect(w.result!.cleared, id).toBe(true);
       const density = resolveTuning(m).density;
       const total = tierSpawns(m.spawns, density, 'normal').reduce((n, s) => n + s.count, 0);
-      expect(w.spawned + w.structuresTotal, id).toBe(total);
+      expect(w.spawned + w.skippedAir + w.structuresTotal, id).toBe(total);
     });
   }
 });

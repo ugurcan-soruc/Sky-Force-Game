@@ -1,8 +1,8 @@
 {
  "1-1": {
-  "puan": 166400,
-  "ozOran": 0.956,
-  "oz": 478,
+  "puan": 268200,
+  "ozOran": 1,
+  "oz": 500,
   "madalya": [
    [
     "killPct:1",
@@ -21,16 +21,16 @@
     true
    ]
   ],
-  "sure": 245
+  "sure": 284
  },
  "1-2": {
-  "puan": 202500,
-  "ozOran": 0.947,
-  "oz": 526,
+  "puan": 242200,
+  "ozOran": 0.895,
+  "oz": 497,
   "madalya": [
    [
     "killPct:1",
-    true
+    false
    ],
    [
     "noDamage",
@@ -45,11 +45,35 @@
     true
    ]
   ],
-  "sure": 225
+  "sure": 255
  },
  "1-3": {
-  "puan": 202600,
-  "ozOran": 1.116,
+  "puan": 426200,
+  "ozOran": 1.136,
+  "oz": 694,
+  "madalya": [
+   [
+    "killPct:1",
+    false
+   ],
+   [
+    "noDamage",
+    true
+   ],
+   [
+    "destroyAll:corvette",
+    true
+   ],
+   [
+    "structuresPct:0.6",
+    true
+   ]
+  ],
+  "sure": 271
+ },
+ "1-4": {
+  "puan": 317800,
+  "ozOran": 1.023,
   "oz": 682,
   "madalya": [
    [
@@ -65,40 +89,16 @@
     true
    ],
    [
-    "structuresPct:0.6",
+    "chain:3",
     true
    ]
   ],
-  "sure": 232
- },
- "1-4": {
-  "puan": 184400,
-  "ozOran": 1.052,
-  "oz": 701,
-  "madalya": [
-   [
-    "killPct:1",
-    false
-   ],
-   [
-    "noDamage",
-    true
-   ],
-   [
-    "destroyAll:corvette",
-    true
-   ],
-   [
-    "chain:4",
-    true
-   ]
-  ],
-  "sure": 248
+  "sure": 327
  },
  "1-5": {
-  "puan": 376200,
-  "ozOran": 1.126,
-  "oz": 813,
+  "puan": 676600,
+  "ozOran": 1.236,
+  "oz": 893,
   "madalya": [
    [
     "killPct:1",
@@ -117,12 +117,12 @@
     true
    ]
   ],
-  "sure": 306
+  "sure": 435
  },
  "1-6": {
-  "puan": 186200,
-  "ozOran": 1.027,
-  "oz": 799,
+  "puan": 310600,
+  "ozOran": 1.016,
+  "oz": 790,
   "madalya": [
    [
     "killPct:1",
@@ -141,12 +141,12 @@
     true
    ]
   ],
-  "sure": 297
+  "sure": 355
  },
  "1-7": {
-  "puan": 207200,
-  "ozOran": 1.073,
-  "oz": 894,
+  "puan": 328400,
+  "ozOran": 1.007,
+  "oz": 839,
   "madalya": [
    [
     "killPct:1",
@@ -165,12 +165,12 @@
     true
    ]
   ],
-  "sure": 291
+  "sure": 347
  },
  "1-8": {
-  "puan": 220200,
-  "ozOran": 0.918,
-  "oz": 816,
+  "puan": 446400,
+  "ozOran": 0.979,
+  "oz": 870,
   "madalya": [
    [
     "killPct:1",
@@ -189,12 +189,12 @@
     true
    ]
   ],
-  "sure": 287
+  "sure": 367
  },
  "1-9": {
-  "puan": 343250,
-  "ozOran": 1.062,
-  "oz": 1003,
+  "puan": 685000,
+  "ozOran": 1.069,
+  "oz": 1010,
   "madalya": [
    [
     "killPct:1",
@@ -213,16 +213,16 @@
     true
    ]
   ],
-  "sure": 331
+  "sure": 420
  },
  "1-10": {
-  "puan": 431500,
-  "ozOran": 1.135,
-  "oz": 1135,
+  "puan": 514400,
+  "ozOran": 1.153,
+  "oz": 1153,
   "madalya": [
    [
     "killPct:1",
-    true
+    false
    ],
    [
     "noDamage",
@@ -237,12 +237,12 @@
     true
    ]
   ],
-  "sure": 335
+  "sure": 442
  },
  "2-1": {
-  "puan": 341600,
-  "ozOran": 0.895,
-  "oz": 895,
+  "puan": 388150,
+  "ozOran": 0.995,
+  "oz": 995,
   "madalya": [
    [
     "killPct:1",
@@ -261,16 +261,16 @@
     true
    ]
   ],
-  "sure": 202
+  "sure": 264
  },
  "2-2": {
-  "puan": 319100,
-  "ozOran": 0.868,
-  "oz": 916,
+  "puan": 248280,
+  "ozOran": 1.161,
+  "oz": 1225,
   "madalya": [
    [
     "killPct:1",
-    true
+    false
    ],
    [
     "noDamage",
@@ -285,16 +285,16 @@
     true
    ]
   ],
-  "sure": 207
+  "sure": 244
  },
  "2-3": {
-  "puan": 363550,
-  "ozOran": 1.005,
-  "oz": 1117,
+  "puan": 309960,
+  "ozOran": 1.192,
+  "oz": 1324,
   "madalya": [
    [
     "killPct:1",
-    true
+    false
    ],
    [
     "noDamage",
@@ -309,12 +309,12 @@
     true
    ]
   ],
-  "sure": 200
+  "sure": 276
  },
  "2-4": {
-  "puan": 319560,
-  "ozOran": 1.065,
-  "oz": 1242,
+  "puan": 295200,
+  "ozOran": 0.94,
+  "oz": 1097,
   "madalya": [
    [
     "killPct:1",
@@ -333,16 +333,16 @@
     true
    ]
   ],
-  "sure": 214
+  "sure": 277
  },
  "2-5": {
-  "puan": 439600,
-  "ozOran": 1.092,
-  "oz": 1335,
+  "puan": 312640,
+  "ozOran": 1.03,
+  "oz": 1259,
   "madalya": [
    [
     "killPct:1",
-    true
+    false
    ],
    [
     "noDamage",
@@ -357,12 +357,12 @@
     true
    ]
   ],
-  "sure": 311
+  "sure": 427
  },
  "2-6": {
-  "puan": 230040,
-  "ozOran": 0.792,
-  "oz": 1012,
+  "puan": 257440,
+  "ozOran": 0.866,
+  "oz": 1107,
   "madalya": [
    [
     "killPct:1",
@@ -374,23 +374,23 @@
    ],
    [
     "destroyAll:torpedo_boat",
-    false
+    true
    ],
    [
     "structuresPct:0.6",
     true
    ]
   ],
-  "sure": 251
+  "sure": 313
  },
  "2-7": {
-  "puan": 405700,
-  "ozOran": 0.927,
-  "oz": 1236,
+  "puan": 302040,
+  "ozOran": 0.988,
+  "oz": 1317,
   "madalya": [
    [
     "killPct:1",
-    true
+    false
    ],
    [
     "noDamage",
@@ -405,12 +405,12 @@
     true
    ]
   ],
-  "sure": 251
+  "sure": 326
  },
  "2-8": {
-  "puan": 449350,
-  "ozOran": 1.057,
-  "oz": 1468,
+  "puan": 379300,
+  "ozOran": 1.003,
+  "oz": 1393,
   "madalya": [
    [
     "killPct:1",
@@ -429,12 +429,12 @@
     true
    ]
   ],
-  "sure": 231
+  "sure": 281
  },
  "2-9": {
-  "puan": 298440,
-  "ozOran": 0.928,
-  "oz": 1341,
+  "puan": 264240,
+  "ozOran": 0.901,
+  "oz": 1302,
   "madalya": [
    [
     "killPct:1",
@@ -453,12 +453,12 @@
     true
    ]
   ],
-  "sure": 263
+  "sure": 322
  },
  "2-10": {
-  "puan": 420080,
-  "ozOran": 1.133,
-  "oz": 1699,
+  "puan": 350520,
+  "ozOran": 1.091,
+  "oz": 1636,
   "madalya": [
    [
     "killPct:1",
@@ -477,16 +477,16 @@
     true
    ]
   ],
-  "sure": 299
+  "sure": 568
  },
  "3-1": {
-  "puan": 461700,
-  "ozOran": 0.943,
-  "oz": 1415,
+  "puan": 371440,
+  "ozOran": 1.007,
+  "oz": 1510,
   "madalya": [
    [
     "killPct:1",
-    true
+    false
    ],
    [
     "noDamage",
@@ -501,16 +501,16 @@
     true
    ]
   ],
-  "sure": 241
+  "sure": 293
  },
  "3-2": {
-  "puan": 374500,
-  "ozOran": 1.179,
-  "oz": 1834,
+  "puan": 504360,
+  "ozOran": 1.098,
+  "oz": 1708,
   "madalya": [
    [
     "killPct:1",
-    true
+    false
    ],
    [
     "noDamage",
@@ -525,12 +525,12 @@
     true
    ]
   ],
-  "sure": 245
+  "sure": 269
  },
  "3-3": {
-  "puan": 334560,
-  "ozOran": 1.044,
-  "oz": 1682,
+  "puan": 371240,
+  "ozOran": 1.117,
+  "oz": 1799,
   "madalya": [
    [
     "killPct:1",
@@ -549,16 +549,16 @@
     true
    ]
   ],
-  "sure": 256
+  "sure": 308
  },
  "3-4": {
-  "puan": 374200,
-  "ozOran": 1.088,
-  "oz": 1814,
+  "puan": 494280,
+  "ozOran": 1.021,
+  "oz": 1702,
   "madalya": [
    [
     "killPct:1",
-    true
+    false
    ],
    [
     "noDamage",
@@ -573,12 +573,12 @@
     true
    ]
   ],
-  "sure": 259
+  "sure": 286
  },
  "3-5": {
-  "puan": 227400,
-  "ozOran": 1.088,
-  "oz": 1873,
+  "puan": 303420,
+  "ozOran": 1.12,
+  "oz": 1929,
   "madalya": [
    [
     "killPct:1",
@@ -597,16 +597,16 @@
     true
    ]
   ],
-  "sure": 262
+  "sure": 299
  },
  "3-6": {
-  "puan": 374700,
-  "ozOran": 1.005,
-  "oz": 1786,
+  "puan": 502920,
+  "ozOran": 1.108,
+  "oz": 1969,
   "madalya": [
    [
     "killPct:1",
-    true
+    false
    ],
    [
     "noDamage",
@@ -621,12 +621,12 @@
     true
    ]
   ],
-  "sure": 263
+  "sure": 311
  },
  "3-7": {
-  "puan": 268000,
-  "ozOran": 1.075,
-  "oz": 1971,
+  "puan": 425550,
+  "ozOran": 1.143,
+  "oz": 2095,
   "madalya": [
    [
     "killPct:1",
@@ -638,19 +638,19 @@
    ],
    [
     "destroyAll:crop_duster",
-    true
+    false
    ],
    [
-    "chain:4",
+    "chain:3",
     true
    ]
   ],
-  "sure": 269
+  "sure": 334
  },
  "3-8": {
-  "puan": 267520,
-  "ozOran": 1.172,
-  "oz": 2214,
+  "puan": 356670,
+  "ozOran": 1.061,
+  "oz": 2004,
   "madalya": [
    [
     "killPct:1",
@@ -666,15 +666,15 @@
    ],
    [
     "destroyAll:pylon",
-    true
+    false
    ]
   ],
-  "sure": 290
+  "sure": 325
  },
  "3-9": {
-  "puan": 290940,
-  "ozOran": 1.033,
-  "oz": 2008,
+  "puan": 354720,
+  "ozOran": 1.056,
+  "oz": 2053,
   "madalya": [
    [
     "killPct:1",
@@ -693,12 +693,12 @@
     true
    ]
   ],
-  "sure": 297
+  "sure": 378
  },
  "3-10": {
-  "puan": 357120,
-  "ozOran": 1.079,
-  "oz": 2157,
+  "puan": 568680,
+  "ozOran": 1.155,
+  "oz": 2309,
   "madalya": [
    [
     "killPct:1",
@@ -717,16 +717,16 @@
     true
    ]
   ],
-  "sure": 308
+  "sure": 331
  },
  "4-1": {
-  "puan": 424700,
-  "ozOran": 1.134,
-  "oz": 2268,
+  "puan": 324360,
+  "ozOran": 1.19,
+  "oz": 2379,
   "madalya": [
    [
     "killPct:1",
-    true
+    false
    ],
    [
     "noDamage",
@@ -741,12 +741,12 @@
     true
    ]
   ],
-  "sure": 299
+  "sure": 342
  },
  "4-2": {
-  "puan": 312000,
-  "ozOran": 1.189,
-  "oz": 2444,
+  "puan": 583450,
+  "ozOran": 1.132,
+  "oz": 2326,
   "madalya": [
    [
     "killPct:1",
@@ -761,20 +761,20 @@
     true
    ],
    [
-    "structuresPct:0.75",
+    "chain:3",
     true
    ]
   ],
-  "sure": 311
+  "sure": 357
  },
  "4-3": {
-  "puan": 346250,
-  "ozOran": 1.131,
-  "oz": 2388,
+  "puan": 268740,
+  "ozOran": 1.075,
+  "oz": 2270,
   "madalya": [
    [
     "killPct:1",
-    true
+    false
    ],
    [
     "noDamage",
@@ -786,19 +786,19 @@
    ],
    [
     "destroyAll:excavator",
-    true
+    false
    ]
   ],
-  "sure": 317
+  "sure": 359
  },
  "4-4": {
-  "puan": 395550,
-  "ozOran": 1.144,
-  "oz": 2479,
+  "puan": 310590,
+  "ozOran": 1.11,
+  "oz": 2404,
   "madalya": [
    [
     "killPct:1",
-    true
+    false
    ],
    [
     "noDamage",
@@ -806,23 +806,23 @@
    ],
    [
     "destroyAll:cable_cabin",
-    true
+    false
    ],
    [
     "noRepair",
     true
    ]
   ],
-  "sure": 325
+  "sure": 374
  },
  "4-5": {
-  "puan": 411650,
-  "ozOran": 1.111,
-  "oz": 2470,
+  "puan": 407920,
+  "ozOran": 1.089,
+  "oz": 2419,
   "madalya": [
    [
     "killPct:1",
-    true
+    false
    ],
    [
     "noDamage",
@@ -833,16 +833,16 @@
     true
    ],
    [
-    "structuresPct:0.75",
+    "chain:3",
     true
    ]
   ],
-  "sure": 322
+  "sure": 362
  },
  "4-6": {
-  "puan": 233070,
-  "ozOran": 1.11,
-  "oz": 2528,
+  "puan": 313380,
+  "ozOran": 1.101,
+  "oz": 2508,
   "madalya": [
    [
     "killPct:1",
@@ -861,16 +861,16 @@
     true
    ]
   ],
-  "sure": 332
+  "sure": 383
  },
  "4-7": {
-  "puan": 462250,
-  "ozOran": 1.163,
-  "oz": 2714,
+  "puan": 293970,
+  "ozOran": 1.07,
+  "oz": 2496,
   "madalya": [
    [
     "killPct:1",
-    true
+    false
    ],
    [
     "noDamage",
@@ -878,23 +878,23 @@
    ],
    [
     "destroyAll:excavator",
-    true
+    false
    ],
    [
     "destroyAll:cable_cabin",
     true
    ]
   ],
-  "sure": 343
+  "sure": 432
  },
  "4-8": {
-  "puan": 447400,
-  "ozOran": 1.148,
-  "oz": 2743,
+  "puan": 546240,
+  "ozOran": 1.138,
+  "oz": 2719,
   "madalya": [
    [
     "killPct:1",
-    true
+    false
    ],
    [
     "noDamage",
@@ -909,16 +909,16 @@
     true
    ]
   ],
-  "sure": 337
+  "sure": 383
  },
  "4-9": {
-  "puan": 365100,
-  "ozOran": 1.134,
-  "oz": 2771,
+  "puan": 478600,
+  "ozOran": 1.094,
+  "oz": 2673,
   "madalya": [
    [
     "killPct:1",
-    true
+    false
    ],
    [
     "noDamage",
@@ -929,20 +929,20 @@
     true
    ],
    [
-    "structuresPct:0.75",
+    "chain:3",
     true
    ]
   ],
-  "sure": 393
+  "sure": 454
  },
  "4-10": {
-  "puan": 447850,
-  "ozOran": 1.214,
-  "oz": 3035,
+  "puan": 471040,
+  "ozOran": 1.171,
+  "oz": 2927,
   "madalya": [
    [
     "killPct:1",
-    true
+    false
    ],
    [
     "noDamage",
@@ -953,10 +953,10 @@
     true
    ],
    [
-    "structuresPct:0.8",
+    "chain:3",
     true
    ]
   ],
-  "sure": 359
+  "sure": 420
  }
 }

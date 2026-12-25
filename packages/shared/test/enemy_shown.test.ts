@@ -44,7 +44,7 @@ function strike(w: World, e: Enemy, lx = 0, lz = 0): boolean {
 describe('ekrana girmemiş düşman vurulmaz', () => {
   it('gerçek akış: küçük/orta düşman gövdesi tümüyle görünmeden hasar yok', () => {
     const early: string[] = [];
-    for (const [id, upgrades] of [['1-1', undefined], ['2-3', { damage: 3, fireRate: 4, wingGun: 3, munition: 2 }]] as const) {
+    for (const [id, upgrades] of [['1-1', undefined], ['2-3', { damage: 3, fireRate: 4, munition: 2 }]] as const) {
       const w = new World(mapById(id), 'tb2', { god: true, upgrades });
       w.viewTop = TALL;
       for (let f = 0; f < 60 * 100 && !w.finished; f++) {

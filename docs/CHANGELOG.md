@@ -2,21 +2,43 @@
 
 ## dev birleşimi: yeni Bölüm 1 ve sonsuz mod (2026-12-25)
 
-- Bölüm 1 dalgaları, boss eskortu ve can ayarları dev'den; 1-4 ve 3-7'de zincir ×3 kaldı.
+- Bölüm 1 dalgaları ve can ayarları dev'den; 1-4 ve 3-7'de zincir ×3 kaldı.
 - Bölüm 2-3'te düşman sayısı farklı olan 16 harita dev'den (eklenen bekleme dalgaları yok); 2-2, 2-4, 2-6, 3-3 ve Bölüm 4 yerleşimi game-v2'den, Bölüm 4 boss açıklığı dev'den.
 - `Profile.tierCleared` üç kademeyi de tutar; iki eski biçim de okunur.
+
+## Boss canı düştü (2026-12-25)
+
+- Bütün bölümlerde boss canı Normal'de %80'e, Zor ve Kâbus'ta %75'e indi (`difficulty.ts` `bossHp`).
+
+## 1-1 – 1-5 Normal kolaylaştı (2026-12-25)
+
+- Düşman canı ve hareketli düşman sayısı 0,8 katı (`tuning.normalUnitHp`); boss canı aynı. Bütün haritalarda boss yine tek başına dövüşür (eskort denemesi kaldırıldı). Çıkan gruplar `tier: 'hard'` oldu: Zor ve Kâbus birebir aynı.
+
+## Zor seyreltildi (2026-12-25)
+
+- Zor'da aynı anda en çok 3 helikopter, jetle birlikte en çok 2; jet en çok 3, helikopterle birlikte en çok 2 (`airRoom`). Fazlası hiç gelmez. Normal'de aynı anda en çok 5 jet (`jetMax`).
+- Bölüm 1 Zor: ekrandaki mermi tavanı 21 > 14 (boss'ta 27 > 20), hasar çarpanı 2,1 > 1,6, atışlar daha seyrek, salvo ve jet geçişi başına atış az; düşman canı 1,12 > 1,4 kat (boss canı aynı). Bölüm 2-4 Zor'da tavan 1 düştü. Kâbus aynı.
+
+## Bölüm 1'in zorluğu Bölüm 2-4'te (2026-12-25)
+
+- **Düşman canı** 1,5-1,75 katı, **boss canı** 1,8-4 katı: hedef, o bölümde beklenen uçak ve geliştirmeyle Bölüm 1'deki kadar sürede düşmeleri.
+- **Düşman sayısı** seyrek haritalarda arttı (en çok 3-7: 94 > 183); eklenenler bölümün kendi kara/deniz araçları, jetleri ve dronları.
+- **TB3, Akıncı ve Kızılelma** da TB2 gibi kendi fiyat tablosunu kullanır: bütün set 44.350 / 61.700 / 80.650 Öz (eskiden 9.610 / 22.600 / 33.900).
+- Bölüm 2-4 **Kâbus** düşman canı çarpanı 2 > 1,6 (boss canı 1,5 > 1,9), Zor ve Kâbus kalabalığı biraz az: Normal'in artışı üstüne binmesin.
 
 ## Bölüm 1 sertleşti (2026-12-25)
 
 - **1-1 – 1-10:** hareketli düşman sayısı 1,5-2,1 katı (1-1'de 161, 1-10'da 253); eklenenlerin çoğu konuma göre bot, tank, uçaksavar ve helikopter; 10 saniyede en az 6 düşman, yoğunluk 1-1'e yakın ve bölüm sonuna doğru artar, düşman canı 1,5 katı (`tuning.unitHp`), boss canı 3 katı. 1-1 açılışında tek jet ve yanında dronlar; ada üssünden kasabaya kadarki ara doldu.
-- **Boss savaşında düşman gelir** (`MapDef.escort`): dron ve jet grupları; puan, Öz ve görev sayacı vermez.
 - **Zor ve Kâbus** Bölüm 1'e özel çarpan kullanır (`difficulty.ts` `CHAPTER_SCALES`): Zor eski Kâbus'tan sert. Bölüm 2 ve sonrası aynı.
-- **TB2 geliştirmeleri** kendi fiyat tablosunda (`upgradeCosts`), bütün set 9.750 yerine 34.500 Öz.
+- Deneme sonrası Bölüm 1 Zor ve Kâbus'ta düşman sayısı %70'e, düşman canı %80'e indi; boss canı aynı.
+- Kara boss'larının ışın saldırısı iki kat seyrek (`interval` 12 → 24).
+- **TB2 geliştirmeleri** kendi fiyat tablosunda (`upgradeCosts`), bütün set 9.750 yerine 26.860 Öz.
+- **Geliştirme fiyatları** bütün uçaklarda kademe başına %25 ucuz; Atış Hızı 5, Roket Hasarı 4 kademe oldu; Kızılelma hızlandığı için oluşan boşluklara 1-4'te gambot, 1-6'da 2 tank, 3-4'te zırhlı araç, 3-7'de uçaksavar eklendi (bütün set: TB3 9.610, Akıncı 22.600, Kızılelma 33.900).
+- **Kanat Topları kaldırıldı** (geliştirme, mermi, ses): eski kayıtta ödenen Öz geri verilir (`migrateProfile`).
 - **Seviye** için gereken deneyim iki katından fazla (`xpBase` 7000).
 - **Harita ekranı** seçili moda göre: tamamlanan görevler, rota ve uçağın yeri (`Profile.tierCleared`).
 - Düşen güçlendirmelerin ve onarım bölgesinin eğitim kartları, bölgenin görev içi yazısı ve telsizi kalktı.
 - Rastgele düşen kutular her oynayışta değişir (`WorldOptions.dropSeed`); dalgaya bağlı kutular sabit.
-- `tools/harita/bolum1-dolgu.mjs`: hedef düşman sayısı ve can ayarları.
 
 ## game-v2 birleşimi: en çok 5 saniye boş ekran
 

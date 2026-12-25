@@ -40,7 +40,6 @@ const MIN_GAP = {
   missile: 0.12,
   heavyMissile: 0.25,
   bombDrop: 0.1,
-  wingGun: 0.1,
   enemyMg: 0.12,
   enemyCannon: 0.15,
   enemyMissile: 0.15,
@@ -326,10 +325,6 @@ class Sfx {
         this.osc('triangle', 720, 330, t, 0.06, out),
         this.noise(t, 0.03, 'highpass', 3500, 3500, 0.7, out, 0.25),
       ]);
-  }
-
-  wingGun(pan = 0): void {
-    this.fx('wingGun', 'wingGun', { pan, rate: jitter(0.04) });
   }
 
   click(): void {

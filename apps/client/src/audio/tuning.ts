@@ -18,7 +18,6 @@ export const TUNE = {
   missile: { sample: 'missile1', also: ['missile2'], vol: 0.7 }, // MAM-L, GÖKDOĞAN, takipçi füze
   heavyMissile: { sample: 'heavyMissile', vol: 0.75 }, // İHA-122, İHA-300
   bombDrop: { sample: 'bombDrop', vol: 0.7 }, // TEBER, TOLUN-P
-  wingGun: { sample: 'wingGun1', also: ['wingGun2', 'wingGun3'], vol: 0.4 }, // kanat topu
   enemyMg: { sample: 'enemyMg1', also: ['enemyMg2'], vol: 0.5 },
   enemyCannon: { sample: 'enemyCannon', vol: 0.5 }, // top mermisi ve yer patlaması (blast)
   enemyMissile: { sample: 'enemyMissile', vol: 0.5 },

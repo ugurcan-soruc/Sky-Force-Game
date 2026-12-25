@@ -288,15 +288,6 @@ export interface SpawnEvent {
   drop?: PickupKind;
   /** grup bu kademeden itibaren doğar (yoksa hepsinde): kolay kademede üst üste binen dalgalar seyrelir (bkz. difficulty.tierSpawns) */
   tier?: 'hard' | 'nightmare';
-  /** boss savaşı eskortu (MapDef.escort'tan sim üretir; harita verisine yazılmaz): puan, Öz ve görev sayacı vermez */
-  escort?: true;
-}
-
-/** Boss savaşı sürerken gelen düşman grupları (sırayla, dönerek). */
-export interface BossEscort {
-  /** Normal'de iki grup arası süre (sn); üst kademelerde kısalır */
-  every: number;
-  groups: Omit<SpawnEvent, 'at' | 'drop' | 'tier' | 'escort'>[];
 }
 
 /** Harita zorluk çarpanları (hepsi çarpan; verilmeyen alan bölüm/harita sırasından türetilir). */
@@ -317,6 +308,8 @@ export interface MapTuning {
   density?: number;
   /** sıradan düşmanların (boss ve yapı değil: uçak, helikopter, gemi, kara aracı) `hp` üstüne ek can çarpanı */
   unitHp?: number;
+  /** yalnız Normal'de `unitHp` üstüne ek çarpan (varsayılan 1): Zor ve Kâbus'a dokunmadan Normal'i yumuşatır (1-1 – 1-5) */
+  normalUnitHp?: number;
   /** boss saldırganlığı 0..1 (dinlenme, ateş temposu, manevra sıklığı, atılma/takip, erken desen); can ve uyarı sürelerine dokunmaz */
   bossAggro?: number;
   /** boss can çarpanı (`hp` üstüne; boss ve parçaları); varsayılan 0,7, haritaya özel yumuşatma için ezilir (ör. 2-10 ikiz fırkateyn) */
@@ -524,8 +517,6 @@ export interface MapDef {
   spawns: SpawnEvent[];
   /** zorluk çarpanları; yoksa varsayılan bölüm/harita sırasına göre (bkz. resolveTuning) */
   tuning?: MapTuning;
-  /** boss savaşı sırasında gelen düşmanlar; yoksa boss tek başına dövüşür */
-  escort?: BossEscort;
   /** görünüm teması (kıyı, dekor, gökyüzü); yoksa varsayılan gün ışığı ve bugünkü kıyı */
   theme?: MapTheme;
   zones?: ZoneEvent[];

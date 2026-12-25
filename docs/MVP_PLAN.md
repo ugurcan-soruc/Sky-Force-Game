@@ -243,7 +243,7 @@ Her haritanın görevleri `data/maps/<id>.json` içinde tanımlıdır.
 - **Açılış bedeli kuralı (2026-12-05):** Pilot seviyesi asıl kapıdır. O tarihte Öz bedeli, gelirinin hepsini biriktiren oyuncunun o seviyeye ulaştığı görevde karşılanacak kadar seçilmişti. Bedeller ve seviyeler sonradan yükseltildi; güncel görev sayıları denge ve ilerleme raporlarındadır. Yeni haritalar geliri artırdıkça bedeller yeniden ölçülür.
 - **Pilot seviyesi:** Hesaba bağlı XP'dir (puan ve madalyalardan gelir). Yalnızca uçak kilitlerini açar.
 - **Uçağa özel geliştirme kategorileri:**
-  - **Ana Silah:** atış hızı (4 seviye), roket hasarı (3), kanat topları (3)
+  - **Ana Silah:** atış hızı (5 seviye), roket hasarı (4)
   - **Gövde:** gövde zırhı (3)
   - **Mühimmat:** mühimmat tipi (2): alan hasarı, son seviyede güdümlü füze rampası
   - **Destek:** Öz mıknatısı (3)

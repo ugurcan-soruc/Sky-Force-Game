@@ -63,11 +63,11 @@ describe('son boss ölünce seviye biter', () => {
     expect(w.result?.cleared).toBe(true);
   });
 
-  it('ekran temizlenince kanat topu da susar, bitişte havada mermi kalmaz', () => {
-    const w = new World(bossMap(), 'tb2', { god: true, upgrades: { wingGun: 3 } });
+  it('bitişte havada mermi kalmaz', () => {
+    const w = new World(bossMap(), 'tb2', { god: true });
     untilIntroEnds(w);
     for (let i = 0; i < 60; i++) w.step(idle);
-    expect(w.bullets.some((b) => b.wingGun)).toBe(true);
+    expect(w.bullets.length > 0).toBe(true);
     boss(w)!.hp = 0;
     let guard = 0;
     while (!w.finished && guard++ < 60 * 20) w.step(idle);

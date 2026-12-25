@@ -148,38 +148,6 @@
       "enemy": "radar"
     }
   ],
-  "escort": {
-    "every": 11,
-    "groups": [
-      {
-        "enemy": "swarm_drone",
-        "pattern": "v",
-        "count": 3,
-        "x": 5,
-        "width": 7
-      },
-      {
-        "enemy": "jet",
-        "pattern": "line",
-        "count": 1,
-        "x": -5
-      },
-      {
-        "enemy": "swarm_drone",
-        "pattern": "pair",
-        "count": 4,
-        "x": 0,
-        "width": 14
-      },
-      {
-        "enemy": "jet",
-        "pattern": "pair",
-        "count": 2,
-        "x": 4,
-        "entry": "arc"
-      }
-    ]
-  },
   "spawns": [
     {"at":11,"enemy":"jet","pattern":"pair","count":1,"x":0},
     {"at":15,"enemy":"swarm_drone","pattern":"line","count":3,"x":0,"width":8},
@@ -205,6 +173,7 @@
     {"at":184,"enemy":"swarm_drone","pattern":"v","count":3,"x":0,"entry":"arc","side":1},
     {"at":195,"enemy":"swarm_drone","pattern":"v","count":4,"width":9,"x":-5},
     {"at":207,"enemy":"helicopter","pattern":"line","count":1,"entry":"arc","x":-3},
+    {"at":216,"enemy":"tank","pattern":"land","count":2,"x":2},
     {"at":223,"enemy":"swarm_drone","pattern":"line","count":3,"x":2,"width":8},
     {"at":226,"enemy":"jet","pattern":"pair","count":2,"x":0},
     {"at":235,"enemy":"swarm_drone","pattern":"snake","count":3,"x":3},

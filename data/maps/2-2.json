@@ -5,128 +5,387 @@
   "biome": "islands",
   "length": 720,
   "seed": 1202,
-  "tuning": { "hp": 1.22 },
+  "tuning": {
+    "hp": 1.22,
+    "unitHp": 1.54,
+    "bossHp": 1.5
+  },
   "theme": {
     "sky": "day",
-    "coast": { "offset": 400, "amp": 0.35, "freq": 1.1, "phase": 2400 },
-    "decor": { "village": 0.5, "trees": 0.55, "rocks": 1.1, "piers": 0.7 }
+    "coast": {
+      "offset": 400,
+      "amp": 0.35,
+      "freq": 1.1,
+      "phase": 2400
+    },
+    "decor": {
+      "village": 0.5,
+      "trees": 0.55,
+      "rocks": 1.1,
+      "piers": 0.7
+    }
   },
   "terrain": {
     "coast": [
-      {"at": 0, "shift": -0.3},
-      {"at": 150, "shift": -0.3},
-      {"at": 230, "shift": -7.2},
-      {"at": 255, "shift": -7.5},
-      {"at": 295, "shift": -7.5},
-      {"at": 330, "shift": -1.5},
-      {"at": 355, "shift": 0.2},
-      {"at": 381, "shift": 2.4},
-      {"at": 395, "shift": 2.1},
-      {"at": 409, "shift": 1.7},
-      {"at": 423, "shift": 1.8},
-      {"at": 437, "shift": 2.2},
-      {"at": 460, "shift": 1.6},
-      {"at": 505, "shift": 0.3},
-      {"at": 515, "shift": -0.1},
-      {"at": 550, "shift": -0.3},
-      {"at": 572, "shift": 1},
-      {"at": 586, "shift": 1.5},
-      {"at": 600, "shift": 1.7},
-      {"at": 614, "shift": 1.3},
-      {"at": 628, "shift": 1.3},
-      {"at": 650, "shift": -1},
-      {"at": 780, "shift": -0.3}
+      {
+        "at": 0,
+        "shift": -0.3
+      },
+      {
+        "at": 150,
+        "shift": -0.3
+      },
+      {
+        "at": 230,
+        "shift": -7.2
+      },
+      {
+        "at": 255,
+        "shift": -7.5
+      },
+      {
+        "at": 295,
+        "shift": -7.5
+      },
+      {
+        "at": 330,
+        "shift": -1.5
+      },
+      {
+        "at": 355,
+        "shift": 0.2
+      },
+      {
+        "at": 381,
+        "shift": 2.4
+      },
+      {
+        "at": 395,
+        "shift": 2.1
+      },
+      {
+        "at": 409,
+        "shift": 1.7
+      },
+      {
+        "at": 423,
+        "shift": 1.8
+      },
+      {
+        "at": 437,
+        "shift": 2.2
+      },
+      {
+        "at": 460,
+        "shift": 1.6
+      },
+      {
+        "at": 505,
+        "shift": 0.3
+      },
+      {
+        "at": 515,
+        "shift": -0.1
+      },
+      {
+        "at": 550,
+        "shift": -0.3
+      },
+      {
+        "at": 572,
+        "shift": 1
+      },
+      {
+        "at": 586,
+        "shift": 1.5
+      },
+      {
+        "at": 600,
+        "shift": 1.7
+      },
+      {
+        "at": 614,
+        "shift": 1.3
+      },
+      {
+        "at": 628,
+        "shift": 1.3
+      },
+      {
+        "at": 650,
+        "shift": -1
+      },
+      {
+        "at": 780,
+        "shift": -0.3
+      }
     ],
-    "islands": [{"at":95,"x":-17,"r":12.5,"big":1},{"at":95,"x":17,"r":12.5,"big":1},{"at":130,"x":-11,"r":5},{"at":141,"x":18.5,"r":12.5,"big":1},{"at":187,"x":-18.5,"r":12.5,"big":1},{"at":233,"x":18.5,"r":12.5,"big":1},{"at":270,"x":10.5,"r":11},{"at":276,"x":10.5,"r":7.5},{"at":279,"x":-18.5,"r":12.5,"big":1},{"at":325,"x":18.5,"r":12.5,"big":1},{"at":371,"x":-18.5,"r":12.5,"big":1},{"at":400,"x":-8.5,"r":7.5},{"at":408,"x":-8,"r":9.5},{"at":417,"x":18.5,"r":12.5,"big":1},{"at":463,"x":-18.5,"r":12.5,"big":1},{"at":509,"x":18.5,"r":12.5,"big":1},{"at":598,"x":0,"r":15,"big":1},{"at":600,"x":-10,"r":12},{"at":634,"x":-17,"r":12.5,"big":1},{"at":634,"x":17,"r":12.5,"big":1}],
+    "islands": [
+      {
+        "at": 95,
+        "x": -17,
+        "r": 12.5,
+        "big": 1
+      },
+      {
+        "at": 95,
+        "x": 17,
+        "r": 12.5,
+        "big": 1
+      },
+      {
+        "at": 130,
+        "x": -11,
+        "r": 5
+      },
+      {
+        "at": 141,
+        "x": 18.5,
+        "r": 12.5,
+        "big": 1
+      },
+      {
+        "at": 187,
+        "x": -18.5,
+        "r": 12.5,
+        "big": 1
+      },
+      {
+        "at": 233,
+        "x": 18.5,
+        "r": 12.5,
+        "big": 1
+      },
+      {
+        "at": 270,
+        "x": 10.5,
+        "r": 11
+      },
+      {
+        "at": 276,
+        "x": 10.5,
+        "r": 7.5
+      },
+      {
+        "at": 279,
+        "x": -18.5,
+        "r": 12.5,
+        "big": 1
+      },
+      {
+        "at": 325,
+        "x": 18.5,
+        "r": 12.5,
+        "big": 1
+      },
+      {
+        "at": 371,
+        "x": -18.5,
+        "r": 12.5,
+        "big": 1
+      },
+      {
+        "at": 400,
+        "x": -8.5,
+        "r": 7.5
+      },
+      {
+        "at": 408,
+        "x": -8,
+        "r": 9.5
+      },
+      {
+        "at": 417,
+        "x": 18.5,
+        "r": 12.5,
+        "big": 1
+      },
+      {
+        "at": 463,
+        "x": -18.5,
+        "r": 12.5,
+        "big": 1
+      },
+      {
+        "at": 509,
+        "x": 18.5,
+        "r": 12.5,
+        "big": 1
+      },
+      {
+        "at": 598,
+        "x": 0,
+        "r": 15,
+        "big": 1
+      },
+      {
+        "at": 600,
+        "x": -10,
+        "r": 12
+      },
+      {
+        "at": 634,
+        "x": -17,
+        "r": 12.5,
+        "big": 1
+      },
+      {
+        "at": 634,
+        "x": 17,
+        "r": 12.5,
+        "big": 1
+      }
+    ],
     "features": [
-      { "kind": "field", "at": 587, "l": 22, "x": 0, "w": 12 }
+      {
+        "kind": "field",
+        "at": 587,
+        "l": 22,
+        "x": 0,
+        "w": 12
+      }
     ]
   },
   "sections": [
-    {"at": 0, "name": "Gelgit Başlıyor"},
-    {"at": 140, "name": "Devriye Hattı", "hint": "botları batır"},
-    {"at": 200, "name": "Boğaz Girişi", "hint": "ada mevzilerini yık"},
-    {"at": 230, "name": "Korvet Konvoyu", "hint": "korvetleri batır"},
-    {"at": 335, "name": "Ada Radarı", "hint": "radarı yık"},
-    {"at": 370, "name": "Ağır Filo", "hint": "denizaltılara dikkat"},
-    {"at": 480, "name": "Açık Su"},
-    {"at": 540, "name": "Onarım Adası", "hint": "adaya in, canını tazele"},
-    {"at": 610, "name": "Fırkateyn", "hint": "fırkateyni batır"}
+    {
+      "at": 0,
+      "name": "Gelgit Başlıyor"
+    },
+    {
+      "at": 140,
+      "name": "Devriye Hattı",
+      "hint": "botları batır"
+    },
+    {
+      "at": 200,
+      "name": "Boğaz Girişi",
+      "hint": "ada mevzilerini yık"
+    },
+    {
+      "at": 230,
+      "name": "Korvet Konvoyu",
+      "hint": "korvetleri batır"
+    },
+    {
+      "at": 335,
+      "name": "Ada Radarı",
+      "hint": "radarı yık"
+    },
+    {
+      "at": 370,
+      "name": "Ağır Filo",
+      "hint": "denizaltılara dikkat"
+    },
+    {
+      "at": 480,
+      "name": "Açık Su"
+    },
+    {
+      "at": 540,
+      "name": "Onarım Adası",
+      "hint": "adaya in, canını tazele"
+    },
+    {
+      "at": 610,
+      "name": "Fırkateyn",
+      "hint": "fırkateyni batır"
+    }
   ],
   "zones": [
-    {"at": 540, "type": "repair"}
-  ],
-  "spawns": [
-    {"at": 10, "enemy": "dart_drone", "pattern": "v", "count": 5, "x": 0, "width": 10, "drop": "weapon"},
-    {"at": 34, "enemy": "dart_drone", "pattern": "pair", "count": 4, "x": -3, "width": 12},
-    {"at": 36, "enemy": "dart_drone", "pattern": "snake", "count": 4, "x": 3, "entry": "arc", "side": 1, "tier": "hard"},
-    {"at": 51, "enemy": "dart_drone", "pattern": "snake", "count": 4, "x": 3, "tier": "nightmare"},
-    {"at": 52, "enemy": "dart_drone", "pattern": "stagger", "count": 4, "x": 0, "width": 8},
-    {"at": 76, "enemy": "dart_drone", "pattern": "v", "count": 4, "x": 2, "width": 12, "entry": "arc", "side": 1},
-    {"at": 80, "enemy": "torpedo_boat", "pattern": "sea", "count": 1},
-    {"at": 82, "enemy": "dart_drone", "pattern": "line", "count": 4, "x": -2, "width": 14, "entry": "arc", "side": -1, "tier": "hard"},
-    {"at": 94, "enemy": "dart_drone", "pattern": "snake", "count": 4, "x": 3},
-    {"at": 108, "enemy": "dart_drone", "pattern": "snake", "count": 4, "x": -3, "entry": "arc", "side": -1},
-    {"at": 111, "enemy": "dart_drone", "pattern": "v", "count": 4, "x": 2, "width": 12, "tier": "hard"},
-    {"at": 122, "enemy": "dart_drone", "pattern": "stagger", "count": 4, "x": 0, "width": 12},
-    {"at": 146, "enemy": "torpedo_boat", "pattern": "sea", "count": 1},
-    {"at": 153, "enemy": "interceptor", "pattern": "pair", "count": 2, "x": -3, "entry": "arc"},
-    {"at": 173, "enemy": "dart_drone", "pattern": "v", "count": 2, "x": -2, "width": 12, "entry": "arc", "side": -1},
-    {"at": 176, "enemy": "submarine", "pattern": "sea", "count": 1},
-    {"at": 187, "enemy": "dart_drone", "pattern": "v", "count": 2, "x": -2, "width": 12, "entry": "arc", "side": -1},
-    {"at": 193, "enemy": "dart_drone", "pattern": "line", "count": 5, "x": 3, "width": 12, "tier": "hard"},
-    {"at": 204, "enemy": "sam_site", "pattern": "land", "count": 1, "x": 7.5},
-    {"at": 210, "enemy": "bunker", "pattern": "land", "count": 1, "x": 7.5},
-    {"at": 216, "enemy": "bunker", "pattern": "land", "count": 1, "x": 7.5},
-    {"at": 222, "enemy": "torpedo_boat", "pattern": "sea", "count": 1},
-    {"at": 236, "enemy": "dart_drone", "pattern": "snake", "count": 5, "x": 3, "entry": "arc", "side": 1},
-    {"at": 240, "enemy": "corvette", "pattern": "sea", "count": 1},
-    {"at": 243, "enemy": "dart_drone", "pattern": "v", "count": 5, "x": 3, "width": 12, "tier": "nightmare"},
-    {"at": 260, "enemy": "interceptor", "pattern": "line", "count": 2, "x": 0},
-    {"at": 262, "enemy": "dart_drone", "pattern": "snake", "count": 5, "x": -3, "tier": "nightmare"},
-    {"at": 272, "enemy": "interceptor", "pattern": "pair", "count": 3, "x": 3},
-    {"at": 280, "enemy": "dart_drone", "pattern": "stagger", "count": 4, "x": -2, "width": 12, "entry": "arc", "side": -1},
-    {"at": 284, "enemy": "tiltrotor", "pattern": "pair", "count": 2, "x": 0, "width": 12, "entry": "arc", "tier": "nightmare"},
-    {"at": 294, "enemy": "dart_drone", "pattern": "snake", "count": 5, "x": 3, "entry": "arc", "side": 1},
-    {"at": 314, "enemy": "torpedo_boat", "pattern": "sea", "count": 1},
-    {"at": 320, "enemy": "interceptor", "pattern": "pair", "count": 2, "x": 2, "entry": "arc", "tier": "hard"},
-    {"at": 321, "enemy": "dart_drone", "pattern": "v", "count": 5, "x": -3, "width": 12, "entry": "arc", "side": -1},
-    {"at": 331, "enemy": "dart_drone", "pattern": "line", "count": 5, "x": 0, "width": 14, "tier": "nightmare"},
-    {"at": 340, "enemy": "sam_site", "pattern": "land", "count": 1, "x": -5.5},
-    {"at": 346, "enemy": "radar", "pattern": "land", "count": 1, "x": -5.5},
-    {"at": 352, "enemy": "bunker", "pattern": "land", "count": 1, "x": -5.5},
-    {"at": 355, "enemy": "dart_drone", "pattern": "snake", "count": 5, "x": -3},
-    {"at": 358, "enemy": "interceptor", "pattern": "line", "count": 2, "x": 3},
-    {"at": 376, "enemy": "submarine", "pattern": "sea", "count": 1},
-    {"at": 388, "enemy": "dart_drone", "pattern": "v", "count": 5, "x": 2, "width": 12},
-    {"at": 393, "enemy": "dart_drone", "pattern": "stagger", "count": 5, "x": -3, "width": 12, "tier": "hard"},
-    {"at": 412, "enemy": "torpedo_boat", "pattern": "sea", "count": 2},
-    {"at": 415, "enemy": "dart_drone", "pattern": "snake", "count": 5, "x": 3, "width": 12, "entry": "arc", "side": 1},
-    {"at": 436, "enemy": "interceptor", "pattern": "pair", "count": 2, "x": -3},
-    {"at": 448, "enemy": "corvette", "pattern": "sea", "count": 1},
-    {"at": 450, "enemy": "tiltrotor", "pattern": "pair", "count": 2, "x": 0, "width": 14, "tier": "nightmare"},
-    {"at": 451, "enemy": "dart_drone", "pattern": "v", "count": 5, "x": -3, "width": 12, "entry": "arc", "side": -1, "tier": "nightmare"},
-    {"at": 459, "enemy": "dart_drone", "pattern": "line", "count": 5, "x": 3, "width": 12, "entry": "arc", "side": 1},
-    {"at": 480, "enemy": "interceptor", "pattern": "pair", "count": 2, "x": 0, "entry": "arc"},
-    {"at": 490, "enemy": "submarine", "pattern": "sea", "count": 1},
-    {"at": 493, "enemy": "dart_drone", "pattern": "snake", "count": 5, "x": -2, "tier": "hard"},
-    {"at": 499, "enemy": "torpedo_boat", "pattern": "sea", "count": 1},
-    {"at": 508, "enemy": "tiltrotor", "pattern": "pair", "count": 2, "x": 3, "width": 12, "entry": "arc"},
-    {"at": 524, "enemy": "dart_drone", "pattern": "v", "count": 2, "x": 0, "width": 10, "drop": "heal"},
-    {"at": 528, "enemy": "dart_drone", "pattern": "stagger", "count": 4, "x": -3, "width": 12, "tier": "hard"},
-    {"at": 543, "enemy": "interceptor", "pattern": "line", "count": 2, "x": 3},
-    {"at": 559, "enemy": "dart_drone", "pattern": "snake", "count": 5, "x": -2, "entry": "arc", "side": -1},
-    {"at": 585, "enemy": "dart_drone", "pattern": "v", "count": 5, "x": 3, "width": 12, "entry": "arc", "side": 1},
-    {"at": 589, "enemy": "interceptor", "pattern": "pair", "count": 2, "x": -3, "tier": "nightmare"},
-    {"at": 592, "enemy": "tiltrotor", "pattern": "pair", "count": 2, "x": 0, "width": 14, "tier": "nightmare"},
-    {"at": 600, "enemy": "dart_drone", "pattern": "snake", "count": 5, "x": -2},
-    {"at": 617, "enemy": "dart_drone", "pattern": "v", "count": 2, "x": 0, "width": 10},
-    {"at": 640, "enemy": "frigate", "pattern": "sea", "count": 1}
+    {
+      "at": 540,
+      "type": "repair"
+    }
   ],
   "missions": [
-    {"type":"killPct","value":1},
-    {"type": "noDamage"},
-    {"type": "destroyAll", "enemy": "corvette"},
-    {"type": "structuresPct", "value": 0.6}
+    {
+      "type": "killPct",
+      "value": 1
+    },
+    {
+      "type": "noDamage"
+    },
+    {
+      "type": "destroyAll",
+      "enemy": "corvette"
+    },
+    {
+      "type": "structuresPct",
+      "value": 0.6
+    }
+  ],
+  "spawns": [
+    {"at":10,"enemy":"dart_drone","pattern":"v","count":5,"x":0,"width":10,"drop":"weapon"},
+    {"at":22,"enemy":"dart_drone","pattern":"v","count":4,"width":9,"x":0},
+    {"at":34,"enemy":"dart_drone","pattern":"pair","count":4,"x":-3,"width":12},
+    {"at":36,"enemy":"dart_drone","pattern":"snake","count":4,"x":3,"entry":"arc","side":1,"tier":"hard"},
+    {"at":51,"enemy":"dart_drone","pattern":"snake","count":4,"x":3,"tier":"nightmare"},
+    {"at":52,"enemy":"dart_drone","pattern":"stagger","count":4,"x":0,"width":8},
+    {"at":64,"enemy":"dart_drone","pattern":"snake","count":4,"x":2},
+    {"at":76,"enemy":"dart_drone","pattern":"v","count":4,"x":2,"width":12,"entry":"arc","side":1},
+    {"at":80,"enemy":"torpedo_boat","pattern":"sea","count":1},
+    {"at":82,"enemy":"dart_drone","pattern":"line","count":4,"x":-2,"width":14,"entry":"arc","side":-1,"tier":"hard"},
+    {"at":94,"enemy":"dart_drone","pattern":"snake","count":4,"x":3},
+    {"at":108,"enemy":"dart_drone","pattern":"snake","count":4,"x":-3,"entry":"arc","side":-1},
+    {"at":111,"enemy":"dart_drone","pattern":"v","count":4,"x":2,"width":12,"tier":"hard"},
+    {"at":122,"enemy":"dart_drone","pattern":"stagger","count":4,"x":0,"width":12},
+    {"at":132,"enemy":"torpedo_boat","pattern":"sea","count":2},
+    {"at":146,"enemy":"torpedo_boat","pattern":"sea","count":1},
+    {"at":153,"enemy":"interceptor","pattern":"pair","count":2,"x":-3,"entry":"arc"},
+    {"at":163,"enemy":"torpedo_boat","pattern":"sea","count":2},
+    {"at":173,"enemy":"dart_drone","pattern":"v","count":2,"x":-2,"width":12,"entry":"arc","side":-1},
+    {"at":176,"enemy":"submarine","pattern":"sea","count":1},
+    {"at":187,"enemy":"dart_drone","pattern":"v","count":2,"x":-2,"width":12,"entry":"arc","side":-1},
+    {"at":193,"enemy":"dart_drone","pattern":"line","count":5,"x":3,"width":12,"tier":"hard"},
+    {"at":197,"enemy":"interceptor","pattern":"line","count":3,"width":11,"x":0},
+    {"at":204,"enemy":"sam_site","pattern":"land","count":1,"x":7.5},
+    {"at":210,"enemy":"bunker","pattern":"land","count":1,"x":7.5},
+    {"at":216,"enemy":"bunker","pattern":"land","count":1,"x":7.5},
+    {"at":222,"enemy":"torpedo_boat","pattern":"sea","count":1},
+    {"at":236,"enemy":"dart_drone","pattern":"snake","count":5,"x":3,"entry":"arc","side":1},
+    {"at":240,"enemy":"corvette","pattern":"sea","count":1},
+    {"at":243,"enemy":"dart_drone","pattern":"v","count":5,"x":3,"width":12,"tier":"nightmare"},
+    {"at":260,"enemy":"interceptor","pattern":"line","count":2,"x":0},
+    {"at":262,"enemy":"dart_drone","pattern":"snake","count":5,"x":-3,"tier":"nightmare"},
+    {"at":272,"enemy":"interceptor","pattern":"pair","count":3,"x":3},
+    {"at":280,"enemy":"dart_drone","pattern":"stagger","count":4,"x":-2,"width":12,"entry":"arc","side":-1},
+    {"at":284,"enemy":"tiltrotor","pattern":"pair","count":2,"x":0,"width":12,"entry":"arc","tier":"nightmare"},
+    {"at":294,"enemy":"dart_drone","pattern":"snake","count":5,"x":3,"entry":"arc","side":1},
+    {"at":314,"enemy":"torpedo_boat","pattern":"sea","count":1},
+    {"at":320,"enemy":"interceptor","pattern":"pair","count":2,"x":2,"entry":"arc","tier":"hard"},
+    {"at":321,"enemy":"dart_drone","pattern":"v","count":5,"x":-3,"width":12,"entry":"arc","side":-1},
+    {"at":331,"enemy":"dart_drone","pattern":"line","count":5,"x":0,"width":14,"tier":"nightmare"},
+    {"at":340,"enemy":"sam_site","pattern":"land","count":1,"x":-5.5},
+    {"at":346,"enemy":"radar","pattern":"land","count":1,"x":-5.5},
+    {"at":352,"enemy":"bunker","pattern":"land","count":1,"x":-5.5},
+    {"at":355,"enemy":"dart_drone","pattern":"snake","count":5,"x":-3},
+    {"at":358,"enemy":"interceptor","pattern":"line","count":2,"x":3},
+    {"at":376,"enemy":"submarine","pattern":"sea","count":1},
+    {"at":388,"enemy":"dart_drone","pattern":"v","count":5,"x":2,"width":12},
+    {"at":393,"enemy":"dart_drone","pattern":"stagger","count":5,"x":-3,"width":12,"tier":"hard"},
+    {"at":412,"enemy":"torpedo_boat","pattern":"sea","count":2},
+    {"at":415,"enemy":"dart_drone","pattern":"snake","count":5,"x":3,"width":12,"entry":"arc","side":1},
+    {"at":436,"enemy":"interceptor","pattern":"pair","count":2,"x":-3},
+    {"at":448,"enemy":"corvette","pattern":"sea","count":1},
+    {"at":450,"enemy":"tiltrotor","pattern":"pair","count":2,"x":0,"width":14,"tier":"nightmare"},
+    {"at":451,"enemy":"dart_drone","pattern":"v","count":5,"x":-3,"width":12,"entry":"arc","side":-1,"tier":"nightmare"},
+    {"at":459,"enemy":"dart_drone","pattern":"line","count":5,"x":3,"width":12,"entry":"arc","side":1},
+    {"at":480,"enemy":"interceptor","pattern":"pair","count":2,"x":0,"entry":"arc"},
+    {"at":490,"enemy":"submarine","pattern":"sea","count":1},
+    {"at":493,"enemy":"dart_drone","pattern":"snake","count":5,"x":-2,"tier":"hard"},
+    {"at":499,"enemy":"torpedo_boat","pattern":"sea","count":1},
+    {"at":508,"enemy":"tiltrotor","pattern":"pair","count":2,"x":3,"width":12,"entry":"arc"},
+    {"at":524,"enemy":"dart_drone","pattern":"v","count":2,"x":0,"width":10,"drop":"heal"},
+    {"at":528,"enemy":"dart_drone","pattern":"stagger","count":4,"x":-3,"width":12,"tier":"hard"},
+    {"at":533,"enemy":"interceptor","pattern":"pair","count":2,"x":0,"entry":"arc"},
+    {"at":543,"enemy":"interceptor","pattern":"line","count":2,"x":3},
+    {"at":559,"enemy":"dart_drone","pattern":"snake","count":5,"x":-2,"entry":"arc","side":-1},
+    {"at":572,"enemy":"torpedo_boat","pattern":"sea","count":2},
+    {"at":585,"enemy":"dart_drone","pattern":"v","count":5,"x":3,"width":12,"entry":"arc","side":1},
+    {"at":589,"enemy":"interceptor","pattern":"pair","count":2,"x":-3,"tier":"nightmare"},
+    {"at":592,"enemy":"tiltrotor","pattern":"pair","count":2,"x":0,"width":14,"tier":"nightmare"},
+    {"at":600,"enemy":"dart_drone","pattern":"snake","count":5,"x":-2},
+    {"at":617,"enemy":"dart_drone","pattern":"v","count":2,"x":0,"width":10},
+    {"at":640,"enemy":"frigate","pattern":"sea","count":1}
   ]
 }

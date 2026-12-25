@@ -1,4 +1,4 @@
-// Dalga dizilim kuralları: bosluk-doldur.mjs ve tools/harita/bolum1-dolgu.mjs ortak kullanır.
+// Dalga dizilim kuralları: bosluk-doldur.mjs kullanır.
 /** haritalar testindeki ağır atıcılar (maps.test.ts HEAVY ile aynı) */
 const HEAVY = new Set(['corvette', 'gunboat', 'helicopter', 'tank', 'aa_gun', 'submarine', 'tiltrotor', 'rocket_truck', 'sam_site']);
 

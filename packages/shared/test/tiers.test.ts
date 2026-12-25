@@ -7,23 +7,22 @@ const ids = (mapId: string) => mapById(mapId).missions.map(missionId);
 describe('kademe çarpanları', () => {
   it('sıra ve değerler', () => {
     expect(TIERS).toEqual(['normal', 'hard', 'nightmare']);
-    expect(tierScale('normal')).toMatchObject({ hp: 1, bossHp: 1, fireInterval: 1, bulletSpeed: 1, damage: 1, extraShots: 0, extraBullets: 0, reinforce: 0, density: 1 });
-    expect(tierScale('hard')).toMatchObject({ hp: 1.25, bossHp: 1.35, fireInterval: 0.82, bulletSpeed: 1.16, damage: 1.25, extraShots: 1, extraBullets: 4, reinforce: 0.5, density: 1.3 });
-    expect(tierScale('nightmare')).toMatchObject({ hp: 2, bossHp: 1.5, fireInterval: 0.68, bulletSpeed: 1.3, damage: 2, extraShots: 2, extraBullets: 9, reinforce: 0.6, density: 1.5 });
+    expect(tierScale('normal')).toMatchObject({ hp: 1, bossHp: 0.8, fireInterval: 1, bulletSpeed: 1, damage: 1, extraShots: 0, extraBullets: 0, reinforce: 0, density: 1 });
+    expect(tierScale('hard')).toMatchObject({ hp: 1.25, bossHp: 1.0125, fireInterval: 0.82, bulletSpeed: 1.16, damage: 1.25, extraShots: 1, extraBullets: 3, reinforce: 0.35, density: 1.2 });
+    expect(tierScale('nightmare')).toMatchObject({ hp: 1.6, bossHp: 1.425, fireInterval: 0.68, bulletSpeed: 1.3, damage: 2, extraShots: 2, extraBullets: 9, reinforce: 0.5, density: 1.4 });
   });
   it('düşman hareketi kademeyle sertleşir: dron daha keskin döner, jet daha geç kıvrılır, salvo artar', () => {
     const [n, h, k] = TIERS.map((t) => tierScale(t)) as [TierScale, TierScale, TierScale];
-    // Bölüm 1: Zor, genel Kâbus'tan; Kâbus, Zor'dan sert
+    // Bölüm 1: Kâbus her yönden Zor'dan sert (Zor'un sayısı, canı, mermisi ve hasarı kullanıcı isteğiyle düştü)
     const [, h1, k1] = TIERS.map((t) => tierScale(t, 1)) as [TierScale, TierScale, TierScale];
-    for (const [a, b] of [[k, h1], [h1, k1]] as const) {
-      // Bölüm 1'de düşman canı ayrıca tuning.unitHp (1,5) ile çarpılır
-      expect(b.hp * 1.5).toBeGreaterThan(a.hp * (a === k ? 1 : 1.5));
+    for (const [a, b] of [[h, h1], [h1, k1]] as const) {
       expect(b.bossHp).toBeGreaterThan(a.bossHp);
       expect(b.damage).toBeGreaterThan(a.damage);
       expect(b.bulletSpeed).toBeGreaterThan(a.bulletSpeed);
       expect(b.fireInterval).toBeLessThan(a.fireInterval);
-      expect(b.density).toBeGreaterThan(a.density);
     }
+    expect(k1.hp).toBeGreaterThan(h1.hp);
+    expect(k1.density).toBeGreaterThan(h1.density);
     expect(tierScale('hard', 2)).toEqual(h);
     for (const [a, b] of [[n, h], [h, k]] as const) {
       expect(b.droneTurn).toBeGreaterThan(a.droneTurn);
@@ -52,18 +51,32 @@ describe('kademe çarpanları', () => {
     expect(h).toBeGreaterThan(n);
     expect(k).toBeGreaterThan(h);
   });
+  it("Zor'da aynı anda en çok 3 helikopter, jetle birlikte en çok 2; düşürme taşıyan grup yine gelir", () => {
+    const at = (enemy: string, count: number, drop?: 'heal') => ({ at: 1, enemy, pattern: 'line' as const, count, x: 0, ...(drop ? { drop } : {}) });
+    const say = (spawns: ReturnType<typeof at>[], tier: (typeof TIERS)[number]): number[] => {
+      const w = new World({ ...mapById('1-1'), spawns }, 'tb2', { tier, god: true });
+      for (let i = 0; i < 60; i++) w.step({ dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 });
+      return ['helicopter', 'jet'].map((e) => w.enemies.filter((x) => x.def.id === e).length);
+    };
+    expect(say([at('helicopter', 5)], 'hard')).toEqual([3, 0]);
+    expect(say([at('jet', 2), at('helicopter', 4)], 'hard')).toEqual([2, 2]);
+    expect(say([at('helicopter', 3), at('jet', 2, 'heal')], 'hard')).toEqual([3, 1]);
+    expect(say([at('helicopter', 5)], 'normal')).toEqual([5, 0]);
+    // Normal: aynı anda en çok 5 jet
+    expect(say([at('jet', 3), at('jet', 3)], 'normal')).toEqual([0, 5]);
+  });
   it('applyTier saf; easeIn/easeLen değişmez', () => {
-    const t = { hp: 2, fireInterval: 1, bulletSpeed: 1.5, easeIn: 1.3, easeLen: 400, density: 1, unitHp: 1, damage: 1, bossAggro: 0, bossHp: 1 };
+    const t = { hp: 2, fireInterval: 1, bulletSpeed: 1.5, easeIn: 1.3, easeLen: 400, density: 1, unitHp: 1, normalUnitHp: 1, damage: 1, bossAggro: 0, bossHp: 1 };
     const o = applyTier(t, 'nightmare');
-    expect(o.hp).toBeCloseTo(4);
-    expect(o.bossHp).toBeCloseTo(1.5);
+    expect(o.hp).toBeCloseTo(3.2);
+    expect(o.bossHp).toBeCloseTo(1.425);
     expect(o.damage).toBeCloseTo(2);
-    expect(o.density).toBeCloseTo(1.5);
+    expect(o.density).toBeCloseTo(1.4);
     expect(o.fireInterval).toBeCloseTo(0.68);
     expect(o.bulletSpeed).toBeCloseTo(1.95);
     expect(o.easeIn).toBe(1.3);
     expect(t.hp).toBe(2);
-    expect(applyTier(t, 'normal')).toEqual(t);
+    expect(applyTier(t, 'normal')).toEqual({ ...t, bossHp: 0.8 });
   });
 });
 

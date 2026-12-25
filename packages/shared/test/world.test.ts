@@ -236,7 +236,7 @@ describe('düşman davranışı', () => {
     for (let i = 0; i < 60 * 700 && !w.finished; i++) {
       w.step(idle);
       for (const e of w.enemies) {
-        if (seen.has(e.uid) || e.escort) continue;
+        if (seen.has(e.uid)) continue;
         seen.add(e.uid);
         // arc girişi (e.path) ekranın üstünden, alan kenarının hemen dışından başlar; diğerleri alan içinden
         expect(Math.abs(e.x)).toBeLessThanOrEqual(w.field.halfW + (e.path ? 4.5 : 0));
@@ -620,7 +620,7 @@ describe('hangar yükseltmeleri', () => {
     // uçağa göre fiyat: TB2'nin kendi fiyat tablosu var (aircraft.json upgradeCosts)
     const c0 = upgradeCost('fireRate', 0, 'tb2')!;
     const c1 = upgradeCost('fireRate', 1, 'tb2')!;
-    expect(c0).toBe(600);
+    expect(c0).toBe(450);
     p.oz = c0 + c1 - 1;
 
     expect(buyUpgrade(p, 'tb2', 'fireRate')).toBe(true);

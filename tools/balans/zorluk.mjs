@@ -37,12 +37,11 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
 /** iyi oyuncunun haritaya girerken sahip olduğu geliştirmeler (ilerleme raporundaki satın alma sırası; her satır bir önceki haritanın sonunda alınanlar) */
 const UP_STEPS = [
-  ['1-4', { magnet: 1, fireRate: 1, hull: 1, damage: 1, wingGun: 1 }],
+  ['1-4', { magnet: 1, fireRate: 1, hull: 1, damage: 1 }],
   ['1-5', { magnet: 2 }],
   ['1-6', { abilityCd: 1, fireRate: 2, hull: 2 }],
   ['1-7', { shield: 1 }],
   ['1-8', { damage: 2 }],
-  ['1-9', { wingGun: 2 }],
   ['1-10', { magnet: 3 }],
   ['2-1', { fireRate: 3 }],
   ['2-2', { abilityCd: 2 }],
@@ -51,7 +50,6 @@ const UP_STEPS = [
   ['2-5', { hull: 3 }],
   // 2-6 sonrası: 30 haritalık kampanyanın ilerleme simülasyonundan (npm run ilerleme mantığı, REPLAYS 0; 2026-12-21)
   ['2-6', { damage: 3 }],
-  ['2-8', { wingGun: 3 }],
   ['2-9', { fireRate: 4 }],
   ['3-1', { abilityCd: 3 }],
   ['3-2', { munition: 2 }],
@@ -99,7 +97,7 @@ function wantsAbility(w) {
 }
 function upgradesFor(mapId) {
   if (UP_MODE === 'tam') return Object.fromEntries(S.UPGRADES.map((u) => [u.key, u.costs.length]));
-  if (UP_MODE === 'yarim') return { magnet: 2, fireRate: 2, damage: 2, wingGun: 2, hull: 2, abilityCd: 2, munition: 1 };
+  if (UP_MODE === 'yarim') return { magnet: 2, fireRate: 2, damage: 2, hull: 2, abilityCd: 2, munition: 1 };
   if (UP_MODE !== 'iyi') return undefined;
   const ups = {};
   for (const [id, add] of UP_STEPS) if (mapOrder(id) <= mapOrder(mapId)) Object.assign(ups, add);

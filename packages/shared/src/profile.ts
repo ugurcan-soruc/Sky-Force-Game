@@ -99,11 +99,26 @@ function migrateMedals(medals: Profile['medals']): Profile['medals'] {
   return medals;
 }
 
+/** Kaldırılan Kanat Topları'nın uçağa göre seviye fiyatları (kaldırıldığı günkü) */
+const WING_GUN_COSTS: Record<string, readonly number[]> = { tb2: [680, 1130, 1650], tb3: [110, 270, 590], akinci: [260, 640, 1390], kizilelma: [390, 960, 2090] };
+
+/** Kaldırılan Kanat Topları'na ödenen Öz: kayıt açılırken geri verilir, `migrateUpgrades` seviyeyi siler */
+function wingGunRefund(raw: unknown): number {
+  if (!isRec(raw)) return 0;
+  let oz = 0;
+  for (const [id, costs] of Object.entries(WING_GUN_COSTS)) {
+    const own = raw[id];
+    const lv = isRec(own) ? Number(own.wingGun) || 0 : 0;
+    oz += costs.slice(0, Math.max(0, lv)).reduce((a, b) => a + b, 0);
+  }
+  return oz;
+}
+
 /** eski "Roket Sayısı" (salvo) seviyeleri "Roket Hasarı" (damage) olarak taşınır: ödenen Öz boşa gitmez */
 function migrateUpgrades(raw: Profile['upgrades'] | undefined): Profile['upgrades'] {
   const out: Profile['upgrades'] = {};
   for (const [ac, lv] of Object.entries(raw ?? {})) {
-    const { salvo, ...rest } = lv ?? {};
+    const { salvo, wingGun: _removed, ...rest } = lv ?? {};
     out[ac] = { ...rest };
     if (salvo !== undefined && rest.damage === undefined) out[ac]!.damage = salvo;
   }
@@ -134,6 +149,7 @@ export function migrateProfile(raw: unknown, id: string, now: number): Profile {
     version: PROFILE_VERSION,
     unlocked: Array.isArray(r.unlocked) && r.unlocked.length ? [...r.unlocked] : base.unlocked,
     upgrades: migrateUpgrades(r.upgrades),
+    oz: (typeof r.oz === 'number' ? r.oz : base.oz) + wingGunRefund(r.upgrades),
     bestScore: tiered(r.bestScore, r.version, cleanNums),
     cleared,
     tierCleared: migrateTierCleared(r.tierCleared, cleared, medals),

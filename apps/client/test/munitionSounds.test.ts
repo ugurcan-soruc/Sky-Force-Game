@@ -112,13 +112,12 @@ describe('mühimmat sesi: dosya seçimi', () => {
     expect(priv.voices).toBe(0);
   });
 
-  it('kısma yalnız ana rokette: füze ve kanat topu ne kısar ne kısılır', () => {
+  it('kısma yalnız ana rokette: füze ne kısar ne kısılır', () => {
     sfx.playerShot();
     for (let i = 0; i < 4; i++, now += 0.3) {
       sfx.playerShot(0, 'mam_l');
-      sfx.wingGun();
     }
-    expect(names()).toEqual(['rocket1', 'missile1', 'wingGun1', 'missile2', 'wingGun2', 'missile1', 'wingGun3', 'missile2', 'wingGun1']);
+    expect(names()).toEqual(['rocket1', 'missile1', 'missile2', 'missile1', 'missile2']);
     expect(played.every((p) => p.ducked === undefined)).toBe(true);
   });
 
@@ -127,15 +126,14 @@ describe('mühimmat sesi: dosya seçimi', () => {
     expect(names()).toEqual([name]);
   });
 
-  it('yüklenmeyen çeşit atlanır; hiçbiri yoksa eski ses, o da yoksa sentez; kanat topu susar', () => {
+  it('yüklenmeyen çeşit atlanır; hiçbiri yoksa eski ses, o da yoksa sentez', () => {
     load('rocket2');
     for (let i = 0; i < 3; i++, now += 0.3) sfx.playerShot();
     expect(names()).toEqual(['rocket1', 'rocket3', 'rocket1']);
     played = [];
-    load('rocket1', 'rocket2', 'rocket3', 'enemyFlak', 'wingGun1', 'wingGun2', 'wingGun3');
+    load('rocket1', 'rocket2', 'rocket3', 'enemyFlak');
     sfx.playerShot();
     sfx.enemyShot('enemyFlak');
-    sfx.wingGun();
     expect(names()).toEqual(['playerShot', 'enemyShot']);
     played = [];
     now += 1;
@@ -143,7 +141,6 @@ describe('mühimmat sesi: dosya seçimi', () => {
     const synth = vi.spyOn(priv, 'voice').mockImplementation(() => {});
     sfx.playerShot();
     sfx.enemyShot('enemyMg');
-    sfx.wingGun();
     expect(names()).toEqual([]);
     expect(synth.mock.calls.map((c) => c[0])).toEqual(['shot', 'enemyShot']);
   });
@@ -195,7 +192,7 @@ function flow(w: World, input: () => InputFrame = () => idle): Flow {
   c.handleEvents = (x: World) => x.events.forEach((ev) => c.feedback(x, ev));
   return c as unknown as Flow;
 }
-const spies = () => ({ player: vi.spyOn(sfx, 'playerShot').mockImplementation(() => {}), wing: vi.spyOn(sfx, 'wingGun').mockImplementation(() => {}), enemy: vi.spyOn(sfx, 'enemyShot').mockImplementation(() => {}) });
+const spies = () => ({ player: vi.spyOn(sfx, 'playerShot').mockImplementation(() => {}), enemy: vi.spyOn(sfx, 'enemyShot').mockImplementation(() => {}) });
 
 describe('oyuncu silahları', () => {
   it.each<[string, AbilityMunition[]]>([['tb2', ['mam_l']], ['tb3', ['iha122']], ['akinci', ['tolun', 'iha300']], ['kizilelma', ['gokdogan', 'teber']]])('%s yeteneği kendi mühimmatının sesini çalar', (ac, want) => {
@@ -221,22 +218,6 @@ describe('oyuncu silahları', () => {
     const abils = s.player.mock.calls.map((a) => a[1]);
     expect(abils.filter((a) => a === undefined).length).toBeGreaterThan(5);
     expect(abils.filter((a) => a === 'mam_l').length).toBeGreaterThanOrEqual(2);
-  });
-
-  it('kanat topu her atışta bir kez çalar; yükseltme yoksa hiç', () => {
-    for (const lv of [0, 1]) {
-      const w = new World(emptyMap(), 'tb2', { startX: 0, upgrades: { wingGun: lv } });
-      const s = spies();
-      const c = flow(w);
-      const seen = new Set<object>();
-      for (let i = 0; i < 240; i++) {
-        c.runSteps(w, SIM_DT, true);
-        for (const b of w.bullets) if (b.wingGun) seen.add(b);
-      }
-      expect(s.wing.mock.calls.length).toBe(seen.size / 2);
-      expect(seen.size > 0).toBe(lv > 0);
-      vi.restoreAllMocks();
-    }
   });
 });
 

@@ -540,7 +540,7 @@ describe('TB2 Elektronik Harp', () => {
 describe('Akıncı Hedef İşaretleme', () => {
   const firstShot = (w: World) => {
     for (let i = 0; i < 60 && w.bullets.length === 0; i++) w.step(i === 0 ? fire : idle);
-    return w.bullets.filter((b) => !b.wingGun);
+    return w.bullets;
   };
 
   it(`süre boyunca ana roketler güdümlü (MAM-L) ve ${HEDEF_ISARETLEME_DMG_MUL} kat hasarlı; yetenek yokken değil`, () => {
@@ -566,7 +566,7 @@ describe('Akıncı Hedef İşaretleme', () => {
     stepN(w, Math.ceil((HEDEF_ISARETLEME_DURATION + 0.5) / SIM_DT));
     w.bullets.length = 0;
     for (let i = 0; i < 60 && w.bullets.length === 0; i++) w.step(idle);
-    expect(w.bullets.filter((b) => !b.wingGun).every((b) => b.kind !== 'mam_l')).toBe(true);
+    expect(w.bullets.every((b) => b.kind !== 'mam_l')).toBe(true);
   });
 });
 

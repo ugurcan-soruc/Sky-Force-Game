@@ -12,7 +12,7 @@ Rol dağılımı: Ece hangi kristalin nereye gideceğini söyler, Çaylak takar.
 >
 > *Geliştirmeler için uçağa dokunun. Her geliştirme dolaptaki Öz'le ödenir.* {odak: aircraft}
 >
-> **ECE:** Her satır uçağın bir parçası: ateşleme, kanatlar, gövde, mühimmat, mıknatıs, batarya. Neye yaradığı altında yazıyor; Öz'ünüz hangisine yetiyorsa Damla onu takar. {odak: sheet}
+> **ECE:** Her satır uçağın bir parçası: ateşleme, gövde, mühimmat, mıknatıs, batarya. Neye yaradığı altında yazıyor; Öz'ünüz hangisine yetiyorsa Damla onu takar. {odak: sheet}
 >
 > **ECE:** *tüpü ışığa tutuyor, bir süre gözünü ayırmadan bakıyor* Bir şeyi bilin komutanım. Bir uçağa takılan kristal yalnızca o uçağı güçlendirir; Öz o uçağa ulaşamaz. Kural da değişmedi: kristal ağa bağlı hiçbir parçaya değmeyecek. {odak: sheet}
 >

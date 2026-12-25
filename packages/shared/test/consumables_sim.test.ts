@@ -13,7 +13,6 @@ import {
   localToWorld,
   mapById,
   screenHalfW,
-  wingGunStats,
   type Bullet,
   type Enemy,
   type InputFrame,
@@ -30,7 +29,7 @@ type Up = Partial<Record<UpgradeKey, number>>;
 /** düşmansız, bölgesiz harita: yalnız sarf davranışı gözlenir */
 const emptyMap = (patch: Partial<MapDef> = {}): MapDef => ({ ...mapById('1-1'), length: 5000, spawns: [], zones: [], terrain: undefined, sections: [], ...patch });
 
-/** tb2, başlangıç x=0; oyuncu ana atışı susturulmuş (hasar yalnız sarf/kanat topundan gelsin) */
+/** tb2, başlangıç x=0; oyuncu ana atışı susturulmuş (hasar yalnız sarftan gelsin) */
 function mk(upgrades?: Up, opts: WorldOptions = {}): World {
   const w = new World(emptyMap(), 'tb2', { startX: 0, upgrades, ...opts });
   w.player.fireCd = 1e9;
@@ -292,75 +291,6 @@ describe('toplanabilir sarf', () => {
   });
 });
 
-describe('kanat topları', () => {
-  const wingBullets = (w: World) => w.bullets.filter((b) => b.wingGun);
-
-  it('seviye 0: kanat topu mermisi yok', () => {
-    const w = new World(emptyMap(), 'tb2', { startX: 0 });
-    stepN(w, 120);
-    expect(wingBullets(w)).toHaveLength(0);
-    expect(w.bullets.every((b) => !b.wingGun)).toBe(true);
-  });
-
-  it('seviye 1: tek atışta iki mermi (kanat uçları ±span x 0,45), düz ileri, hasar 0,5; ana atış cd\'sinden bağımsız', () => {
-    const w = mk({ wingGun: 1 });
-    w.step(idle); // ana atış susturulmuş (fireCd büyük)
-    const wb = wingBullets(w);
-    expect(wb).toHaveLength(2);
-    const off = w.stats.hit.span * 0.45;
-    // mermi aynı adımda bir kare ilerler (perspektif düzeltmesi): konum ±span x 0,45'e çok yakın
-    const xs = wb.map((b) => b.x).sort((a, b) => a - b);
-    expect(xs[0]!).toBeCloseTo(w.player.x - off, 1);
-    expect(xs[1]!).toBeCloseTo(w.player.x + off, 1);
-    for (const b of wb) {
-      expect(b.dmg).toBe(wingGunStats(1)!.damage);
-      expect(b.vz).toBe(BULLET_SPEED);
-      expect(b.kind).toBe('mam_c');
-      expect(b.homing).toBeUndefined();
-    }
-    // ana atış yok: kanat mermisinden başka mermi yok
-    expect(w.bullets).toHaveLength(2);
-    expect(w.player.wingCd).toBeCloseTo(wingGunStats(1)!.interval - SIM_DT, 9);
-  });
-
-  it('seviye 2: atış aralığı daha kısa (0,246 sn); seviye 3: hasar 0,7 ve yelpaze (dışa ±spread)', () => {
-    const volleys = (lv: number) => {
-      const w = mk({ wingGun: lv });
-      const seen = new Set<Bullet>();
-      for (let i = 0; i < 120; i++) {
-        w.step(idle);
-        for (const b of wingBullets(w)) seen.add(b);
-      }
-      return seen.size / 2;
-    };
-    const v1 = volleys(1);
-    const v2 = volleys(2);
-    expect(v1).toBe(Math.ceil(2 / wingGunStats(1)!.interval));
-    expect(v2).toBe(Math.ceil(2 / wingGunStats(2)!.interval));
-    expect(v2).toBeGreaterThan(v1);
-
-    const w1 = mk({ wingGun: 1 });
-    const w3 = mk({ wingGun: 3 });
-    w1.step(idle);
-    w3.step(idle);
-    const l1 = wingBullets(w1).sort((a, b) => a.x - b.x);
-    const l3 = wingBullets(w3).sort((a, b) => a.x - b.x);
-    expect(l3).toHaveLength(2);
-    const k = Math.tan(wingGunStats(3)!.spread) * BULLET_SPEED;
-    expect(l3[0]!.vx - l1[0]!.vx).toBeCloseTo(-k, 6);
-    expect(l3[1]!.vx - l1[1]!.vx).toBeCloseTo(k, 6);
-    expect(l3[0]!.dmg).toBe(0.7);
-    expect(l1[0]!.vx).toBeLessThan(0.001 + Math.abs(l1[1]!.vx)); // seviye 1: yelpaze yok (yalnız perspektif düzeltmesi)
-  });
-
-  it('kanat topu mermisi düşmanı vurur', () => {
-    const w = mk({ wingGun: 1 });
-    const t = addEnemy(w, 'tank', w.stats.hit.span * 0.45, w.player.z + 6, 100);
-    stepN(w, 60);
-    expect(t.hp).toBeLessThan(100);
-  });
-});
-
 describe('rastgelelik ve tekrar edilebilirlik', () => {
   const snap = (w: World) =>
     JSON.stringify({
@@ -377,7 +307,7 @@ describe('rastgelelik ve tekrar edilebilirlik', () => {
     });
 
   const run = (): string => {
-    const w = new World(mapById('1-1'), 'tb2', { upgrades: { shield: 2, wingGun: 3 }, god: true });
+    const w = new World(mapById('1-1'), 'tb2', { upgrades: { shield: 2 }, god: true });
     for (let i = 0; i < 60 * 45; i++) {
       const base = botInput(w);
       const input: InputFrame = {
