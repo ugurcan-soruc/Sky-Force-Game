@@ -43,13 +43,27 @@ const SCALES: Record<Tier, TierScale> = {
   nightmare: { hp: 2, bossHp: 1.5, fireInterval: 0.68, bulletSpeed: 1.3, damage: 2, extraShots: 2, extraBullets: 9, reinforce: 0.6, density: 1.5, droneTurn: 0.95, jetExitAt: 6, jetSalvos: 2, chainPerStep: 8 },
 };
 
-export function tierScale(tier: Tier): TierScale {
-  return { ...SCALES[tier] };
+/**
+ * Bölüme özel kademe çarpanları (yoksa SCALES). Bölüm 1: kullanıcı "Zor şimdiki Kâbus'tan zor, Kâbus baya daha zor olsun"
+ * (geliştirmeleri tam TB2 Kâbus'u zorlanmadan geçiyordu). Diğer bölümler sonra ele alınacak.
+ */
+const CHAPTER_SCALES: Partial<Record<number, Partial<Record<Tier, TierScale>>>> = {
+  1: {
+    hard: { hp: 1.4, bossHp: 1.6, fireInterval: 0.64, bulletSpeed: 1.34, damage: 2.1, extraShots: 2, extraBullets: 11, reinforce: 0.65, density: 1.55, droneTurn: 1, jetExitAt: 5.5, jetSalvos: 2, chainPerStep: 8 },
+    nightmare: { hp: 1.9, bossHp: 2, fireInterval: 0.52, bulletSpeed: 1.48, damage: 2.7, extraShots: 3, extraBullets: 16, reinforce: 0.85, density: 1.8, droneTurn: 1.25, jetExitAt: 4, jetSalvos: 3, chainPerStep: 9 },
+  },
+};
+
+const scaleOf = (tier: Tier, chapter?: number): TierScale => (chapter === undefined ? undefined : CHAPTER_SCALES[chapter]?.[tier]) ?? SCALES[tier];
+
+/** Kademe çarpanları; `chapter` verilirse bölüme özel değerler. */
+export function tierScale(tier: Tier, chapter?: number): TierScale {
+  return { ...scaleOf(tier, chapter) };
 }
 
 /** Harita ayarına kademe çarpanlarını uygular (saf; girdiyi değiştirmez). */
-export function applyTier(tuning: Required<MapTuning>, tier: Tier): Required<MapTuning> {
-  const s = SCALES[tier];
+export function applyTier(tuning: Required<MapTuning>, tier: Tier, chapter?: number): Required<MapTuning> {
+  const s = scaleOf(tier, chapter);
   return {
     ...tuning,
     hp: tuning.hp * s.hp,
@@ -124,10 +138,10 @@ function withReinforcements(own: SpawnEvent[], ratio: number): SpawnEvent[] {
 }
 
 /** Haritanın `tier` kademesinde doğan grupları: üst kademeye ayrılmış gruplar çıkar, sürüler `density` ile büyür, Zor ve Kâbus'ta takviye grupları eklenir. */
-export function tierSpawns(spawns: readonly SpawnEvent[], density: number, tier: Tier): SpawnEvent[] {
+export function tierSpawns(spawns: readonly SpawnEvent[], density: number, tier: Tier, chapter?: number): SpawnEvent[] {
   const rank = TIERS.indexOf(tier);
   const own = spawns.filter((s) => !s.tier || TIERS.indexOf(s.tier) <= rank).map((s) => ({ ...s, count: scaledCount(s, density) }));
-  return withReinforcements(own, SCALES[tier].reinforce);
+  return withReinforcements(own, scaleOf(tier, chapter).reinforce);
 }
 
 /** Bir kademenin açılması için önceki kademe (normal için yok). */

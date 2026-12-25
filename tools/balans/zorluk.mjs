@@ -166,7 +166,7 @@ function wantX(w, shift) {
 /** sim'in DRONE_RAM_DMG, DRONE_RAM_R_K ve SWARM_WEAVE_* değerleri (dışa açık değil), kademenin droneTurn'ü: insan botunun dron öngörüsü için */
 const DRONE_RAM = 1.5;
 const DRONE_R_K = 0.7;
-const DRONE_TURN = S.tierScale(TIER).droneTurn;
+const DRONE_TURN = S.tierScale(TIER, Number(MAP_IDS[0]?.split('-')[0])).droneTurn;
 const WEAVE_AMP = 2.6;
 const WEAVE_W = 2.4;
 /**

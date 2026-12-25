@@ -166,8 +166,8 @@ describe('görevler ve madalyalar', () => {
     const n = new World(mapById('1-2'), 'tb2');
     const h = new World(mapById('1-2'), 'tb2', { tier: 'hard' });
     const k = new World(mapById('1-2'), 'tb2', { tier: 'nightmare' });
-    expect(h.tuning.hp).toBeCloseTo(n.tuning.hp * tierScale('hard').hp);
-    expect(k.tuning.hp).toBeCloseTo(n.tuning.hp * tierScale('nightmare').hp);
+    expect(h.tuning.hp).toBeCloseTo(n.tuning.hp * tierScale('hard', h.map.chapter).hp);
+    expect(k.tuning.hp).toBeCloseTo(n.tuning.hp * tierScale('nightmare', k.map.chapter).hp);
     expect(h.tuning.fireInterval).toBeLessThan(n.tuning.fireInterval);
     expect(k.tuning.bulletSpeed).toBeGreaterThan(h.tuning.bulletSpeed);
     for (let i = 0; i < 60 * 30; i++) { n.step(idle); h.step(idle); }

@@ -41,15 +41,6 @@
       ]
     },
     {
-      "on": "section:Onarım noktası",
-      "lines": [
-        {
-          "who": "caylak",
-          "text": "Komutanım, önünüzde onarım noktası var! Rüzgâr beni sağa sola savuruyor ama hasarlıysanız içeri girin, uçağı oradan toparlarım!"
-        }
-      ]
-    },
-    {
       "on": "chainHigh",
       "lines": [
         {

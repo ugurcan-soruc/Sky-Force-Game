@@ -64,15 +64,6 @@
       ]
     },
     {
-      "on": "section:Onarım",
-      "lines": [
-        {
-          "who": "usta",
-          "text": "İnin çocuklar. Trafo Kalesi ağır zırhlı, gövde tam olmadan dalmayın."
-        }
-      ]
-    },
-    {
       "on": "bossAppear",
       "enemy": "substation",
       "lines": [

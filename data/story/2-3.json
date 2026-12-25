@@ -76,15 +76,6 @@
       ]
     },
     {
-      "on": "section:Onarım Adası",
-      "lines": [
-        {
-          "who": "usta",
-          "text": "Adaya inerseniz uçak tazelenir, görev listesindeki o satır gider. Karar sizin komutanım. Gövde dayanıyorsa geçin, dayanmıyorsa inin; ikisi de ayıp değil."
-        }
-      ]
-    },
-    {
       "on": "section:Sessiz Çukur",
       "lines": [
         {

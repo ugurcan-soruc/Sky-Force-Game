@@ -77,15 +77,6 @@
       ]
     },
     {
-      "on": "section:Onarım",
-      "lines": [
-        {
-          "who": "usta",
-          "text": "İnin, toparlanın çocuklar. Çocuklar havada, iş yarıda; istasyon hâlâ ayakta."
-        }
-      ]
-    },
-    {
       "on": "bossAppear",
       "lines": [
         {

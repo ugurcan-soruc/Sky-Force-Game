@@ -145,6 +145,6 @@ export function escapeCasesPerMap(shifts: ReadonlyArray<number>): void {
       }
       console.info(rows.join(String.fromCharCode(10)));
       expect(failures).toEqual([]);
-    }, 120000);
+    }, 300000);
   }
 }

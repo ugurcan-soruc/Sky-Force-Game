@@ -8,7 +8,7 @@
 // 3 tıklama olsun, oyun içi telsiz yarıya insin diye: brifing 3 satır; rapor = kapanış telsizinin ilk satırı +
 // zafer raporunun (farklı konuşmacıdan) ilk konuşma satırı; kaybetme 2 konuşma satırı; ara anlatım en çok 3
 // paragraf (tek ekranda gösterilir); önsöz kartları ikişer birleştirilir; güçlendirme toplama (pickup:*)
-// telsizleri atılır; telsiz zincirleri baştan yarısına kısalır (2 satır → 1).
+// ve onarım bölgesi telsizleri atılır; telsiz zincirleri baştan yarısına kısalır (2 satır → 1).
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -182,6 +182,9 @@ function oyunKisalt(story) {
   story.briefing = story.briefing.slice(0, BRIEFING_MAX);
   story.radio = story.radio
     .filter((c) => !c.on.startsWith('pickup:'))
+    // onarım bölgesine yönlendiren telsizler oyuna girmez; 4-7'nin kurtarma satırı hikâyedir, kalır
+    .filter((c) => !/^section:.*onarım/i.test(c.on) || c.lines[0]?.who === 'kurtarma')
+    .map((c) => ({ ...c, lines: c.lines.map((l) => ({ ...l, text: l.text.replace(/ ?Onarım noktası tam altınızda, hasarlıysanız girin\./, '') })) }))
     .map((c) => {
       if (c.on === 'mapClear') return { ...c, lines: c.lines.slice(0, 1) };
       return { ...c, lines: c.lines.slice(0, Math.ceil(c.lines.length / 2)) };

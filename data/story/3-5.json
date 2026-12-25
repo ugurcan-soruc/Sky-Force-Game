@@ -72,15 +72,6 @@
       ]
     },
     {
-      "on": "section:Onarım",
-      "lines": [
-        {
-          "who": "usta",
-          "text": "Konun çocuklar. Üssün üstünde büyük bir yük helikopteri dolaşıyor."
-        }
-      ]
-    },
-    {
       "on": "bossAppear",
       "enemy": "heavy_lifter",
       "lines": [

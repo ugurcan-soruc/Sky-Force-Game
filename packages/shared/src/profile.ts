@@ -26,8 +26,8 @@ export interface Profile {
   bestScore: Record<Tier, Record<string, number>>;
   /** tamamlanmış (cleared) harita kimlikleri; sıradaki haritanın kilidini açar */
   cleared: string[];
-  /** Zor ve Kâbus'ta bitirilmiş haritalar (Normal: `cleared`); menüdeki sıradaki harita ve dünya haritasındaki ✓ buna bakar */
-  tierCleared: Record<'hard' | 'nightmare', string[]>;
+  /** kademe → o kademede bitirilmiş harita kimlikleri: menüdeki sıradaki harita, dünya haritasındaki ✓, rota ve uçağın yeri buna bakar */
+  tierCleared: Record<Tier, string[]>;
   /** kademe → harita kimliği → kazanılmış madalya kimlikleri */
   medals: Record<Tier, Record<string, string[]>>;
   selectedAircraft: string;
@@ -51,7 +51,7 @@ export function createProfile(id: string, now: number): Profile {
     upgrades: {},
     bestScore: emptyTiers<number>(),
     cleared: [],
-    tierCleared: { hard: [], nightmare: [] },
+    tierCleared: { normal: [], hard: [], nightmare: [] },
     medals: emptyTiers<string[]>(),
     selectedAircraft: 'tb2',
     endless: { best: 0, stage: 0 },
@@ -88,13 +88,6 @@ function tiered<T>(raw: unknown, version: unknown, clean: (x: unknown) => Record
   return out;
 }
 
-/** Alan yoksa (eski kayıt) madalyadan çıkarılır: madalya yalnız harita bitirilince verilir. */
-function tierCleared(raw: unknown, medals: Profile['medals']): Profile['tierCleared'] {
-  const saved = isRec(raw) ? cleanLists(raw) : null;
-  const of = (t: 'hard' | 'nightmare') => (saved ? (saved[t] ?? []) : Object.keys(medals[t]).filter((id) => medals[t][id]!.length));
-  return { hard: of('hard'), nightmare: of('nightmare') };
-}
-
 /** 1-4 ve 3-7'de zincir görevi ×4'ten ×3'e indi: kazanılmış ×4 madalyası ×3 sayılır (açılmış Zor kademesi geri kilitlenmesin) */
 function migrateMedals(medals: Profile['medals']): Profile['medals'] {
   for (const t of TIER_IDS) {
@@ -117,11 +110,23 @@ function migrateUpgrades(raw: Profile['upgrades'] | undefined): Profile['upgrade
   return out;
 }
 
+/** Kayıtta olmayan kademe: Normal `cleared`den, üst kademeler madalyalardan çıkarılır (madalya yalnız harita bitince kazanılır). */
+function migrateTierCleared(raw: unknown, cleared: readonly string[], medals: Profile['medals']): Profile['tierCleared'] {
+  const list = (t: Tier): string[] => {
+    const v = isRec(raw) ? raw[t] : undefined;
+    if (Array.isArray(v)) return v.filter((x): x is string => typeof x === 'string');
+    return t === 'normal' ? [...cleared] : Object.keys(medals[t]).filter((id) => medals[t][id]!.length > 0);
+  };
+  return { normal: list('normal'), hard: list('hard'), nightmare: list('nightmare') };
+}
+
 /** Bilinmeyen/eksik alanları varsayılanla doldurur; v1 kaydı v2'ye yükseltir; eski salvo seviyelerini damage'a taşır; bozuk kayıtta yeni profil döner. */
 export function migrateProfile(raw: unknown, id: string, now: number): Profile {
   const base = createProfile(id, now);
   if (!raw || typeof raw !== 'object') return base;
   const r = raw as Partial<Profile> & { bestScore?: unknown; medals?: unknown };
+  // eski kayıtta bestScore'u olan haritalar cleared sayılmaz: boş başlar
+  const cleared = Array.isArray(r.cleared) ? r.cleared.filter((x): x is string => typeof x === 'string') : [];
   const medals = migrateMedals(tiered(r.medals, r.version, cleanLists));
   return {
     ...base,
@@ -130,9 +135,8 @@ export function migrateProfile(raw: unknown, id: string, now: number): Profile {
     unlocked: Array.isArray(r.unlocked) && r.unlocked.length ? [...r.unlocked] : base.unlocked,
     upgrades: migrateUpgrades(r.upgrades),
     bestScore: tiered(r.bestScore, r.version, cleanNums),
-    // eski kayıtta bestScore'u olan haritalar cleared sayılmaz: boş başlar
-    cleared: Array.isArray(r.cleared) ? r.cleared.filter((x): x is string => typeof x === 'string') : [],
-    tierCleared: tierCleared(r.tierCleared, medals),
+    cleared,
+    tierCleared: migrateTierCleared(r.tierCleared, cleared, medals),
     medals,
     endless: { ...base.endless, ...cleanNums(r.endless) },
     storySeen: Array.isArray(r.storySeen) ? r.storySeen.filter((x): x is string => typeof x === 'string') : [],
@@ -170,10 +174,10 @@ export function isMapUnlocked(p: Pick<Profile, 'cleared'>, mapId: string, order:
 /** Kazanılan haritayı `cleared` ve kademesinin listesine ekler (yinelenmez); sıradaki haritanın kilidi açılır. */
 export function markCleared(p: Pick<Profile, 'cleared' | 'tierCleared'>, mapId: string, tier: Tier = 'normal'): void {
   if (!p.cleared.includes(mapId)) p.cleared.push(mapId);
-  if (!isTierCleared(p, mapId, tier)) p.tierCleared[tier as 'hard' | 'nightmare'].push(mapId);
+  if (!isTierCleared(p, mapId, tier)) p.tierCleared[tier].push(mapId);
 }
 
 /** Harita bu kademede bitirildi mi */
-export function isTierCleared(p: Pick<Profile, 'cleared' | 'tierCleared'>, mapId: string, tier: Tier): boolean {
-  return (tier === 'normal' ? p.cleared : p.tierCleared[tier]).includes(mapId);
+export function isTierCleared(p: Pick<Profile, 'tierCleared'>, mapId: string, tier: Tier): boolean {
+  return p.tierCleared[tier].includes(mapId);
 }

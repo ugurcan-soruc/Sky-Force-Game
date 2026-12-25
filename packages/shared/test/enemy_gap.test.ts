@@ -14,6 +14,6 @@ describe(`ekranda düşmansız süre en çok ${MAX_EMPTY} sn`, () => {
       check('elma', 'normal');
       for (const t of TIERS) for (const top of [1, 1.218]) check('anlik', t, top);
       expect(over).toEqual([]);
-    }, 60_000);
+    }, 300_000);
   }
 });

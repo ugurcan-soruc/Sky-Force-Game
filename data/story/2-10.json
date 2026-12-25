@@ -120,15 +120,6 @@
       ]
     },
     {
-      "on": "section:Onarım Adası",
-      "lines": [
-        {
-          "who": "usta",
-          "text": "Adada nefeslenin çocuklar. Asıl iş şimdi başlıyor."
-        }
-      ]
-    },
-    {
       "on": "bossAppear",
       "enemy": "destroyer",
       "lines": [

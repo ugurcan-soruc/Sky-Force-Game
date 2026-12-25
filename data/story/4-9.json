@@ -76,15 +76,6 @@
       ]
     },
     {
-      "on": "section:Onarım",
-      "lines": [
-        {
-          "who": "usta",
-          "text": "İnin çocuklar. Rüzgârda gövde fazla yorulur; iyi bakın."
-        }
-      ]
-    },
-    {
       "on": "bossAppear",
       "lines": [
         {

@@ -27,19 +27,6 @@
       ]
     },
     {
-      "on": "section:Onarım noktası",
-      "lines": [
-        {
-          "who": "kontrol",
-          "text": "Burnun girişinde onarım noktası var komutanım. Hasarlıysanız içinden geçin, gövde toparlanır."
-        },
-        {
-          "who": "caylak",
-          "text": "Kontrol abla... köy daha ne kadar var? Fener görünüyor mu?"
-        }
-      ]
-    },
-    {
       "on": "firstSight:radar",
       "lines": [
         {

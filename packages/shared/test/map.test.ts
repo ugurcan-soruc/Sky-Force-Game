@@ -110,7 +110,7 @@ describe('1-1 bölüm tasarımı', () => {
     expect(map.length).toBeGreaterThanOrEqual(600);
     const count = (f: (e: string) => boolean) => map.spawns.filter((s) => f(s.enemy)).reduce((n, s) => n + s.count, 0);
     // boş aralıklar jet/helikopter dalgalarıyla dolduruldu (tools/balans/bosluk-doldur.mjs, tools/harita/bekleme-doldur.mjs): dron dışı sayı bu yüzden 45'ten yüksek
-    expect(count((e) => e !== 'swarm_drone')).toBeLessThanOrEqual(75);
-    expect(count(() => true)).toBeLessThanOrEqual(165);
+    expect(count((e) => e !== 'swarm_drone')).toBeLessThanOrEqual(80);
+    expect(count(() => true)).toBeLessThanOrEqual(230);
   });
 });

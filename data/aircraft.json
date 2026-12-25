@@ -4,7 +4,11 @@
     "name": "Bayraktar TB2",
     "role": "Dengeli",
     "unlock": { "pilotLevel": 1, "cost": 0 },
-    "upgradeSetCost": 9750,
+    "upgradeSetCost": 34500,
+    "upgradeCosts": {
+      "fireRate": [600, 900, 1400, 2000], "damage": [800, 1200, 2000], "wingGun": [900, 1500, 2200], "hull": [500, 900, 1500],
+      "munition": [2000, 3200], "magnet": [400, 700, 1200], "abilityCd": [600, 1000, 1500, 2200], "shield": [1000, 1700, 2600]
+    },
     "stats": { "hp": 10, "speed": 10.5, "fireInterval": 0.36, "bulletDamage": 1.3, "barrels": 2, "hardpoints": [0.60, 0.82], "hardpointZ": 0.2,
       "munitions": ["glide", "glide"], "hit": { "span": 4.4, "length": 2.7, "wingZ": 0.1, "chord": 0.6 } },
     "ability": { "id": "mam_l_lazer", "name": "Lazer İşaretleme", "desc": "Zırhlı kara araçlarını lazerle işaretler, 2 MAM-L bırakır" },

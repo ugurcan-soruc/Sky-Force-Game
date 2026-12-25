@@ -52,7 +52,7 @@ import { WARM_WINDOW_AIR, WARM_WINDOW_SLOW, warmCounts, warmOrder } from './warm
 import { WarmDraw } from './warmDraw';
 import { TUNE } from './tune';
 import { FillGuard, ResolutionGovernor, TIER_SETTINGS, qualityTier, scaleRange, type QualityTier, type TierSettings } from './quality';
-import { seatBase, seatOnGround, seatTilt, type GroundSeat, type SeatBase } from './groundSeat';
+import { seatBase, seatHeight, seatOnGround, seatTilt, type GroundSeat, type SeatBase } from './groundSeat';
 import { BAKE_LAYER, CoastTerrain } from './terrain';
 import { PICKUP_STYLE, createFxTextures, type FxTextures } from './textures';
 import { Water, type WakeSource } from './water';
@@ -2763,7 +2763,7 @@ export class Renderer {
       bossCore, pulse: 0, enraged: false, rageFlash: 0, parts, coreMix: 0, coreBurst: false, coreRing: coreRing?.mesh, coreRingMat: coreRing?.mat,
       turretTips, weaponTips, partTips,
       seat: { x: 0, y: 0, z: 0, slopeX: 0, slopeZ: 0 }, slopeX: 0, slopeZ: 0,
-      seatOn: def.layer === 'ground' ? seatBase(meshes.filter((m) => m.isVisible)) : null,
+      seatOn: def.layer === 'ground' ? seatBase(meshes.filter((m) => m.isVisible), true) : null,
       x: 0, y: 0, z: 0, vx: 0, vz: 0, punchT: 0, flashState: 0, flashAt: -10, smoke: null, fire: null,
       along: (Math.random() - 0.5) * 0.4, side: (Math.random() - 0.5) * 0.25,
     };
@@ -3137,7 +3137,9 @@ export class Renderer {
     v.slopeX += (g.slopeX - v.slopeX) * k;
     v.slopeZ += (g.slopeZ - v.slopeZ) * k;
     const [pitch, roll] = seatTilt(v.slopeX, v.slopeZ, yaw);
-    r.position.y = g.y + g.slopeX * (x - g.x) + g.slopeZ * (z - g.z);
+    // eğim hedefe henüz varmadıysa yükseklik görünen yatışa göre ölçülür
+    const lag = Math.abs(g.slopeX - v.slopeX) + Math.abs(g.slopeZ - v.slopeZ) > 0.01;
+    r.position.y = lag ? seatHeight(x, z, yaw, v.seatOn!, v.slopeX, v.slopeZ) : g.y + g.slopeX * (x - g.x) + g.slopeZ * (z - g.z);
     r.rotation.set(pitch, yaw, roll);
   }
 

@@ -7,7 +7,7 @@ const NEUTRAL: MapTuning = { hp: 1, fireInterval: 1, bulletSpeed: 1, easeIn: 1, 
 const idle: InputFrame = { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
 
 function mapOf(spawns: SpawnEvent[]): MapDef {
-  return { ...mapById('1-3'), length: 5000, spawns, tuning: NEUTRAL };
+  return { ...mapById('1-3'), length: 5000, spawns, tuning: NEUTRAL, escort: undefined };
 }
 
 const boss = (id = 'gunship'): SpawnEvent => ({ at: 0, enemy: id, pattern: 'line', count: 1, x: 0, width: 6 });
@@ -102,6 +102,23 @@ describe('boss tek başına gelir', () => {
     expect(order.length).toBeGreaterThanOrEqual(5);
     expect(firstOf('swarm_drone')).toBeLessThan(firstOf('jet'));
     expect(firstOf('jet')).toBeLessThan(firstOf('helicopter'));
+  });
+
+  it('eskortlu haritada boss savaşırken düşman gelir; sayaçlara ve puana girmez', () => {
+    const w = new World({ ...mapOf([boss()]), escort: mapById('1-3').escort }, 'tb2', { god: true });
+    const ids = new Set<number>();
+    for (let i = 0; i < 60 * 60; i++) {
+      for (const b of bosses(w)) refill(b);
+      w.step(idle);
+      for (const e of ordinary(w)) {
+        expect(e.escort).toBe(true);
+        expect(bosses(w)[0]?.bossState).toBe('hold');
+        ids.add(e.uid);
+      }
+    }
+    expect(ids.size).toBeGreaterThan(5);
+    expect(w.spawned).toBe(1);
+    expect(w.killScore).toBe(0);
   });
 
   it('hava boss\'u hold\'da kaydırma durur (mesafe ilerlemez)', () => {

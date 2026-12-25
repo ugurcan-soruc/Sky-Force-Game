@@ -64,15 +64,6 @@
       ]
     },
     {
-      "on": "section:Onarım",
-      "lines": [
-        {
-          "who": "usta",
-          "text": "İnin çocuklar, ikiz biçerle yarım gövdeyle kapışılmaz."
-        }
-      ]
-    },
-    {
       "on": "bossAppear",
       "enemy": "harvester",
       "lines": [

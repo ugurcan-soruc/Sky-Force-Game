@@ -1,4 +1,4 @@
-import type { PickupKind, Tier } from '@gokpence/shared';
+import type { Tier } from '@gokpence/shared';
 
 /**
  * Eğitim kartları: oyunun başında ve yeni bir şey ilk kez karşına çıktığında oyun durur, tek bir şeyi anlatır.
@@ -142,24 +142,6 @@ export function shieldCard(d: Device): TutCard {
     keys: [d === 'touch' ? 'KALKANA DOKUN' : 'B'],
     focus: { sel: '.sarf-shield' },
   };
-}
-
-const PICKUP: Record<PickupKind, { title: string; text: string }> = {
-  weapon: { title: 'TURUNCU: ROKET +1', text: 'Atış başına bir roket ekler. Hasar alırsan bu güçten bir kademe kaybedebilirsin.' },
-  overdrive: { title: 'CAMGÖBEĞİ: GÜDÜM', text: 'Roketlerin kısa süre hedefi kendisi izler. Bu sırada kaçmaya odaklan.' },
-  heal: { title: 'YEŞİL: ONARIM', text: 'Gövdeyi onarır. Canın azsa önce buna yönel.' },
-  power: { title: 'KIRMIZI: GÜÇLÜ MERMİ', text: 'Kısa süre daha çok hasar verirsin. Kalın zırhlı hedeflere yüklen.' },
-  pierce: { title: 'MOR: DELİCİ', text: 'Roketler kısa süre bir düşmanı delip arkasındakine geçer. Sıra halinde gelenlere iyi gider.' },
-  magnet: { title: 'SARI: MIKNATIS', text: 'Kısa süre ekrandaki bütün Öz kristallerini sana çeker.' },
-  shield: { title: 'MAVİ: KALKAN', text: 'Kalkan sayını bir artırır.' },
-};
-
-export function pickupCard(kind: PickupKind, focus: TutFocus): TutCard {
-  return { ...PICKUP[kind], text: `${PICKUP[kind].text} Almak için üstünden geç.`, focus };
-}
-
-export function repairCard(focus: TutFocus): TutCard {
-  return { title: 'ONARIM BÖLGESİ', text: 'Üstünde durduğun sürece gövden onarılır. Bölge geride kalmadan yararlan.', focus };
 }
 
 export function chainCard(): TutCard {

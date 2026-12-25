@@ -1,5 +1,36 @@
 # Değişiklikler
 
+## dev birleşimi: yeni Bölüm 1 ve sonsuz mod (2026-12-25)
+
+- Bölüm 1 dalgaları, boss eskortu ve can ayarları dev'den; 1-4 ve 3-7'de zincir ×3 kaldı.
+- Bölüm 2-3'te düşman sayısı farklı olan 16 harita dev'den (eklenen bekleme dalgaları yok); 2-2, 2-4, 2-6, 3-3 ve Bölüm 4 yerleşimi game-v2'den, Bölüm 4 boss açıklığı dev'den.
+- `Profile.tierCleared` üç kademeyi de tutar; iki eski biçim de okunur.
+
+## Bölüm 1 sertleşti (2026-12-25)
+
+- **1-1 – 1-10:** hareketli düşman sayısı 1,5-2,1 katı (1-1'de 161, 1-10'da 253); eklenenlerin çoğu konuma göre bot, tank, uçaksavar ve helikopter; 10 saniyede en az 6 düşman, yoğunluk 1-1'e yakın ve bölüm sonuna doğru artar, düşman canı 1,5 katı (`tuning.unitHp`), boss canı 3 katı. 1-1 açılışında tek jet ve yanında dronlar; ada üssünden kasabaya kadarki ara doldu.
+- **Boss savaşında düşman gelir** (`MapDef.escort`): dron ve jet grupları; puan, Öz ve görev sayacı vermez.
+- **Zor ve Kâbus** Bölüm 1'e özel çarpan kullanır (`difficulty.ts` `CHAPTER_SCALES`): Zor eski Kâbus'tan sert. Bölüm 2 ve sonrası aynı.
+- **TB2 geliştirmeleri** kendi fiyat tablosunda (`upgradeCosts`), bütün set 9.750 yerine 34.500 Öz.
+- **Seviye** için gereken deneyim iki katından fazla (`xpBase` 7000).
+- **Harita ekranı** seçili moda göre: tamamlanan görevler, rota ve uçağın yeri (`Profile.tierCleared`).
+- Düşen güçlendirmelerin ve onarım bölgesinin eğitim kartları, bölgenin görev içi yazısı ve telsizi kalktı.
+- Rastgele düşen kutular her oynayışta değişir (`WorldOptions.dropSeed`); dalgaya bağlı kutular sabit.
+- `tools/harita/bolum1-dolgu.mjs`: hedef düşman sayısı ve can ayarları.
+
+## game-v2 birleşimi: en çok 5 saniye boş ekran
+
+- Bölüm 1-3 dalga yerleşimi game-v2'den; arazi, boss canı ve zorluk ayarları dev'den. Önceki eklenen bekleme dalgaları kalktı.
+- Bölüm 4'ün on haritasında dalgalar kaydırılıp bölündü (düşman sayısı aynı); Bölüm 1-3'te 8 haritada küçük kaydırma.
+- Uçak gölgesi game-v2 yöntemiyle (`liftToCamera`) arazinin üstünde.
+- `bosluk-doldur.mjs`: teleferik kabini yerinde kalır, `--adim` seçeneği; `bekleme-doldur.mjs` yalnız Bölüm 4.
+
+## Kara boss'u zemine gömülmez
+
+- Kara düşmanı tabanının tamamından oturur (`seatBase` `wide`); Tünel Delici yalnız arka çıkıntısından oturuyor, yamaçta 3 birim toprağa batıyordu.
+- Hızlı harekette yükseklik görünen yatışa göre ölçülür (`seatHeight`).
+- Bölüm 4 boss alanlarında çalı ve küçük kaya çizilmez.
+
 ## Mühimmat sesleri (2026-12-25)
 
 - Ana roket, füzeler, ağır füze, bomba bırakma, kanat topu ve her düşman silahı türü kendi sesiyle çalar; tabanca ve roketatar sesi yalnız dosya yüklenmezse yedektir.

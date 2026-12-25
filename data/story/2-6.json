@@ -85,15 +85,6 @@
       ]
     },
     {
-      "on": "section:Onarım Adası",
-      "lines": [
-        {
-          "who": "usta",
-          "text": "Adada nefeslenin çocuklar. Fırkateyn kaçmaz; o zaten beklemek için orada."
-        }
-      ]
-    },
-    {
       "on": "bossAppear",
       "enemy": "frigate",
       "lines": [

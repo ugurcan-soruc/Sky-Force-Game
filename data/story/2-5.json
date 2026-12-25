@@ -54,7 +54,7 @@
       "lines": [
         {
           "who": "usta",
-          "text": "Çocuklar, akşam uçuşunda ufuk kızarır, deniz kararır. Gözünüz ikisini birbirine karıştırır. Ben gençken bir akşam denizi gökyüzü sandım; kamerayı indirdiğimde İHA'nın kanat ucu suya iki karış kalmıştı. O günden beri akşam uçuşunda göstergeye bakarım, ufka değil."
+          "text": "Çocuklar, akşam uçuşunda ufuk kızarır, deniz kararır. Gözünüz ikisini birbirine karıştırır. Ben gençken bir akşam denizi gökyüzü sandım; burnumu kaldırdığımda kanadımın ucu suya iki karış kalmıştı. O günden beri akşam uçuşunda göstergeye bakarım, ufka değil."
         },
         {
           "who": "caylak",
@@ -68,15 +68,6 @@
         {
           "who": "kontrol",
           "text": "Radar Adası saat 9 istikametinde komutanım. Bombardıman uçaklarına yol gösteren o."
-        }
-      ]
-    },
-    {
-      "on": "section:Onarım Adası",
-      "lines": [
-        {
-          "who": "usta",
-          "text": "Adaya inin çocuklar. Akşam uzun."
         }
       ]
     },

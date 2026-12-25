@@ -66,6 +66,8 @@ export function upgradeCostMul(aircraftId: string): number {
 export function upgradeCost(key: UpgradeKey, level: number, aircraftId?: string): number | null {
   const costs = upgradeDef(key).costs;
   if (level < 0 || level >= costs.length) return null;
+  const own = aircraftId === undefined ? undefined : aircraftById(aircraftId).upgradeCosts?.[key]?.[level];
+  if (own !== undefined) return own;
   return aircraftId === undefined ? costs[level]! : Math.round((costs[level]! * upgradeCostMul(aircraftId)) / 10) * 10;
 }
 

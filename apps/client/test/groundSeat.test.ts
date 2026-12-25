@@ -45,6 +45,14 @@ describe('modeller zemine oturur (1-1)', () => {
     expect(tilted).toBeLessThan(0.5);
   });
 
+  it('en alçak yeri küçük çıkıntı olan gövde (Tünel Delici) tabanının tamamından oturur', () => {
+    const at = (b: AbstractMesh, y: number, z: number): AbstractMesh => ({ ...b, computeWorldMatrix: () => b.computeWorldMatrix(true).multiply(Matrix.Translation(0, y, z)) }) as unknown as AbstractMesh;
+    const parts = [at(box(3, 3.2, 8), 0.4, 0), at(box(0.8, 0.5, 0.4), 0, 4)];
+    const length = (b: { pts: Float32Array }) => Math.max(...b.pts.filter((_, i) => i % 2)) - Math.min(...b.pts.filter((_, i) => i % 2));
+    expect(length(seatBase(parts))).toBeLessThan(1);
+    expect(length(seatBase(parts, true))).toBeGreaterThan(7);
+  });
+
   it('yapılar: dikey kayma tabanı yamaca yatırır, yüksekliği (duvar, minare) değiştirmez', () => {
     const base = seatBase([box(2, 3, 2)]);
     let worst = 0;

@@ -64,15 +64,6 @@
       ]
     },
     {
-      "on": "section:Onarım",
-      "lines": [
-        {
-          "who": "usta",
-          "text": "Son kez inin çocuklar. Gövdeyi tam toparlayın. *biraz duruyor* Buraya kadar geldiniz."
-        }
-      ]
-    },
-    {
       "on": "bossAppear",
       "lines": [
         {

@@ -99,15 +99,6 @@
       ]
     },
     {
-      "on": "section:Onarım",
-      "lines": [
-        {
-          "who": "usta",
-          "text": "İnin, gövdeyi toparlayın çocuklar. Dağ yamacı kıpırdıyorsa önünüzdeki iş büyük demektir."
-        }
-      ]
-    },
-    {
       "on": "bossAppear",
       "lines": [
         {

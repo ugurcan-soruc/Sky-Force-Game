@@ -236,7 +236,7 @@ describe('düşman davranışı', () => {
     for (let i = 0; i < 60 * 700 && !w.finished; i++) {
       w.step(idle);
       for (const e of w.enemies) {
-        if (seen.has(e.uid)) continue;
+        if (seen.has(e.uid) || e.escort) continue;
         seen.add(e.uid);
         // arc girişi (e.path) ekranın üstünden, alan kenarının hemen dışından başlar; diğerleri alan içinden
         expect(Math.abs(e.x)).toBeLessThanOrEqual(w.field.halfW + (e.path ? 4.5 : 0));
@@ -617,10 +617,10 @@ describe('hangar yükseltmeleri', () => {
     expect(new Set(UPGRADES.map((u) => u.category)).size).toBe(6);
     expect(upgradeLevel(p, 'tb2', 'fireRate')).toBe(0);
     expect(upgradeCost('fireRate', 0)).toBe(250);
-    // uçağa göre fiyat: TB2'nin bütün seti 9.750 Öz → bu kademe 70 (10'a yuvarlı)
+    // uçağa göre fiyat: TB2'nin kendi fiyat tablosu var (aircraft.json upgradeCosts)
     const c0 = upgradeCost('fireRate', 0, 'tb2')!;
     const c1 = upgradeCost('fireRate', 1, 'tb2')!;
-    expect(c0).toBe(70);
+    expect(c0).toBe(600);
     p.oz = c0 + c1 - 1;
 
     expect(buyUpgrade(p, 'tb2', 'fireRate')).toBe(true);

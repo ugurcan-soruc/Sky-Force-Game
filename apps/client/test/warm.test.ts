@@ -47,8 +47,8 @@ describe('warmCounts (düşman ön ısıtma)', () => {
 
   it('1-1: swarm_drone ve gunboat eşzamanlı tepe kadar ısınır', () => {
     const need = warmCounts(map11.spawns as { enemy: string; count: number; at: number }[], [], windowOf);
-    // swarm: 39(3)+43(3)+54(4)+58(4) pencere 40 içinde = 14; gunboat (deniz, pencere 82): 109+125+134 = 3
-    expect(need.get('swarm_drone')).toBeGreaterThanOrEqual(14);
+    // swarm: 58(4)+68(2)+88(2)+92(4) pencere 40 içinde = 12; gunboat (deniz, pencere 82): 109+125+134 = 3
+    expect(need.get('swarm_drone')).toBeGreaterThanOrEqual(12);
     expect(need.get('gunboat')).toBeGreaterThanOrEqual(3);
     expect(need.get('swarm_drone')).toBeLessThanOrEqual(WARM_MAX);
   });

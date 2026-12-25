@@ -32,7 +32,7 @@ const LEAD_MAX = 6;
  * Kesit başı ölçümle seçilen haritalar: varsayılan yerde başlayınca yetenek ve dalga zamanlaması kayıyor, ekran 5 sn'den uzun
  * boş kalıyordu. Değerler haritadaki bir hava grubunun `at`'i (denetim: endless.test.ts).
  */
-const START_AT: Readonly<Record<string, number>> = { '1-2': 489, '1-4': 570, '1-7': 746, '1-8': 742, '1-10': 820, '4-4': 886, '4-7': 976 };
+const START_AT: Readonly<Record<string, number>> = { '1-2': 489, '1-3': 533, '1-4': 558, '1-5': 709, '1-7': 746, '1-8': 749, '3-1': 634, '3-5': 657, '3-7': 699, '4-4': 886, '4-7': 976 };
 
 const isBoss = (s: SpawnEvent): boolean => enemyById(s.enemy).boss !== undefined;
 

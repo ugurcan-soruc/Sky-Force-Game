@@ -32,15 +32,6 @@
       ]
     },
     {
-      "on": "section:Onarım noktası",
-      "lines": [
-        {
-          "who": "kontrol",
-          "text": "Onarım noktası komutanım. Fırtına sert, uçağınız yorulduysa girin."
-        }
-      ]
-    },
-    {
       "on": "section:Demir Kale",
       "lines": [
         {

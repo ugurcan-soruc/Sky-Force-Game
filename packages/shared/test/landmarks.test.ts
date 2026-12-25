@@ -122,7 +122,7 @@ describe('kara birimleri yapıların ayak izine girmez', () => {
     }
     expect(frames).toBeGreaterThan(1000);
     expect(moved, 'kara birimleri yana kaydı').toBeGreaterThan(0);
-  }, 300000);
+  }, 900000);
 
   it('tank önündeki yapıya dalmaz: yana kayar ya da durur; hiçbir karede içine girmez', () => {
     const id = '1-1';

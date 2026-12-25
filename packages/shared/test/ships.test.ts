@@ -468,6 +468,7 @@ describe('gemi davranışı', () => {
     length,
     spawns: [{ at, enemy, pattern: 'sea', count }],
     tuning: NEUTRAL,
+    escort: undefined,
   });
   const keepAlive = (w: World) => {
     for (const e of w.enemies) if (e.def.boss) e.hp = e.maxHp;

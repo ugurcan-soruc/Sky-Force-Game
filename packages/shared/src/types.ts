@@ -43,6 +43,8 @@ export interface AircraftDef {
   unlock: { pilotLevel: number; cost: number };
   /** bütün geliştirmelerin toplam fiyatı; yoksa açılış fiyatının ECONOMY.upgradeSetRatio katı (data/aircraft.json dört uçakta da yazar) */
   upgradeSetCost?: number;
+  /** geliştirme başına seviye fiyatları; yoksa genel tablo `upgradeSetCost` oranında dağıtılır (TB2: ilk görevlerin ~3000 Öz'ü 4 geliştirmeye yeter) */
+  upgradeCosts?: Record<string, number[]>;
   stats: AircraftStats;
   ability: { id: string; name: string; desc: string };
   model: string;
@@ -286,6 +288,15 @@ export interface SpawnEvent {
   drop?: PickupKind;
   /** grup bu kademeden itibaren doğar (yoksa hepsinde): kolay kademede üst üste binen dalgalar seyrelir (bkz. difficulty.tierSpawns) */
   tier?: 'hard' | 'nightmare';
+  /** boss savaşı eskortu (MapDef.escort'tan sim üretir; harita verisine yazılmaz): puan, Öz ve görev sayacı vermez */
+  escort?: true;
+}
+
+/** Boss savaşı sürerken gelen düşman grupları (sırayla, dönerek). */
+export interface BossEscort {
+  /** Normal'de iki grup arası süre (sn); üst kademelerde kısalır */
+  every: number;
+  groups: Omit<SpawnEvent, 'at' | 'drop' | 'tier' | 'escort'>[];
 }
 
 /** Harita zorluk çarpanları (hepsi çarpan; verilmeyen alan bölüm/harita sırasından türetilir). */
@@ -513,6 +524,8 @@ export interface MapDef {
   spawns: SpawnEvent[];
   /** zorluk çarpanları; yoksa varsayılan bölüm/harita sırasına göre (bkz. resolveTuning) */
   tuning?: MapTuning;
+  /** boss savaşı sırasında gelen düşmanlar; yoksa boss tek başına dövüşür */
+  escort?: BossEscort;
   /** görünüm teması (kıyı, dekor, gökyüzü); yoksa varsayılan gün ışığı ve bugünkü kıyı */
   theme?: MapTheme;
   zones?: ZoneEvent[];

@@ -94,15 +94,6 @@
       ]
     },
     {
-      "on": "section:Onarım Adası",
-      "lines": [
-        {
-          "who": "usta",
-          "text": "Adaya inin çocuklar. Fırkateyn boğazın sonunda bekliyor; o da gelgiti bekliyor."
-        }
-      ]
-    },
-    {
       "on": "bossAppear",
       "enemy": "frigate",
       "lines": [

@@ -14,7 +14,7 @@ import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
 import type { Scene } from '@babylonjs/core/scene';
-import { type GroundKind, ALT_HIGH, DECOR_BIG_SCALE, GROUND_BAKE_LEAN, Rng, SEA_DECOR_REACH, chunkLayout, featureAt, featureCenterX, featureKindDist, inBase, propBlocks, isVillageAt, coastHeight, coastX, terrainBases, terrainFeatures, terrainFlora, terrainProps, fbm, keepTwoThirds, landDist, resolveTerrainProfile, setTerrainProfile, terrainVersion, townAt, type Biome, type ChunkLayout, type Clearing, type Landmark, type DecorTheme, type FloraKind, type SteppeTreeKind, type TerrainProfile } from '@gokpence/shared';
+import { inClearing, type GroundKind, ALT_HIGH, DECOR_BIG_SCALE, GROUND_BAKE_LEAN, Rng, SEA_DECOR_REACH, chunkLayout, featureAt, featureCenterX, featureKindDist, inBase, propBlocks, isVillageAt, coastHeight, coastX, terrainBases, terrainFeatures, terrainFlora, terrainProps, fbm, keepTwoThirds, landDist, resolveTerrainProfile, setTerrainProfile, terrainVersion, townAt, type Biome, type ChunkLayout, type Clearing, type Landmark, type DecorTheme, type FloraKind, type SteppeTreeKind, type TerrainProfile } from '@gokpence/shared';
 import { PERF_ON, perf } from '../perf/perf';
 import { decorLookOf } from './groundLook';
 import { setBridgeDeck } from './groundShader';
@@ -639,7 +639,7 @@ export class CoastTerrain {
     }
     for (const k of DECOR_KINDS) {
       this.halfSize[k] = this.bases[k].map((variant) => this.variantHalf(variant));
-      this.seatBases[k] = this.bases[k].map(seatBase);
+      this.seatBases[k] = this.bases[k].map((v) => seatBase(v));
       let fp = 0;
       for (const variant of this.bases[k]) {
         for (const m of variant) {
@@ -1898,6 +1898,9 @@ export class CoastTerrain {
             const bs = 0.6 + rng.next() * 0.4;
             const bk = shrubKind(jx, jz);
             if (rng.next() < 0.08 && occ.claim(jx, jz, rad(bk, bs, 0.5))) push(bk, jx, h - 0.03, jz, rng.next() * 6.28, bs);
+          } else if (forestFlora && inClearing(jx, jz)) {
+            // boss alanı: çalı ve küçük kaya boss'un içinden çıkmasın
+            continue;
           } else if (rng.next() < 0.02 * M.rocks) {
             if (has('rock')) push('rock', jx, h, jz, rng.next() * 6.28, 0.7 + rng.next() * 1.1);
             else push('cliff', jx, h - 0.05, jz, rng.next() * 6.28, 0.25 + rng.next() * 0.3);

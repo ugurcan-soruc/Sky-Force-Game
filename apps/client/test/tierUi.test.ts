@@ -1,4 +1,4 @@
-import { MAPS, allMedalsWon, createProfile, isMapUnlocked, isTierUnlocked, missionId, type RunResult, type Tier } from '@gokpence/shared';
+import { MAPS, allMedalsWon, createProfile, isMapUnlocked, isTierUnlocked, markCleared, missionId, type RunResult, type Tier } from '@gokpence/shared';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -23,7 +23,7 @@ const all = (id: string) => MAPS.find((m) => m.id === id)!.missions.map(missionI
 beforeEach(() => {
   devFlags.unlockAll = false;
   store.profile = createProfile('t', 0);
-  store.profile.cleared = ['1-1', '1-2', '1-3'];
+  for (const id of ['1-1', '1-2', '1-3']) markCleared(store.profile, id);
   for (const id of ['1-1', '1-2']) store.profile.medals.normal[id] = all(id);
   ui.set({ tier: 'normal', runTier: 'normal', result: null });
 });

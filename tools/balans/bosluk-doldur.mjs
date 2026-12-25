@@ -5,10 +5,11 @@
 // ilk kez gösteren (telsiz: firstSight) dalganın asıl parçası yerinden en çok NUDGE birim oynar.
 // Yöntem: her dalganın ekranda göründüğü aralık tek başına benzetilerek ölçülür, en az değişiklikle (az taşıma, az bölme) boşlukları
 // kapatan dağılım aranır, sonuç gerçek koşularla (RUNS) doğrulanır; kalan boşluk varsa orası sıkılaştırılıp yeniden aranır.
-// Kullanım: node tools/balans/bosluk-doldur.mjs [--maps 1-10] [--sinir 5] [--kuru]
+// Kullanım: node tools/balans/bosluk-doldur.mjs [--maps 1-10] [--sinir 5] [--adim 600000] [--kuru]
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { createServer } from 'vite';
+import { dizilim } from './dizilim.mjs';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 const vite = await createServer({ root: ROOT, configFile: false, logLevel: 'error', server: { middlewareMode: true }, appType: 'custom', optimizeDeps: { noDiscovery: true } });
@@ -31,7 +32,7 @@ const NUDGE = 14;
 const FIRST_AT = 10;
 /** boss'tan önceki bu kadar birim doruktur: buradan dalga almak pahalı */
 const PEAK = 100;
-const ITER = 600000;
+const ITER = Number(arg('--adim', '600000'));
 const ROUNDS = 20;
 
 const TOPS = [1, 1.218];
@@ -40,67 +41,12 @@ const RUNS = [['tb2', 'normal', 1], ...['anlik', 'elma', 'elma0'].flatMap((p) =>
 
 const def = (s) => enemyById(s.enemy);
 const isAir = (s) => def(s).layer === 'air' && !def(s).boss;
-/** haritalar testindeki ağır atıcılar (maps.test.ts HEAVY ile aynı) */
-const HEAVY = new Set(['corvette', 'gunboat', 'helicopter', 'tank', 'aa_gun', 'submarine', 'tiltrotor', 'rocket_truck', 'sam_site']);
 const PATTERNS = { swarm: ['line', 'v', 'snake', 'stagger', 'pair'], pass: ['pair', 'line', 'v'], hover: ['line', 'pair'] };
 
-/** Harita kurallarının (maps.test.ts, encounter_load.test.ts, tuning.test.ts) ihlal sayısı, kural başına. Dağıtma hiçbirini artırmamalı; haritada zaten olan sayılmaz. */
-function violations(sp, map, dens) {
-  const v = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
-  for (let i = 2; i < sp.length; i++) {
-    const [a, b, c] = [sp[i - 2], sp[i - 1], sp[i]];
-    if (a.enemy === b.enemy && b.enemy === c.enemy && a.pattern === b.pattern && b.pattern === c.pattern) v[0]++;
-  }
-  const air = sp.filter(isAir);
-  for (let i = 2; i < air.length; i++) if (air[i].pattern === air[i - 1].pattern && air[i].pattern === air[i - 2].pattern) v[1]++;
-  let groups = 0;
-  let multi = 0;
-  let n = 0;
-  let big = 0;
-  let hv = 0;
-  for (let i = 0; i < sp.length; i++) {
-    const g = i ? sp[i].at - sp[i - 1].at : Infinity;
-    if (g >= 18 && i) big++;
-    if (g >= 12) {
-      groups++;
-      n = 0;
-      hv = 0;
-    }
-    if (++n === 2) multi++;
-    if (HEAVY.has(sp[i].enemy) && ++hv > 2) v[2]++;
-  }
-  if (map.chapter === 2 && multi < 0.26 * groups) v[3]++;
-  if (!big) v[4]++;
-  const heavy = sp.filter((s) => HEAVY.has(s.enemy));
-  for (const h of heavy) {
-    let u = 0;
-    for (const s of heavy) if (s.at >= h.at && s.at < h.at + 50) u += s.count;
-    v[5] += Math.max(0, u - 6);
-  }
-  // Normal'de 12 birimde en çok 10 hareketli düşman; üçlü jet ve jetle birlikte gelen drone sürüsü kalır
-  const nm = sp.filter((s) => !s.tier && !def(s).structure && !def(s).boss);
-  const cnt = nm.map((s) => scaledCount(s, dens));
-  let trio = false;
-  let mix = false;
-  for (let i = 0; i < nm.length; i++) {
-    let u = 0;
-    for (let j = i; j < nm.length && nm[j].at < nm[i].at + 12; j++) u += cnt[j];
-    v[6] += Math.max(0, u - 10);
-    if (def(nm[i]).behavior !== 'pass') continue;
-    if (cnt[i] === 3) trio = true;
-    if (!mix) mix = nm.some((d, j) => cnt[j] >= 4 && Math.abs(d.at - nm[i].at) <= 8 && def(d).behavior === 'swarm');
-  }
-  v[7] = trio ? 0 : 1;
-  v[8] = mix ? 0 : 1;
-  // Normal'de ilk boss'a kadar iki dalga arası en çok 33 birim (tuning.test.ts)
-  const nb = sp.filter((s) => !s.tier);
-  for (let i = 0; i < nb.length && !def(nb[i]).boss; i++) v[10] += Math.max(0, nb[i].at - (i ? nb[i - 1].at : 0) - 33);
-  // açılış hafif: ilk %20'de helikopter yok
-  v[9] = air.filter((s) => s.at < map.length * 0.2 && def(s).behavior === 'hover').length;
-  return v;
-}
+const violations = dizilim(S);
 
 /** dalga tek başına, vurulabilir olunca anında düşürülürken ekranda görüldüğü kaydırma aralığı (kendi `at`ine göre) */
+const HEAD_START = 70;
 const seenCache = new Map();
 function seenSpan(map, s, top) {
   const air = isAir(s);
@@ -108,6 +54,8 @@ function seenSpan(map, s, top) {
   if (seenCache.has(key)) return seenCache.get(key);
   const at = air ? 60 : s.at;
   const w = new World({ ...map, spawns: [{ ...s, at }] }, 'tb2', { god: true });
+  // haritayı baştan uçmadan ölç: dalganın (kara/deniz erken doğuşu dahil) hemen önünden başlar
+  w.scroll = Math.max(0, at - HEAD_START);
   w.viewTop = top;
   let a = Infinity;
   let b = -Infinity;
@@ -158,7 +106,7 @@ function search(map, head, start, tight, round) {
   head.forEach((s, i) => {
     if (!s.tier) first[s.enemy] ??= i;
   });
-  const movable = head.map((s, i) => i).filter((i) => isAir(head[i]) && PATTERNS[def(head[i]).behavior] && !head[i].tier);
+  const movable = head.map((s, i) => i).filter((i) => isAir(head[i]) && !head[i].tier && PATTERNS[def(head[i]).behavior]); // halata bağlı teleferik kabini yerinde kalır
   /** boss öncesi son üç kayıttaki öncü gemiler/kara birimleri orada kalır */
   const lead = (l) => l.slice(-4, -1).filter((s) => def(s).layer !== 'air').length;
   const lead0 = lead(head);
@@ -285,9 +233,12 @@ for (const map of MAPS.filter((m) => !only || only.split(',').includes(m.id))) {
   best.passed = -1;
   const tight = [];
   for (let round = 0; round < ROUNDS && best.gaps.length; round++) {
+    const t0 = Date.now();
     state = search(map, head, state, tight, round);
+    console.error(`${map.id} arama ${((Date.now() - t0) / 1000).toFixed(0)} sn`);
     const res = check(build(head, state));
     if (res.passed > best.passed) best = { state, ...res };
+    console.error(`${map.id} tur ${round + 1}: ${res.passed}/${RUNS.length} koşu temiz, ilk boşluk ${res.gaps.map((g) => `${g.run} ${Math.round(g.from)}→${Math.round(g.to)} ${g.s.toFixed(1)}`).join(', ')}`);
     // modelin kısa gösterdiği yer: orada daha kısa boşluk istenir
     for (const g of res.gaps) {
       const t = tight.find((t) => Math.abs(t.from - g.from) < 8 && Math.abs(t.to - g.to) < 8);
