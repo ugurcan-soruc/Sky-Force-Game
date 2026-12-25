@@ -11,7 +11,7 @@
 - **Sonsuz mod:** ana menüdeki SONSUZ MOD düğmesinden açılır, baştan açıktır; seçili uçak ve Hangar geliştirmeleriyle oynanır. Her etap bir haritanın son ~1 dakikası ve son boss'udur; boss düşünce perde altında yeni haritaya geçilir. Can, güçlendirmeler, zincir ve skor taşınır.
 - **Yalnız skor:** etap puanları ve gidilen yol (birim başına 10) toplanır. Öz, XP, madalya ve kampanya kaydı yok; düşman Öz kristali ve mıknatıs düşürmez. Rekor `Profile.endless` alanında (eski kayıtta 0).
 - **Puan önde:** boss dövüşünde de okunur kalır, rekor geçilince "Yeni rekor" puanın altında çıkar. Duraklatma kartında puan, etap ve rekor; sonuç ekranında puan en üstte, rekor kırıldıysa yanında önceki rekor yazar.
-- **Sıra ve zorluk** (`sim/endless.ts`): 40 haritanın hepsi havuzda, bölümler döner, son 4 etabın haritası tekrar gelmez. Her etap 3 harita ilerisinin zorluğundadır; tavandan sonra düşman canı en çok iki katına çıkar, hasar artmayı sürdürür.
+- **Sıra ve zorluk** (`sim/endless.ts`): 40 haritanın hepsi havuzda, bölümler döner, son 4 etabın haritası tekrar gelmez. İlk 6 etapta her etap 3 harita ilerisinin zorluğundadır, sonra artış yavaşlar ve etap 20'de 4-10'un değerlerine varır; ondan sonra her etapta düşman canı %10, hasarı %15 katlanarak artar, tavanı yok. Tam geliştirilmiş Kızılelma ile koşu botla en kısa 32, ortanca 39 dakika.
 - **Boş ekran en çok 5 sn** kuralı etap içinde de geçerli (`endless_gap.test.ts`). Yeni etap, ilk düşman ekrana girmiş olarak açılır. Boşluk çıkaran haritada kesitin başı `START_AT` ile seçilir.
 - `World` seçenekleri `startAt` ve `noOz` verilmezse simülasyon eskisi gibidir.
 - Biten onarım bölgesinin materyalleri bellekten silinir (uzun koşuda birikiyordu).

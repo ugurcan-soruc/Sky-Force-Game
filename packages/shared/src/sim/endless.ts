@@ -13,11 +13,18 @@ import { SIM_DT, World, resolveTuning, type WorldOptions } from './world';
 const SECTION_LEN = 240;
 /** kat edilen birim başına puan; boss'ta kaydırma durduğu için bekleme ödüllenmez */
 export const ENDLESS_DIST_SCORE = 10;
-/** etap başına sanal ilerleme (harita sırası): etap 14'te 4-10'un değerlerine varır */
+/** ilk etaplarda etap başına sanal ilerleme (harita sırası) */
 const ENDLESS_STEP = 3;
+/** bu stage'den (etap 6) sonra ilerleme yavaşlar, LAST_STAGE'de (etap 20) son haritanın (4-10) değerlerine varır */
+const SLOW_STAGE = 5;
+const LAST_STAGE = 19;
 const LAST = 39;
-/** son haritanın değerlerinden sonra can çarpanının en çok katı; hasar tavansızdır */
-const HP_MAX_MUL = 2;
+/**
+ * LAST_STAGE'den sonra etap başına bileşik can ve hasar artışı, tavansız. Ölçüldü (200 tohum, insan botu): tam geliştirilmiş
+ * Kızılelma'nın koşusu en kısa 32, ortanca 39 dk (kullanıcı: en güçlü uçakla en az 30 dk).
+ */
+const HP_GROWTH = 1.1;
+const DAMAGE_GROWTH = 1.15;
 /** ön ilerletmenin üst sınırı (sn) */
 const LEAD_MAX = 6;
 
@@ -73,20 +80,20 @@ export function endlessOrder(seed: number, count: number): string[] {
 }
 
 /**
- * Etabın zorluğu (stage 0'dan): kampanyanın harita sırasını ENDLESS_STEP adımla izler; son haritadan sonra yalnız can
- * (en çok HP_MAX_MUL katı) ve hasar artar. Atış sıklığı ve mermi hızı artmaz: kaçış garantisi onlara bağlı.
+ * Etabın zorluğu (stage 0'dan): kampanyanın harita sırasını izler (önce ENDLESS_STEP adımla, sonra yavaş); son
+ * haritadan sonra yalnız can ve hasar katlanarak artar, tavanı yok. Atış sıklığı ve mermi hızı artmaz: kaçış garantisi onlara bağlı.
  * Boss canı ve saldırganlık tavanı haritanın kendi ayarından gelir (boss'a göre ölçülmüş değerler).
  */
 export function endlessTuning(map: MapDef, stage: number): Required<MapTuning> {
-  const n = stage * ENDLESS_STEP;
-  const p = Math.min(LAST, n);
-  const over = 1 + (n - p) / LAST;
+  const slow = SLOW_STAGE * ENDLESS_STEP;
+  const p = stage <= SLOW_STAGE ? stage * ENDLESS_STEP : Math.min(LAST, slow + Math.floor(((stage - SLOW_STAGE) * (LAST - slow)) / (LAST_STAGE - SLOW_STAGE)));
+  const over = Math.max(0, stage - LAST_STAGE);
   const base = resolveTuning({ ...map, id: `${Math.floor(p / 10) + 1}-${(p % 10) + 1}`, tuning: undefined });
   const own = resolveTuning(map);
   return {
     ...base,
-    hp: base.hp * Math.min(HP_MAX_MUL, over),
-    damage: base.damage * over,
+    hp: base.hp * HP_GROWTH ** over,
+    damage: base.damage * DAMAGE_GROWTH ** over,
     // haritanın dalga aralıkları kendi kalabalığına göre ölçülmüş: seyrek sürüde ekran uzun boş kalıyor
     density: Math.max(base.density, own.density),
     easeIn: 1,

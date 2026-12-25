@@ -53,7 +53,7 @@ describe('sonsuz mod: kesit ve zorluk', () => {
     expect(JSON.stringify(MAPS)).toBe(before);
   });
 
-  it('zorluk etapla azalmaz; hasar tavansız artar, can en çok iki katına çıkar, atış sıklığı ve mermi hızı 4-10 değerini aşmaz', () => {
+  it('zorluk (can x hasar) her etapta bir öncekinden büyük, tavanı yok; atış sıklığı ve mermi hızı 4-10 değerini aşmaz', () => {
     const cap = resolveTuning({ ...mapById('4-10'), tuning: undefined });
     for (const id of IDS) {
       const m = mapById(id);
@@ -64,10 +64,11 @@ describe('sonsuz mod: kesit ve zorluk', () => {
         expect(t.fireInterval).toBeLessThanOrEqual(prev.fireInterval);
         expect(t.fireInterval).toBeGreaterThanOrEqual(cap.fireInterval);
         expect(t.bulletSpeed).toBeLessThanOrEqual(cap.bulletSpeed);
-        expect(t.hp).toBeLessThanOrEqual(2 * cap.hp + 1e-9);
+        expect(t.hp * t.damage, `${id} etap ${s} can x hasar`).toBeGreaterThan(prev.hp * prev.damage);
+        // etap 20'den sonra her etap en az %20 zorlaşır (düzleşmez)
+        if (s >= 20) expect((t.hp * t.damage) / (prev.hp * prev.damage)).toBeGreaterThan(1.2);
         prev = t;
       }
-      expect(endlessTuning(m, 79).damage).toBeGreaterThan(endlessTuning(m, 40).damage);
     }
   });
 });
