@@ -2913,7 +2913,7 @@ export class Renderer {
     if (w.map.zones?.length) {
       const z = this.makeZone({ id: -1 } as Zone);
       warm.open(z.root);
-      warm.after(() => z.root.dispose());
+      warm.after(() => z.root.dispose(false, true));
     }
     this.ensureMarkFx();
     const slot = this.pickupFree[0];
@@ -2999,7 +2999,7 @@ export class Renderer {
     }
     for (const [id, v] of this.zoneViews) {
       if (!seen.has(id)) {
-        v.root.dispose();
+        v.root.dispose(false, true);
         this.zoneViews.delete(id);
       }
     }

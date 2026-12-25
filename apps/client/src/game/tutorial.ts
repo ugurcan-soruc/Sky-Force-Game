@@ -66,16 +66,24 @@ export function watchDevice(win: Window): void {
 
 // ---------------------------------------------------------------- içerik
 
-/** Oyunun ilk görevi: uçuştan önce temel kumanda ve göstergeler */
-export function basicCards(d: Device, ship: TutFocus): TutCard[] {
+/** Sonsuz moda ilk giriş */
+export function endlessCard(): TutCard {
+  return { title: 'SONSUZ MOD', text: 'Boss düşünce harita değişir ve düşman sertleşir. Canın ve güçlendirmelerin sonraki etaba taşınır. Burada Öz ve madalya yok, yalnız skor sayılır.', focus: { sel: '.score' } };
+}
+
+/** Oyunun ilk görevi: uçuştan önce temel kumanda ve göstergeler. Sonsuz modda Öz ve madalya kartları yok. */
+export function basicCards(d: Device, ship: TutFocus, endless = false): TutCard[] {
+  const campaign: TutCard[] = [
+    { title: 'ÖZ', text: 'Vurduğun düşmanlar kristal bırakır. Üstünden geçip topla. Yeni uçaklar ve geliştirmeler Öz ile alınır.', focus: { sel: '.oz-counter' } },
+    { title: 'HEDEFLER', text: 'Her görevin madalya hedefleri var. Bir haritada bütün madalyaları alınca o haritanın bir üst zorluğu açılır.', focus: { sel: '.goals' } },
+  ];
   return [
     d === 'touch'
       ? { title: 'UÇUŞ', text: 'Parmağını uçağın üstüne koy ve sürükle. Uçak parmağını izler. Parmağını kaldırırsan durur.', keys: ['SÜRÜKLE'], focus: ship }
       : { title: 'UÇUŞ', text: 'WASD ya da yön tuşlarıyla uç. İstersen fareyle uçağı tutup sürükleyebilirsin.', keys: ['W A S D', '← ↑ ↓ →', 'FARE'], focus: ship },
     { title: 'ATEŞ', text: 'Roketler kendiliğinden atılır. Senin işin düşmanın hizasına girmek ve gelen mermilerden kaçmak.', focus: ship },
-    { title: 'GÖVDE', text: 'Uçağının canı. Biterse görev başarısız olur. Düşmana çarpmak da can götürür.', focus: { sel: '.hull' } },
-    { title: 'ÖZ', text: 'Vurduğun düşmanlar kristal bırakır. Üstünden geçip topla. Yeni uçaklar ve geliştirmeler Öz ile alınır.', focus: { sel: '.oz-counter' } },
-    { title: 'HEDEFLER', text: 'Her görevin madalya hedefleri var. Bir haritada bütün madalyaları alınca o haritanın bir üst zorluğu açılır.', focus: { sel: '.goals' } },
+    { title: 'GÖVDE', text: `Uçağının canı. ${endless ? 'Biterse koşu sona erer' : 'Biterse görev başarısız olur'}. Düşmana çarpmak da can götürür.`, focus: { sel: '.hull' } },
+    ...(endless ? [] : campaign),
     {
       title: 'AYARLAR',
       text: `${d === 'touch' ? 'Bu düğmeye dokununca' : 'Bu düğmeye ya da Esc tuşuna basınca'} oyun durur. Açılan pencerede AYARLAR var: ses, görüntü ve eğitim. Eğitimi oradan kapatabilir ya da baştan izleyebilirsin.`,

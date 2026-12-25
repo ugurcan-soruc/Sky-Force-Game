@@ -17,3 +17,4 @@ export * from './sim/landmarks';
 export * from './sim/clearings';
 export * from './sim/world';
 export * from './sim/bot';
+export * from './sim/endless';

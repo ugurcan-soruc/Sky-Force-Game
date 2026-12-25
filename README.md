@@ -27,6 +27,7 @@ Dikey (9:16) ekranda, NSosyal mobil WebView'ı hedefleyen 2.5B dikey kaydırmal�
   - Yetenekler ekranda vurabilecekleri hedef yokken basılamaz: TB2, TB3 ve AKINCI kara/deniz hedefi ister, KIZILELMA'ya hava hedefi de yeter; düğme "HEDEF YOK" yazar, bekleme harcanmaz.
   - Düşman düşünce **drop** düşebilir: silah (+1 roket, en çok 3; sonrası atış hızı), overdrive (8 sn güdümlü ve daha seri atış), onarım (azami canın %30'u), güçlendirilmiş mermi (8 sn, 1,5 kat hasar), delici roket (8 sn), Öz mıknatısı (8 sn) ve kalkan.
   - Her haritada 4 görev madalyası ve 3 zorluk kademesi (Normal, Zor, Kâbus) var. Bir kademede 4 madalyanın hepsi alınınca sonraki kademe açılır. Kademe, ana menüdeki ZORLUK düğmesiyle ya da haritadan seçilir.
+  - **Sonsuz mod** (ana menü, baştan açık): yalnız skor için oynanır. Her etabın sonunda boss gelir, boss düşünce harita değişir ve düşman sertleşir; can ve güçlendirmeler taşınır, Öz ve madalya verilmez.
   - İlk görevde ve yeni bir şeyle ilk karşılaşmada eğitim kartları çıkar; anlatım telefona ve bilgisayara göre değişir (Ayarlar > EĞİTİM).
   - Düşmanlar **Öz** kristali saçar; çapı uçağın kanat açıklığı olan çembere giren kristal mıknatısla çekilip toplanır (Destek → Öz Mıknatısı çemberi büyütür). Görev sonunda Öz, pilot XP ve seviye verilir.
   - Hangar'da her uçak Öz ile ayrı geliştirilir; geliştirmeler 1-3 bitince açılır. 6 kategori: Ana Silah (atış hızı, roket hasarı, kanat topları), Gövde (zırh), Mühimmat (alan hasarı, güdümlü füze rampası), Destek (Öz mıknatısı), Yetenek (bekleme), Sarf (kalkan).

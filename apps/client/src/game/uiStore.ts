@@ -98,6 +98,17 @@ export interface BossBand {
   kind: 'mini' | 'final';
 }
 
+/** Sonsuz mod koşusunun sonucu */
+export interface EndlessEnd {
+  score: number;
+  /** ulaşılan etap (1'den) ve haritası */
+  stage: number;
+  map: string;
+  bestMultiplier: number;
+  /** koşudan önceki rekor (0: yok) */
+  prevBest: number;
+}
+
 export interface UiState {
   /** boss ad bandı (~2 sn; oyunu durdurmaz) */
   bossBand: BossBand | null;
@@ -121,6 +132,12 @@ export interface UiState {
   tut: TutState | null;
   /** çalışan görevin kademesi (HUD rozeti) */
   runTier: Tier;
+  /** sonsuz mod koşusunun etabı (1'den); null = kampanya görevi */
+  endlessStage: number | null;
+  /** bu koşuda eski rekor geçildi (puanın altında kısa bildirim) */
+  endlessRecord: boolean;
+  /** sonsuz mod sonucu; doluyken sonuç ekranı bunu gösterir */
+  endlessEnd: EndlessEnd | null;
   /** Ayarlar: görevde FPS göstergesi açık mı */
   fpsShown: boolean;
   /** hikâye ekranı (screen === 'story') */
@@ -202,6 +219,9 @@ let state: UiState = {
   buttonsLeft: loadButtonsLeft(),
   tut: null,
   runTier: 'normal',
+  endlessStage: null,
+  endlessRecord: false,
+  endlessEnd: null,
   fpsShown: loadFpsShown(),
   story: null,
   missions: [],

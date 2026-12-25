@@ -31,6 +31,8 @@ export interface Profile {
   /** kademe → harita kimliği → kazanılmış madalya kimlikleri */
   medals: Record<Tier, Record<string, string[]>>;
   selectedAircraft: string;
+  /** sonsuz mod rekoru: puan ve o koşuda ulaşılan etap (0 = hiç oynanmadı) */
+  endless: { best: number; stage: number };
   /** görülmüş hikâye parçaları (önsöz, ara anlatımlar): bir kez gösterilir */
   storySeen: string[];
   stats: { runs: number; kills: number };
@@ -52,6 +54,7 @@ export function createProfile(id: string, now: number): Profile {
     tierCleared: { hard: [], nightmare: [] },
     medals: emptyTiers<string[]>(),
     selectedAircraft: 'tb2',
+    endless: { best: 0, stage: 0 },
     storySeen: [],
     stats: { runs: 0, kills: 0 },
   };
@@ -131,6 +134,7 @@ export function migrateProfile(raw: unknown, id: string, now: number): Profile {
     cleared: Array.isArray(r.cleared) ? r.cleared.filter((x): x is string => typeof x === 'string') : [],
     tierCleared: tierCleared(r.tierCleared, medals),
     medals,
+    endless: { ...base.endless, ...cleanNums(r.endless) },
     storySeen: Array.isArray(r.storySeen) ? r.storySeen.filter((x): x is string => typeof x === 'string') : [],
     stats: { ...base.stats, ...(r.stats ?? {}) },
   };

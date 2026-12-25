@@ -325,6 +325,30 @@
   opacity: 0.5;
   transform: scale(0.6);
 }
+/* sonsuz modda oyunun amacı puan: boss dövüşünde de okunur kalır */
+.hud.endless.has-boss .score-wrap {
+  opacity: 1;
+  transform: scale(0.8);
+}
+.hud.endless .score-wrap .label,
+.hud.endless .score {
+  text-shadow: 0 0 2px rgba(2, 8, 16, 0.95), 0 0 6px rgba(2, 8, 16, 0.9), 0 2px 0 #062633;
+}
+/* "yeni rekor" puanın hemen altında çıkar, kendiliğinden kapanır; çarpan onun altında durur */
+.score-wrap .record-badge {
+  box-sizing: border-box;
+  flex-shrink: 0;
+  height: 22px;
+  margin-top: 4px;
+  overflow: hidden;
+  background: rgb(6, 16, 28);
+  animation: record-in 2.8s ease both;
+}
+@keyframes record-in {
+  0% { opacity: 0; transform: scale(1.5); }
+  10%, 88% { opacity: 1; transform: none; height: 22px; margin-top: 4px; padding-block: 3px 2px; border-width: 1.5px; }
+  100% { opacity: 0; transform: none; height: 0; margin-top: 0; padding-block: 0; border-width: 0; }
+}
 .boss-name {
   position: relative;
   font-family: var(--f-head);
@@ -929,6 +953,20 @@
   align-items: center;
   justify-content: center;
 }
+/* sonsuz mod: puan, etap, rekor tek satırda */
+.run-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 10px;
+  font-family: var(--f-head);
+  font-size: clamp(11px, 3.4cqw, 16px);
+  white-space: nowrap;
+  color: rgba(233, 247, 255, 0.75);
+}
+.run-line b {
+  color: #fff;
+}
 .pause-card {
   box-sizing: border-box;
   width: min(420px, 92%);
@@ -1192,6 +1230,22 @@
       left: 8px;
       right: 8px;
     }
+    /* sonsuz modda puan daha büyük, altında rekor bildirimi de çıkar: bar aşağı iner */
+    .hud.endless .score-wrap .label {
+      display: none;
+    }
+    .score-wrap .record-badge {
+      padding-inline: 5px;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+    }
+    /* yedi haneli puan duraklat düğmesine değmesin */
+    .hud.endless:not(.has-boss) .score {
+      font-size: 18px;
+    }
+    .hud.endless .boss {
+      top: calc(var(--hud-t) + 80px);
+    }
     .hud .progress {
       top: 26cqh;
     }
@@ -1213,6 +1267,10 @@
   letter-spacing: 0.14em;
   color: #160800;
   background: #ffb547;
+}
+.tier-tag.tier-endless {
+  color: #03131a;
+  background: var(--cyan);
 }
 .tier-tag.tier-nightmare {
   color: #fff;

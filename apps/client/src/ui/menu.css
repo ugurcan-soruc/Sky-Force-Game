@@ -164,6 +164,32 @@
     white-space: nowrap;
   }
 }
+/* sonsuz mod: görev düğmesinin altında, ondan sönük ikinci giriş */
+.btn.endless-btn {
+  height: 48px;
+  font-size: clamp(13px, 3.6cqw, 18px);
+  white-space: nowrap;
+  /* açık kumda da okunsun */
+  background: linear-gradient(90deg, rgba(95, 242, 255, 0.16), rgba(95, 242, 255, 0.04)), rgba(6, 16, 28, 0.78);
+}
+.btn.endless-btn small {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: clamp(11px, 3.1cqw, 14px);
+  color: var(--amber);
+  opacity: 1;
+}
+/* uzun rekor dar ekranda sığsın: GÖREVE BAŞLA gibi alt yazı adın altında */
+@container (max-width: 599px) {
+  .btn.endless-btn {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 1px;
+    line-height: 1.2;
+  }
+}
 .btn-row .btn {
   gap: 6px;
   padding: 0 12px;

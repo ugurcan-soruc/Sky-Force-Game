@@ -106,6 +106,10 @@ export function Menu({ c }: { c: Controller }) {
             <small>{`${mapId} ${mapById(mapId).name.toLocaleUpperCase('tr')}`}</small>
           </button>
         </motion.div>
+        <motion.button className="btn endless-btn" variants={item} whileTap={{ scale: 0.97 }} disabled={!canFly} onClick={() => c.startEndless()}>
+          <span>SONSUZ MOD</span>
+          <small>{p.endless.best > 0 ? `Rekor ${fmt.format(p.endless.best)} · Etap ${p.endless.stage}` : 'SKOR KOŞUSU'}</small>
+        </motion.button>
         <div className="btn-row">
           <motion.button ref={hangarBtn} className="btn" variants={item} whileTap={{ scale: 0.97 }} onClick={() => c.openScreen('hangar')}>
             <span>HANGAR</span>

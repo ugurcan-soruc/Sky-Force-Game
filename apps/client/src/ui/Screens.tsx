@@ -194,6 +194,54 @@ export function Result({ c }: { c: Controller }) {
   );
 }
 
+/** Sonsuz mod sonucu: skor, ulaşılan etap, en iyi zincir ve rekor */
+export function EndlessResult({ c }: { c: Controller }) {
+  const end = useUi((s) => s.endlessEnd);
+  const newBest = useUi((s) => s.newBest);
+  const [done, setDone] = useState(false);
+  if (!end) return null;
+  return (
+    <motion.div className="result" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { delay: 0.3, duration: 0.3 } }}>
+      <motion.div
+        className="result-card panel"
+        initial={{ y: '60%', opacity: 0, rotateX: 25 }}
+        animate={{ y: 0, opacity: 1, rotateX: 0 }}
+        exit={{ y: '-30%', opacity: 0, transition: { duration: 0.45, ease: [0.7, 0, 0.84, 0] } }}
+        transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+      >
+        <div className="label">Sonsuz mod</div>
+        <div className="result-title win">KOŞU BİTTİ</div>
+        <Total value={end.score} delay={0.6} onDone={() => setDone(true)} stamp={done && newBest} />
+        <div className="stats">
+          <div>
+            <span className="label">Etap</span>
+            <span className="mono">{end.stage}</span>
+            <small className="label">{end.map}</small>
+          </div>
+          <div>
+            <span className="label">En iyi zincir</span>
+            <span className="mono">×{end.bestMultiplier}</span>
+          </div>
+          <div>
+            <span className="label">{newBest ? 'Önceki rekor' : 'Rekor'}</span>
+            <span className="mono">{end.prevBest > 0 ? fmt.format(end.prevBest) : '–'}</span>
+          </div>
+        </div>
+        <div className="result-actions">
+          <button className="btn primary" onClick={() => c.retryEndless()}>
+            <span>TEKRAR OYNA</span>
+            <small>SONSUZ MOD</small>
+          </button>
+          <button className="btn" onClick={() => c.backToMenu()}>
+            <span>ÜSSE DÖN</span>
+            <small>ANA ÜS</small>
+          </button>
+        </div>
+      </motion.div>
+    </motion.div>
+  );
+}
+
 function Total({ value, from, delay, multDelay, onDone, stamp }: { value: number; from?: number; delay: number; multDelay?: number; onDone: () => void; stamp: boolean }) {
   // from verilmişse: önce 0 → from (ara toplam), sonra çarpan satırından sonra from → value
   const [v, setV] = useState(0);

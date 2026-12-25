@@ -209,6 +209,17 @@ export class Input {
     if (this.enabled) this.consumablePending.add(kind);
   }
 
+  /** Gemi yerinden oynatıldı (etap geçişi): basılı parmak bırakılmadan sürükleme geminin yeni yerinden sürer, sıradaki komutlar silinir */
+  reanchor(): void {
+    this.consumablePending.clear();
+    this.abilityQueued = false;
+    const ship = this.finger && this.hooks.shipScreen?.();
+    if (!this.finger || !ship) return;
+    this.offset0 = { x: ship.x - this.finger.x, y: ship.y - this.finger.y };
+    this.offsetY1 = Math.min(this.offset0.y, -TOUCH_OFFSET_PX);
+    this.touchAt = performance.now();
+  }
+
   reset(): void {
     this.pointerId = null;
     this.finger = null;

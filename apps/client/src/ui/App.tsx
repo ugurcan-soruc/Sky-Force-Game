@@ -6,12 +6,13 @@ import { Hud, PauseOverlay } from './Hud';
 import { Menu } from './Menu';
 import { Hangar, MapScreen } from './Panels';
 import { CrewScreen } from './Crew';
-import { Banner, Boot, Curtain, Fps, Letterbox, Result } from './Screens';
+import { Banner, Boot, Curtain, EndlessResult, Fps, Letterbox, Result } from './Screens';
 import { StoryScreen } from './Story';
 import { Tutorial } from './Tutorial';
 
 export function App({ c }: { c: Controller }) {
   const screen = useUi((s) => s.screen);
+  const endless = useUi((s) => s.endlessEnd !== null);
   const inGame = screen === 'game' || screen === 'outro';
   return (
     <>
@@ -22,7 +23,7 @@ export function App({ c }: { c: Controller }) {
       <AnimatePresence>{screen === 'hangar' && <Hangar key="hangar" c={c} />}</AnimatePresence>
       <AnimatePresence>{screen === 'map' && <MapScreen key="map" c={c} />}</AnimatePresence>
       <AnimatePresence>{screen === 'crew' && <CrewScreen key="crew" c={c} />}</AnimatePresence>
-      <AnimatePresence>{screen === 'result' && <Result key="result" c={c} />}</AnimatePresence>
+      <AnimatePresence>{screen === 'result' && (endless ? <EndlessResult key="endless" c={c} /> : <Result key="result" c={c} />)}</AnimatePresence>
       <AnimatePresence>{screen === 'story' && <StoryScreen key="story" c={c} />}</AnimatePresence>
       <Tutorial c={c} />
       <PauseOverlay c={c} />

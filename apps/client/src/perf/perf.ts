@@ -38,6 +38,8 @@ import {
 const params = new URLSearchParams(location.search);
 export const PERF_ON = params.get('perf') === '1';
 export const PERF_BOT = PERF_ON && params.get('bot') === '1';
+/** ölçüm turu sonsuz modu oynar (`&mode=sonsuz`): etaplar BOT_MS dolana dek sürer */
+export const PERF_ENDLESS = PERF_BOT && params.get('mode') === 'sonsuz';
 /** rapor dev sunucusuna gönderilebilir mi (oyuncu paketinde asla) */
 export const PERF_SEND = import.meta.env.DEV || import.meta.env.VITE_ALLOW_DEV === '1';
 /**

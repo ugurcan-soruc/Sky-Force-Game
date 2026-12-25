@@ -1,5 +1,16 @@
 # Değişiklikler
 
+## Sonsuz mod (2026-12-24)
+
+- **Sonsuz mod:** ana menüdeki SONSUZ MOD düğmesinden açılır, baştan açıktır; seçili uçak ve Hangar geliştirmeleriyle oynanır. Her etap bir haritanın son ~1 dakikası ve son boss'udur; boss düşünce perde altında yeni haritaya geçilir. Can, güçlendirmeler, zincir ve skor taşınır.
+- **Yalnız skor:** etap puanları ve gidilen yol (birim başına 10) toplanır. Öz, XP, madalya ve kampanya kaydı yok; düşman Öz kristali ve mıknatıs düşürmez. Rekor `Profile.endless` alanında (eski kayıtta 0).
+- **Puan önde:** boss dövüşünde de okunur kalır, rekor geçilince "Yeni rekor" puanın altında çıkar. Duraklatma kartında puan, etap ve rekor; sonuç ekranında puan en üstte, rekor kırıldıysa yanında önceki rekor yazar.
+- **Sıra ve zorluk** (`sim/endless.ts`): 40 haritanın hepsi havuzda, bölümler döner, son 4 etabın haritası tekrar gelmez. Her etap 3 harita ilerisinin zorluğundadır; tavandan sonra düşman canı en çok iki katına çıkar, hasar artmayı sürdürür.
+- **Boş ekran en çok 5 sn** kuralı etap içinde de geçerli (`endless_gap.test.ts`). Yeni etap, ilk düşman ekrana girmiş olarak açılır. Boşluk çıkaran haritada kesitin başı `START_AT` ile seçilir.
+- `World` seçenekleri `startAt` ve `noOz` verilmezse simülasyon eskisi gibidir.
+- Biten onarım bölgesinin materyalleri bellekten silinir (uzun koşuda birikiyordu).
+- Ölçüm turu: `?perf=1&bot=1&mode=sonsuz`.
+
 ## Yeni harita ve Zor/Kâbus düzeltmeleri (2026-12-24)
 
 - **Yanık izleri** (`battleBackdrop.ts`): göl, nehir, köprü, ray, toprak yol ve yapıların üstüne düşmez; yamaçta eğime yatar, düz kenarla kesilmez (`seatScorch`). Zemindeki kraterler de suyu, rayı, köprüyü ve toprak yolu kesmez (`groundShader.ts` `stripK`).

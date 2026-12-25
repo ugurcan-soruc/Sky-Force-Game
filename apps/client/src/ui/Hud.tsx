@@ -9,6 +9,7 @@ import { stageMarkPercents } from './bossFx';
 import { fmt, useRollingDom, useUiDom } from './hooks';
 import './hud.css';
 import { RadioBox } from './Story';
+import { store } from '../state';
 import { SettingsBody } from './Settings';
 
 const STAGE_MARKS = stageMarkPercents();
@@ -168,6 +169,12 @@ function TierTag() {
   return tier === 'normal' ? null : <div className={`tier-tag tier-${tier}`}>{TIER_NAMES[tier].toLocaleUpperCase('tr')}</div>;
 }
 
+/** Sonsuz mod: kaçıncı etap (kademe rozetinin yerinde) */
+function StageTag() {
+  const stage = useUi((s) => s.endlessStage);
+  return stage === null ? null : <div className="tier-tag tier-endless">ETAP {stage}</div>;
+}
+
 /** HUD'da sürekli değişen kesirleri yuvarlar: aynı değer dönünce bileşen yeniden çizilmez */
 const q = (v: number, n = 100) => Math.round(v * n) / n;
 
@@ -179,9 +186,10 @@ const q = (v: number, n = 100) => Math.round(v * n) / n;
 export function Hud({ c }: { c: Controller }) {
   const hasBoss = useUi((s) => s.boss !== null);
   const outro = useUi((s) => s.screen === 'outro');
+  const endless = useUi((s) => s.endlessStage !== null);
   const buttonsLeft = useUi((s) => s.buttonsLeft);
   return (
-    <motion.div className={`hud${buttonsLeft ? ' buttons-left' : ''}${hasBoss ? ' has-boss' : ''}${outro ? ' outro' : ''}`} initial="hidden" animate="show" exit="exit">
+    <motion.div className={`hud${buttonsLeft ? ' buttons-left' : ''}${hasBoss ? ' has-boss' : ''}${outro ? ' outro' : ''}${endless ? ' endless' : ''}`} initial="hidden" animate="show" exit="exit">
       <motion.div
         className="hud-top"
         variants={{
@@ -194,7 +202,7 @@ export function Hud({ c }: { c: Controller }) {
         }}
       >
         <ScoreBlock />
-        <OzLive />
+        {!endless && <OzLive />}
         <FpsLive />
         <button className="pause-btn interactive" onClick={() => c.togglePause()} aria-label="Duraklat">
           <span />
@@ -239,6 +247,7 @@ export function Hud({ c }: { c: Controller }) {
 
 function ScoreBlock() {
   const multiplier = useUi((s) => s.hud.multiplier);
+  const record = useUi((s) => s.endlessRecord);
   const scoreEl = useRef<HTMLDivElement>(null);
   const chainEl = useRef<HTMLSpanElement>(null);
   // puan sayacı ve zincir çubuğu her karede değişir: React çizmeden doğrudan elemana yazılır
@@ -252,8 +261,10 @@ function ScoreBlock() {
   return (
     <div className="score-wrap">
       <TierTag />
+      <StageTag />
       <div className="label">Puan</div>
       <div ref={scoreEl} className="score mono" />
+      {record && <div className="record-badge">★ Yeni rekor</div>}
       <AnimatePresence>
         {multiplier > 1 && (
           <motion.div
@@ -517,6 +528,7 @@ export function MissionList({
 export function PauseOverlay({ c }: { c: Controller }) {
   const paused = useUi((s) => s.paused);
   const missions = useUi((s) => s.missions);
+  const endless = useUi((s) => s.endlessStage !== null);
   return (
     <AnimatePresence>
       {paused && (
@@ -533,6 +545,7 @@ export function PauseOverlay({ c }: { c: Controller }) {
             exit={{ scale: 0.95, y: 10 }}
           >
             <div className="label">Duraklatıldı</div>
+            {endless && <RunLine />}
             {missions.length > 0 && (
               <MissionList missions={missions} final={false} />
             )}
@@ -541,12 +554,25 @@ export function PauseOverlay({ c }: { c: Controller }) {
             </button>
             <PauseSettings c={c} />
             <button className="btn" onClick={() => c.quitMission()}>
-              <span>GÖREVİ BIRAK</span>
+              <span>{endless ? 'KOŞUYU BİTİR' : 'GÖREVİ BIRAK'}</span>
             </button>
           </motion.div>
         </motion.div>
       )}
     </AnimatePresence>
+  );
+}
+
+/** Sonsuz mod: koşunun o anki durumu */
+function RunLine() {
+  const score = useUi((s) => s.hud.score);
+  const stage = useUi((s) => s.endlessStage);
+  return (
+    <div className="run-line">
+      <span>Puan <b>{fmt.format(score)}</b></span>
+      <span>Etap <b>{stage}</b></span>
+      <span>Rekor <b>{fmt.format(store.profile.endless.best)}</b></span>
+    </div>
   );
 }
 

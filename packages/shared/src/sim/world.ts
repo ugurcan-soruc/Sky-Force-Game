@@ -1235,6 +1235,10 @@ export interface WorldOptions {
   tier?: Tier;
   /** uçağın özel yeteneği yerine bu yetenek (test/geliştirici; ör. eski yetenekleri denemek) */
   ability?: string;
+  /** haritaya bu mesafeden başlanır (sonsuz mod kesiti); arazi yerinde kalır. `map` yalnız buradan sonraki doğum ve bölgeleri içermeli */
+  startAt?: number;
+  /** düşman Öz ve Öz mıknatısı düşürmez, son boss'tan sonra Öz toplama beklenmez (sonsuz mod: yalnız skor) */
+  noOz?: boolean;
 }
 
 /**
@@ -1289,6 +1293,8 @@ const BOSS_STALL_TIME = 1.5;
 const BOSS_STALL_EPS = 0.05;
 /** boss kristalleri ölümden bu kadar sn sonra (kısa saçılma/yağış görülsün) kendiliğinden oyuncuya uçar */
 const BOSS_OZ_PULL_DELAY = 0.8;
+/** `noOz` (sonsuz mod): son boss'un ölümünden bitişe kadar geçen süre (sn) */
+const NO_OZ_CLEAR_DELAY = 1;
 const OZ_RAIN_SHARE = 0.5;
 const OZ_RAIN_MIN = 20;
 const OZ_RAIN_MAX = 30;
@@ -1509,7 +1515,7 @@ export class World {
     const villageMul = map.theme?.decor?.village ?? 1;
     setVillageDensity(villageMul);
     const rocks = map.theme?.decor?.rocks ?? 1;
-    this.scroll = this.origin;
+    this.scroll = this.origin + (opts.startAt ?? 0);
     this.zoneEvents = [...(map.zones ?? [])].sort((a, b) => a.at - b.at);
     setTerrain(map.terrain, this.origin);
     // ağaçsız alanlar (kara birimi şeritleri, mevziler, onarım bölgeleri): harita + arazi verisinden statik; render aynı listeyi alır.
@@ -1530,7 +1536,7 @@ export class World {
     }
     this.player = {
       x: opts.startX ?? 0,
-      z: this.origin + PLAYER_START_DZ,
+      z: this.scroll + PLAYER_START_DZ,
       y: ALT_HIGH,
       hp: Math.round(this.stats.hp * this.baseCombat.hpMul * HP_SCALE),
       maxHp: Math.round(this.stats.hp * this.baseCombat.hpMul * HP_SCALE),
@@ -1566,7 +1572,8 @@ export class World {
   }
 
   get progress(): number {
-    return Math.min(1, this.distance / this.map.length);
+    const from = this.opts.startAt ?? 0;
+    return Math.min(1, (this.distance - from) / (this.map.length - from));
   }
 
   step(input: InputFrame, dt = SIM_DT): void {
@@ -5867,6 +5874,7 @@ export class World {
    * toplanır; kaçan mevcut kurallarla ozMissed olur. Aynı Öz üretecini (ozRng) kullanır: ana akışı değiştirmez.
    */
   private dropOzRain(e: Enemy): void {
+    if (this.opts.noOz) return;
     const total = Math.round(e.def.score * this.ozRate * OZ_RAIN_SHARE);
     if (total <= 0) return;
     const count = Math.min(total, OZ_RAIN_MIN + Math.floor(this.ozRng.next() * (OZ_RAIN_MAX - OZ_RAIN_MIN + 1)));
@@ -5931,6 +5939,7 @@ export class World {
   }
 
   private dropPickup(kind: PickupKind, e: Enemy, uid = this.uid++): void {
+    if (this.opts.noOz && kind === 'magnet') return;
     this.pickups.push({
       uid,
       kind,
@@ -5945,6 +5954,7 @@ export class World {
    * küçük düşmanlar çoğu zaman hiç bırakmaz. Kristaller her yöne dağılır.
    */
   private dropOz(e: Enemy): void {
+    if (this.opts.noOz) return;
     const mean = e.def.score * this.ozRate;
     // küsur zarla yuvarlanır: küçük düşmanların Öz'ü toplamda kaybolmasın
     const total = Math.floor(mean * (1 + (this.ozRng.next() * 2 - 1) * ECONOMY.dropSpread) * (e.def.score < 100 ? this.ozRng.next() * 2 : 1) + this.ozRng.next());
@@ -6138,6 +6148,14 @@ export class World {
     if (this.nextSpawn >= this.map.spawns.length && this.pendingBoss.length === 0 && this.map.spawns.some((s) => enemyById(s.enemy).boss)) {
       this.bossClearedT += dt;
       const t = this.bossClearedT;
+      // Öz yoksa toplama ve temiz ekran beklenmez: patlama görülür görülmez biter (sıradaki etabın kurulumuna süre kalsın)
+      if (this.opts.noOz) {
+        if (t < NO_OZ_CLEAR_DELAY) return;
+        this.clearScreen();
+        this.enemies = this.enemies.filter((e) => e.hp > 0);
+        this.finish(true);
+        return;
+      }
       // 1) kısa saçılmadan sonra ekrandaki bütün kristaller (boss yağmuru + son patlayan düşmanlarınki) oyuncuya uçar
       if (t >= BOSS_OZ_PULL_DELAY) for (const c of this.crystals) c.pulled = true;
       // 2) hepsi toplanınca (ya da üst sınır dolunca) ekrandaki mermi/füze/bomba temizlenir

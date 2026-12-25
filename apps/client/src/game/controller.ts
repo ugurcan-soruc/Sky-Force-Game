@@ -1,9 +1,9 @@
-import { AIRCRAFT, K2_SPLASH_R, CHAPTERS, TIERS, TIER_NAMES, allMedalsWon, CONSUMABLE_KINDS, CONSUMABLE_NAMES, SHIELD_DURATION, MAPS, OVERDRIVE_DURATION, PIERCE_DURATION, POWER_DURATION, MAGNET_DURATION, SIM_DT, World, aircraftById, applyRunRewards, SCORING, botInput, buyUpgrade as purchaseUpgrade, enemyById, enemyScale, isMapUnlocked, isTierCleared, isTierUnlocked, mapById, markCleared, setTerrain, storyFor, unlockAircraft, unlockBlocker, upgradesUnlocked, HANGAR_TUTORIAL, type ConsumableKind, type PickupKind, type RunResult, type StoryLine, type Tier, type UpgradeKey, type WorldEvent } from '@gokpence/shared';
+import { AIRCRAFT, K2_SPLASH_R, CHAPTERS, TIERS, TIER_NAMES, allMedalsWon, CONSUMABLE_KINDS, CONSUMABLE_NAMES, SHIELD_DURATION, MAPS, OVERDRIVE_DURATION, PIERCE_DURATION, POWER_DURATION, MAGNET_DURATION, SIM_DT, World, aircraftById, applyRunRewards, SCORING, botInput, buyUpgrade as purchaseUpgrade, enemyById, enemyScale, isMapUnlocked, isTierCleared, isTierUnlocked, mapById, markCleared, setTerrain, storyFor, unlockAircraft, unlockBlocker, upgradesUnlocked, HANGAR_TUTORIAL, EndlessRun, type MapDef, type ConsumableKind, type PickupKind, type RunResult, type StoryLine, type Tier, type UpgradeKey, type WorldEvent } from '@gokpence/shared';
 import { sfx, type BoomSize, type Volumes } from '../audio/sfx';
 import { RESULT_MUSIC_DELAY } from '../audio/tuning';
 import { DEV_AVAILABLE, devBus, devFlags, devUpgradeLevels, gameSpeed, isUnlockAll, type DevCommand } from '../dev/dev';
 import { Input, SHIP_HIT_PX, bindWebViewPause } from '../input/input';
-import { BOT_MS, PERF_BOT, PERF_ON, perf } from '../perf/perf';
+import { BOT_MS, PERF_BOT, PERF_ENDLESS, PERF_ON, perf } from '../perf/perf';
 import type { Renderer } from '../render/renderer';
 import { PICKUP_STYLE } from '../render/textures';
 import { store } from '../state';
@@ -18,7 +18,7 @@ import { saveButtonsLeft } from './buttonSide';
 import { fpsMeter, saveFpsShown } from './fpsMeter';
 import { loadStoryPref, saveStoryPref, type StoryPref } from './storyPrefs';
 import { RadioDirector } from './radio';
-import { TUT_PREFIX, abilityIntro, abilityReady, basicCards, bossCard, chainCard, currentDevice, loadTutorialOn, lowHpCard, pickupCard, repairCard, saveTutorialOn, shieldCard, tierCard, watchDevice, type TutCard, type TutFocus } from './tutorial';
+import { TUT_PREFIX, abilityIntro, abilityReady, basicCards, bossCard, chainCard, currentDevice, endlessCard, loadTutorialOn, lowHpCard, pickupCard, repairCard, saveTutorialOn, shieldCard, tierCard, watchDevice, type TutCard, type TutFocus } from './tutorial';
 import { radioPages, ui, type StoryItem, type StoryView, type UiState } from './uiStore';
 
 /**
@@ -48,8 +48,11 @@ const TUT_EASE = 0.9;
 const PERF_MAP = (typeof location !== 'undefined' && new URLSearchParams(location.search).get('map')) || '1-1';
 const PERF_AIRCRAFT = 'tb2';
 
-/** ready: intro bitti, dünya donuk; oyuncu gemiye dokununca (ya da hareket tuşuna basınca) playing başlar */
-type Phase = 'menu' | 'intro' | 'ready' | 'playing' | 'outro' | 'exit' | 'result';
+/**
+ * ready: intro bitti, dünya donuk; oyuncu gemiye dokununca (ya da hareket tuşuna basınca) playing başlar.
+ * swap: sonsuz modda yeni etap kuruldu, perde açılana dek dünya donuk.
+ */
+type Phase = 'menu' | 'intro' | 'ready' | 'playing' | 'swap' | 'outro' | 'exit' | 'result';
 
 /**
  * Hit-stop süreleri (sn, gerçek zaman). Yalnız istemcinin step çağırma zamanlamasını etkiler;
@@ -157,6 +160,11 @@ export class Controller {
   private storySeq = 0;
   /** harita ilk kez temizlenince sonuç ekranından çıkarken gösterilecek ara anlatım */
   private pendingInterlude: StoryView | null = null;
+  /** sonsuz mod koşusu (null: kampanya görevi), koşu başındaki rekor */
+  private run: EndlessRun | null = null;
+  private runBest = 0;
+  /** etap geçişinde perde kararırken duraklatma istendi */
+  private pauseQueued = false;
 
   constructor(private r: Renderer, private stage: HTMLElement) {
     this.input = new Input(stage, {
@@ -182,7 +190,7 @@ export class Controller {
       else if (e.code === 'Escape' || e.code === 'KeyP') this.togglePause();
     });
     bindWebViewPause(window, document, () => {
-      if ((this.phase === 'playing' || this.phase === 'ready') && !ui.get().paused) this.setPaused(true);
+      if ((this.phase === 'playing' || this.phase === 'ready' || this.phase === 'swap') && !ui.get().paused) this.setPaused(true);
     });
     sfx.init();
   }
@@ -325,7 +333,11 @@ export class Controller {
     const d = currentDevice();
     const p = w.player;
     const cards: TutCard[] = [];
-    if (this.firstTime(`${TUT_PREFIX}basic`)) cards.push(...basicCards(d, this.worldFocus(p.x, p.y, p.z, 44)));
+    const ship = this.worldFocus(p.x, p.y, p.z, 44);
+    if (this.run) {
+      // temel ders "görüldü" sayılmaz: Öz ve madalya kartları ilk görevde gösterilir
+      if (this.firstTime(`${TUT_PREFIX}endless`)) cards.push(...(this.tutSeen('basic') ? [] : basicCards(d, ship, true)), endlessCard());
+    } else if (this.firstTime(`${TUT_PREFIX}basic`)) cards.push(...basicCards(d, ship));
     const ab = aircraftById(w.aircraftId).ability;
     if (this.firstTime(`${TUT_PREFIX}air:${w.aircraftId}`)) cards.push(abilityIntro(d, ab.id, ab.name, ab.desc));
     const tc = tierCard(this.runTier);
@@ -569,14 +581,29 @@ export class Controller {
     if (!tour && (!this.isMapUnlocked(mapId) || !this.isUnlocked(ui.get().aircraft))) return;
     this.runTier = tour ? tier : this.startTier(mapId, tier);
     // ölçüm turunda hikâye ekranı yok (profil/kayıt değişmez)
-    this.playStory(tour ? [] : this.preMissionStory(mapId), () => this.coverAndLaunch(mapId));
+    this.playStory(tour ? [] : this.preMissionStory(mapId), () => this.coverAndLaunch(() => this.launchMission(mapId)));
+  }
+
+  /** Sonsuz mod: baştan açık; seçili uçak ve geliştirmeleriyle, hikâye ekranı olmadan başlar */
+  startEndless(): void {
+    if (this.phase !== 'menu' || (!this.perfTour && !this.isUnlocked(ui.get().aircraft))) return;
+    this.runTier = 'normal';
+    this.coverAndLaunch(() => this.launchEndless());
+  }
+
+  /** Sonuç ekranından yeni sonsuz mod koşusu */
+  retryEndless(): void {
+    this.afterResult(() => {
+      this.leaveResult();
+      this.startEndless();
+    });
   }
 
   /**
    * Görev kurulumu arazinin yeniden pişmesini tetikler (ilk giriş karesi telefonda ~0,5 sn). Önce perde kararır
    * (CSS geçişi boyanabilsin diye kısa bekleme), görev onun altında kurulur; arazi oturunca liftCurtain açar.
    */
-  private coverAndLaunch(mapId: string): void {
+  private coverAndLaunch(launch: () => void): void {
     if (this.phase !== 'menu' || this.curtainPending) return;
     this.curtainPending = true;
     // çıkış perdesi henüz açılmadıysa onu liftCurtain açmasın: perde bu görevin
@@ -585,7 +612,7 @@ export class Controller {
     if (PERF_ON) perf.cover(true);
     window.setTimeout(() => {
       this.curtainPending = false;
-      this.launchMission(mapId);
+      launch();
       // görev kurulamadıysa (kilit) perde açılır
       if (this.phase !== 'intro') {
         ui.set({ curtain: false });
@@ -620,10 +647,7 @@ export class Controller {
     const map = mapById(mapId);
     const id = ui.get().aircraft;
     if (!tour && !this.isUnlocked(id)) return;
-    // harita teması: profil/hava değiştiyse arazi yeniden kurulur (giriş animasyonunun arkasında), aynıysa dokunulmaz
-    this.r.setTheme(map.theme, map.biome);
-    this.r.setChapter(map.chapter);
-    this.r.resetWorld();
+    this.dressScene(map);
     this.world = new World(map, id, {
       god: tour || (DEV_AVAILABLE && devFlags.god),
       oneShot: !tour && DEV_AVAILABLE && devFlags.oneShot,
@@ -650,6 +674,82 @@ export class Controller {
       ),
     }));
     this.radio = st && radio ? new RadioDirector({ ...st, radio }, (line) => { if (this.prefs.radio) this.radioLine(line); }) : null;
+    this.enterIntro(this.world, { title: `${map.id} · ${map.name.toLocaleUpperCase('tr')}`, sub: `${this.runTier === 'normal' ? '' : `${TIER_NAMES[this.runTier].toLocaleUpperCase('tr')} · `}${ac.name} · Bölüm ${map.chapter}: ${CHAPTERS.find((ch) => ch.id === map.chapter)?.name ?? ""}`, tone: 'info' });
+    if (PERF_ON) perf.missionStart(map.id, id, tour, t0, performance.now());
+  }
+
+  private launchEndless(): void {
+    const id = ui.get().aircraft;
+    if (this.phase !== 'menu' || (!this.perfTour && !this.isUnlocked(id))) return;
+    const tour = this.perfTour;
+    const t0 = PERF_ON ? performance.now() : 0;
+    const run = new EndlessRun(tour ? 1 : Date.now() >>> 0, id, {
+      god: tour || (DEV_AVAILABLE && devFlags.god),
+      oneShot: !tour && DEV_AVAILABLE && devFlags.oneShot,
+      upgrades: tour ? {} : (devUpgradeLevels() ?? store.profile.upgrades[id]),
+    });
+    this.run = run;
+    this.runBest = store.profile.endless.best;
+    this.dressScene(run.def.map);
+    this.world = run.start(this.r.anchorZ, tour ? 0 : Math.max(-field.halfW, Math.min(field.halfW, this.r.playerPos.x)));
+    this.r.setClearings(this.world.clearings);
+    this.radio = null;
+    this.enterIntro(this.world, { title: this.stageTitle(run), sub: `Sonsuz mod · ${aircraftById(id).name}`, tone: 'info' });
+    if (PERF_ON) perf.missionStart('sonsuz', id, tour, t0, performance.now());
+  }
+
+  private stageTitle(run: EndlessRun): string {
+    return `ETAP ${run.stage + 1} · ${run.def.map.name.toLocaleUpperCase('tr')}`;
+  }
+
+  /**
+   * Etap bitti (boss düştü): oyun donar, perde kararır, sıradaki harita onun altında kurulur ve ilk düşman ekrana girene dek
+   * ilerletilir (EndlessRun.enter); arazi oturunca perde açılır (liftCurtain) ve oyun sürer (tick 'swap').
+   */
+  private nextStage(run: EndlessRun): void {
+    run.next();
+    this.saveRecord();
+    this.slowT = -1;
+    this.pauseQueued = false;
+    this.curtainPending = true;
+    this.curtainHold = false;
+    ui.set({ curtain: true });
+    if (PERF_ON) perf.cover(true);
+    window.setTimeout(() => {
+      this.curtainPending = false;
+      this.dressScene(run.def.map);
+      this.world = run.enter();
+      this.r.setClearings(this.world.clearings);
+      this.acc = 0;
+      this.resetFeedback();
+      this.hudT = 0;
+      this.floaters.clear();
+      this.setPhase('swap');
+      this.curtainHold = true;
+      this.curtainT = 0;
+      this.curtainCalm = 0;
+      ui.set({ endlessStage: run.stage + 1 });
+      if (this.pauseQueued) this.setPaused(true);
+    }, CURTAIN_IN_MS);
+  }
+
+  /** Sonsuz mod rekoru (profile yazılan tek şey): etap geçişinde, duraklatınca, çıkınca ve koşu bitince */
+  private saveRecord(): void {
+    const run = this.run;
+    if (!run || this.perfTour || run.score <= store.profile.endless.best) return;
+    store.profile.endless = { best: run.score, stage: run.stage + 1 };
+    store.save();
+  }
+
+  /** harita teması: profil/hava değiştiyse arazi yeniden kurulur (giriş animasyonunun arkasında), aynıysa dokunulmaz */
+  private dressScene(map: MapDef): void {
+    this.r.setTheme(map.theme, map.biome);
+    this.r.setChapter(map.chapter);
+    this.r.resetWorld();
+  }
+
+  /** Kurulan dünyaya girilir: kamera uçuşu ve başlık bandı */
+  private enterIntro(w: World, banner: NonNullable<UiState['banner']>): void {
     this.acc = 0;
     this.resetFeedback();
     this.timeScale = 1;
@@ -657,7 +757,6 @@ export class Controller {
     sfx.takeoff();
     this.r.setCameraMode('game');
     // başlık bandı perde açılınca girer (perde altında ağır karede animasyonu takılmasın); giriş süresi de o an başlar
-    const banner = { title: `${map.id} · ${map.name.toLocaleUpperCase('tr')}`, sub: `${this.runTier === 'normal' ? '' : `${TIER_NAMES[this.runTier].toLocaleUpperCase('tr')} · `}${ac.name} · Bölüm ${map.chapter}: ${CHAPTERS.find((ch) => ch.id === map.chapter)?.name ?? ""}`, tone: 'info' as const };
     const covered = ui.get().curtain;
     this.curtainHold = covered;
     this.curtainT = 0;
@@ -666,25 +765,28 @@ export class Controller {
     ui.set({
       screen: 'intro',
       runTier: this.runTier,
+      endlessStage: this.run ? this.run.stage + 1 : null,
+      endlessRecord: false,
+      endlessEnd: null,
       result: null,
       rewards: null,
       banner: covered ? null : banner,
-      hud: this.hudSnapshot(this.world),
+      hud: this.hudSnapshot(w),
       toast: null,
       radio: null,
       story: null,
     });
-    if (PERF_ON) perf.missionStart(map.id, id, tour, t0, performance.now());
   }
 
-  /** Ölçüm turu (yalnız ?perf=1&bot=1): 1-1, TB2, yükseltmesiz, ölümsüz dünya, bot girdisi. Kayıtlı seçim ve profil değişmez. */
+  /** Ölçüm turu (yalnız ?perf=1&bot=1): 1-1 (ya da `&mode=sonsuz`), TB2, yükseltmesiz, ölümsüz dünya, bot girdisi. Kayıtlı seçim ve profil değişmez. */
   startPerfTour(): void {
     if (!PERF_BOT || this.phase !== 'menu') return;
     this.perfTour = true;
     // yalnız görünüm: store.profile.selectedAircraft'a dokunulmaz
     ui.set({ aircraft: PERF_AIRCRAFT });
     this.r.setAircraft(PERF_AIRCRAFT);
-    this.startMission(PERF_MAP);
+    if (PERF_ENDLESS) this.startEndless();
+    else this.startMission(PERF_MAP);
   }
 
   /** Turu bitirir: raporu üretir, menüye döner. Ödül, XP, madalya, en iyi puan ve kayıt yazılmaz (showResult hiç çağrılmaz). */
@@ -696,7 +798,7 @@ export class Controller {
   /** Oyun sırasında her kare: tur süresi doldu ya da harita bitti ise turu bitirir (true). Tur değilse false. */
   private perfCheck(): boolean {
     if (!this.perfTour) return false;
-    const finished = !!this.world?.finished;
+    const finished = !this.run && !!this.world?.finished;
     if (!finished && perf.runMs() < BOT_MS) return false;
     this.endPerfTour(finished ? 'harita bitti' : 'süre doldu');
     return true;
@@ -735,6 +837,7 @@ export class Controller {
   private leaveResult(): void {
     if (this.phase !== 'result') return;
     this.world = null;
+    this.run = null;
     this.resetFeedback();
     setTerrain(null); // menü: düz sahil
     this.r.setClearings([]);
@@ -746,7 +849,8 @@ export class Controller {
 
   /** Görevi bırak: menü arazisinin kurulumu ekranı dondurur, önce perde kararır (oyun o sırada durur, bkz. tick), çıkış altında yapılır */
   quitMission(): void {
-    if (this.curtainPending || !this.world || (this.phase !== 'playing' && this.phase !== 'intro' && this.phase !== 'ready')) return;
+    if (this.curtainPending || !this.world || (this.phase !== 'playing' && this.phase !== 'intro' && this.phase !== 'ready' && this.phase !== 'swap')) return;
+    this.saveRecord();
     this.curtainPending = true;
     this.curtainHold = false;
     this.pendingBanner = null;
@@ -766,6 +870,7 @@ export class Controller {
   private leaveMission(): void {
     this.setPaused(false);
     this.world = null;
+    this.run = null;
     this.resetFeedback();
     setTerrain(null);
     this.r.setClearings([]);
@@ -790,7 +895,7 @@ export class Controller {
   }
 
   togglePause(): void {
-    if (this.phase === 'playing' || this.phase === 'ready') this.setPaused(!ui.get().paused);
+    if (this.phase === 'playing' || this.phase === 'ready' || this.phase === 'swap') this.setPaused(!ui.get().paused);
   }
 
   triggerAbility(): void {
@@ -798,8 +903,14 @@ export class Controller {
   }
 
   setPaused(p: boolean): void {
-    // çıkış perdesi kararırken duraklatma açılıp kapanmaz
-    if (this.curtainPending) return;
+    // çıkış perdesi kararırken duraklatma açılıp kapanmaz; etap geçişinde istek yeni etap kurulunca uygulanır (nextStage)
+    if (this.curtainPending) {
+      if (p) this.pauseQueued = true;
+      return;
+    }
+    if (p) this.saveRecord();
+    // kartta yazan puan güncel olsun
+    if (p && this.run && this.world) ui.set({ hud: this.hudSnapshot(this.world) });
     ui.set({ paused: p, missions: p && this.world ? this.world.liveMissions() : ui.get().missions });
     this.input.reset();
     sfx.duckMusic(p);
@@ -909,6 +1020,10 @@ export class Controller {
             this.beginPlaying();
           } else {
             this.setPhase('ready');
+            if (this.run && this.world) {
+              this.run.begin();
+              ui.set({ hud: this.hudSnapshot(this.world) });
+            }
             this.input.enabled = true;
             this.input.reset();
             this.input.gate = true;
@@ -928,6 +1043,10 @@ export class Controller {
           this.radio.watch(this.world);
           this.radio.update(paused ? 0 : raw);
         }
+        if (this.run && this.world?.result?.cleared) {
+          this.nextStage(this.run);
+          break;
+        }
         if (this.world?.finished) {
           // kazanınca kısa çıkış uçuşu (bant yok), sonra görev raporu. Düşünce patlama ve ağır çekim kalır.
           if (this.world.result?.cleared) {
@@ -945,6 +1064,13 @@ export class Controller {
           } else this.beginOutro();
         }
         break;
+      case 'swap':
+        this.stepWorld(0, false);
+        if (this.curtainHold) break;
+        this.input.reanchor();
+        this.setPhase('playing');
+        this.toast(this.stageTitle(this.run!));
+        break;
       case 'exit': {
         // dünya durmuş (finished); uçak ease-in ile ileri hızlanıp ekranın üstünden çıkar
         this.stepWorld(dt, false);
@@ -957,7 +1083,9 @@ export class Controller {
         // ağır çekimden normale dön
         this.timeScale = Math.min(1, 0.2 + this.phaseT * 0.45);
         this.stepWorld(dt * this.timeScale, false);
-        if (this.phaseT > OUTRO_TIME) this.showResult();
+        if (this.phaseT <= OUTRO_TIME) break;
+        if (this.run) this.showEndlessEnd(this.run);
+        else this.showResult();
         break;
       }
     }
@@ -1075,6 +1203,10 @@ export class Controller {
     if (this.hudT <= 0 || w.finished) {
       this.hudT = 1 / 15;
       ui.set({ hud: this.hudSnapshot(w), boss: this.bossSnapshot(w) });
+      if (this.run && !ui.get().endlessRecord && this.runBest > 0 && this.run.score > this.runBest) {
+        ui.set({ endlessRecord: true });
+        sfx.success();
+      }
     }
   }
 
@@ -1083,7 +1215,8 @@ export class Controller {
     const simT0 = PERF_ON ? performance.now() : 0;
     this.acc += dt;
     let steps = 0;
-    while (this.acc >= SIM_DT && steps < 8) {
+    // sonsuz mod: etap karenin ortasında biterse kalan adımlar çıkış uçuşuna girmez, uçak sonraki etaba yerinde taşınır
+    while (this.acc >= SIM_DT && steps < 8 && !(this.run && w.result?.cleared)) {
       const input = withInput ? (this.perfTour ? botInput(w) : this.input.frame()) : { dragX: 0, dragZ: 0, axisX: 0, axisZ: 0 };
       if (!w.finished) {
         w.step(input);
@@ -1164,7 +1297,7 @@ export class Controller {
     }
     this.goalT -= 1 / 15;
     return {
-      score: w.score,
+      score: this.run ? this.run.score : w.score,
       multiplier: w.multiplier,
       chain: Math.max(0, w.chainTimer / 2),
       hp: p.hp,
@@ -1239,7 +1372,7 @@ export class Controller {
           // alt yazı konuma göre: haritanın son boss'u "BÖLÜM SONU DÜŞMANI", ondan sonra boss olan "ARA ANA DÜŞMAN"; bant stili boss türünden
           const w = this.world;
           const last = !w || !w.map.spawns.some((s) => s.at > w.distance && enemyById(s.enemy).boss !== undefined);
-          ui.set({ bossBand: { id: ++this.bandId, name: bossBandName(def.name), sub: bossBandSub(last ? 'final' : 'mini'), kind: def.boss === 'final' ? 'final' : 'mini' } });
+          ui.set({ bossBand: { id: ++this.bandId, name: bossBandName(def.name), sub: this.run ? 'ETAP SONU DÜŞMANI' : bossBandSub(last ? 'final' : 'mini'), kind: def.boss === 'final' ? 'final' : 'mini' } });
           sfx.playMusic('boss');
         } else if (ev.phase === 'core') {
           this.toast(ARMOR_BROKEN_TEXT, 'lose');
@@ -1352,6 +1485,9 @@ export class Controller {
 
   private beginOutro(): void {
     const res = this.world!.result!;
+    // düşüş sahnesinde dünya akar: skor yolla artmasın
+    this.run?.close();
+    this.saveRecord();
     if (PERF_ON) perf.end(res.cleared ? 'görev temizlendi' : 'düşürüldü');
     this.input.enabled = false;
     this.radio = null;
@@ -1373,8 +1509,34 @@ export class Controller {
       screen: 'outro',
       banner: res.cleared
         ? { title: 'BÖLGE TEMİZLENDİ', sub: `${res.kills} / ${res.spawned} hedef imha edildi`, tone: 'win' }
-        : { title: 'DÜŞÜRÜLDÜN', sub: 'Filo seni geri çekiyor', tone: 'lose' },
+        : { title: 'DÜŞÜRÜLDÜN', sub: this.run ? this.stageTitle(this.run) : 'Filo seni geri çekiyor', tone: 'lose' },
     });
+  }
+
+  /** Sonsuz mod sonucu: rekor dışında kayda bir şey yazılmaz (rekor beginOutro'da kaydedildi) */
+  private showEndlessEnd(run: EndlessRun): void {
+    this.enterResult();
+    ui.set({
+      screen: 'result',
+      banner: null,
+      result: null,
+      rewards: null,
+      newBest: run.score > this.runBest,
+      endlessEnd: { score: run.score, stage: run.stage + 1, map: run.def.map.name, bestMultiplier: run.world.bestMultiplier, prevBest: this.runBest },
+    });
+  }
+
+  /** Sonuç ekranının sahnesi: görevden kalan düşmanlar havada asılı kalmasın, kamera menüye döner */
+  private enterResult(): void {
+    this.setPhase('result');
+    this.resetFeedback();
+    this.r.clearEnemies();
+    this.r.setCameraMode('menu');
+    this.floaters.clear();
+    this.toastT = 0;
+    this.toastQueue.length = 0;
+    this.radio = null;
+    ui.set({ toast: null, radio: null });
   }
 
   private showResult(): void {
@@ -1396,16 +1558,7 @@ export class Controller {
     p.stats.runs++;
     p.stats.kills += res.kills;
     store.save();
-    this.setPhase('result');
-    this.resetFeedback();
-    // görevden kalan düşmanlar sonuç ekranında havada asılı kalmasın
-    this.r.clearEnemies();
-    this.r.setCameraMode('menu');
-    this.floaters.clear();
-    this.toastT = 0;
-    this.toastQueue.length = 0;
-    this.radio = null;
-    ui.set({ toast: null, radio: null });
+    this.enterResult();
     ui.set({ banner: null, result: res, rewards, bestScore: Math.max(prev, res.score), newBest, profileRev: ui.get().profileRev + 1 });
     this.pendingInterlude = res.cleared ? this.interludeOnce(res.mapId) : null;
     this.playStory(this.reportStory(res), () => ui.set({ screen: 'result' }));
