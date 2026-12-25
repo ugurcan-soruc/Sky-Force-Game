@@ -176,7 +176,7 @@ export class EndlessRun {
   constructor(
     readonly seed: number,
     readonly aircraftId: string,
-    private readonly opts: Pick<WorldOptions, 'god' | 'oneShot' | 'upgrades'> = {},
+    private readonly opts: Pick<WorldOptions, 'god' | 'oneShot' | 'upgrades' | 'dropSeed'> = {},
   ) {
     this.def = this.stageDef();
   }
@@ -187,7 +187,9 @@ export class EndlessRun {
 
   private build(anchorZ: number, startX = 0): World {
     const { map, startAt } = this.def;
-    this.world = new World(map, this.aircraftId, { ...this.opts, origin: anchorZ - startAt, startAt, startX, noOz: true });
+    // rastgele kutular her etapta ayrı diziden; tohum verilmezse haritanın sabit dizisi
+    const dropSeed = this.opts.dropSeed === undefined ? undefined : (this.opts.dropSeed + this.stage * 0x9e3779b9) >>> 0;
+    this.world = new World(map, this.aircraftId, { ...this.opts, dropSeed, origin: anchorZ - startAt, startAt, startX, noOz: true });
     return this.world;
   }
 

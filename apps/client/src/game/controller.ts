@@ -655,6 +655,7 @@ export class Controller {
       god: tour || (DEV_AVAILABLE && devFlags.god),
       oneShot: !tour && DEV_AVAILABLE && devFlags.oneShot,
       upgrades: tour ? {} : (devUpgradeLevels() ?? store.profile.upgrades[id]),
+      dropSeed: tour ? undefined : Math.floor(Math.random() * 2 ** 32),
     });
     this.run = run;
     this.runBest = store.profile.endless.best;

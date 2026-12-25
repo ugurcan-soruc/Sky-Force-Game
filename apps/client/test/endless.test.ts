@@ -80,6 +80,33 @@ describe('sonsuz mod: kayıt', () => {
   });
 });
 
+describe('sonsuz mod: rastgele kutular', () => {
+  /** controller'dan başlatılan koşunun ilk iki etabının kutu zarları */
+  function drops(perfTour: boolean): { own: boolean; state: number }[] {
+    const o = Object.create(Controller.prototype) as Record<string, unknown>;
+    Object.assign(o, { phase: 'menu', perfTour, r: { anchorZ: 0, playerPos: { x: 0 }, setClearings: () => {} }, dressScene: () => {}, enterIntro: () => {} });
+    (o as unknown as { launchEndless(): void }).launchEndless();
+    const run = o.run as EndlessRun;
+    const read = (w: World) => {
+      const { dropRng, rng } = w as unknown as Record<'dropRng' | 'rng', { state: number }>;
+      return { own: dropRng !== rng, state: dropRng.state };
+    };
+    const first = read(run.world);
+    run.next();
+    return [first, read(run.enter())];
+  }
+
+  it('her koşuda ve etapta ayrı tohum; ölçüm turunda haritanın sabit dizisi', () => {
+    ui.set({ aircraft: 'tb2' });
+    store.profile = createProfile('t', 0);
+    const all = [...drops(false), ...drops(false)];
+    expect(all.every((d) => d.own)).toBe(true);
+    expect(new Set(all.map((d) => d.state)).size).toBe(4);
+    expect(drops(true)).toEqual(drops(true));
+    expect(drops(true).some((d) => d.own)).toBe(false);
+  });
+});
+
 describe('sonsuz mod: etap geçişi', () => {
   type Flow = Priv & { world: World | null; phase: string; phaseT: number; acc: number; runSteps(w: World, dt: number, input: boolean): void; nextStage(r: EndlessRun): void; quitMission(): void; setPaused(p: boolean): void };
   /** fazları ve zamanlayıcıları gerçek, sahnesi boş controller; ilk etap bir dakikadır sürüyor */
