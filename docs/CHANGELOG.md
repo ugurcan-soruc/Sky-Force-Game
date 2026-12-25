@@ -51,7 +51,7 @@
 ## Yeni harita ve Zor/Kâbus düzeltmeleri (2026-12-24)
 
 - **Yanık izleri** (`battleBackdrop.ts`): göl, nehir, köprü, ray, toprak yol ve yapıların üstüne düşmez; yamaçta eğime yatar, düz kenarla kesilmez (`seatScorch`). Zemindeki kraterler de suyu, rayı, köprüyü ve toprak yolu kesmez (`groundShader.ts` `stripK`).
-- **Zor/Kâbus ilerlemesi:** kademe başına bitirilen haritalar tutulur (`Profile.tierCleared`; eski kayıtta madalyadan çıkarılır). Menüdeki görev kaybedilen haritayı atlamaz, bitirilip madalyasız kalan haritada takılmaz. Dünya haritasındaki ✓, rota ve kilit seçili kademeye göre; kademe değişince kaydırma ve seçili harita yerinde kalır.
+- **Zor/Kâbus ilerlemesi:** kademe başına bitirilen haritalar tutulur (`Profile.tierCleared`; eski kayıtta madalyadan çıkarılır). Menüdeki görev kaybedilen haritayı atlamaz, bitirilip madalyasız kalan haritada takılmaz. Dünya haritasındaki ✓, rota ve kilit seçili kademeye göre; kademe değişince uçak o kademedeki sıradaki göreve gider, harita oraya kayar.
 - **Sonuç ekranı:** Zor/Kâbus'ta kademe adı yazar; "Sonraki harita" düğmesi hangi kademede başlayacağını söyler (ör. 4-2 · NORMAL). Erken ölümde sayaçlar ve imha yüzdesi haritanın toplamına göre (0/0 değil), HUD ile aynı.
 - **Ana menü:** kademe kilidi yazısı düğmelerin üstüne geçti, zorluk düğmesi yerinden oynamaz.
 - **İkiz boss telsizi** (3-4, 3-7, 4-7): "ikisi de düştü" satırı ikinci boss düşünce çalar; 4-7'de "Biri düştü" ilk biçer düşünce.

@@ -211,18 +211,24 @@ export function WorldMap({ c, tier, canFly }: { c: Controller; tier: Tier; canFl
   }, [tier, store.profile.cleared.length]);
   const [sel, setSel] = useState<string>(current.id);
   const selNode = nodes.find((n) => n.id === sel) ?? current;
+  // kademe değişince uçak o kademedeki sıradaki göreve gider
+  const lastTier = useRef(tier);
+  useLayoutEffect(() => {
+    if (lastTier.current === tier) return;
+    lastTier.current = tier;
+    setSel(current.id);
+  }, [tier, current]);
   const scroller = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
 
-  // açılışta uçağı ekranın ortasına getir; kademe değişince kaydırma ve seçili harita yerinde kalır
+  // açılışta uçağı ekranın ortasına getir
   useLayoutEffect(() => {
     const el = scroller.current;
     const svg = svgRef.current;
     if (!el || !svg) return;
     const scale = svg.clientWidth / W;
     el.scrollTop = Math.max(0, current.y * scale - el.clientHeight * 0.55);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [current]);
 
   // fareyle sürükleyerek kaydırma (dokunmatikte tarayıcı zaten kaydırır); 5 px'ten uzun sürükleme ardından gelen tıklamayı yutar
   const drag = useRef<{ y: number; top: number; moved: boolean } | null>(null);
