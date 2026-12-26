@@ -28,20 +28,20 @@
 - Modify: `packages/shared/src/sim/world.ts:410-420`
 - Test: `packages/shared/test/world.test.ts:190-200`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Replace `'jetler ekranın yanlarından girer ve çapraz uçar'` in `packages/shared/test/world.test.ts` with `'tüm düşmanlar (jetler dahil) yanlardan değil karşıdan girer'` asserting `Math.abs(e.x) <= w.field.halfW`, `e.z >= w.scroll + w.field.spawnDz - 2`, and `e.hz < -0.5` for jets.
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `npx vitest run packages/shared/test/world.test.ts`
 Expected: FAIL because jets currently spawn at `±(halfW + 8)` and `spawnDz * 0.7`.
 
-- [ ] **Step 3: Update `spawnGroup` for `def.behavior === 'pass'` in `packages/shared/src/sim/world.ts`**
+- [x] **Step 3: Update `spawnGroup` for `def.behavior === 'pass'` in `packages/shared/src/sim/world.ts`**
 
 Spawn `pass` enemies from `x = clamp(spreadX, -F.halfW * 0.85, F.halfW * 0.85)` and `z = z0 + i * JET_GAP`, keeping target aiming and `moveEnemies` intact.
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `npx vitest run packages/shared/test/world.test.ts`
 Expected: PASS
@@ -54,18 +54,28 @@ Expected: PASS
 - Modify: `data/maps/1-1.json`
 - Test: `packages/shared/test/world.test.ts`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Add `'1-1 haritası ilk bölüm için dengeli düşman sayısına sahip'` in `describe('veri', ...)` asserting total `1-1` spawn count is between 50 and 70 inclusive.
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `npx vitest run packages/shared/test/world.test.ts`
 Expected: FAIL (current count is 103).
 
-- [ ] **Step 3: Update `data/maps/1-1.json` spawns to 22 waves / 64 enemies**
+- [x] **Step 3: Update `data/maps/1-1.json` spawns to 22 waves / 64 enemies**
 
-- [ ] **Step 4: Run full test suite and typecheck**
+- [x] **Step 4: Run full test suite and typecheck**
 
 Run: `npm test; npm run typecheck`
 Expected: PASS (all tests and typecheck clean).
+
+
+## Sonradan (2026-12-05)
+
+- Karşıdan doğma uygulandı ve hâlâ geçerli (`packages/shared/src/sim/world.ts` → `spawnGroup`, `'pass'` dalı). Jetler dahil tüm düşmanlar ekranın üstünden girer.
+- 1-1 haritası PR #2 birleştirmesinde PR sürümüyle değiştirildi; bu belgedeki 1-1 sayıları artık geçerli değil.
+- Güncel 1-1: uzunluk 660, 38 grup, 115 düşman.
+  - Hava/deniz: 74 sürü dronu, 10 jet, 6 hücumbot, 4 helikopter, 1 korvet.
+  - Kara: 6 depo, 5 tank, 4 sığınak, 3 uçaksavar, 2 radar.
+- 50–70 düşman aralığı testi artık yok.

@@ -1,0 +1,454 @@
+{
+  "id": "3-3",
+  "chapter": 3,
+  "name": "Tuz Gölü",
+  "biome": "steppe",
+  "length": 980,
+  "seed": 1303,
+  "tuning": {
+    "hp": 1.55,
+    "bossHp": 2.23,
+    "unitHp": 1.85
+  },
+  "theme": {
+    "sky": "day",
+    "coast": {
+      "offset": -400,
+      "amp": 0.4,
+      "freq": 1,
+      "phase": 2340
+    },
+    "decor": {
+      "village": 0.15,
+      "trees": 0.1,
+      "rocks": 1.2,
+      "piers": 0
+    },
+    "groundGrade": [
+      1.02,
+      0.85,
+      1.05,
+      0.9
+    ]
+  },
+  "terrain": {
+    "flora": "salt",
+    "coast": [
+      {
+        "at": 0,
+        "shift": -0.4
+      },
+      {
+        "at": 140,
+        "shift": 0
+      },
+      {
+        "at": 280,
+        "shift": 0.4
+      },
+      {
+        "at": 420,
+        "shift": -0.4
+      },
+      {
+        "at": 560,
+        "shift": 0
+      },
+      {
+        "at": 700,
+        "shift": 0.4
+      },
+      {
+        "at": 840,
+        "shift": -0.4
+      },
+      {
+        "at": 1060,
+        "shift": 0
+      }
+    ],
+    "bases": [
+      {
+        "at": 550,
+        "x": -6.2,
+        "w": 14,
+        "l": 32,
+        "side": 1,
+        "hangars": 2
+      },
+      {
+        "at": 915,
+        "x": -2,
+        "w": 20,
+        "l": 36,
+        "side": 1,
+        "hangars": 2
+      }
+    ],
+    "features": [
+      {
+        "kind": "salt",
+        "at": -3000,
+        "l": 8000,
+        "x": 0,
+        "w": 120,
+        "ph": 0.8,
+        "style": 1
+      },
+      {
+        "kind": "salt",
+        "at": 263,
+        "l": 22,
+        "x": -1.8,
+        "w": 15,
+        "ph": 0.6
+      },
+      {
+        "kind": "salt",
+        "at": 281,
+        "l": 24,
+        "x": -4.4,
+        "w": 12.5,
+        "ph": 2.3
+      },
+      {
+        "kind": "salt",
+        "at": 310,
+        "l": 18,
+        "x": 4.6,
+        "w": 11,
+        "ph": 1.1
+      },
+      {
+        "kind": "salt",
+        "at": 322,
+        "l": 28,
+        "x": 3.4,
+        "w": 13,
+        "ph": 3.4
+      },
+      {
+        "kind": "salt",
+        "at": 361,
+        "l": 34,
+        "x": -0.6,
+        "w": 17,
+        "ph": 4.6
+      },
+      {
+        "kind": "salt",
+        "at": 360,
+        "l": 17,
+        "x": -5,
+        "w": 11,
+        "ph": 1.9
+      },
+      {
+        "kind": "salt",
+        "at": 406,
+        "l": 17,
+        "x": 4.6,
+        "w": 11.5,
+        "ph": 0.2
+      },
+      {
+        "kind": "salt",
+        "at": 418,
+        "l": 25,
+        "x": -3.2,
+        "w": 14.5,
+        "ph": 2.9
+      },
+      {
+        "kind": "salt",
+        "at": 453,
+        "l": 23,
+        "x": -2.4,
+        "w": 17,
+        "ph": 5.2
+      },
+      {
+        "kind": "salt",
+        "at": 512,
+        "l": 28,
+        "x": 0.6,
+        "w": 13,
+        "ph": 1.5
+      },
+      {
+        "kind": "salt",
+        "at": 545,
+        "l": 26,
+        "x": 5,
+        "w": 13,
+        "ph": 3.9
+      },
+      {
+        "kind": "salt",
+        "at": 591,
+        "l": 20,
+        "x": 4.6,
+        "w": 11.5,
+        "ph": 2.2
+      },
+      {
+        "kind": "salt",
+        "at": 602,
+        "l": 29,
+        "x": 3.6,
+        "w": 13.5,
+        "ph": 0.9
+      },
+      {
+        "kind": "salt",
+        "at": 636,
+        "l": 22,
+        "x": -2.4,
+        "w": 17,
+        "ph": 3.1
+      },
+      {
+        "kind": "salt",
+        "at": 650,
+        "l": 30,
+        "x": 0.4,
+        "w": 13,
+        "ph": 5.6
+      },
+      {
+        "kind": "salt",
+        "at": 689,
+        "l": 19,
+        "x": 4.6,
+        "w": 12,
+        "ph": 1.3
+      },
+      {
+        "kind": "salt",
+        "at": 699,
+        "l": 26,
+        "x": -3.4,
+        "w": 14.5,
+        "ph": 4.2
+      },
+      {
+        "kind": "salt",
+        "at": 732,
+        "l": 23,
+        "x": -2.4,
+        "w": 16.5,
+        "ph": 0.3
+      },
+      {
+        "kind": "salt",
+        "at": 738,
+        "l": 32,
+        "x": 3.4,
+        "w": 14,
+        "ph": 2.6
+      },
+      {
+        "kind": "salt",
+        "at": 780,
+        "l": 20,
+        "x": 4.4,
+        "w": 12,
+        "ph": 5
+      },
+      {
+        "kind": "salt",
+        "at": 786,
+        "l": 30,
+        "x": 0.3,
+        "w": 13,
+        "ph": 1.7
+      },
+      {
+        "kind": "salt",
+        "at": 828,
+        "l": 23,
+        "x": -2.4,
+        "w": 16.5,
+        "ph": 2.4
+      },
+      {
+        "kind": "salt",
+        "at": 844,
+        "l": 26,
+        "x": -4.2,
+        "w": 13.5,
+        "ph": 4.9
+      },
+      {
+        "kind": "salt",
+        "at": 927,
+        "l": 33,
+        "x": 3.5,
+        "w": 23,
+        "ph": 2
+      }
+    ]
+  },
+  "sections": [
+    {
+      "at": 0,
+      "name": "Göl Kıyısı",
+      "hint": "tuz düzlüğünde gölge yok"
+    },
+    {
+      "at": 170,
+      "name": "Beyaz Düzlük",
+      "hint": "açık alanda dikkatli ol"
+    },
+    {
+      "at": 330,
+      "name": "Topçu Menzili",
+      "hint": "uyarı halkalarından kaç"
+    },
+    {
+      "at": 490,
+      "name": "Batarya Üssü",
+      "hint": "beton üssü temizle"
+    },
+    {
+      "at": 670,
+      "name": "Göl Yolu",
+      "hint": "göl hattını aş"
+    },
+    {
+      "at": 815,
+      "name": "Onarım",
+      "hint": "canını tazele"
+    },
+    {
+      "at": 878,
+      "name": "Topçu Bataryası",
+      "hint": "topçu çukurlarını sustur"
+    }
+  ],
+  "zones": [
+    {
+      "at": 431,
+      "type": "repair"
+    },
+    {
+      "at": 827,
+      "type": "repair"
+    }
+  ],
+  "missions": [
+    {
+      "type": "killPct",
+      "value": 1
+    },
+    {
+      "type": "noDamage"
+    },
+    {
+      "type": "destroyAll",
+      "enemy": "artillery"
+    },
+    {
+      "type": "chain",
+      "value": 4
+    }
+  ],
+  "spawns": [
+    {"at":11,"enemy":"spark_drone","pattern":"pair","count":2,"x":3,"width":10},
+    {"at":14,"enemy":"spark_drone","pattern":"snake","count":5,"x":0,"width":10,"tier":"hard"},
+    {"at":18,"enemy":"old_fighter","pattern":"pair","count":2,"x":-3,"entry":"arc","tier":"nightmare"},
+    {"at":24,"enemy":"spark_drone","pattern":"stagger","count":5,"x":3,"width":10,"drop":"weapon"},
+    {"at":37,"enemy":"spark_drone","pattern":"v","count":4,"width":9,"x":0},
+    {"at":50,"enemy":"old_fighter","pattern":"pair","count":2,"x":-3,"entry":"arc"},
+    {"at":60,"enemy":"spark_drone","pattern":"snake","count":4,"x":2},
+    {"at":70,"enemy":"spark_drone","pattern":"v","count":2,"x":3,"width":10},
+    {"at":85,"enemy":"spark_drone","pattern":"line","count":4,"x":-4,"width":10},
+    {"at":98,"enemy":"old_fighter","pattern":"line","count":3,"x":-5,"entry":"arc"},
+    {"at":118,"enemy":"spark_drone","pattern":"stagger","count":4,"x":5,"width":10},
+    {"at":130,"enemy":"old_fighter","pattern":"line","count":3,"width":11,"x":0},
+    {"at":142,"enemy":"old_fighter","pattern":"pair","count":2,"x":0,"entry":"arc"},
+    {"at":163,"enemy":"old_fighter","pattern":"pair","count":3,"x":-3,"entry":"arc"},
+    {"at":176,"enemy":"old_fighter","pattern":"line","count":3,"width":11,"x":0},
+    {"at":190,"enemy":"old_fighter","pattern":"v","count":2,"x":0,"entry":"arc"},
+    {"at":208,"enemy":"spark_drone","pattern":"snake","count":5,"x":4,"width":10},
+    {"at":212,"enemy":"transformer","pattern":"land","count":1,"x":-4},
+    {"at":215,"enemy":"old_fighter","pattern":"line","count":2,"x":-4},
+    {"at":216,"enemy":"pylon","pattern":"land","count":1,"x":0},
+    {"at":238,"enemy":"artillery","pattern":"land","count":1,"x":-4},
+    {"at":254,"enemy":"spark_drone","pattern":"snake","count":5,"x":3,"width":10,"entry":"arc"},
+    {"at":258,"enemy":"pylon","pattern":"land","count":1,"x":4},
+    {"at":261,"enemy":"old_fighter","pattern":"line","count":2,"x":-3,"tier":"hard"},
+    {"at":282,"enemy":"old_fighter","pattern":"stagger","count":2,"x":-5,"entry":"arc"},
+    {"at":286,"enemy":"apc","pattern":"land","count":1,"x":4},
+    {"at":289,"enemy":"spark_drone","pattern":"pair","count":4,"x":5,"width":10,"tier":"hard"},
+    {"at":302,"enemy":"spark_drone","pattern":"stagger","count":5,"x":5,"width":10},
+    {"at":310,"enemy":"transformer","pattern":"land","count":1,"x":-4},
+    {"at":314,"enemy":"pylon","pattern":"land","count":1,"x":0},
+    {"at":325,"enemy":"old_fighter","pattern":"stagger","count":2,"x":0,"entry":"arc","tier":"hard"},
+    {"at":329,"enemy":"spaa","pattern":"land","count":1,"x":0},
+    {"at":332,"enemy":"spark_drone","pattern":"v","count":4,"x":0,"width":10},
+    {"at":343,"enemy":"spaa","pattern":"land","count":2,"x":4},
+    {"at":350,"enemy":"spark_drone","pattern":"snake","count":5,"x":-4,"width":10,"tier":"hard"},
+    {"at":354,"enemy":"pylon","pattern":"land","count":1,"x":4},
+    {"at":357,"enemy":"old_fighter","pattern":"stagger","count":2,"x":4},
+    {"at":366,"enemy":"apc","pattern":"land","count":2,"x":-4},
+    {"at":372,"enemy":"old_fighter","pattern":"pair","count":2,"x":0,"entry":"arc","tier":"hard"},
+    {"at":376,"enemy":"artillery","pattern":"land","count":1,"x":-4},
+    {"at":390,"enemy":"spark_drone","pattern":"line","count":5,"x":4,"width":10},
+    {"at":402,"enemy":"transformer","pattern":"land","count":1,"x":-4},
+    {"at":405,"enemy":"old_fighter","pattern":"stagger","count":2,"x":-4},
+    {"at":406,"enemy":"pylon","pattern":"land","count":1,"x":0},
+    {"at":425,"enemy":"spark_drone","pattern":"pair","count":4,"x":3,"width":10,"tier":"hard"},
+    {"at":426,"enemy":"spark_drone","pattern":"stagger","count":5,"x":3,"width":10,"entry":"arc"},
+    {"at":447,"enemy":"old_fighter","pattern":"pair","count":3,"x":-3,"entry":"arc"},
+    {"at":470,"enemy":"old_fighter","pattern":"pair","count":2,"x":-5,"entry":"arc"},
+    {"at":474,"enemy":"spaa","pattern":"land","count":1,"x":0},
+    {"at":477,"enemy":"spark_drone","pattern":"v","count":4,"x":5,"width":10,"tier":"hard"},
+    {"at":489,"enemy":"spark_drone","pattern":"snake","count":5,"x":5,"width":10},
+    {"at":493,"enemy":"transformer","pattern":"land","count":1,"x":-4},
+    {"at":496,"enemy":"old_fighter","pattern":"pair","count":2,"x":-5,"tier":"nightmare"},
+    {"at":497,"enemy":"pylon","pattern":"land","count":1,"x":0},
+    {"at":514,"enemy":"old_fighter","pattern":"line","count":2,"x":0,"entry":"arc"},
+    {"at":518,"enemy":"artillery","pattern":"land","count":1,"x":-4},
+    {"at":536,"enemy":"spark_drone","pattern":"line","count":5,"x":-4,"width":10},
+    {"at":540,"enemy":"pylon","pattern":"land","count":1,"x":4},
+    {"at":543,"enemy":"old_fighter","pattern":"pair","count":2,"x":4,"tier":"hard"},
+    {"at":555,"enemy":"spark_drone","pattern":"pair","count":4,"x":0,"width":10,"drop":"heal"},
+    {"at":562,"enemy":"old_fighter","pattern":"line","count":3,"x":0,"entry":"arc"},
+    {"at":566,"enemy":"apc","pattern":"land","count":1,"x":4,"tier":"hard"},
+    {"at":582,"enemy":"spark_drone","pattern":"stagger","count":5,"x":4,"width":10},
+    {"at":586,"enemy":"transformer","pattern":"land","count":1,"x":-4},
+    {"at":590,"enemy":"pylon","pattern":"land","count":1,"x":0},
+    {"at":610,"enemy":"old_fighter","pattern":"line","count":2,"x":-3,"entry":"arc"},
+    {"at":614,"enemy":"spaa","pattern":"land","count":1,"x":0},
+    {"at":617,"enemy":"spark_drone","pattern":"v","count":4,"x":3,"width":10},
+    {"at":634,"enemy":"spark_drone","pattern":"snake","count":5,"x":3,"width":10,"entry":"arc"},
+    {"at":638,"enemy":"pylon","pattern":"land","count":1,"x":4},
+    {"at":641,"enemy":"old_fighter","pattern":"line","count":2,"x":-3,"tier":"hard"},
+    {"at":647,"enemy":"apc","pattern":"land","count":2,"x":-3},
+    {"at":653,"enemy":"old_fighter","pattern":"stagger","count":2,"x":-5,"entry":"arc","tier":"nightmare"},
+    {"at":657,"enemy":"artillery","pattern":"land","count":1,"x":-4},
+    {"at":670,"enemy":"spark_drone","pattern":"line","count":5,"x":5,"width":10},
+    {"at":682,"enemy":"transformer","pattern":"land","count":1,"x":-4},
+    {"at":685,"enemy":"old_fighter","pattern":"line","count":2,"x":-5,"tier":"hard"},
+    {"at":686,"enemy":"pylon","pattern":"land","count":1,"x":0},
+    {"at":700,"enemy":"old_fighter","pattern":"stagger","count":2,"x":0,"entry":"arc"},
+    {"at":704,"enemy":"apc","pattern":"land","count":1,"x":4},
+    {"at":707,"enemy":"spark_drone","pattern":"pair","count":4,"x":0,"width":10,"tier":"hard"},
+    {"at":718,"enemy":"spark_drone","pattern":"stagger","count":5,"x":-4,"width":10},
+    {"at":730,"enemy":"pylon","pattern":"land","count":1,"x":4},
+    {"at":746,"enemy":"old_fighter","pattern":"stagger","count":2,"x":0,"entry":"arc"},
+    {"at":750,"enemy":"spaa","pattern":"land","count":1,"x":0},
+    {"at":753,"enemy":"spark_drone","pattern":"v","count":4,"x":0,"width":10,"tier":"hard"},
+    {"at":766,"enemy":"spark_drone","pattern":"snake","count":5,"x":4,"width":10},
+    {"at":778,"enemy":"transformer","pattern":"land","count":1,"x":-4},
+    {"at":781,"enemy":"old_fighter","pattern":"stagger","count":2,"x":-4,"tier":"hard"},
+    {"at":782,"enemy":"pylon","pattern":"land","count":1,"x":0},
+    {"at":798,"enemy":"old_fighter","pattern":"pair","count":3,"x":-3,"entry":"arc"},
+    {"at":802,"enemy":"artillery","pattern":"land","count":1,"x":-4},
+    {"at":824,"enemy":"old_fighter","pattern":"stagger","count":2,"x":-3},
+    {"at":846,"enemy":"old_fighter","pattern":"pair","count":2,"x":0,"entry":"arc"},
+    {"at":864,"enemy":"spark_drone","pattern":"line","count":5,"x":3,"width":10},
+    {"at":882,"enemy":"howitzer_base","pattern":"land","count":1,"x":0}
+  ]
+}

@@ -1,0 +1,170 @@
+{
+  "map": "4-4",
+  "briefing": [
+    {
+      "text": "*Sahil yolunda bir benzinliğin boş otoparkı. Kontrol haritayı bir kamyonun kaputuna yaymış; denize bakan tepeyi işaretliyor.*"
+    },
+    {
+      "who": "kontrol",
+      "text": "Komutanım, Ordu'daki Boztepe teleferiğinin istasyonunda bir okul gezisi mahsur kalmış: bir öğretmen ve on dört çocuk. Öz kabinleri hattan koparmış, havada kendi başına dolaştırıyor. İstasyon kapısı kilitli. Kurtarma çocukları terastan alacak; biz yolu ve gökyüzünü açacağız."
+    },
+    {
+      "who": "kurtarma",
+      "text": "Kurtarma iş başında! Komutanım, helikopter on dört çocuğu bir seferde alır, öğretmeni de kucağa! Siz kabinleri benim yolumdan çekin, gerisi bende!"
+    }
+  ],
+  "radio": [
+    {
+      "on": "mapStart",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Ordu sahilindeyiz komutanım. Tepe saat 12 istikametinde, teleferik hattı tepeye doğru tırmanıyor."
+        },
+        {
+          "who": "kurtarma",
+          "text": "Kurtarma motoru ısıttı! Komutanım, istasyona kadar arkanızdayım!"
+        }
+      ]
+    },
+    {
+      "on": "section:Fındık Bahçeleri",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Fındık bahçelerinin üstündeyiz komutanım. Bahçelerin arasındaki yollarda tomruk kamyonları istasyona çıkıyor."
+        }
+      ]
+    },
+    {
+      "on": "firstSight:cable_cabin",
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Kabinler geldi komutanım! Camları yeşil damar dolu, ve içleri boş, şükür, içleri boş!"
+        }
+      ]
+    },
+    {
+      "on": "section:Teleferik Hattı",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Hattın altındayız komutanım. Kabinler hat boyunca gidip geliyor; hattın kendisi enerji taşımıyor, Öz onu yol olarak kullanıyor."
+        }
+      ]
+    },
+    {
+      "on": "section:Yamaç",
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Terastaki çocuklar, beni duyuyor musunuz? Ben Kaptan Koca! Şimdi gökyüzüne bakın, gri uçağı gördünüz mü? O bizim. Kim el sallarsa, uçak da kanat sallayacak! Ha ha ha ha!"
+        }
+      ]
+    },
+    {
+      "on": "section:İstasyon",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "İstasyonun üstündeyiz komutanım. Burası Öz'ün üssü; makara dairesi ve kuleler korunuyor."
+        },
+        {
+          "who": "kurtarma",
+          "text": "Terastayım! Çocuklar biniyor, sıra sıra! Biri sırt çantasını unuttu, döndü aldı, tamam! Öğretmen hanım en son biniyor!"
+        }
+      ]
+    },
+    {
+      "on": "bossAppear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Teleferik İstasyonu uyandı komutanım! İki kule, ortada dev makara dairesi, arkada motor dairesi. Kulelerden kabin fırlatıyor!"
+        },
+        {
+          "who": "caylak",
+          "text": "Fırlattığı kabinler bize doğru geliyor komutanım! Kabini vurmadan önce kuleye bakın!"
+        }
+      ]
+    },
+    {
+      "on": "bossHalf",
+      "lines": [
+        {
+          "who": "ece",
+          "text": "Kuleler düştü. Makara şimdi kendi etrafında dönüp kabinleri savuruyor."
+        }
+      ]
+    },
+    {
+      "on": "bossDown",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "İstasyon sustu komutanım. Makara durdu, kabinler yerlerine indi."
+        },
+        {
+          "who": "kurtarma",
+          "text": "Kurtarma piste dönüyor! On dört çocuk, bir öğretmen, bir de unutulup geri alınan sırt çantası, hepsi tamam!"
+        }
+      ]
+    },
+    {
+      "on": "mapClear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Boztepe temiz komutanım. İstasyonun türbini de kapandı. Fuu..."
+        }
+      ]
+    },
+    {
+      "on": "lowHp",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Komutanım gövde yoruldu! Çocuklar izliyor, biraz geride kalın, sonra yine!"
+        }
+      ]
+    },
+    {
+      "on": "chainHigh",
+      "optional": true,
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Zincir uzadı komutanım! Çocuklar da sayıyor mu ne, alkış sesi geliyor telsizden!"
+        }
+      ]
+    },
+    {
+      "on": "abilityFirst",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Özel yetenek! Çocuklar, şu ışıklara bakın! Hayır hayır, korkacak bir şey yok!"
+        }
+      ]
+    }
+  ],
+  "win": [
+    {
+      "who": "kurtarma",
+      "text": "Bunu kabinin camına yapıştırıyorum komutanım. Kurtarma'nın ilk sergisi!"
+    }
+  ],
+  "lose": [
+    {
+      "who": "kontrol",
+      "text": "İstasyon hâlâ kabin fırlatıyor komutanım. Önce iki kuleyi düşürürsek makara açıkta kalır."
+    },
+    {
+      "who": "koca",
+      "text": "*telsize* Geliyoruz çocuklar! Kaptan Koca söz verdi, geri geleceğiz!"
+    }
+  ]
+}

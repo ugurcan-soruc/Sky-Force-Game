@@ -1,0 +1,182 @@
+{
+  "map": "1-10",
+  "briefing": [
+    {
+      "text": "*Fırtınalı bir sabah. Hangarın içinde herkes ayakta. Kontrol'ün masasında artık büyük bir harita var; kıyının her yeri işaretlenmiş, yalnızca bir nokta boş kalmış.*"
+    },
+    {
+      "who": "kontrol",
+      "text": "Komutanım, bugünkü hedef Demir Kale. Eski kıyı kalesi ve deniz üssü. Öz onu kıyıdaki son batarya mevziine çevirmiş; surların üstü baştan sona top dolu. Öz kıyıda kalan son gemilerini de kalenin önünde toplamış."
+    },
+    {
+      "who": "koca",
+      "text": "*sesi her zamanki gibi gür, ama gözleri haritada* Son gemiler... Kontrol, aralarında bir muhrip var mı?"
+    }
+  ],
+  "radio": [
+    {
+      "on": "mapStart",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Gökpençe filosunun değerli askerleri. Bugün bu kıyıdaki son görevimiz. Sahil Hattı'ndan beri her limanı, her koyu tek tek geri aldık. Demir Kale'yi de alırsak bu kıyı yeniden insanlarındır. Size güveniyorum."
+        },
+        {
+          "who": "koca",
+          "text": "Emriniz başımız üstüne komutanım! Her zorluğu aştık, bunu da aşarız evelallah!"
+        },
+        {
+          "who": "caylak",
+          "text": "E-emredersiniz komutanım! Uçak hazır! Hepimiz hazırız!"
+        }
+      ]
+    },
+    {
+      "on": "section:Demir Kale",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Komutanım, kale Öz'ün kıyıdaki son mevzii. Surlardaki sığınakları ve avludaki bataryaları yıkarsanız kale yeniden bizim."
+        }
+      ]
+    },
+    {
+      "on": "section:Kale avlusu",
+      "lines": [
+        {
+          "who": "ece",
+          "text": "Avlu baştan sona kristal. Öz burayı son mevzii yapmış... burayı bırakmak istemiyor."
+        }
+      ]
+    },
+    {
+      "on": "section:Filo perdesi",
+      "lines": [
+        {
+          "who": "usta",
+          "text": "Son gemiler bunlar. Birini batırmadan öbürüne geçmeyin. Acele eden batar, sabreden batırır."
+        }
+      ]
+    },
+    {
+      "on": "bossAppear",
+      "enemy": "frigate",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Fırkateyn göründü komutanım. Muhribin önündeki son gemi."
+        }
+      ]
+    },
+    {
+      "on": "bossDown",
+      "enemy": "frigate",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Fırkateyn battı komutanım. Muhribin önü açıldı. Açık denizde bekliyor."
+        }
+      ]
+    },
+    {
+      "on": "section:Açık deniz",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Şimşek çaktıkça gözleri sönüyor. Fırtına Hattı'ndaki notum doğruymuş. Komutanım, şimşekten sonraki saniye sizin!"
+        }
+      ]
+    },
+    {
+      "on": "bossAppear",
+      "enemy": "destroyer",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Muhrip göründü. *Karayel*. Onarılmış hâlde."
+        },
+        {
+          "who": "koca",
+          "text": "Biliyordum. Hep geri gelir o. Hiç yarı yolda bırakmadı beni."
+        }
+      ]
+    },
+    {
+      "on": "bossHalf",
+      "enemy": "destroyer",
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Makine dairesi orta güvertenin altında komutanım. Ben size yolu göstereyim. Ama son atış... son atış sizin."
+        }
+      ]
+    },
+    {
+      "on": "bossDown",
+      "enemy": "destroyer",
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Bitti. Son atış sizindi komutanım. Hiç unutmayacağım."
+        },
+        {
+          "who": "caylak",
+          "text": "Koca abi... iyi misin?"
+        }
+      ]
+    },
+    {
+      "on": "mapClear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Muhrip battı. Demir Kale temiz, kıyıda Öz'ün tek bir gemisi kalmadı. Fuu... Görev başarılı. Kıyı... kıyı bizim."
+        }
+      ]
+    },
+    {
+      "on": "ozMilestone",
+      "optional": true,
+      "lines": [
+        {
+          "who": "ece",
+          "text": "Kristaller her zamankinden büyük. Muhrip uzun süre onarılmış olmalı."
+        }
+      ]
+    },
+    {
+      "on": "lowHp",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Komutanım, gövde zorlanıyor. Şimşeği bekleyin, sonra vurun."
+        }
+      ]
+    }
+  ],
+  "win": [
+    {
+      "who": "koca",
+      "text": "*uçağın burnunu avucuyla sıvazlıyor* Ha ha ha! Sağ ol kuş. Sağ olun komutanım."
+    }
+  ],
+  "lose": [
+    {
+      "who": "caylak",
+      "text": "Bu gece uyumuyorum komutanım. Sabaha uçak hazır."
+    },
+    {
+      "who": "kontrol",
+      "text": "Muhrip ayakta, kalenin bataryaları da. Kıyı henüz bizim değil."
+    }
+  ],
+  "interlude": {
+    "title": "Bölge 1 kapanışı",
+    "paragraphs": [
+      "Demir Kale'nin bataryaları sustuğunda surların üstünde yalnızca kristallerin mor ışığı kalmıştı. Öz kıyıdaki son mevziini burada kurmuş, burayı bırakmak istememişti.",
+      "Önce fırkateyn battı, sonra muhrip ikinci kez battı. Bu sefer Koca, son atışı komutana bıraktı. Kıyıda Öz'ün tek bir gemisi kalmadı.",
+      "O gece sofrayı Usta kurdu. Koca kenara çekilmek için bir hamle yaptı; Usta bir şey demeden ona bir sandalye çekti. Koca oturdu. Bütün yemek boyunca konuşmadı, ama kalkmadı da."
+    ]
+  }
+}

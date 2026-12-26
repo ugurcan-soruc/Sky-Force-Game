@@ -1,0 +1,194 @@
+{
+  "map": "2-2",
+  "briefing": [
+    {
+      "text": "*Hangarın kapısından boğaz görünüyor. Su öğleye doğru yön değiştiriyor; Koca kapıda durmuş, akıntıyı izliyor.*"
+    },
+    {
+      "who": "kontrol",
+      "text": "Komutanım, adalar arasındaki boğazdan her gün bir korvet konvoyu geçiyor. Boğazın ortasında da bir ada feribotu demirli. Öz kapılarını kilitlemiş, makine dairesini almış. Yolcular üç gündür üst güvertede."
+    },
+    {
+      "who": "caylak",
+      "text": "Ü-üç gün mü?! Yiyecekleri var mı? Suları?"
+    }
+  ],
+  "radio": [
+    {
+      "on": "mapStart",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Gökpençe filosunun değerli askerleri. Bugün boğazdaki konvoyu dağıtacağız. Feribotun güvertesindeki insanlar Kurtarma'nın; boğazın gökyüzü ve denizi sizin."
+        },
+        {
+          "who": "koca",
+          "text": "Emriniz başımız üstüne komutanım! Gelgit bizden yana, evelallah!"
+        },
+        {
+          "who": "caylak",
+          "text": "E-emredersiniz! Komutanım, o insanlar üç gündür bekliyor; geç kalmayalım!"
+        }
+      ]
+    },
+    {
+      "on": "section:Devriye Hattı",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Saat 12 istikametinden torpidobotlar geliyor komutanım. Konvoyun öncüsü bunlar."
+        }
+      ]
+    },
+    {
+      "on": "section:Boğaz Girişi",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Boğazın sağ yakasına mevzi kurulmuş: hava savunması ve sığınaklar. Onları yıkmadan Kurtarma boğaza giremez."
+        }
+      ]
+    },
+    {
+      "on": "section:Korvet Konvoyu",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Korvet konvoyu boğazın ortasında komutanım. İki korvet, aralarında torpidobotlar. Hepsini batırmamız gerekiyor."
+        },
+        {
+          "who": "caylak",
+          "text": "Komutanım, bunlar feribota hiç ateş etmiyor! Yanından geçip gidiyorlar... Nereye gidiyorlar ki?"
+        }
+      ]
+    },
+    {
+      "on": "section:Ada Radarı",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Komutanım, saat 9 istikametindeki adada bir radar var. Konvoya yol gösteren o; yıkmamız gerekiyor."
+        }
+      ]
+    },
+    {
+      "on": "section:Ağır Filo",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Konvoyun arkasında denizaltı izi var komutanım. Yüzeye çıktıklarında vurun."
+        }
+      ]
+    },
+    {
+      "on": "section:Açık Su",
+      "lines": [
+        {
+          "who": "kurtarma",
+          "text": "Kurtarma feribotun üstünde! Komutanım, güvertede yirmi iki kişi var, bi de bi muhabbet kuşu! Kurtarma ikişer ikişer alıyor, biraz sabır!"
+        },
+        {
+          "who": "koca",
+          "text": "Acele etme Kurtarma, arkanı ben kolluyorum. Ben bu boğazda yıllarca kayık çektim; acele eden kayıkçı ağını kayaya takar."
+        }
+      ]
+    },
+    {
+      "on": "bossAppear",
+      "enemy": "frigate",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Fırkateyn göründü komutanım. Konvoyun koruyucusu."
+        },
+        {
+          "who": "koca",
+          "text": "Akıntı onu adaya doğru itiyor komutanım; yavaş dönecek. Dönerken bordası açık kalır!"
+        }
+      ]
+    },
+    {
+      "on": "bossHalf",
+      "enemy": "frigate",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Fırkateyn yarı hasarlı komutanım."
+        }
+      ]
+    },
+    {
+      "on": "bossDown",
+      "enemy": "frigate",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Fırkateyn battı komutanım. Boğaz açık."
+        }
+      ]
+    },
+    {
+      "on": "mapClear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Görünürde düşman birliği yok. Konvoy dağıldı, fırkateyn battı. Fuu... Görev başarılı."
+        }
+      ]
+    },
+    {
+      "on": "firstSight:corvette",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Korvet komutanım! Bunlar kıyıdakilerin aynısı; nerede taretleri, nerede zaafları, ezbere biliyorum!"
+        }
+      ]
+    },
+    {
+      "on": "chainHigh",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Heyt be! Konvoyu dizi dizi götürüyorsunuz komutanım!"
+        }
+      ]
+    },
+    {
+      "on": "lowHp",
+      "optional": true,
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Komutanım, uçak ölmek üzere, dikkatli olun!"
+        }
+      ]
+    }
+  ],
+  "win": [
+    {
+      "who": "kurtarma",
+      "text": "Yirmi iki kişi ve bir kuş! Kurtarma bugün çok mutlu!"
+    }
+  ],
+  "lose": [
+    {
+      "who": "kurtarma",
+      "text": "Kurtarma yaklaşamadı... Ama balıkçılara haber verdi; bu gece de erzak götürecekler."
+    },
+    {
+      "who": "kontrol",
+      "text": "Konvoy ayakta. Yarın gelgit yine döner."
+    }
+  ],
+  "interlude": {
+    "title": "Güneybatı",
+    "paragraphs": [
+      "Feribotun yolcuları o gece hangarda kaldı. Koca herkese yer açtı, battaniyeleri dağıttı. Muhabbet kuşu tezgâhın üstünde, Çaylak'ın tornavidalarının yanında uyudu.",
+      "Kontrol masasında haritanın başındaydı. Bugünkü konvoyu çizdi; yanına dünkü devriyeyi. Sonra kıyıdan aklında kalanları, Kurtarma'nın gördüklerini, balıkçıların anlattıklarını.",
+      "Her birinin ucuna küçük bir ok koydu. Oklar haritanın her yerinden başlıyordu. Hepsi güneybatıya bakıyordu."
+    ]
+  }
+}

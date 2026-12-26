@@ -1,0 +1,176 @@
+{
+  "map": "3-1",
+  "briefing": [
+    {
+      "text": "*Hangarın sac duvarlarında rüzgâr ıslık çalıyor. Kontrol yeni haritayı iki sandığın üstüne yaymış; kıyıdan gelen çizginin devamını kurşun kalemle çekiyor. Kalem bir elektrik hattının üstüne oturuyor.*"
+    },
+    {
+      "who": "kontrol",
+      "text": "Gökpençe filosunun değerli askerleri, burası Bozkır. Öz kratere doğru elektrik hatlarını izleyerek ilerliyor; direkleri sarmış, direklerin arasında ark atıyor. Bugün Ankara çıkışındaki hat koridorunu temizliyoruz."
+    },
+    {
+      "who": "koca",
+      "text": "Hattı kesip gidelim komutanım! Ha ha! Kablo dediğin nedir ki?"
+    }
+  ],
+  "radio": [
+    {
+      "on": "mapStart",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Gökpençe filosunun değerli askerleri. Denizi geride bıraktık; bugün Bozkır'daki ilk görevimiz. Ova ufka kadar düz. Saklanacak yer yok, ne onlar için ne bizim için."
+        },
+        {
+          "who": "koca",
+          "text": "Emriniz başımız üstüne komutanım! Ovada da olsa evelallah!"
+        },
+        {
+          "who": "caylak",
+          "text": "E-e-emredersiniz! Deniz yok... Düşersem altımda su da yok... Neyse, düşmeyeceğiz zaten!"
+        }
+      ]
+    },
+    {
+      "on": "section:Hat Koridoru",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Komutanım, saat 12 istikametinden hat koridoruna giriyoruz. Direkler ikişer ikişer duruyor, aralarında ark var. Arkın çizgisine girmeyin."
+        }
+      ]
+    },
+    {
+      "on": "section:Direk Ormanı",
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Burası direk ormanı olmuş komutanım! Sırayla gidelim, hiçbirini ayakta bırakmayalım!"
+        }
+      ]
+    },
+    {
+      "on": "section:Köy Yolu",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Köy yolunda zırhlı araçlar komutanım. Ovanın ortasından kratere doğru iniyorlar."
+        }
+      ]
+    },
+    {
+      "on": "section:Trafo",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Trafo saat 12'de komutanım. Yıkıldığında çevresindeki direkleri izleyeceğim."
+        }
+      ]
+    },
+    {
+      "on": "bossAppear",
+      "enemy": "heavy_lifter",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Saat 12 istikametinde ikiz rotorlu ağır helikopter komutanım. Askısında bir kablo makarası var. Hattı uzatan bu."
+        },
+        {
+          "who": "caylak",
+          "text": "Makara düşerse kablo da gider! Bağlantısı ince görünüyor komutanım, kopar o!"
+        }
+      ]
+    },
+    {
+      "on": "bossHalf",
+      "enemy": "heavy_lifter",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Helikopter yarı hasarlı komutanım. Askıdan bir şey bırakıyor... Zırhlı araç!"
+        }
+      ]
+    },
+    {
+      "on": "bossDown",
+      "enemy": "heavy_lifter",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Yük helikopteri düştü komutanım. Makara toprağa gömüldü."
+        }
+      ]
+    },
+    {
+      "on": "mapClear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Görünürde düşman birliği yok. Koridordaki direkler yıkıldı, görev başarılı. Bir not daha: trafo düşünce yakın direkler gerçekten sustu. Defterime yazdım."
+        }
+      ]
+    },
+    {
+      "on": "firstSight:spark_drone",
+      "optional": true,
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Komutanım, bu dronların kolları arasında kıvılcım var! Tellerden şarj oluyorlar herhalde!"
+        }
+      ]
+    },
+    {
+      "on": "firstSight:old_fighter",
+      "optional": true,
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Saat 2 istikametinde jet. Eski tip, ikiz motorlu."
+        }
+      ]
+    },
+    {
+      "on": "lowHp",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Komutanım, gövde zorlanıyor! Ovada saklanacak yer yok, onarım noktasına kadar dayanın!"
+        }
+      ]
+    }
+  ],
+  "win": [
+    {
+      "who": "caylak",
+      "text": "*makaradan kopan bir kablo parçasını masaya koyuyor* Komutanım, bunun içinde bakır yok... Damar var! Öz kendi kablosunu örüyor!"
+    }
+  ],
+  "lose": [
+    {
+      "who": "kontrol",
+      "text": "Hat ayakta komutanım. Yarın yeniden deneriz."
+    },
+    {
+      "who": "usta",
+      "text": "Bozkır ilk gün kimseye kolay gelmez çocuklar. Yarın yine."
+    }
+  ],
+  "preInterlude": {
+    "title": "Bozkıra iniş",
+    "paragraphs": [
+      "Kamyonlar ovaya üçüncü gün indi. Yol düzleştikçe ağaçlar seyreldi; sonunda yalnız yol kenarındaki kavaklarla onların üstünden geçen elektrik telleri kaldı.",
+      "Kontrol'ün bulduğu yer Ankara'nın güneyinde, terk edilmiş bir tarım havaalanıydı: toprak bir pist ve oluklu sacdan tek bir hangar. Kapıyı Koca omzuyla itti. İçeride üç eski ilaçlama uçağı duruyordu. Lastikleri inmiş, kanatlarının üstüne güvercinler yuva yapmıştı.",
+      "Çaylak birinin pervanesini parmağıyla çevirdi. Pervane gıcırdayarak yarım tur döndü. \"Bunlar uyanmamış,\" dedi. Sesinde biraz hayal kırıklığı vardı."
+    ]
+  },
+  "interlude": {
+    "title": "Pistin ucu",
+    "paragraphs": [
+      "Akşamüstü Usta toprak pistin üstünde yürüdü. Adımlarını sayıyordu. Çaylak bir süre arkasından baktı, sonra peşinden gitti.",
+      "Pistin ucunda Usta durdu ve ovanın içindeki bir tarlayı gösterdi. Tarlanın ortasında, damarları akşam ışığında sararan bir direk vardı.",
+      "\"Bir tatbikatta motorum durmuştu,\" dedi. \"Şu tarlaya indim. Tarlanın sahibi traktörüyle geldi, bana bir tas ayran verdi, uçağın kanadına oturup içtim. O zaman orada direk yoktu.\""
+    ]
+  }
+}

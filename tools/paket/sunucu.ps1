@@ -8,7 +8,8 @@ $mime = @{
   '.html' = 'text/html; charset=utf-8'; '.js' = 'text/javascript; charset=utf-8'; '.css' = 'text/css'
   '.json' = 'application/json'; '.png' = 'image/png'; '.jpg' = 'image/jpeg'; '.svg' = 'image/svg+xml'
   '.ogg' = 'audio/ogg'; '.mp3' = 'audio/mpeg'; '.wav' = 'audio/wav'; '.txt' = 'text/plain; charset=utf-8'
-  '.ico' = 'image/x-icon'; '.woff2' = 'font/woff2'
+  '.ico' = 'image/x-icon'; '.woff2' = 'font/woff2'; '.woff' = 'font/woff'; '.webp' = 'image/webp'
+  '.glb' = 'model/gltf-binary'; '.gltf' = 'model/gltf+json'; '.m4a' = 'audio/mp4'; '.webm' = 'audio/webm'
 }
 
 $listener = $null

@@ -1,7 +1,7 @@
 // Yapay zekâ ile üretilen GLB modeli oyuna ekler:
 //   node tools/assets/ekle.mjs <model-adı> <dosya.glb> [boy] [dönüş-derece] [y-kaydırma]
 // Örnek: node tools/assets/ekle.mjs tb2 assets/raw/tb2.glb 4.4 270
-// Model adları: tb2, tb3, akinci, kizilelma, swarm_drone, jet, gunboat
+// Model adları: tb2, tb3, akinci, kizilelma, swarm_drone, jet, gunboat, helicopter, tank, corvette, patrol_boat, frigate, destroyer
 // Zemin dekoru (pişirilir; aynı türden birden çok varyant olabilir, sonuna _1, _2... ekleyin):
 //   olive (yuvarlak ağaç), cypress (servi/çam), palm, bush, rock, cliff (kayalık), house, houseDome,
 //   mosque (cami), tower (kule/değirmen), pier, fishingBoat, wreck (kıyıda batık tekne)
@@ -25,12 +25,13 @@ const TMP_ROOT = join(ROOT, '.cache/tmp');
 mkdirSync(TMP_ROOT, { recursive: true });
 const tmpdir = () => TMP_ROOT;
 
-const DEFAULT_SIZE = { tb2: 4.4, tb3: 3.9, akinci: 5.6, kizilelma: 3.4, swarm_drone: 1.8, jet: 2.8, gunboat: 3.6, helicopter: 3.8, corvette: 6 };
+const DEFAULT_SIZE = { tb2: 4.4, tb3: 5.1, akinci: 6.4, kizilelma: 4.4, swarm_drone: 1.8, jet: 3.4, gunboat: 3.6, helicopter: 3.8, tank: 2.7, corvette: 7, patrol_boat: 2.4, frigate: 10, destroyer: 13 };
 /** üçgen bütçesi: oyuncu uçağı ekranda büyük, sürü dronu küçük ve kalabalık */
-const BUDGET = { tb2: 15000, swarm_drone: 8000, jet: 15000, gunboat: 20000, helicopter: 12000, corvette: 25000 };
+const BUDGET = { tb2: 15000, swarm_drone: 8000, jet: 15000, gunboat: 20000, helicopter: 12000, tank: 10000, corvette: 25000, frigate: 30000, destroyer: 40000 };
 /** dekor: tepeden pişirilir, oyunda hiç canlı çizilmez; bütçe yalnızca yükleme ve pişirme süresi için */
-const DECOR_KINDS = ['olive', 'cypress', 'palm', 'bush', 'rock', 'cliff', 'house', 'houseDome', 'mosque', 'tower', 'pier', 'fishingBoat', 'wreck'];
-const DECOR_BUDGET = { olive: 4000, cypress: 4000, palm: 3000, bush: 2500, rock: 2000, cliff: 4000, house: 5000, houseDome: 5000, mosque: 6000, tower: 4000, pier: 4000, fishingBoat: 4000, wreck: 4000 };
+const DECOR_KINDS = ['olive', 'cypress', 'palm', 'bush', 'rock', 'cliff', 'house', 'houseDome', 'mosque', 'tower', 'pier', 'fishingBoat', 'wreck', 'hangar', 'baseWall', 'baseTile', 'helipad', 'chimney', 'caravanserai', 'bridge_arch', 'poplar', 'balloon', 'wind_turbine', 'lighthouse', 'castle', 'willow', 'oleaster', 'oak', 'juniper', 'fruitTree', 'tamarisk', 'steppeShrub', 'spruce', 'beech', 'alder', 'hazel', 'rhododendron', 'yayla_house', 'serender', 'monastery', 'dam_wall', 'cable_pylon', 'mine_tower', 'tea_factory', 'mine_adit', 'coal_cart', 'coal_pier', 'tea_hill', 'tea_harvest', 'tea_cableway', 'tunnel_portal', 'viaduct', 'hazel_harvest', 'paraglider', 'twin_mosque', 'lake_pier', 'aqueduct', 'log_pile', 'fire_tower', 'switchyard', 'dam_rockfill', 'dam_arch', 'cable_wreck', 'yayla_herd', 'tunnel_ridge', 'tunnel_ridge_end', 'road_cut', 'ruinCoast', 'ruinIslands', 'ruinSteppe', 'ruinForest', 'outpostCoast', 'outpostIslands', 'outpostSteppe', 'outpostForest'];
+// Karadeniz yapıları köşe boyalı (dekor_ortak.kirlet): sadeleştirme lekeleri bozar, üçgen sayısını betik sınırlar
+const DECOR_BUDGET = { olive: 4000, cypress: 4000, palm: 3000, bush: 2500, rock: 3000, cliff: 7000, house: 5000, houseDome: 5000, mosque: 6000, tower: 4000, pier: 4000, fishingBoat: 4000, wreck: 4000, hangar: 4000, baseWall: 3000, baseTile: 500, helipad: 1500, chimney: 2500, caravanserai: 30000, bridge_arch: 4000, poplar: 4000, balloon: 2500, wind_turbine: 2000, lighthouse: 4000, castle: 6000, willow: 2000, oleaster: 2000, oak: 2000, juniper: 2000, fruitTree: 2000, tamarisk: 2000, steppeShrub: 2000, spruce: 2500, beech: 2500, alder: 2500, hazel: 2500, rhododendron: 2500, yayla_house: 30000, serender: 30000, monastery: 30000, dam_wall: 30000, cable_pylon: 30000, mine_tower: 30000, tea_factory: 30000, mine_adit: 30000, coal_cart: 30000, coal_pier: 30000, tea_hill: 3500, tea_harvest: 2500, tea_cableway: 30000, tunnel_portal: 30000, viaduct: 30000, hazel_harvest: 30000, paraglider: 400, twin_mosque: 30000, lake_pier: 30000, aqueduct: 30000, log_pile: 30000, fire_tower: 30000, switchyard: 30000, dam_rockfill: 30000, dam_arch: 30000, cable_wreck: 30000, yayla_herd: 2500, tunnel_ridge: 13000, tunnel_ridge_end: 13000, road_cut: 30000, ruinCoast: 2500, ruinIslands: 2500, ruinSteppe: 2500, ruinForest: 2500, outpostCoast: 2500, outpostIslands: 2500, outpostSteppe: 2500, outpostForest: 2500 };
 const SMALL_DECOR = new Set(['bush', 'rock', 'palm', 'wreck', 'mosque']);
 const DEFAULT_BUDGET = 25000;
 const TEXTURE_PX = 1024;
@@ -110,7 +111,8 @@ if (lower.endsWith('.gltf')) {
   process.on('exit', () => rmSync(packDir, { recursive: true, force: true }));
 }
 
-const decorKind = DECOR_KINDS.find((k) => name === k || name.startsWith(`${k}_`));
+// en uzun eşleşme: hazel_harvest_1, `hazel` ağacının değil `hazel_harvest` yapısının modelidir
+const decorKind = DECOR_KINDS.filter((k) => name === k || name.startsWith(`${k}_`)).sort((a, b) => b.length - a.length)[0];
 const dir = 'apps/client/public/models';
 const target = decorKind ? `decor/${name}.glb` : `${name}.glb`;
 if (decorKind) mkdirSync(`${dir}/decor`, { recursive: true });

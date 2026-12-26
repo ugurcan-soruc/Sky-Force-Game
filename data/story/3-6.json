@@ -1,0 +1,132 @@
+{
+  "map": "3-6",
+  "briefing": [
+    {
+      "text": "*Kapalı bir gökyüzünün altında kızıl topraklı nehir havzası uzanıyor. Kontrol nehir üzerindeki eski köprüyü işaretliyor.*"
+    },
+    {
+      "who": "kontrol",
+      "text": "Kızılırmak geçidindeki taş köprü, bu yakadaki köylerin tek geçiş yolu komutanım. Düşman zırhlı kolu köprüye doğru yürüyor; kolu geçmeden durdurmalıyız."
+    },
+    {
+      "who": "koca",
+      "text": "Zırhlı kol köprüyü tutarsa yarın bütün ova kapanır komutanım. Hemen üstlerine inelim!"
+    }
+  ],
+  "radio": [
+    {
+      "on": "mapStart",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Kızılırmak havzasına girdik komutanım. Kızıl topraklar üstünden köprüye doğru ilerliyoruz."
+        },
+        {
+          "who": "koca",
+          "text": "Hazırız komutanım! Zırhlıların köprüye adım atmasına izin yok!"
+        }
+      ]
+    },
+    {
+      "on": "section:Nehir Boyu",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Nehir boyundaki direkler hattı kuzeye taşıyor komutanım. İlaçlama uçakları da havalandı."
+        }
+      ]
+    },
+    {
+      "on": "section:Köprü",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Köprü yaklaştı komutanım! Zırhlı araçlar ve uçaksavarlar geçide yığılıyor, hiçbirini bırakmayın!"
+        }
+      ]
+    },
+    {
+      "on": "section:Karşı Kıyı",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Karşı kıyıda topçu bataryaları ateş açtı komutanım. Uyarı halkalarını kollayıp susturun."
+        }
+      ]
+    },
+    {
+      "on": "section:Barajın Gölü",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Baraj gölünün kenarındaki bütün ana hatlar kuzeye, Karadeniz dağlarına doğru yöneliyor. Deftere yazdım."
+        }
+      ]
+    },
+    {
+      "on": "bossAppear",
+      "enemy": "harvester",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Ağır bir biçer köprü çıkışını kapatmış komutanım! Tırpan ızgarasını ve kulelerini indirin."
+        }
+      ]
+    },
+    {
+      "on": "bossHalf",
+      "enemy": "harvester",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Biçer yarı hasarlı, dumanlar çıkıyor. Kuleleri susturmaya az kaldı!"
+        }
+      ]
+    },
+    {
+      "on": "bossDown",
+      "enemy": "harvester",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Biçer devrildi komutanım! Köprü kurtuldu!"
+        }
+      ]
+    },
+    {
+      "on": "mapClear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Kızılırmak geçidi temizlendi komutanım. Zırhlı kol durduruldu, köprü sağlam. Kuzeydeki enerji hattının izini de çıkardık."
+        }
+      ]
+    },
+    {
+      "on": "lowHp",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Komutanım gövde ağır yaralı, onarım noktasını kaçırmayın!"
+        }
+      ]
+    }
+  ],
+  "win": [
+    {
+      "who": "ece",
+      "text": "Önce Kervansaray yolunu açıp Trafo Merkezi'ni kesersek bozkırdaki ağ çökecek komutanım."
+    }
+  ],
+  "lose": [
+    {
+      "who": "kontrol",
+      "text": "Zırhlı kol köprü başında hâlâ direniyor komutanım. Yeniden çıkıp yolu açalım."
+    },
+    {
+      "who": "usta",
+      "text": "Kızıl toprakta halkaları iyi okuyun çocuklar. Bir daha."
+    }
+  ]
+}

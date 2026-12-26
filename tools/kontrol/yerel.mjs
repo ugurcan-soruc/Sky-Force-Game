@@ -54,3 +54,29 @@ if (problems.length) {
   console.error('Çözüm: proje klasöründe "npm install" çalıştırın.');
   process.exit(1);
 }
+
+// Boss GLB bütünlük kontrolü: her parçalı boss, tanımlanan tüm parçaları için taret_* / parca_* düğümü içermeli
+const enemies = JSON.parse(readFileSync(join(ROOT, 'data/enemies.json'), 'utf8'));
+const manifest = JSON.parse(readFileSync(join(ROOT, 'apps/client/public/models/manifest.json'), 'utf8'));
+for (const e of enemies) {
+  if (!e.parts?.length) continue;
+  const entry = manifest.models?.[e.id];
+  if (!entry) continue;
+  const glbPath = join(ROOT, 'apps/client/public/models', entry.file);
+  if (!existsSync(glbPath)) continue;
+  const b = readFileSync(glbPath);
+  const j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8'));
+  const drivers = (j.nodes ?? []).map((n) => n.name ?? '').filter((n) => /(^|_)(taret|parca)_/i.test(n));
+  // ikiye bölünmüş parça (parca_tubes -> tubes_l/tubes_r) prosedürel modül alır: düğüm, bölündüğü parça sayısı kadar sayılır
+  const ids = e.parts.map((p) => p.id);
+  let covered = 0;
+  for (const n of drivers) {
+    const base = /(?:^|_)parca_(.+)$/i.exec(n)?.[1]?.replace(/\.\d+$/, '').toLowerCase();
+    const split = base && !ids.includes(base) ? ids.filter((id) => id.startsWith(`${base}_`)).length : 0;
+    covered += split > 1 ? split : 1;
+  }
+  if (covered < e.parts.length) {
+    console.error(`Boss GLB parça eksik: ${e.id} (${covered}/${e.parts.length})`);
+    process.exit(1);
+  }
+}

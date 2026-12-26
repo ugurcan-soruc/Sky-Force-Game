@@ -1,0 +1,171 @@
+{
+  "map": "4-7",
+  "briefing": [
+    {
+      "text": "*Göl kıyısındaki yayla evlerinden birinin ahşap balkonu. Kontrol haritanın köşesini bir çay bardağıyla bastırmış; gözleri kızarık.*"
+    },
+    {
+      "who": "kontrol",
+      "text": "Komutanım, Uzungöl'ün köylüleri göl üstündeki kayıklara sığınmış. İki Orman Biçeri kıyıdaki ormanı kesiyor; kesilen ağaçlar göle iniyor. Görev gereği önce sivilleri kurtaracağız, sonra iki biçeri birden durduracağız."
+    },
+    {
+      "who": "kurtarma",
+      "text": "Kayık kayık topluyorum komutanım! Biri ineğini de kayığa almış, inek binmez dedim, ağlamaya başladı, inek kalıyor kıyıda, sonra alırız!"
+    }
+  ],
+  "radio": [
+    {
+      "on": "mapStart",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Yayla yolundayız komutanım. Göl saat 12 istikametinde."
+        },
+        {
+          "who": "kurtarma",
+          "text": "Kurtarma göle iniyor! Kayıklar sayıldı: yedi kayık, yirmi iki kişi, bir de kıyıda bekleyen inek!"
+        }
+      ]
+    },
+    {
+      "on": "section:Ahşap Köy",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Ahşap köyün üstündeyiz komutanım. Serenderlerin arasında tomruk kamyonları bekliyor."
+        }
+      ]
+    },
+    {
+      "on": "section:Göl Kıyısı",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Göl kıyısındayız. Kesilen ağaçlar suya yuvarlanıyor komutanım; ekskavatörler kıyıdan itiyor."
+        }
+      ]
+    },
+    {
+      "on": "section:Göl Üstü",
+      "lines": [
+        {
+          "who": "kurtarma",
+          "text": "Dört kayık tamam, üçü kaldı! Komutanım, helikopterin içi dolu, kucak kucağa oturuyoruz, bir teyze bana fındık ikram etti!"
+        }
+      ]
+    },
+    {
+      "on": "section:Yamaç Ormanı",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Yamaç ormanındayız komutanım. Ağaç sesleri arttı; iki ayrı yerden kesiliyor."
+        }
+      ]
+    },
+    {
+      "on": "section:Onarım",
+      "lines": [
+        {
+          "who": "kurtarma",
+          "text": "Son kayık da alındı! Yirmi iki kişi tamam, inek de kıyıda otluyor!"
+        }
+      ]
+    },
+    {
+      "on": "bossAppear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "İkiz Orman Biçeri komutanım! Biri solda biri sağda; kollarını sırayla savuruyorlar!"
+        },
+        {
+          "who": "caylak",
+          "text": "Biri savurunca öbürü bekliyor, sonra o savuruyor! Ara ara boşluk oluyor komutanım, boşluğu kollayın!"
+        }
+      ]
+    },
+    {
+      "on": "bossDown",
+      "lines": [
+        {
+          "who": "ece",
+          "text": "Biri düştü; öbürü kolunu daha geniş savuruyor, iki kişilik işi yapmaya çalışıyor."
+        }
+      ]
+    },
+    {
+      "on": "bossDown",
+      "nth": 2,
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "İki biçer de durdu komutanım. Göl kıyısındaki orman güvende."
+        }
+      ]
+    },
+    {
+      "on": "mapClear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Uzungöl temiz komutanım. Köyün türbini kapandı."
+        }
+      ]
+    },
+    {
+      "on": "lowHp",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Komutanım gövde yoruldu! Gölün üstünde biraz durun, toparlanın!"
+        }
+      ]
+    },
+    {
+      "on": "chainHigh",
+      "optional": true,
+      "lines": [
+        {
+          "who": "kurtarma",
+          "text": "Zincir uzun komutanım! Teyze camdan bakıp her vuruşta bir fındık yiyor!"
+        }
+      ]
+    },
+    {
+      "on": "abilityFirst",
+      "optional": true,
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Özel yetenek! Gölün yüzünde ışıklar sekti komutanım, çok güzel oldu!"
+        }
+      ]
+    }
+  ],
+  "win": [
+    {
+      "who": "ece",
+      "text": "Bu akşamki raporu ben vereyim komutanım. Uzungöl kurtuldu, köyün türbini kapandı. Çoruh'a iki vadi kaldı. *defteri kapatıp Kontrol'ün önüne itiyor* Yarın senin."
+    }
+  ],
+  "lose": [
+    {
+      "who": "kontrol",
+      "text": "İki biçer birbirini kolluyor komutanım. Önce birini düşürelim; tek kalan öbürü daha kolay."
+    },
+    {
+      "who": "kurtarma",
+      "text": "Kayıklar güvende, ben bekliyorum! Siz bir daha deneyin komutanım!"
+    }
+  ],
+  "interlude": {
+    "title": "Boru",
+    "paragraphs": [
+      "Çaylak gitmedi. Göle inen merdivenlerin dibinde, köylülerin sulama için suya uzattığı eski bir boru vardı: bir karış genişliğinde, on metre uzunluğunda.",
+      "Pırpır'ı borunun ağzına koydu. Dronun pervaneleri yarı boyuna inmiş, gövde kapaklarının ikisi çıkarılmıştı; incecikti. \"Git bakalım,\" dedi.",
+      "Pırpır borunun içinde vızıldayarak kayboldu. Çaylak elindeki ekrana baktı: karanlık, sonra karanlık, sonra borunun öbür ucunda gölün yüzü. Pırpır geri döndüğünde avucuna kondu, pervaneleri ıslaktı."
+    ]
+  }
+}

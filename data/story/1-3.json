@@ -1,0 +1,151 @@
+{
+  "map": "1-3",
+  "briefing": [
+    {
+      "text": "*Kapalı bir sabah. Hangarın tonozunda yağmurun sesi. Çaylak, uçağın altından yağlı yüzüyle çıkıyor ve elindeki fenerle gövdeyi gösteriyor.*"
+    },
+    {
+      "who": "caylak",
+      "text": "Ko-komutanım, bakın! Dünkü çizikler... kapanmış! Kendi kendine! *sesini alçaltıyor* Şey... gövdedeki çatlağa o yeşil taşı sıkıştırmıştım. Sanırım o yaptı."
+    },
+    {
+      "who": "usta",
+      "text": "*çay bardağını tezgâha bırakıyor, sesi yükselmiyor ama kesin* Düşmanın taşını uçağa mı taktın kızım? O taş o gemileri de böyle ayakta tutuyor."
+    }
+  ],
+  "radio": [
+    {
+      "on": "mapStart",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Gökpençe filosu, hedefimiz Liman Ağzı. Depoları ve liman savunmasını temizleyeceğiz. Limanın ağzında fırkateyn var, unutmayın."
+        },
+        {
+          "who": "koca",
+          "text": "Fırkateyn de olsa, korvet de olsa, hepsinin hakkından geliriz komutanım!"
+        }
+      ]
+    },
+    {
+      "on": "section:Liman depoları",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Liman depoları Öz'ün gemilerine yakıt sağlıyor. Depoları yıkarsak limandaki gemiler uzun süre dayanamaz."
+        }
+      ]
+    },
+    {
+      "on": "section:Liman atölyesi",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Liman atölyesinin üstündeyiz komutanım. Bacadan duman çıkıyor, içeride biri var. Aynı sinyal buradan geliyor."
+        },
+        {
+          "who": "ece",
+          "text": "Burası Doktor Ece Tuna, liman atölyesinden konuşuyorum. Öz'ü ilk bulan ekipteydim. O gemileri sizden iyi tanıyorum, izin verirseniz yardımcı olmak isterim."
+        }
+      ]
+    },
+    {
+      "on": "section:Liman ağzı",
+      "lines": [
+        {
+          "who": "usta",
+          "text": "Liman ağzı burası. Büyük gemi gelmeden etrafını temizleyin, sonra ona bütün gücünüzle yüklenin."
+        }
+      ]
+    },
+    {
+      "on": "firstSight:corvette",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Saat 12 istikametinde korvetler. Fırkateyne yol açmak için önce onları batırmamız gerekiyor."
+        }
+      ]
+    },
+    {
+      "on": "bossAppear",
+      "enemy": "frigate",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Fırkateyn göründü! Komutanım, limanın ağzını tamamen kapatıyor."
+        },
+        {
+          "who": "ece",
+          "text": "Komutanım, Öz çekirdeğini her zaman güç kaynağının yanında büyütür. Bacasının dibine nişan alın, en yeşil yeri orası olacak."
+        }
+      ]
+    },
+    {
+      "on": "bossHalf",
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Ba-bacası çöküyor! Doktor haklıymış komutanım, devam edin!"
+        }
+      ]
+    },
+    {
+      "on": "bossDown",
+      "enemy": "frigate",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Fırkateynin ateşi kesildi komutanım! Gemi suya gömülüyor!"
+        },
+        {
+          "who": "ece",
+          "text": "Çekirdeği sönüyor. Bu kadar çabuk olacağını düşünmemiştim."
+        }
+      ]
+    },
+    {
+      "on": "mapClear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Fırkateyn battı, liman ağzı açık. Görünürde düşman birliği yok. Görev başarılı."
+        }
+      ]
+    },
+    {
+      "on": "ozMilestone",
+      "optional": true,
+      "lines": [
+        {
+          "who": "ece",
+          "text": "Bu kadar kristal... Komutanım, bunları hangara getirin. Onlarla neler yapılabileceğini göstereceğim."
+        }
+      ]
+    }
+  ],
+  "win": [
+    {
+      "who": "ece",
+      "text": "*çantasını göğsüne bastırıyor* Doktor Ece Tuna. Bana bir masa ve biraz ışık verin. Öz'ün ne olduğunu size anlatmam gerekiyor."
+    }
+  ],
+  "lose": [
+    {
+      "who": "caylak",
+      "text": "*gövdenin altına giriyor* Motor bozuk ama gövde sağlam. Gövde hep sağlam, bilmem farkında mısınız..."
+    },
+    {
+      "who": "kontrol",
+      "text": "Fırkateyn limanın ağzında hâlâ duruyor. Atölyedeki doktoru hattan duyuyorum, güvende; ama yol kapalı."
+    }
+  ],
+  "interlude": {
+    "title": "Camlı dolap",
+    "paragraphs": [
+      "Doktor Ece pidesini yarıda bırakıp kalktı. Çantasını masaya koydu, içinden yeşil kristallerle dolu cam tüpler çıkardı ve onları hangarın duvarındaki boş dolaba tek tek dizdi.",
+      "Sonra anlattı. Öz bir kraterde bulunmuştu ve ağdan ağa geçip makineleri onarıyordu. Ağ üzerinden yalnızca bir tarif gönderiyordu; her makine çekirdeği o tarifle, kendi metalinden ve kendi pilinden büyütüyordu. Öz'den hep \"o\" diye söz etti, bir hastadan söz eder gibi.",
+      "*Yakamoz*'un adı geçtiğinde sesi değişmedi, ama gözlerini cam tüplerden ayırmadı."
+    ]
+  }
+}

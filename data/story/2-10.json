@@ -1,0 +1,214 @@
+{
+  "map": "2-10",
+  "briefing": [
+    {
+      "text": "*Akşamüstü. Güneş adaların arkasına inerken hangarın içi kızıla boyanıyor. Kurtarma'nın beyaz-kırmızı helikopteri kapının önünde, pervaneleri yavaşça dönüyor.*"
+    },
+    {
+      "who": "kontrol",
+      "text": "Komutanım, bugün halkanın ortasına gidiyoruz. Işığın yeri belli. Öz son gemilerini orada toplamış: iki fırkateyn ve bir muhrip. Batığın tam üstünde nöbet tutuyorlar."
+    },
+    {
+      "who": "ece",
+      "text": "Ben de geleceğim. *sesi düz, karar verilmiş* Kurtarma'nın helikopterinde. Seyir defteri köprüdeki çekmecede, su geçirmez bir kutuda. Yerini benden başka kimse bilmiyor."
+    }
+  ],
+  "radio": [
+    {
+      "on": "mapStart",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Gökpençe filosunun değerli askerleri. Bugün Takımada'daki son görevimiz. Halkanın ortasına iniyoruz. Hattın bir ucu bizde, bir ucu sizde; bugün bir de doktorumuz o hattın üstünde. Size güveniyorum."
+        },
+        {
+          "who": "koca",
+          "text": "Emriniz başımız üstüne komutanım! Ne varsa halkanın ortasında, birlikte bakacağız evelallah!"
+        },
+        {
+          "who": "caylak",
+          "text": "E-emredersiniz komutanım! Uçak hazır, Pırpır hazır, hepimiz hazırız!"
+        }
+      ]
+    },
+    {
+      "on": "section:Son Boğaz",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Komutanım, son boğazda önleyici jetler ve torpidobotlar. Helikopteri boğazın gerisinde tutuyoruz, önü sizin."
+        }
+      ]
+    },
+    {
+      "on": "section:Nöbet Adası",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Nöbet Adası saat 3 istikametinde. Uçaksavar ve radar var. Radarı yıkarsak halkanın ortası kör kalır."
+        }
+      ]
+    },
+    {
+      "on": "section:Korvet Kalkanı",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Korvetler halkanın önüne kalkan olmuş komutanım. Birini batırmadan öbürüne geçmeyin."
+        },
+        {
+          "who": "caylak",
+          "text": "Korvetler yine mi... Bunlar hiç bitmeyecek mi?!"
+        }
+      ]
+    },
+    {
+      "on": "section:Batarya Adası",
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Batarya adası komutanım! Sığınakların arasındaki bataryalar helikoptere de yetişir; hepsini kaldıralım!"
+        }
+      ]
+    },
+    {
+      "on": "section:Batığın Üstü",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Komutanım, suyun altındaki ışık... büyüyor. Saat 12 istikametinde deniz ışıyor."
+        },
+        {
+          "who": "caylak",
+          "text": "Bi şey çıkıyor! SUYUN ALTINDAN KOCAMAN BİR ŞEY ÇIKIYOR!!"
+        },
+        {
+          "who": "ece",
+          "text": "*Yakamoz*. Bu o. Bacasındaki mavi şerit... Öz onu üç yıl boyunca onarmış."
+        }
+      ]
+    },
+    {
+      "on": "bossAppear",
+      "enemy": "frigate",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "İki fırkateyn göründü komutanım. *Yakamoz*'un iki yanında nöbet tutuyorlar."
+        }
+      ]
+    },
+    {
+      "on": "bossDown",
+      "enemy": "frigate",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Fırkateynlerden biri battı komutanım. Biri kaldı."
+        }
+      ]
+    },
+    {
+      "on": "bossDown",
+      "enemy": "frigate",
+      "nth": 2,
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "İkinci fırkateyn de battı komutanım. *Yakamoz*'un yanı boşaldı."
+        }
+      ]
+    },
+    {
+      "on": "bossAppear",
+      "enemy": "destroyer",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Muhrip göründü komutanım. Halkanın son bekçisi."
+        },
+        {
+          "who": "koca",
+          "text": "...Karayel'in kardeş gemisi bu komutanım. Aynı tersaneden çıktılar. Gövdesini görür görmez tanıdım."
+        }
+      ]
+    },
+    {
+      "on": "bossHalf",
+      "enemy": "destroyer",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Muhrip yarı hasarlı komutanım. Ateşi seyreliyor."
+        }
+      ]
+    },
+    {
+      "on": "bossDown",
+      "enemy": "destroyer",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Muhrip battı komutanım. Halkanın ortası temiz."
+        },
+        {
+          "who": "koca",
+          "text": "Rahat uyu. Kardeşine selam söyle."
+        }
+      ]
+    },
+    {
+      "on": "mapClear",
+      "lines": [
+        {
+          "who": "kurtarma",
+          "text": "Kurtarma güvertede! Doktor köprüye çıkıyor, Pırpır da peşinde! Kimse yok, sadece yeşil bi göz bize bakıyor. Bakmakla kalıyor ama!"
+        }
+      ]
+    },
+    {
+      "on": "ozMilestone",
+      "optional": true,
+      "lines": [
+        {
+          "who": "ece",
+          "text": "Kristaller burada en büyük hâlinde. Öz bu suları üç yıldır besliyor."
+        }
+      ]
+    },
+    {
+      "on": "lowHp",
+      "optional": true,
+      "lines": [
+        {
+          "who": "kurtarma",
+          "text": "Komutanım, uçağınız zorlanıyor! Kurtarma sizi bekler, siz adaya uğrayın!"
+        }
+      ]
+    }
+  ],
+  "win": [
+    {
+      "who": "kontrol",
+      "text": "Halkanın ortası temiz komutanım. İki fırkateyn ve muhrip battı. Seyir defteri hangarda. *defterine bir satır yazıp kalemi bırakıyor*"
+    }
+  ],
+  "lose": [
+    {
+      "who": "kontrol",
+      "text": "Muhrip ayakta. Halkanın ortası hâlâ Öz'ün."
+    },
+    {
+      "who": "ece",
+      "text": "*Yakamoz* orada bekliyor. Üç yıl bekledi, bir gün daha bekler."
+    }
+  ],
+  "interlude": {
+    "title": "Bölge 2 kapanışı",
+    "paragraphs": [
+      "Seyir defterini Doktor Ece açtı. Masanın çevresinde herkes vardı. Koca da en baştan sandalyesini çekmiş, bu kez mutfağa kaçmamıştı.",
+      "Defterin son sayfaları Ece'nin kendi el yazısıydı. Batmadan önceki geceyi yazmıştı: fırtınayı, kaptanın sözünü, kendi cevabını. Ece o sayfayı yüksek sesle okudu. Sesi titremedi.",
+      "Sonra bir sayfa geri gitti. Orada kazı ekibinin notları vardı. Ece satırı iki kez okudu, sonra defteri Kontrol'e uzattı."
+    ]
+  }
+}

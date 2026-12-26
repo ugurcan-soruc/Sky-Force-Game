@@ -6,6 +6,12 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev"],
       "port": 5176
+    },
+    {
+      "name": "onizleme",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "set GOKPENCE_PERF=1&& npx vite preview apps/client --host --port 4176 --strictPort"],
+      "port": 4176
     }
   ]
 }

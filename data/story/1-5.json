@@ -1,0 +1,173 @@
+{
+  "map": "1-5",
+  "briefing": [
+    {
+      "text": "*Alacakaranlık. Hangarın kapısından içeri turuncu bir ışık vuruyor. Koca, herkese çay dağıtıyor; her zamanki gibi gülerek.*"
+    },
+    {
+      "who": "kontrol",
+      "text": "Komutanım, Öz kıyıdaki gemileri tek bir yerde toplamış. Korvetler, iki fırkateyn ve bir kıyı bataryası. Bataryanın arkasındaki sığınak da Öz'ün cephanesini saklıyor."
+    },
+    {
+      "who": "kontrol",
+      "text": "*defterine bakıp bir an duraksıyor* Filonun başında bir muhrip var. Gövdesindeki ad okunuyor: *Karayel*."
+    }
+  ],
+  "radio": [
+    {
+      "on": "mapStart",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Gökpençe filosu, bugün Öz'ün kıyıdaki bütün filosuyla karşı karşıyayız. Önce korvetler, sonra batarya ve sığınak. Sonra... filonun başındaki gemiler."
+        },
+        {
+          "who": "koca",
+          "text": "Hazırım komutanım."
+        }
+      ]
+    },
+    {
+      "on": "firstSight:corvette",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Korvetler saat 12 istikametinde. Görev hedefimiz hepsi."
+        }
+      ]
+    },
+    {
+      "on": "section:Sığınak",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Bataryanın arkasındaki sığınak Öz'ün cephanesi. Ateşi oradan besliyorlar. Yıkarsak batarya da susar."
+        }
+      ]
+    },
+    {
+      "on": "section:Filo hattı",
+      "lines": [
+        {
+          "who": "usta",
+          "text": "Filo hattı dizilmiş gemi demek. Baştakini batırırsanız arkadakiler birbirine girer."
+        }
+      ]
+    },
+    {
+      "on": "bossAppear",
+      "enemy": "frigate",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "İkiz fırkateyn göründü komutanım. Yan yana, aynı anda geliyorlar. Muhribin önünü kapatıyorlar."
+        },
+        {
+          "who": "caylak",
+          "text": "İ-ikiz mi? Komutanım, iki baca birden... T-tamam, sayabiliyorum!"
+        }
+      ]
+    },
+    {
+      "on": "bossDown",
+      "enemy": "frigate",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Fırkateynlerden biri battı komutanım! Diğeri hâlâ ateş ediyor, dikkat!"
+        }
+      ]
+    },
+    {
+      "on": "bossAppear",
+      "enemy": "destroyer",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Muhrip göründü. *Karayel*. Komutanım, filonun son gemisi bu."
+        },
+        {
+          "who": "koca",
+          "text": "... Komutanım. Makine dairesi orta güvertenin altında. Kazanlar sancak tarafında. Çekirdek de oradadır, güç oradan geliyor. ... Ben biliyorum."
+        }
+      ]
+    },
+    {
+      "on": "bossHalf",
+      "enemy": "destroyer",
+      "lines": [
+        {
+          "who": "usta",
+          "text": "Koca. İstersen hedefleri bugün ben söyleyeyim."
+        },
+        {
+          "who": "koca",
+          "text": "Sağ ol Usta. Ama bu benim işim."
+        }
+      ]
+    },
+    {
+      "on": "bossDown",
+      "enemy": "destroyer",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Muhrip batıyor komutanım. Ateş kesildi."
+        }
+      ]
+    },
+    {
+      "on": "mapClear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Muhrip battı, kıyıdaki filo dağıldı. Görünürde düşman birliği yok. Görev başarılı."
+        }
+      ]
+    },
+    {
+      "on": "ozMilestone",
+      "optional": true,
+      "lines": [
+        {
+          "who": "ece",
+          "text": "Filo büyük, kristaller de çok. Hepsini dikkatle toplayın komutanım."
+        }
+      ]
+    },
+    {
+      "on": "lowHp",
+      "optional": true,
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Komutanım, uçak çok yoruldu! Lütfen dikkat edin, lütfen!"
+        }
+      ]
+    }
+  ],
+  "win": [
+    {
+      "who": "caylak",
+      "text": "*kanatları yokluyor* Uçak sağlam komutanım. Bugün tek çizik yok. Garip..."
+    }
+  ],
+  "lose": [
+    {
+      "who": "ece",
+      "text": "Muhribin çekirdeği hiç görmediğim kadar büyük. Başka bir yol bulmamız lazım."
+    },
+    {
+      "who": "kontrol",
+      "text": "Muhrip yerinde duruyor komutanım. Filo hâlâ kıyıda."
+    }
+  ],
+  "interlude": {
+    "title": "Uğurlama",
+    "paragraphs": [
+      "Muhrip battığında Koca telsizde tek kelime etmemişti. O akşam sofrayı da kurmadı. Mutfakta Usta sessizce çay demledi, kimse bir şey sormadı.",
+      "Gece yarısı Çaylak onu pistin ucunda buldu. Koca'nın elinde iki bardak çay vardı; birini denize doğru, korkuluğun üstüne bırakmıştı.",
+      "Çaylak hiçbir şey sormadı. Yanına oturdu ve denize baktı."
+    ]
+  }
+}

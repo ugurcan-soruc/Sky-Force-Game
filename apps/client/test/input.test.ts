@@ -1,34 +1,37 @@
 import { describe, expect, it, vi } from 'vitest';
-import { Input, bindWebViewPause } from '../src/input/input';
+import { Input, SHIP_HIT_PX, TOUCH_OFFSET_PX, TOUCH_SETTLE_MS, bindWebViewPause, pressAction } from '../src/input/input';
 
-function fakeDiv() {
-  return {
-    className: '',
-    style: {} as Record<string, string>,
-    appendChild: vi.fn(),
-  };
-}
+/** Ekran (px) -> sahte dünya: x = px/10, z = -py/10 (yukarı = ileri) */
+const fakeWorld = (px: number, py: number) => ({ x: px / 10, z: -py / 10 });
+const SHIP = { x: 200, y: 600 };
 
 function createHarness() {
-  const divs: ReturnType<typeof fakeDiv>[] = [];
-  vi.stubGlobal('document', {
-    createElement: vi.fn(() => {
-      const d = fakeDiv();
-      divs.push(d);
-      return d;
-    }),
-  });
   const target = new EventTarget();
   const el = Object.assign(target, {
     setPointerCapture: vi.fn(),
-    appendChild: vi.fn(),
     getBoundingClientRect: () => ({ left: 0, top: 0 }),
   }) as unknown as HTMLElement;
   const win = new EventTarget();
   vi.stubGlobal('window', win);
-  const input = new Input(el, () => 0.1);
+  const onStart = vi.fn();
+  const toWorld = vi.fn(fakeWorld);
+  const input = new Input(el, {
+    toWorld,
+    shipHit: (px, py) => Math.hypot(px - SHIP.x, py - SHIP.y) <= SHIP_HIT_PX,
+    onStart: () => {
+      onStart();
+      input.gate = false;
+    },
+  });
   input.enabled = true;
-  return { el: target, input, joyEl: divs[0]! };
+  return { el: target, input, onStart, toWorld };
+}
+
+function key(type: 'keydown' | 'keyup', code: string): void {
+  const k = new Event(type) as Event & { code: string; repeat: boolean };
+  k.code = code;
+  k.repeat = false;
+  window.dispatchEvent(k);
 }
 
 function pointerEvent(
@@ -51,49 +54,209 @@ function pointerEvent(
   return e;
 }
 
-describe('Input (mobil dokunmatik joystick)', () => {
-  it('ilk parmakla joystick ekseni üretir, ikinci dokunma irtifa değiştirir ama joystiği bozmaz', () => {
+describe('Input (mutlak takip + ofset)', () => {
+  it('basılı sürükleme: hedef = parmak konumunun TOUCH_OFFSET_PX yukarısı (dünya koordinatı)', () => {
+    const { el, input, toWorld } = createHarness();
+    el.dispatchEvent(pointerEvent('pointerdown', 1, 100, 500));
+    el.dispatchEvent(pointerEvent('pointermove', 1, 150, 420));
+    const f = input.frame();
+    expect(toWorld).toHaveBeenLastCalledWith(150, 420 - TOUCH_OFFSET_PX);
+    expect(f.targetX).toBeCloseTo(15, 5);
+    expect(f.targetZ).toBeCloseTo(-(420 - TOUCH_OFFSET_PX) / 10, 5);
+    expect(f.dragX).toBe(0);
+    expect(f.dragZ).toBe(0);
+    expect(f.axisX).toBe(0);
+    expect(f.axisZ).toBe(0);
+  });
+
+  it('parmak hareketsizken hedef korunur (her karede yeniden çevrilir), bırakınca kalkar', () => {
+    const { el, input, toWorld } = createHarness();
+    el.dispatchEvent(pointerEvent('pointerdown', 1, 100, 500));
+    expect(input.frame().targetX).toBeDefined();
+    const n = toWorld.mock.calls.length;
+    expect(input.frame().targetX).toBeDefined();
+    expect(input.frame().targetZ).toBeDefined();
+    expect(toWorld.mock.calls.length).toBe(n + 2);
+    el.dispatchEvent(pointerEvent('pointerup', 1, 100, 500));
+    const f = input.frame();
+    expect(f.targetX).toBeUndefined();
+    expect(f.targetZ).toBeUndefined();
+  });
+
+  it('toWorld null dönerse hedef gönderilmez', () => {
+    const { el, input, toWorld } = createHarness();
+    toWorld.mockReturnValue(null as never);
+    el.dispatchEvent(pointerEvent('pointerdown', 1, 100, 500));
+    expect(input.frame().targetX).toBeUndefined();
+  });
+
+  it('ikinci parmak yok sayılır; ilk parmak hedefi sürer', () => {
     const { el, input } = createHarness();
-    el.dispatchEvent(pointerEvent('pointerdown', 1, 100, 200));
+    el.dispatchEvent(pointerEvent('pointerdown', 1, 100, 500));
     el.dispatchEvent(pointerEvent('pointerdown', 2, 300, 400));
     el.dispatchEvent(pointerEvent('pointermove', 2, 350, 450));
-    // ilk parmağı sağa ve yukarı tam itiş (JOY_RADIUS = 56)
-    el.dispatchEvent(pointerEvent('pointermove', 1, 156, 200));
-
-    const f = input.frame();
-    expect(f.axisX).toBeCloseTo(1, 5);
-    expect(f.axisZ).toBeCloseTo(0, 5);
-    expect(f.altToggle).toBe(true);
-
-    // tek seferlik irtifa komutu bir sonraki karede tüketilir, joystick ekseni sürer
-    const f2 = input.frame();
-    expect(f2.altToggle).toBe(false);
-    expect(f2.axisX).toBeCloseTo(1, 5);
+    el.dispatchEvent(pointerEvent('pointermove', 1, 120, 480));
+    expect(input.frame().targetX).toBeCloseTo(12, 5);
+    // ikinci parmağın bırakılması ilk parmağı etkilemez
+    el.dispatchEvent(pointerEvent('pointerup', 2, 350, 450));
+    expect(input.frame().targetX).toBeCloseTo(12, 5);
   });
 
-  it('reset() aktif joystiği, pointerId ve bekleyen komutları sıfırlar', () => {
-    const { el, input, joyEl } = createHarness();
-    el.dispatchEvent(pointerEvent('pointerdown', 1, 100, 200));
-    el.dispatchEvent(pointerEvent('pointermove', 1, 156, 200));
+  it('ilk parmak sürerken düğmeye ikinci parmakla basmak sürüklemeyi kesmez', () => {
+    const { el, input } = createHarness();
+    el.dispatchEvent(pointerEvent('pointerdown', 1, 100, 500));
+    el.dispatchEvent(pointerEvent('pointermove', 1, 120, 480));
+    const onButton = (e: Event): Event => {
+      Object.defineProperty(e, 'target', { value: { closest: () => ({}) } });
+      return e;
+    };
+    el.dispatchEvent(onButton(pointerEvent('pointerdown', 2, 330, 700)));
+    el.dispatchEvent(onButton(pointerEvent('pointerup', 2, 330, 700)));
+    el.dispatchEvent(onButton(pointerEvent('pointercancel', 2, 330, 700)));
+    expect(input.frame().targetX).toBeCloseTo(12, 5);
+    el.dispatchEvent(pointerEvent('pointermove', 1, 160, 470));
+    expect(input.frame().targetX).toBeCloseTo(16, 5);
+    expect(input.frame().ability).toBe(false);
+  });
+
+  it('klavye ekseni hedefle birlikte çalışır', () => {
+    const { input } = createHarness();
+    key('keydown', 'KeyD');
+    key('keydown', 'KeyW');
+    const f = input.frame();
+    expect(f.axisX).toBe(1);
+    expect(f.axisZ).toBe(1);
+    expect(f.targetX).toBeUndefined();
+    key('keyup', 'KeyD');
+    key('keyup', 'KeyW');
+  });
+
+  it('reset() hedefi, pointerId ve bekleyen komutları sıfırlar', () => {
+    const { el, input } = createHarness();
+    el.dispatchEvent(pointerEvent('pointerdown', 1, 100, 500));
     el.dispatchEvent(pointerEvent('pointerdown', 2, 300, 400));
-    input.dropBomb();
+    input.useConsumable('shield');
 
     input.reset();
-    expect(joyEl.style.display).toBe('none');
     const afterReset = input.frame();
-    expect(afterReset.axisX).toBe(0);
-    expect(afterReset.axisZ).toBe(0);
-    expect(afterReset.altToggle).toBe(false);
-    expect(afterReset.bomb).toBe(false);
+    expect(afterReset.targetX).toBeUndefined();
+    expect(afterReset.shield).toBe(false);
 
     // Arka plandan döndükten sonra yeni dokunma sorunsuz çalışır
-    el.dispatchEvent(pointerEvent('pointerdown', 3, 50, 100));
-    el.dispatchEvent(pointerEvent('pointermove', 3, 50, 44));
-    const f = input.frame();
-    expect(f.axisX).toBeCloseTo(0, 5);
-    expect(f.axisZ).toBeCloseTo(1, 5);
+    el.dispatchEvent(pointerEvent('pointerdown', 3, 50, 300));
+    expect(input.frame().targetX).toBeCloseTo(5, 5);
   });
 
+  it('düğme hedefine dokunuş yok sayılır', () => {
+    const { el, input } = createHarness();
+    const e = pointerEvent('pointerdown', 1, 100, 500) as Event & { target: unknown };
+    Object.defineProperty(e, 'target', { value: { closest: () => ({}) } });
+    el.dispatchEvent(e);
+    expect(input.frame().targetX).toBeUndefined();
+  });
+
+  it('enabled=false iken dokunuş hedef üretmez', () => {
+    const { el, input } = createHarness();
+    input.enabled = false;
+    el.dispatchEvent(pointerEvent('pointerdown', 1, 100, 500));
+    expect(input.frame().targetX).toBeUndefined();
+  });
+});
+
+describe('Input (göreli sürükleme: parmak geminin arkasında)', () => {
+  function relHarness(ship: { x: number; y: number }) {
+    const target = new EventTarget();
+    const el = Object.assign(target, {
+      setPointerCapture: vi.fn(),
+      getBoundingClientRect: () => ({ left: 0, top: 0 }),
+    }) as unknown as HTMLElement;
+    vi.stubGlobal('window', new EventTarget());
+    const input = new Input(el, { toWorld: fakeWorld, shipScreen: () => ship });
+    input.enabled = true;
+    return { el: target, input };
+  }
+
+  it('gemiye dokununca gemi sıçramaz; ofset TOUCH_SETTLE_MS içinde yumuşakça TOUCH_OFFSET_PX öne açılır', () => {
+    const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+    const { el, input } = relHarness(SHIP);
+    el.dispatchEvent(pointerEvent('pointerdown', 1, SHIP.x, SHIP.y));
+    let f = input.frame();
+    expect(f.targetX).toBeCloseTo(SHIP.x / 10, 5);
+    expect(f.targetZ).toBeCloseTo(-SHIP.y / 10, 5);
+    now.mockReturnValue(1000 + TOUCH_SETTLE_MS / 2);
+    f = input.frame();
+    expect(f.targetZ!).toBeGreaterThan(-SHIP.y / 10);
+    expect(f.targetZ!).toBeLessThan(-(SHIP.y - TOUCH_OFFSET_PX) / 10);
+    now.mockReturnValue(1000 + TOUCH_SETTLE_MS + 50);
+    f = input.frame();
+    expect(f.targetZ).toBeCloseTo(-(SHIP.y - TOUCH_OFFSET_PX) / 10, 5);
+    now.mockRestore();
+  });
+
+  it('geminin uzak arkasından dokunuş: ofset korunur, gemi parmakla aynı miktar gider', () => {
+    const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+    const { el, input } = relHarness(SHIP);
+    el.dispatchEvent(pointerEvent('pointerdown', 1, SHIP.x - 40, SHIP.y + 200));
+    let f = input.frame();
+    expect(f.targetX).toBeCloseTo(SHIP.x / 10, 5);
+    expect(f.targetZ).toBeCloseTo(-SHIP.y / 10, 5);
+    now.mockReturnValue(5000);
+    el.dispatchEvent(pointerEvent('pointermove', 1, SHIP.x - 40 + 30, SHIP.y + 200 - 50));
+    f = input.frame();
+    expect(f.targetX).toBeCloseTo((SHIP.x + 30) / 10, 5);
+    expect(f.targetZ).toBeCloseTo(-(SHIP.y - 50) / 10, 5);
+    now.mockRestore();
+  });
+});
+
+describe('Input (başlama kapısı)', () => {
+  it('gemi dışı dokunuş başlatmaz ve hedef üretmez', () => {
+    const { el, input, onStart } = createHarness();
+    input.gate = true;
+    el.dispatchEvent(pointerEvent('pointerdown', 1, SHIP.x + SHIP_HIT_PX + 30, SHIP.y));
+    expect(onStart).not.toHaveBeenCalled();
+    expect(input.gate).toBe(true);
+    expect(input.frame().targetX).toBeUndefined();
+  });
+
+  it('gemi üstüne dokunuş başlatır ve aynı dokunuş sürüklemeye döner', () => {
+    const { el, input, onStart } = createHarness();
+    input.gate = true;
+    el.dispatchEvent(pointerEvent('pointerdown', 1, SHIP.x + 10, SHIP.y - 10));
+    expect(onStart).toHaveBeenCalledTimes(1);
+    expect(input.gate).toBe(false);
+    expect(input.frame().targetX).toBeCloseTo((SHIP.x + 10) / 10, 5);
+    el.dispatchEvent(pointerEvent('pointermove', 1, SHIP.x + 60, SHIP.y - 100));
+    expect(input.frame().targetX).toBeCloseTo((SHIP.x + 60) / 10, 5);
+  });
+
+  it('başlatan dokunuş çift dokunuş yeteneğine sayılmaz', () => {
+    const { el, input } = createHarness();
+    input.gate = true;
+    el.dispatchEvent(pointerEvent('pointerdown', 1, SHIP.x, SHIP.y));
+    el.dispatchEvent(pointerEvent('pointerup', 1, SHIP.x, SHIP.y));
+    el.dispatchEvent(pointerEvent('pointerdown', 1, SHIP.x, SHIP.y));
+    el.dispatchEvent(pointerEvent('pointerup', 1, SHIP.x, SHIP.y));
+    expect(input.frame().ability).toBe(false);
+  });
+
+  it('hareket tuşu başlatır; Boşluk ve kalkan kapı açıkken yok sayılır', () => {
+    const { input, onStart } = createHarness();
+    input.gate = true;
+    key('keydown', 'Space');
+    key('keydown', 'KeyB');
+    expect(onStart).not.toHaveBeenCalled();
+    expect(input.frame().ability).toBe(false);
+    expect(input.frame().shield).toBe(false);
+    key('keydown', 'ArrowLeft');
+    expect(onStart).toHaveBeenCalledTimes(1);
+    expect(input.gate).toBe(false);
+    expect(input.frame().axisX).toBe(-1);
+    key('keyup', 'ArrowLeft');
+  });
+});
+
+describe('Input (yetenek ve komutlar)', () => {
   it('triggerAbility() ve Space tuşu tek karelik ability: true üretir', () => {
     const { input } = createHarness();
     input.triggerAbility();
@@ -135,6 +298,82 @@ describe('Input (mobil dokunmatik joystick)', () => {
     el.dispatchEvent(pointerEvent('pointerdown', 4, 101, 200));
     el.dispatchEvent(pointerEvent('pointerup', 4, 102, 201));
     expect(input.frame().ability).toBe(false);
+  });
+});
+
+describe('Input (sarf malzemeleri)', () => {
+  const press = (code: string) => key('keydown', code);
+
+  it('B = kalkan; tek karelik; V/Enter/Q/E kalkan ve yetenek açmaz', () => {
+    const { input } = createHarness();
+    press('KeyB');
+    expect(input.frame().shield).toBe(true);
+    expect(input.frame().shield).toBe(false);
+    for (const code of ['KeyV', 'Enter', 'KeyQ', 'KeyE']) press(code);
+    const f = input.frame();
+    expect(f.shield).toBe(false);
+    expect(f.ability).toBe(false);
+  });
+
+  it('useConsumable(kind) ekran düğmesi: kalkanı bir kare açar; enabled=false iken yok sayılır', () => {
+    const { input } = createHarness();
+    input.useConsumable('shield');
+    expect(input.frame().shield).toBe(true);
+    expect(input.frame().shield).toBe(false);
+    input.enabled = false;
+    input.useConsumable('shield');
+    input.enabled = true;
+    expect(input.frame().shield).toBe(false);
+  });
+
+  it('1/2/3 ve ekran düğmesi güçlendirmeyi bir kare için aç/kapa ister', () => {
+    const { input } = createHarness();
+    expect(input.frame().boosts).toBeUndefined();
+    for (const code of ['Digit1', 'Digit2', 'Numpad3']) press(code);
+    expect(input.frame().boosts).toEqual(['overdrive', 'power', 'pierce']);
+    expect(input.frame().boosts).toBeUndefined();
+    input.toggleBoost('pierce');
+    expect(input.frame().boosts).toEqual(['pierce']);
+  });
+
+  it('başlama kapısı açıkken B yok sayılır', () => {
+    const { input } = createHarness();
+    input.gate = true;
+    press('KeyB');
+    input.gate = false;
+    expect(input.frame().shield).toBe(false);
+  });
+});
+
+describe('pressAction (ekran eylem düğmeleri)', () => {
+  const blur = vi.fn();
+  const down = (button = 0) => ({ button, stopPropagation: vi.fn() });
+  const click = (detail: number) => ({ detail, currentTarget: { blur } });
+
+  it('eylem pointerdown\'da bir kez tetiklenir; aynı basışın click\'i ikinci kez tetiklemez', () => {
+    const action = vi.fn();
+    const h = pressAction(action);
+    const d = down();
+    h.onPointerDown(d);
+    expect(action).toHaveBeenCalledTimes(1);
+    expect(d.stopPropagation).toHaveBeenCalled();
+    h.onClick(click(1));
+    expect(action).toHaveBeenCalledTimes(1);
+  });
+
+  it('click gelmese de (çoklu dokunuş) eylem tetiklenmiş olur; klavye click\'i (detail 0) tetikler', () => {
+    const action = vi.fn();
+    const h = pressAction(action);
+    h.onPointerDown(down());
+    expect(action).toHaveBeenCalledTimes(1);
+    h.onClick(click(0));
+    expect(action).toHaveBeenCalledTimes(2);
+  });
+
+  it('farenin sağ/orta tuşu tetiklemez', () => {
+    const action = vi.fn();
+    pressAction(action).onPointerDown(down(2));
+    expect(action).not.toHaveBeenCalled();
   });
 });
 

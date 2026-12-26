@@ -1,0 +1,418 @@
+{
+  "id": "4-5",
+  "chapter": 4,
+  "name": "Çay Bahçeleri",
+  "biome": "forest",
+  "length": 1260,
+  "seed": 1405,
+  "tuning": {
+    "hp": 1.84,
+    "unitHp": 1.93,
+    "bossHp": 2.54
+  },
+  "theme": {
+    "sky": "rain",
+    "ground": "tea",
+    "coast": {
+      "offset": -400,
+      "amp": 0.4,
+      "freq": 1,
+      "phase": 3850
+    },
+    "decor": {
+      "village": 0.35,
+      "trees": 0.9,
+      "rocks": 1.2,
+      "piers": 0,
+      "conifer": 0.75
+    },
+    "groundGrade": [
+      1,
+      1,
+      1,
+      1
+    ]
+  },
+  "terrain": {
+    "flora": "tea",
+    "coast": [
+      {
+        "at": 0,
+        "shift": -0.4
+      },
+      {
+        "at": 180,
+        "shift": 0
+      },
+      {
+        "at": 360,
+        "shift": 0.4
+      },
+      {
+        "at": 540,
+        "shift": -0.4
+      },
+      {
+        "at": 720,
+        "shift": 0
+      },
+      {
+        "at": 900,
+        "shift": 0.4
+      },
+      {
+        "at": 1080,
+        "shift": -0.4
+      },
+      {
+        "at": 1340,
+        "shift": 0
+      }
+    ],
+    "features": [
+      {
+        "kind": "field",
+        "at": 190,
+        "l": 150,
+        "x": -7,
+        "w": 9,
+        "style": 2
+      },
+      {
+        "kind": "field",
+        "at": 210,
+        "l": 140,
+        "x": 7,
+        "w": 9,
+        "style": 2
+      },
+      {
+        "kind": "field",
+        "at": 400,
+        "l": 80,
+        "x": -7.5,
+        "w": 8,
+        "style": 2
+      },
+      {
+        "kind": "river",
+        "at": 600,
+        "l": 300,
+        "x": 5,
+        "w": 3,
+        "amp": 3,
+        "ph": 2,
+        "style": 2
+      },
+      {
+        "kind": "bridge",
+        "at": 760,
+        "l": 3,
+        "x": 7.4,
+        "w": 12
+      }
+    ],
+    "props": [
+      {
+        "kind": "tea_hill",
+        "at": 100,
+        "x": 10.5
+      },
+      {
+        "kind": "tea_hill",
+        "at": 158,
+        "x": -10.5
+      },
+      {
+        "kind": "serender",
+        "at": 180,
+        "x": 9
+      },
+      {
+        "kind": "tea_harvest",
+        "at": 230,
+        "x": -8
+      },
+      {
+        "kind": "tea_cableway",
+        "at": 262,
+        "x": 8
+      },
+      {
+        "kind": "tea_harvest",
+        "at": 305,
+        "x": 8
+      },
+      {
+        "kind": "yayla_house",
+        "at": 350,
+        "x": 9.5
+      },
+      {
+        "kind": "tea_hill",
+        "at": 366,
+        "x": -10.5
+      },
+      {
+        "kind": "tea_hill",
+        "at": 385,
+        "x": 10.5
+      },
+      {
+        "kind": "tea_cableway",
+        "at": 425,
+        "x": 8
+      },
+      {
+        "kind": "tea_harvest",
+        "at": 445,
+        "x": -6
+      },
+      {
+        "kind": "tea_harvest",
+        "at": 500,
+        "x": 8.5
+      },
+      {
+        "kind": "tea_factory",
+        "at": 520,
+        "x": 8.5
+      },
+      {
+        "kind": "tea_hill",
+        "at": 575,
+        "x": -10.5
+      },
+      {
+        "kind": "tea_hill",
+        "at": 700,
+        "x": -10.5
+      },
+      {
+        "kind": "tea_cableway",
+        "at": 740,
+        "x": -8
+      },
+      {
+        "kind": "switchyard",
+        "at": 930,
+        "x": 8.5
+      },
+      {
+        "kind": "tea_hill",
+        "at": 985,
+        "x": 10.5
+      },
+      {
+        "kind": "tea_hill",
+        "at": 1030,
+        "x": -10.5
+      }
+    ],
+    "clearings": [
+      {
+        "at": 1186,
+        "l": 54
+      }
+    ]
+  },
+  "sections": [
+    {
+      "at": 0,
+      "name": "Rize Sırtları",
+      "hint": "yağmurun altında sırtlara"
+    },
+    {
+      "at": 256,
+      "name": "Teraslar",
+      "hint": "teraslardaki toplar"
+    },
+    {
+      "at": 465,
+      "name": "Çay Fabrikası",
+      "hint": "fabrika çevresini temizle"
+    },
+    {
+      "at": 673,
+      "name": "Fırtına Deresi",
+      "hint": "dere boyunca kamyonlar"
+    },
+    {
+      "at": 882,
+      "name": "Küçük Santral",
+      "hint": "santrali kapat"
+    },
+    {
+      "at": 1090,
+      "name": "Onarım",
+      "hint": "canını tazele"
+    },
+    {
+      "at": 1152,
+      "name": "Tünel Delici",
+      "hint": "delici yine yüzeyde"
+    }
+  ],
+  "zones": [
+    {
+      "at": 504,
+      "type": "repair"
+    },
+    {
+      "at": 1102,
+      "type": "repair"
+    }
+  ],
+  "missions": [
+    {
+      "type": "killPct",
+      "value": 1
+    },
+    {
+      "type": "noDamage"
+    },
+    {
+      "type": "destroyAll",
+      "enemy": "turbine_house"
+    },
+    {
+      "type": "chain",
+      "value": 3
+    }
+  ],
+  "spawns": [
+    {"at":11,"enemy":"leaf_drone","pattern":"pair","count":3,"width":10,"x":0,"drop":"weapon"},
+    {"at":20,"enemy":"leaf_drone","pattern":"snake","count":4,"x":4},
+    {"at":32,"enemy":"leaf_drone","pattern":"v","count":5,"width":10,"x":-3,"entry":"arc"},
+    {"at":44,"enemy":"leaf_drone","pattern":"snake","count":4,"x":2},
+    {"at":55,"enemy":"leaf_drone","pattern":"pair","count":2,"width":10,"x":3},
+    {"at":69,"enemy":"leaf_drone","pattern":"stagger","count":2,"width":10,"x":0},
+    {"at":78,"enemy":"leaf_drone","pattern":"pair","count":4,"width":14,"x":0},
+    {"at":88,"enemy":"fire_plane","pattern":"line","count":2,"x":5},
+    {"at":107,"enemy":"leaf_drone","pattern":"snake","count":5,"width":10,"x":0,"entry":"arc","tier":"hard"},
+    {"at":107,"enemy":"logging_truck","pattern":"land","count":1,"x":0},
+    {"at":116,"enemy":"logging_truck","pattern":"land","count":2,"x":4},
+    {"at":126,"enemy":"leaf_drone","pattern":"pair","count":2,"width":10,"x":3},
+    {"at":143,"enemy":"leaf_drone","pattern":"v","count":2,"width":10,"x":3,"entry":"arc"},
+    {"at":156,"enemy":"fire_plane","pattern":"line","count":2,"x":4},
+    {"at":166,"enemy":"fire_plane","pattern":"pair","count":2,"x":0,"entry":"arc"},
+    {"at":167,"enemy":"fire_plane","pattern":"line","count":2,"x":-5,"entry":"arc","tier":"nightmare"},
+    {"at":177,"enemy":"excavator","pattern":"land","count":1,"x":-3},
+    {"at":193,"enemy":"leaf_drone","pattern":"v","count":2,"width":10,"x":3,"entry":"arc"},
+    {"at":202,"enemy":"fire_plane","pattern":"line","count":2,"width":8,"x":0},
+    {"at":212,"enemy":"leaf_drone","pattern":"snake","count":4,"width":10,"x":3},
+    {"at":219,"enemy":"tunnel_gun","pattern":"land","count":1,"x":3},
+    {"at":223,"enemy":"leaf_drone","pattern":"line","count":5,"width":10,"x":3,"entry":"arc","tier":"hard"},
+    {"at":229,"enemy":"logging_truck","pattern":"land","count":2,"x":-2},
+    {"at":240,"enemy":"fire_plane","pattern":"pair","count":2,"x":0,"entry":"arc"},
+    {"at":263,"enemy":"fire_plane","pattern":"line","count":3,"x":5,"entry":"arc"},
+    {"at":266,"enemy":"tunnel_gun","pattern":"land","count":1,"x":4},
+    {"at":271,"enemy":"excavator","pattern":"land","count":1,"x":4},
+    {"at":287,"enemy":"logging_truck","pattern":"land","count":2,"x":-4},
+    {"at":302,"enemy":"cable_cabin","pattern":"pair","count":2,"width":10,"x":-3,"entry":"arc"},
+    {"at":306,"enemy":"turbine_house","pattern":"land","count":1,"x":-4},
+    {"at":311,"enemy":"logging_truck","pattern":"land","count":1,"x":4},
+    {"at":323,"enemy":"logging_truck","pattern":"land","count":2,"x":0},
+    {"at":332,"enemy":"leaf_drone","pattern":"v","count":4,"width":10,"x":3},
+    {"at":346,"enemy":"tunnel_gun","pattern":"land","count":1,"x":0,"tier":"hard"},
+    {"at":351,"enemy":"excavator","pattern":"land","count":1,"x":4},
+    {"at":359,"enemy":"fire_plane","pattern":"line","count":3,"width":11,"x":0},
+    {"at":362,"enemy":"leaf_drone","pattern":"pair","count":4,"x":-3,"width":10,"tier":"nightmare"},
+    {"at":368,"enemy":"leaf_drone","pattern":"pair","count":5,"width":10,"x":-3},
+    {"at":386,"enemy":"turbine_house","pattern":"land","count":1,"x":-4},
+    {"at":391,"enemy":"logging_truck","pattern":"land","count":1,"x":4,"tier":"hard"},
+    {"at":394,"enemy":"leaf_drone","pattern":"line","count":4,"width":10,"x":-3},
+    {"at":412,"enemy":"tunnel_gun","pattern":"land","count":1,"x":-4},
+    {"at":422,"enemy":"cable_cabin","pattern":"pair","count":2,"width":10,"x":-3,"entry":"arc"},
+    {"at":426,"enemy":"excavator","pattern":"land","count":1,"x":4},
+    {"at":431,"enemy":"turbine_house","pattern":"land","count":1,"x":4},
+    {"at":442,"enemy":"leaf_drone","pattern":"line","count":4,"width":10,"x":3},
+    {"at":448,"enemy":"fire_plane","pattern":"stagger","count":2,"x":0,"entry":"arc"},
+    {"at":462,"enemy":"leaf_drone","pattern":"stagger","count":4,"x":0,"width":10,"entry":"arc"},
+    {"at":466,"enemy":"logging_truck","pattern":"land","count":1,"x":-4,"tier":"nightmare"},
+    {"at":471,"enemy":"tunnel_gun","pattern":"land","count":1,"x":-4},
+    {"at":481,"enemy":"leaf_drone","pattern":"v","count":4,"width":9,"x":-2},
+    {"at":482,"enemy":"leaf_drone","pattern":"pair","count":4,"width":10,"x":3,"tier":"hard"},
+    {"at":492,"enemy":"excavator","pattern":"land","count":1,"x":0},
+    {"at":502,"enemy":"leaf_drone","pattern":"stagger","count":4,"width":10,"x":-5,"entry":"arc"},
+    {"at":506,"enemy":"turbine_house","pattern":"land","count":1,"x":-4},
+    {"at":511,"enemy":"logging_truck","pattern":"land","count":1,"x":4},
+    {"at":522,"enemy":"fire_plane","pattern":"stagger","count":2,"x":5,"entry":"arc"},
+    {"at":532,"enemy":"tunnel_gun","pattern":"land","count":1,"x":-4,"tier":"hard"},
+    {"at":532,"enemy":"fire_plane","pattern":"line","count":3,"width":11,"x":0},
+    {"at":542,"enemy":"leaf_drone","pattern":"pair","count":4,"x":3,"width":10},
+    {"at":546,"enemy":"excavator","pattern":"land","count":1,"x":-4,"tier":"nightmare"},
+    {"at":551,"enemy":"turbine_house","pattern":"land","count":1,"x":4},
+    {"at":562,"enemy":"cable_cabin","pattern":"line","count":2,"width":10,"x":-3},
+    {"at":566,"enemy":"fire_plane","pattern":"line","count":3,"x":5},
+    {"at":572,"enemy":"logging_truck","pattern":"land","count":1,"x":0,"tier":"hard"},
+    {"at":586,"enemy":"tunnel_gun","pattern":"land","count":1,"x":0},
+    {"at":591,"enemy":"excavator","pattern":"land","count":1,"x":-4},
+    {"at":603,"enemy":"leaf_drone","pattern":"stagger","count":5,"width":10,"x":0},
+    {"at":614,"enemy":"fire_plane","pattern":"line","count":3,"width":11,"x":0},
+    {"at":622,"enemy":"leaf_drone","pattern":"line","count":4,"x":5,"width":10,"tier":"hard"},
+    {"at":626,"enemy":"turbine_house","pattern":"land","count":1,"x":-4},
+    {"at":631,"enemy":"logging_truck","pattern":"land","count":1,"x":4},
+    {"at":640,"enemy":"fire_plane","pattern":"pair","count":2,"x":0,"entry":"arc"},
+    {"at":642,"enemy":"fire_plane","pattern":"stagger","count":2,"x":5,"tier":"nightmare"},
+    {"at":649,"enemy":"leaf_drone","pattern":"pair","count":4,"x":5,"drop":"heal","width":10},
+    {"at":666,"enemy":"tunnel_gun","pattern":"land","count":1,"x":-4},
+    {"at":671,"enemy":"excavator","pattern":"land","count":1,"x":0,"tier":"hard"},
+    {"at":682,"enemy":"cable_cabin","pattern":"line","count":2,"width":10,"x":-3,"entry":"arc"},
+    {"at":685,"enemy":"leaf_drone","pattern":"stagger","count":4,"width":10,"x":3},
+    {"at":692,"enemy":"turbine_house","pattern":"land","count":1,"x":0},
+    {"at":706,"enemy":"logging_truck","pattern":"land","count":1,"x":0,"tier":"hard"},
+    {"at":708,"enemy":"fire_plane","pattern":"stagger","count":2,"x":5,"entry":"arc"},
+    {"at":711,"enemy":"tunnel_gun","pattern":"land","count":1,"x":4,"tier":"hard"},
+    {"at":722,"enemy":"fire_plane","pattern":"pair","count":2,"x":-5,"entry":"arc","tier":"hard"},
+    {"at":725,"enemy":"logging_truck","pattern":"land","count":1,"x":4},
+    {"at":733,"enemy":"tunnel_gun","pattern":"land","count":2,"x":3},
+    {"at":742,"enemy":"leaf_drone","pattern":"line","count":4,"x":-5,"width":10},
+    {"at":746,"enemy":"excavator","pattern":"land","count":1,"x":4,"tier":"nightmare"},
+    {"at":751,"enemy":"turbine_house","pattern":"land","count":1,"x":0},
+    {"at":763,"enemy":"leaf_drone","pattern":"v","count":4,"width":9,"x":-4},
+    {"at":770,"enemy":"leaf_drone","pattern":"pair","count":4,"x":5,"width":10,"entry":"arc"},
+    {"at":772,"enemy":"logging_truck","pattern":"land","count":1,"x":4,"tier":"hard"},
+    {"at":786,"enemy":"tunnel_gun","pattern":"land","count":1,"x":-4},
+    {"at":791,"enemy":"excavator","pattern":"land","count":1,"x":0},
+    {"at":802,"enemy":"fire_plane","pattern":"line","count":2,"x":-5},
+    {"at":812,"enemy":"turbine_house","pattern":"land","count":1,"x":-4},
+    {"at":822,"enemy":"leaf_drone","pattern":"stagger","count":4,"x":-5,"width":10,"entry":"arc","tier":"hard"},
+    {"at":826,"enemy":"logging_truck","pattern":"land","count":1,"x":4},
+    {"at":831,"enemy":"tunnel_gun","pattern":"land","count":1,"x":4,"tier":"nightmare"},
+    {"at":842,"enemy":"fire_plane","pattern":"pair","count":3,"x":-5},
+    {"at":852,"enemy":"excavator","pattern":"land","count":1,"x":4,"tier":"hard"},
+    {"at":862,"enemy":"leaf_drone","pattern":"snake","count":4,"width":10,"x":5},
+    {"at":866,"enemy":"turbine_house","pattern":"land","count":1,"x":4},
+    {"at":871,"enemy":"logging_truck","pattern":"land","count":1,"x":4},
+    {"at":882,"enemy":"leaf_drone","pattern":"stagger","count":4,"x":-5,"width":10},
+    {"at":902,"enemy":"leaf_drone","pattern":"stagger","count":4,"width":10,"x":3},
+    {"at":906,"enemy":"tunnel_gun","pattern":"land","count":1,"x":-4,"tier":"hard"},
+    {"at":911,"enemy":"excavator","pattern":"land","count":1,"x":0},
+    {"at":922,"enemy":"fire_plane","pattern":"line","count":2,"x":5,"entry":"arc","tier":"nightmare"},
+    {"at":929,"enemy":"leaf_drone","pattern":"stagger","count":4,"x":-3,"width":10,"entry":"arc"},
+    {"at":946,"enemy":"turbine_house","pattern":"land","count":1,"x":0},
+    {"at":951,"enemy":"logging_truck","pattern":"land","count":1,"x":4,"tier":"hard"},
+    {"at":955,"enemy":"fire_plane","pattern":"pair","count":2,"x":0,"entry":"arc"},
+    {"at":965,"enemy":"excavator","pattern":"land","count":1,"x":-4},
+    {"at":982,"enemy":"leaf_drone","pattern":"line","count":4,"x":5,"width":10},
+    {"at":986,"enemy":"tunnel_gun","pattern":"land","count":1,"x":0},
+    {"at":991,"enemy":"excavator","pattern":"land","count":1,"x":0},
+    {"at":995,"enemy":"fire_plane","pattern":"pair","count":2,"x":-3},
+    {"at":1002,"enemy":"leaf_drone","pattern":"stagger","count":5,"width":10,"x":-3,"tier":"hard"},
+    {"at":1012,"enemy":"turbine_house","pattern":"land","count":1,"x":0},
+    {"at":1021,"enemy":"leaf_drone","pattern":"v","count":4,"width":9,"x":0},
+    {"at":1026,"enemy":"logging_truck","pattern":"land","count":1,"x":4,"tier":"nightmare"},
+    {"at":1031,"enemy":"tunnel_gun","pattern":"land","count":1,"x":0},
+    {"at":1042,"enemy":"leaf_drone","pattern":"line","count":5,"width":10,"x":-5,"tier":"hard"},
+    {"at":1042,"enemy":"excavator","pattern":"land","count":2,"x":2},
+    {"at":1052,"enemy":"excavator","pattern":"land","count":1,"x":-4},
+    {"at":1058,"enemy":"fire_plane","pattern":"pair","count":2,"x":-5},
+    {"at":1077,"enemy":"tunnel_gun","pattern":"land","count":1,"x":0},
+    {"at":1086,"enemy":"tunnel_gun","pattern":"land","count":2,"x":-3},
+    {"at":1096,"enemy":"leaf_drone","pattern":"pair","count":2,"width":10,"x":-5},
+    {"at":1109,"enemy":"leaf_drone","pattern":"snake","count":5,"width":10,"x":-3,"entry":"arc"},
+    {"at":1137,"enemy":"leaf_drone","pattern":"pair","count":3,"width":10,"x":-5},
+    {"at":1156,"enemy":"tunnel_borer","pattern":"line","count":1,"x":0}
+  ]
+}

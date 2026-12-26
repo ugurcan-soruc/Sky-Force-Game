@@ -1,0 +1,144 @@
+{
+  "map": "3-8",
+  "briefing": [
+    {
+      "text": "*Gece yarısı, uzaktan bozkırın ortasında sarı şimşekler gibi ark ışıkları çakıyor. Kontrol haritadaki büyük düğüm noktasını gösteriyor.*"
+    },
+    {
+      "who": "kontrol",
+      "text": "Bozkırdaki bütün yüksek gerilim hatları bu trafo merkezinde birleşiyor komutanım. İçerideki Trafo Kalesi yıkılırsa ovanın enerji ağı çökecek."
+    },
+    {
+      "who": "ece",
+      "text": "Merkezde çok sayıda trafo var; her birini yıktığınızda etrafındaki direkler birkaç saniye susuyor. Bu fırsatı kullanın."
+    }
+  ],
+  "radio": [
+    {
+      "on": "mapStart",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Karanlık ovadan Trafo Merkezi'ne yaklaşıyoruz komutanım. Bütün hatlar parlıyor."
+        },
+        {
+          "who": "koca",
+          "text": "Hazırız komutanım! Gecenin ortasında ışık şovu başlıyor!"
+        }
+      ]
+    },
+    {
+      "on": "section:Hat Kavşağı",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Hat kavşağına girdik komutanım. Direkler sıklaştı, önce trafoları vurun ki hat sussun."
+        }
+      ]
+    },
+    {
+      "on": "section:Dış Trafolar",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Dış trafo sıraları önümüzde komutanım. Görev gereği bütün trafoları ve direkleri temizliyoruz."
+        }
+      ]
+    },
+    {
+      "on": "section:Merkezin Çiti",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Trafo Merkezi'nin beton çiti ve hangarları göründü komutanım. Uçaksavar ve topçu desteği yoğun."
+        }
+      ]
+    },
+    {
+      "on": "section:Ark Ağı",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Merkezin iç ark ağına girdik komutanım! Son direkleri temizleyin, ana kale hemen ötede."
+        }
+      ]
+    },
+    {
+      "on": "bossAppear",
+      "enemy": "substation",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Trafo Kalesi karşımızda komutanım! İki yanda yüksek ark kuleleri, ortada ana trafo çekirdeği duruyor."
+        },
+        {
+          "who": "ece",
+          "text": "Önce iki ark kulesini indirirseniz ana trafonun kalkanı açılır komutanım!"
+        }
+      ]
+    },
+    {
+      "on": "bossHalf",
+      "enemy": "substation",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Trafo Kalesi yarı hasarlı, yüksek gerilim ışınına hazırlanıyor! Merkez hizadan çekilin!"
+        }
+      ]
+    },
+    {
+      "on": "bossDown",
+      "enemy": "substation",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Trafo Kalesi çöktü komutanım! Bozkırın bütün hatları bir anda karardı!"
+        }
+      ]
+    },
+    {
+      "on": "mapClear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Trafo Merkezi tamamen sustu komutanım... Bekleyin! Karanlıkta yüksekten tek bir ikiz motor sesi geçiyor!"
+        }
+      ]
+    },
+    {
+      "on": "lowHp",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Komutanım gerilim çok sert vurdu, onarım noktasına çekilin!"
+        }
+      ]
+    }
+  ],
+  "win": [
+    {
+      "who": "usta",
+      "text": "*demliği Çaylak'ın eline bırakıyor* Bu gece çayı sen demle çaylak. Yarın işimiz zor."
+    }
+  ],
+  "lose": [
+    {
+      "who": "kontrol",
+      "text": "Trafo Kalesi hâlâ devrede komutanım. Gövdeyi toplayıp bir kez daha girelim."
+    },
+    {
+      "who": "usta",
+      "text": "Önce dış trafoları indirin çocuklar, yükünüz yarıya iner."
+    }
+  ],
+  "interlude": {
+    "title": "Çaylak'ın çayı",
+    "paragraphs": [
+      "Çaylak demliği ilk kez kendi başına koydu. Suyu biraz fazla kaçırdı ama kimse sesini çıkarmadı. Usta bardağından bir yudum alıp başını salladı.",
+      "\"Fena olmamış çaylak,\" dedi. Sonra cebinden solmuş, kenarları yıpranmış küçük bir kumaş arma çıkardı: mavi zemin üstünde kanatları açık bir kırlangıç. Armayı masanın ortasına koydu.",
+      "\"Yarın o uçağın karşısına çıkacağız,\" dedi. \"Kimse tereddüt etmesin. İçinde pilot yok artık.\""
+    ]
+  }
+}

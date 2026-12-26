@@ -1,0 +1,141 @@
+{
+  "map": "3-7",
+  "briefing": [
+    {
+      "text": "*Kum rüzgârı hangarın saclarını dövüyor. Kontrol tozlu haritada eski taş hanın yerini işaretliyor.*"
+    },
+    {
+      "who": "kontrol",
+      "text": "Kum fırtınasında bir sivil konvoy eski kervansaraya sığınmış komutanım. İki ağır yük helikopteri fırtınanın arkasından hanı kuşatıyor; yolu açıp ikisini de indirmeliyiz."
+    },
+    {
+      "who": "koca",
+      "text": "Toz duman vız gelir komutanım! Kervansarayın kapısını açıp insanları çıkaralım!"
+    }
+  ],
+  "radio": [
+    {
+      "on": "mapStart",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Kervan yoluna girdik komutanım. Toz bulutu yükseliyor, görüş kısa ama radar açık."
+        },
+        {
+          "who": "koca",
+          "text": "Hazırız komutanım! Fırtınanın içinden yarıp geçelim!"
+        }
+      ]
+    },
+    {
+      "on": "section:Fırtına",
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Rüzgâr çok sertleşti komutanım! İlaçlama uçakları toz bulutunun içinden çıkıyor!"
+        }
+      ]
+    },
+    {
+      "on": "section:Kervansaray",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Taş kervansaray altımızda komutanım. Çevredeki zırhlıları ve topçuları temizleyin, kapıdaki konvoy güvende olsun."
+        }
+      ]
+    },
+    {
+      "on": "section:Çeşme",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Yol üstündeki direk ve trafolar hattı besliyor; trafoyu yıkarsanız çevre direkler susar."
+        }
+      ]
+    },
+    {
+      "on": "section:Sultanhanı",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Sultanhanı düzlüğüne çıktık komutanım. İleride iki büyük rotor sesi aynı anda geliyor."
+        }
+      ]
+    },
+    {
+      "on": "bossAppear",
+      "enemy": "heavy_lifter",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "İki ağır yük helikopteri birden karşımızda komutanım! Biri çekilirken öteki salvo açıyor."
+        }
+      ]
+    },
+    {
+      "on": "bossHalf",
+      "enemy": "heavy_lifter",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Helikopterlerden biri ağır hasarlı, irtifa kaybediyor!"
+        }
+      ]
+    },
+    {
+      "on": "bossDown",
+      "enemy": "heavy_lifter",
+      "nth": 2,
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "İki yük helikopteri de düştü komutanım! Fırtına biraz dinmeye başladı."
+        }
+      ]
+    },
+    {
+      "on": "mapClear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Kervan yolu tamamen açıldı komutanım. Konvoy güvenli bölgeye hareket etti. Sıradaki hedef: Trafo Merkezi."
+        }
+      ]
+    },
+    {
+      "on": "lowHp",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Komutanım gövde sarsıldı, onarım noktasına kadar dayanın!"
+        }
+      ]
+    }
+  ],
+  "win": [
+    {
+      "who": "koca",
+      "text": "Gece baskınına hazırız komutanım, biraz soluklanalım yeter."
+    }
+  ],
+  "lose": [
+    {
+      "who": "kontrol",
+      "text": "İkiz helikopterler hâlâ kervansaray üstünde komutanım. Gövdeyi toplayıp yeniden çıkalım."
+    },
+    {
+      "who": "usta",
+      "text": "İkisinin ortasında kalmayın çocuklar. Kenardan birini ayırıp indirin."
+    }
+  ],
+  "interlude": {
+    "title": "Karanlık kokpit",
+    "paragraphs": [
+      "Gece geç saatte hangarın arkasındaki eski eğitim uçağının kokpitinde zayıf bir el feneri yandı. Çaylak elinde iki bardak çayla yaklaştı; Usta kokpitin içine oturmuş, camdan karanlık ovaya bakıyordu.",
+      "Gösterge panelindeki rakamlar fener ışığında bulanık görünüyordu. Usta eliyle eski gaz koluna dokundu, sonra başını eğip feneri kapattı. \"Rakamlar birbirine giriyor çaylak,\" dedi alçak sesle. \"Bir zamanlar gözüm kapalı okurdum.\"",
+      "Çaylak bir şey demedi, kanadın üstüne çıkıp yanına oturdu. İkisi birlikte rüzgârın dinmesini bekledi."
+    ]
+  }
+}

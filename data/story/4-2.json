@@ -1,0 +1,175 @@
+{
+  "map": "4-2",
+  "briefing": [
+    {
+      "text": "*Sabahın erken saati. Hangar olarak kullanılan sundurmanın önünde kamyonların motorları ısınıyor. Kontrol notlarını okuyor; gözlerinin altı mor.*"
+    },
+    {
+      "who": "kontrol",
+      "text": "Gökpençe filosunun değerli askerleri. Zonguldak'taki termik santral tam güçle çalışıyor; içeride tek bir işçi yok. Santral sahası Öz'ün üssü olmuş. Görev gereği sahadaki türbin binalarının hepsini yıkacağız. *bir an duruyor, sayfaya bakıyor* Santral sahası Öz'ün üssü olmuş. Görev gereği..."
+    },
+    {
+      "who": "koca",
+      "text": "*araya giriyor, sesi her zamankinden yumuşak* Türbin binaları, tamam kontrol, anladık! Hepsini yıkıyoruz!"
+    }
+  ],
+  "radio": [
+    {
+      "on": "mapStart",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Zonguldak kıyısındayız komutanım. Denizden gelen bir gemi yok; bütün hareket karada, ocaklardan santrale."
+        },
+        {
+          "who": "koca",
+          "text": "Denizi görünce içim açıldı komutanım! Haydi, sahaya!"
+        }
+      ]
+    },
+    {
+      "on": "section:Ocak Ağızları",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Maden ocaklarının ağızları altımızda komutanım. Vagonlar kendi kendine iniyor, kendi kendine çıkıyor."
+        }
+      ]
+    },
+    {
+      "on": "firstSight:fire_plane",
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Komutanım, sarı amfibi uçaklar! Yangın uçağı bunlar, karnında su taşıyan! Ama ortada yangın yok ki?!"
+        }
+      ]
+    },
+    {
+      "on": "section:Kömür Bandı",
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Bant durmadan dönüyor komutanım! Üstündeki kömür bitmiyor, Öz yetiştirdikçe yetiştiriyor!"
+        }
+      ]
+    },
+    {
+      "on": "section:Santral Sahası",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Santral sahasının çitindeyiz komutanım. Burası Öz'ün üssü; türbin binaları çitin içinde, savunma yoğun."
+        },
+        {
+          "who": "ece",
+          "text": "Parça ısınıyor... Hattın yanından geçerken titremeye başladı. Komutanım, biraz daha yakından, lütfen."
+        }
+      ]
+    },
+    {
+      "on": "firstSight:turbine_house",
+      "lines": [
+        {
+          "who": "ece",
+          "text": "Türbin binaları bunlar. Elektriği burada üretiyorlar; Öz de en çok burada beslenir. Biri yıkıldıkça parçanın titremesi biraz azalmalı."
+        }
+      ]
+    },
+    {
+      "on": "section:Kül Tepeleri",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Kül tepelerinin üstündeyiz komutanım. Sensörler tepelerin arkasında büyük bir gövde gösteriyor, çok büyük."
+        }
+      ]
+    },
+    {
+      "on": "bossAppear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Su Bombacısı karşımızda komutanım! Dört motorlu dev bir yangın uçağı; geçerken arkasına geniş su perdesi bırakıyor, dönüşte kanat altından ateş açıyor!"
+        },
+        {
+          "who": "koca",
+          "text": "Bu da kocaman bir küvet! Motorlarından başlayalım komutanım!"
+        }
+      ]
+    },
+    {
+      "on": "bossHalf",
+      "lines": [
+        {
+          "who": "ece",
+          "text": "İki motorunu kaybetti; şimdi daha alçaktan, daha sık geçiyor. Su tankı açıkta."
+        }
+      ]
+    },
+    {
+      "on": "bossDown",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Su Bombacısı düştü komutanım. Kül tepelerinin arasına indi; tankındaki su tepeleri çamura çevirdi."
+        }
+      ]
+    },
+    {
+      "on": "mapClear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Santral sahası temiz komutanım. Türbinler durdu. Fuu..."
+        }
+      ]
+    },
+    {
+      "on": "lowHp",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Komutanım su ve kül, ikisi bir arada gövdeyi yoruyor! Sahanın kenarına çekilin, bir nefes!"
+        }
+      ]
+    },
+    {
+      "on": "chainHigh",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Zincir kömür bandı gibi dönüyor komutanım! Durmasın!"
+        }
+      ]
+    },
+    {
+      "on": "ozMilestone",
+      "optional": true,
+      "lines": [
+        {
+          "who": "ece",
+          "text": "Kristaller yine büyük. Bu bölgede Öz'ün aldığı enerji her şeyi büyütüyor."
+        }
+      ]
+    }
+  ],
+  "win": [
+    {
+      "who": "ece",
+      "text": "Öz enerji içiyor komutanım. Kıyıda gemileri, adalarda denizaltıları onarırken bunu hiç bu kadar açık görmedik. Burada onarmak için çok güç lazım ona, ve bu gücü barajlardan çekiyor."
+    }
+  ],
+  "lose": [
+    {
+      "who": "kontrol",
+      "text": "Su Bombacısı santrali hâlâ koruyor komutanım. Önce motorlarını düşürelim; motorsuz kalınca alçalıp yavaşlıyor."
+    },
+    {
+      "who": "usta",
+      "text": "Kül gözünüzü kör etmesin çocuklar. Silin, bir daha çıkın."
+    }
+  ]
+}

@@ -1,0 +1,248 @@
+{
+  "id": "3-1",
+  "chapter": 3,
+  "name": "Hat Boyu",
+  "biome": "steppe",
+  "length": 940,
+  "seed": 1301,
+  "tuning": {
+    "hp": 1.49,
+    "bossHp": 2.12,
+    "unitHp": 1.83
+  },
+  "theme": {
+    "sky": "morning",
+    "coast": {
+      "offset": -400,
+      "amp": 0.4,
+      "freq": 1,
+      "phase": 2000
+    },
+    "decor": {
+      "village": 0.35,
+      "trees": 0.25,
+      "rocks": 1.1,
+      "piers": 0
+    },
+    "groundGrade": [
+      0.88,
+      0.76,
+      0.81,
+      1
+    ]
+  },
+  "terrain": {
+    "flora": "steppe",
+    "coast": [
+      {
+        "at": 0,
+        "shift": -0.4
+      },
+      {
+        "at": 134,
+        "shift": 0
+      },
+      {
+        "at": 268,
+        "shift": 0.4
+      },
+      {
+        "at": 402,
+        "shift": -0.4
+      },
+      {
+        "at": 536,
+        "shift": 0,
+        "town": 0.65
+      },
+      {
+        "at": 670,
+        "shift": 0.4
+      },
+      {
+        "at": 804,
+        "shift": -0.4
+      },
+      {
+        "at": 1020,
+        "shift": 0
+      }
+    ],
+    "features": [
+      {
+        "kind": "rail",
+        "at": 0,
+        "l": 940,
+        "x": 6.5,
+        "w": 2.6,
+        "amp": 2,
+        "ph": 0.5
+      },
+      {
+        "kind": "field",
+        "at": 470,
+        "l": 80,
+        "x": -7,
+        "w": 8
+      }
+    ]
+  },
+  "sections": [
+    {
+      "at": 0,
+      "name": "Ankara Çıkışı",
+      "hint": "bozkır hattına giriyoruz"
+    },
+    {
+      "at": 150,
+      "name": "Hat Koridoru",
+      "hint": "hat direklerini yık"
+    },
+    {
+      "at": 320,
+      "name": "Direk Ormanı",
+      "hint": "direkleri tek tek temizle"
+    },
+    {
+      "at": 490,
+      "name": "Köy Yolu",
+      "hint": "zırhlı kolu durdur"
+    },
+    {
+      "at": 650,
+      "name": "Trafo",
+      "hint": "trafoyu yık, direkleri sustur"
+    },
+    {
+      "at": 780,
+      "name": "Onarım",
+      "hint": "canını tazele"
+    },
+    {
+      "at": 842,
+      "name": "Yük Helikopteri",
+      "hint": "önce makarayı, sonra rotorları indir"
+    }
+  ],
+  "zones": [
+    {
+      "at": 414,
+      "type": "repair"
+    },
+    {
+      "at": 791,
+      "type": "repair"
+    }
+  ],
+  "missions": [
+    {
+      "type": "killPct",
+      "value": 1
+    },
+    {
+      "type": "noDamage"
+    },
+    {
+      "type": "destroyAll",
+      "enemy": "pylon"
+    },
+    {
+      "type": "structuresPct",
+      "value": 0.7
+    }
+  ],
+  "spawns": [
+    {"at":11,"enemy":"spark_drone","pattern":"pair","count":4,"x":0,"entry":"arc","width":10},
+    {"at":14,"enemy":"spark_drone","pattern":"line","count":5,"x":0,"width":10,"tier":"hard"},
+    {"at":18,"enemy":"old_fighter","pattern":"line","count":2,"x":-3,"entry":"arc","tier":"nightmare"},
+    {"at":28,"enemy":"spark_drone","pattern":"snake","count":3,"x":3,"width":10,"drop":"weapon"},
+    {"at":38,"enemy":"spark_drone","pattern":"v","count":4,"width":9,"x":0},
+    {"at":49,"enemy":"spark_drone","pattern":"snake","count":2,"x":3,"width":10},
+    {"at":59,"enemy":"spark_drone","pattern":"snake","count":4,"x":2},
+    {"at":70,"enemy":"spark_drone","pattern":"stagger","count":4,"x":4,"width":10},
+    {"at":90,"enemy":"old_fighter","pattern":"stagger","count":2,"x":-3,"entry":"arc"},
+    {"at":109,"enemy":"spark_drone","pattern":"line","count":5,"x":-4,"width":10},
+    {"at":130,"enemy":"spark_drone","pattern":"v","count":4,"x":3,"width":10},
+    {"at":142,"enemy":"old_fighter","pattern":"line","count":3,"width":11,"x":0},
+    {"at":154,"enemy":"spark_drone","pattern":"pair","count":4,"x":5,"width":10},
+    {"at":177,"enemy":"old_fighter","pattern":"pair","count":3,"x":0,"entry":"arc"},
+    {"at":198,"enemy":"spark_drone","pattern":"line","count":4,"x":-5,"entry":"arc","width":10},
+    {"at":212,"enemy":"transformer","pattern":"land","count":1,"x":-4},
+    {"at":215,"enemy":"spark_drone","pattern":"stagger","count":4,"x":4,"width":10,"tier":"hard"},
+    {"at":216,"enemy":"pylon","pattern":"land","count":1,"x":0},
+    {"at":225,"enemy":"old_fighter","pattern":"line","count":3,"width":11,"x":0},
+    {"at":234,"enemy":"old_fighter","pattern":"pair","count":2,"x":0,"entry":"arc"},
+    {"at":238,"enemy":"apc","pattern":"land","count":1,"x":-4},
+    {"at":254,"enemy":"spark_drone","pattern":"pair","count":5,"x":4,"width":10,"entry":"arc"},
+    {"at":258,"enemy":"pylon","pattern":"land","count":1,"x":4},
+    {"at":261,"enemy":"spark_drone","pattern":"stagger","count":4,"x":-4,"width":10,"tier":"hard"},
+    {"at":278,"enemy":"old_fighter","pattern":"pair","count":2,"x":-3,"entry":"arc"},
+    {"at":286,"enemy":"apc","pattern":"land","count":1,"x":4},
+    {"at":289,"enemy":"spark_drone","pattern":"v","count":4,"x":3,"width":10},
+    {"at":306,"enemy":"spark_drone","pattern":"snake","count":5,"x":3,"width":10},
+    {"at":310,"enemy":"transformer","pattern":"land","count":1,"x":-4},
+    {"at":314,"enemy":"pylon","pattern":"land","count":1,"x":0},
+    {"at":325,"enemy":"spark_drone","pattern":"pair","count":4,"x":-5,"entry":"arc","width":10,"tier":"hard"},
+    {"at":329,"enemy":"apc","pattern":"land","count":1,"x":0},
+    {"at":332,"enemy":"spark_drone","pattern":"stagger","count":4,"x":5,"width":10},
+    {"at":350,"enemy":"spark_drone","pattern":"line","count":5,"x":5,"width":10,"tier":"hard"},
+    {"at":354,"enemy":"pylon","pattern":"land","count":1,"x":4},
+    {"at":357,"enemy":"old_fighter","pattern":"pair","count":2,"x":-5},
+    {"at":366,"enemy":"apc","pattern":"land","count":2,"x":4},
+    {"at":372,"enemy":"spark_drone","pattern":"line","count":4,"x":0,"entry":"arc","width":10,"tier":"hard"},
+    {"at":376,"enemy":"apc","pattern":"land","count":1,"x":-4},
+    {"at":394,"enemy":"spark_drone","pattern":"pair","count":5,"x":-4,"width":10},
+    {"at":402,"enemy":"transformer","pattern":"land","count":1,"x":-4},
+    {"at":405,"enemy":"old_fighter","pattern":"pair","count":2,"x":4,"tier":"hard"},
+    {"at":406,"enemy":"pylon","pattern":"land","count":1,"x":0},
+    {"at":418,"enemy":"spark_drone","pattern":"line","count":4,"x":0,"entry":"arc","width":10},
+    {"at":425,"enemy":"spark_drone","pattern":"v","count":4,"x":0,"width":10,"tier":"hard"},
+    {"at":432,"enemy":"spark_drone","pattern":"line","count":5,"x":3,"width":10},
+    {"at":446,"enemy":"spark_drone","pattern":"snake","count":5,"x":4,"width":10,"entry":"arc"},
+    {"at":450,"enemy":"pylon","pattern":"land","count":1,"x":4},
+    {"at":470,"enemy":"old_fighter","pattern":"line","count":2,"x":-3,"entry":"arc"},
+    {"at":474,"enemy":"apc","pattern":"land","count":1,"x":0},
+    {"at":477,"enemy":"spark_drone","pattern":"stagger","count":4,"x":3,"width":10},
+    {"at":493,"enemy":"transformer","pattern":"land","count":1,"x":-4},
+    {"at":496,"enemy":"spark_drone","pattern":"line","count":4,"x":-3,"width":10,"tier":"nightmare"},
+    {"at":497,"enemy":"pylon","pattern":"land","count":1,"x":0},
+    {"at":514,"enemy":"old_fighter","pattern":"stagger","count":3,"x":-5,"entry":"arc"},
+    {"at":518,"enemy":"apc","pattern":"land","count":1,"x":-4},
+    {"at":536,"enemy":"spark_drone","pattern":"pair","count":5,"x":5,"width":10,"drop":"heal"},
+    {"at":540,"enemy":"pylon","pattern":"land","count":1,"x":4},
+    {"at":543,"enemy":"spark_drone","pattern":"line","count":4,"x":-5,"width":10,"tier":"hard"},
+    {"at":558,"enemy":"old_fighter","pattern":"v","count":2,"x":0,"entry":"arc"},
+    {"at":566,"enemy":"apc","pattern":"land","count":1,"x":4},
+    {"at":569,"enemy":"spark_drone","pattern":"v","count":4,"x":0,"width":10,"tier":"hard"},
+    {"at":582,"enemy":"spark_drone","pattern":"snake","count":5,"x":-4,"width":10},
+    {"at":586,"enemy":"transformer","pattern":"land","count":1,"x":-4},
+    {"at":590,"enemy":"pylon","pattern":"land","count":1,"x":0},
+    {"at":610,"enemy":"spark_drone","pattern":"stagger","count":4,"x":0,"entry":"arc","width":10},
+    {"at":614,"enemy":"apc","pattern":"land","count":1,"x":0},
+    {"at":617,"enemy":"spark_drone","pattern":"stagger","count":4,"x":0,"width":10,"entry":"arc","tier":"hard"},
+    {"at":634,"enemy":"spark_drone","pattern":"line","count":5,"x":4,"width":10},
+    {"at":638,"enemy":"pylon","pattern":"land","count":1,"x":4},
+    {"at":641,"enemy":"old_fighter","pattern":"stagger","count":2,"x":-4,"tier":"hard"},
+    {"at":653,"enemy":"spark_drone","pattern":"pair","count":4,"x":-3,"entry":"arc","width":10,"tier":"nightmare"},
+    {"at":657,"enemy":"apc","pattern":"land","count":1,"x":-4},
+    {"at":675,"enemy":"spark_drone","pattern":"pair","count":5,"x":3,"width":10},
+    {"at":682,"enemy":"transformer","pattern":"land","count":1,"x":-4},
+    {"at":685,"enemy":"old_fighter","pattern":"stagger","count":2,"x":-3},
+    {"at":686,"enemy":"pylon","pattern":"land","count":1,"x":0},
+    {"at":704,"enemy":"apc","pattern":"land","count":1,"x":4},
+    {"at":707,"enemy":"spark_drone","pattern":"v","count":4,"x":5,"width":10,"tier":"hard"},
+    {"at":710,"enemy":"spark_drone","pattern":"pair","count":4,"x":-5,"entry":"arc","width":10},
+    {"at":720,"enemy":"apc","pattern":"land","count":2,"x":-4},
+    {"at":730,"enemy":"pylon","pattern":"land","count":1,"x":4},
+    {"at":747,"enemy":"spark_drone","pattern":"snake","count":5,"x":5,"width":10},
+    {"at":750,"enemy":"apc","pattern":"land","count":1,"x":0},
+    {"at":753,"enemy":"spark_drone","pattern":"stagger","count":4,"x":0,"width":10,"tier":"hard"},
+    {"at":775,"enemy":"spark_drone","pattern":"snake","count":5,"x":-4,"width":10},
+    {"at":778,"enemy":"transformer","pattern":"land","count":1,"x":-4},
+    {"at":781,"enemy":"spark_drone","pattern":"pair","count":4,"x":4,"width":10,"tier":"hard"},
+    {"at":782,"enemy":"pylon","pattern":"land","count":1,"x":0},
+    {"at":805,"enemy":"old_fighter","pattern":"line","count":2,"x":0,"entry":"arc"},
+    {"at":827,"enemy":"old_fighter","pattern":"pair","count":3,"x":0,"entry":"arc"},
+    {"at":846,"enemy":"heavy_lifter","pattern":"line","count":1,"x":0}
+  ]
+}

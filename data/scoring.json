@@ -1,9 +1,7 @@
 {
-  "chainWindow": 2,
-  "chainPerStep": 8,
+  "chainWindow": 2.5,
   "maxMultiplier": 4,
   "mapClearBonus": 3000,
   "noDamageBonus": 2000,
-  "medalBonus": 2000,
-  "rescueBonus": 500
+  "medalBonus": 2000
 }

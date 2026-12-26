@@ -8,10 +8,7 @@ Sonraya bırakılan fikirler ve hatırlatmalar. Bir madde yapılınca `[x]` işa
   _Not: 2026-12-02._
 - [ ] **Görsel yön: "3B görünümlü 2B" zemin (Sky Force tarzı).** Zemin ve üstündeki her şey (ağaç, bina, kaya) pişirilir; uçaklar, düşmanlar, patlamalar ve deniz gerçek 3B kalır. Altyapı hazır (aşağıda "Arazi pişirme"). Sırada: daha detaylı hazır modeller, zemin dokuları, düşman/bina parçalanma efektleri.
   _Not: 2026-12-02._
-- [ ] **Öz ve pilot seviyesi kazanılmıyor (M3):** Hangar'da açma çalışıyor ama ekonomi yok; şimdilik yalnızca geliştirici modunda kilitli uçaklarla uçulabilir.
-  _Not: 2026-12-03._
-- [ ] **`wreck_1` sadeleşmiyor:** Bütçe 15 bin üçgen, ama `simplify` hata sınırı (0,02) yüzünden yeniden üretimde 366 bin üçgen ve 16,8 MB kalıyor (eski üretim 172 bin). Yalnızca pişirmede çizildiği için oyunu yavaşlatmaz; yükleme süresini uzatır. Gerekirse hata sınırı bu model için gevşetilmeli.
-  _Not: 2026-12-03._
+- [x] **`wreck_1` sadeleşmiyor:** `manifest.json`'da modele özel `simplifyError: 1` ve bütçe 4.000 üçgen; boyut 16,8 MB → ~0,3 MB (caea38d). _2026-12-03._ (Model git'te olmadığı için bu makinede dosya boyutu yeniden ölçülmedi.)
 - [ ] **Asset seçimi (kullanıcı):** Hangi paketlerin kullanılacağına kullanıcı karar verip indirecek, `assets/raw/` altına koyacak. Pişirme sayesinde model detayı oyun hızını etkilemiyor; yalnızca deniz araçları, uçaklar ve düşmanlar hafif olmalı.
   _Not: 2026-12-02._
 - [ ] **Bulutlar:** Varsayılan yoğunluk 0,35; uçağın altında ve kenarlarda. Kullanıcı "hiç olmayabilir" dedi. Geliştirici panelindeki kaydırıcıyla denenip karar verilecek.
@@ -23,10 +20,11 @@ Sonraya bırakılan fikirler ve hatırlatmalar. Bir madde yapılınca `[x]` işa
   _Not: 2026-12-04._
 - [ ] **Gerçek hızda elle oynanmadı:** Önizleme paneli gizliyken tarayıcı saniyede ~1 kare veriyor. M0 yalnızca `__game.advance()` ile adım adım ve ekran görüntüleriyle denendi.
   - Sahne çizimi kare başına ~1 ms ölçüldü.
+  - Dikey mobil WebView bütçesinin (DPR, gölge, post-process) gerçek cihazda FPS ölçümü bu belgelerde yok.
   - Kontrol hissi (sürükleme hassasiyeti `input.ts` → `sensitivity`), kanat izi uzunluğu ve partikül zamanlaması normal tarayıcı sekmesinde denenmeli.
   _Not: 2026-12-02._
-- [ ] **Kamera ayarı:** Yükseklik 58, geri 12, yatay FOV 23 (~70° eğim). Daha "3B" his istenirse eğim azaltılabilir, ama ekranın altındaki nesneler büyür.
-  _Not: 2026-12-02._
+- [ ] **Kamera ayarı:** Dikey kamerada yükseklik 58 ve geri 12 (geliştirici paneli varsayılanı) kullanılıyor; yatay FOV artık sabit değil, `VISIBLE_WIDTH` (26) görünür kalacak şekilde hesaplanıyor (`renderer.ts` → `desiredCamera`). Geliştirici panelindeki FOV kaydırıcısı oyun kamerasında etkisiz. Daha "3B" his istenirse eğim azaltılabilir, ama ekranın altındaki nesneler büyür.
+  _Not: 2026-12-02 (güncellendi 2026-12-03)._
 - [ ] **GLB düşman modellerine Kovan damarları eklenmiyor:** Kod yalnızca yer tutuculara ekliyor. GLB gelince emissive malzemeyi isimle (ör. "vein" içeren malzeme) bulup nabız efektini bağlamak düşünülebilir.
   _Not: 2026-12-02._
 - [ ] **Babylon 9 thin instance:** Klonlanan meshler geometriyi paylaşınca örnek tamponları birbirinin üzerine yazıyor. Her klonda `makeGeometryUnique()` gerekiyor (`render/terrain.ts`, canlı deniz dekoru).
@@ -51,14 +49,14 @@ Sonraya bırakılan fikirler ve hatırlatmalar. Bir madde yapılınca `[x]` işa
 - [ ] **Parça kurulum/pişirme süresi yeniden ölçülmeli:** Taban gölgesi ve kenar şeritleri eklendi. Gizli önizleme panelinde ölçüm güvenilir değil; gerçek sekmede FPS sayacıyla bakılmalı.
   _Not: 2026-12-03._
 
-- [ ] **M2 gerçek hızda oynanmadı:** Simülasyon testlerle doğrulandı (32 test). Tarayıcıda kara hedefleri, düğmeler, tamir alanı ve kurtarma akışı görüldü; ama önizleme paneli gizli olduğundan bomba patlaması, eşlik süresi, duraklatma görev listesi ve sonuç madalya kartı normal sekmede gözle kontrol edilmeli.
+- [ ] **M2 gerçek hızda oynanmadı:** Simülasyon testlerle doğrulandı (32 test). Tarayıcıda kara hedefleri, düğmeler ve tamir alanı görüldü; ama önizleme paneli gizli olduğundan bomba patlaması, eşlik süresi, duraklatma görev listesi ve sonuç madalya kartı normal sekmede gözle kontrol edilmeli. (Sivil kurtarma akışı artık yok.)
+  _Not: 2026-12-03 (güncellendi 2026-12-05)._
+- [x] **Hücumbot yüksekten vurulamıyor:** Deniz hedefi olduğu için yalnızca alçaktan vuruluyordu. _2026-12-05: geçersiz, mekanik kaldırıldı._ (Tek irtifa var; mermiler hava/kara/deniz hepsini vurur.)
   _Not: 2026-12-03._
-- [ ] **Hücumbot yüksekten vurulamıyor:** Deniz hedefi olduğu için artık yalnızca alçaktan vuruluyor. Oyuncu bunu öğrenene kadar zorlayabilir; ilk haritada ipucu ya da öğretici gerekebilir.
-  _Not: 2026-12-03._
-- [ ] **M2 kara hedefleri ve kurtarma helikopteri yer tutucu:** `tank`, `aa_gun`, `bunker`, `radar`, `depot`, kurtarma helikopteri için GLB gerekli (prompt'lar `ASSET_PROMPTS.md` içinde).
-  _Not: 2026-12-03._
-- [ ] **Görev havuzu dengesi:** 1-1'de havuzdan `rescueAll` ve `destroyAll radar` seçildi. Diğer haritalarda havuz türleri (ör. `highOnly`, `noBomb`, `chain`) zorluğa göre dağıtılmalı.
-  _Not: 2026-12-03._
+- [ ] **M2 kara hedefleri yer tutucu:** `tank`, `aa_gun`, `bunker`, `radar`, `depot` için GLB gerekli (prompt'lar `ASSET_PROMPTS.md` içinde). Kurtarma helikopteri maddesi 2026-12-05'te kaldırıldı (sivil kurtarma mekaniği yok).
+  _Not: 2026-12-03 (güncellendi 2026-12-05)._
+- [ ] **Görev havuzu dengesi:** Havuz türleri (ör. `chain`, `destroyAll`) haritalara zorluğa göre dağıtılmalı. `rescueAll` ve `highOnly` türleri kaldırıldı (2026-12-05).
+  _Not: 2026-12-03 (güncellendi 2026-12-05)._
 
 - [ ] **1-1 elle oynanıp denge onayı:** Simülasyonda takip pilotu (kaçmadan, tamir kullanmadan) haritayı korvete kadar götürüyor. Gerçek oyuncu hissi (zorluk, evre geçişlerinin süresi) kullanıcıdan onay bekliyor.
   _Not: 2026-12-03._
@@ -69,7 +67,7 @@ Sonraya bırakılan fikirler ve hatırlatmalar. Bir madde yapılınca `[x]` işa
 - [ ] **Bölüm geçişinde arazi yeniden pişiyor:** Görev başında ve menüye dönüşte tüm parçalar aynı karede kurulur (giriş ekranı örtüyor). Takılma hissedilirse kademeli kurulmalı.
   _Not: 2026-12-03._
 
-- [ ] **Bölgede durma istismarı:** Harita dururken doğum da durur; tamirde sınırsız beklenemez (can dolunca akar), ama sivil alanının kenarında girip çıkarak harita yavaşlatılabilir. Gerekirse bölge başına toplam durma süresi sınırlanmalı.
+- [x] **Bölgede durma istismarı:** Harita dururken doğum da durur; tamirde sınırsız beklenemez (can dolunca akar). Sivil alanı kenarında girip çıkma kısmı: _2026-12-05: geçersiz, mekanik kaldırıldı._ Tamir noktası için sorun yok.
   _Not: 2026-12-03._
 
 - [ ] **Görev hedefi işareti ekranda gözle görülmedi:** Önizleme paneli gizlenince oyun duraklıyor. Sarı halka/okun boyu ve rengi (kasabadaki kalabalıkta okunurluk) normal sekmede kontrol edilmeli.
@@ -84,20 +82,63 @@ Sonraya bırakılan fikirler ve hatırlatmalar. Bir madde yapılınca `[x]` işa
   Açmak için daha iyi LOD gerekli: elle/araçla yapılmış az üçgenli ev modelleri ya da doku atlasını yeniden pişiren bir LOD aracı.
   _Not: 2026-12-03._
 
+- [ ] **Gerçek cihazda ilk ölçüm turu:** `?perf=1&bot=1` hazır (README → Cihazda ölçüm). Telefondan LAN ile (Katman A) ve NSosyal WebView'ında (Katman B) tur koşulup `.cache/perf` sonuçları buraya özetlenmeli. Önizleme panelinde FPS anlamsız (gizli panel kareyi kısıyor); render süresi 1-1 ilk 90 sn'de ort. ~2,1 ms, maks ~15 ms, ~60-69 bin üçgen, ~130 draw call (RTX 5060).
+  - Açık: oyun WebView'a paketli (dosya/başka köken) yüklenirse `/__perf` gönderimi çalışmaz ("gönderilmedi"); o durumda `?perf_url=` + CORS gerekir. Rapor yine ekrandan "Kopyala" ile alınabilir.
+  _Not: 2026-12-05._
+
 ## Plandaki sıradaki kilometre taşları
 
-- [ ] M3: Öz ekonomisi, Hangar, TB2 geliştirmeleri, denge raporu
-- [ ] M4: dünya haritası, harita 1-2, brifing (MVP sonu)
+- [x] M0–M3 tamam (iskelet, çekirdek döngü, bölgeler, Öz ekonomisi ve Hangar).
+- [ ] M4 (kısmen): Bölüm 1'in 5 haritası (1-1…1-5) oynanabilir ve sırayla açılır. Kalan: dünya haritası animasyonu, brifing, yardımcı/kamikaze dron.
+- [ ] M5: ilk boss, zorluk kademeleri, ikmal ve istihbarat bölgeleri (1-3…1-5 haritaları yapıldı).
+- [ ] M6: pilot seviyesi tamamlanması, TB3/AKINCI/KIZILELMA yetenekleri.
 
 ## Tamamlananlar
 
+- [x] **Düşman uçuş dinamiği.** _2026-12-03._
+  - `data/enemies.json`: dron hızı 4,4 → 7,5, jet 4,7 → 10,5; yer kaydırma hızı 6 olduğundan eskiden geriye kayıyorlardı. Jetlerde kavisli dalış.
+  - `render/renderer.ts`: yön ve hıza bağlı yan yatış, burun eğimi, hava akımı salınımı; jet modelinde art yakıcı alevi. Havuzdaki düşman dönüşü sıfırlanıyor, yatış yönü düzeltildi (92b02eb).
+  - Tasarım: `docs/superpowers/specs/2026-12-03-enemy-flight-dynamics-design.md`.
+
+- [x] **TB2 roket geliştirmeleri, Hangar paneli ve drop'lar.** _2026-12-03._
+  - TB2 sıralı sol-sağ roket (aralık 0,36 sn, hasar 2,2). `packages/shared/src/upgrades.ts`: atış hızı (4 sv.), roket sayısı (3 sv.), mühimmat MAM-C/MAM-L/MAM-T (2 sv.); maliyetler 500-5.000, 800-4.500, 1.500-4.000 Öz.
+  - Görev içi drop: silah, overdrive (10 sn), onarım (+30). Düşen kapsüller 3B, MAM-T alan hasarı efektli. HUD'da overdrive sayacı.
+  - Eksik: Öz kazanılmıyor (_2026-12-04: M3 ile giderildi, aşağıdaki "M3: Öz ekonomisi" maddesi_).
+
+- [x] **TB2 GLB pervanesi ve kanat altı roketler.** _2026-12-03._
+  - GLB'nin gerçek 3 kanatlı itici pervanesi ayrılıp dönüyor; roketler burun yerine kanat altından 3B çıkıyor.
+  - Vite'ta çalışma anı bağımlılık keşfi kapatıldı (Windows takılması).
+
+- [x] **TB2 Fıçı Tonosu (yetenek).** _2026-12-03._
+  - 0,65 sn, tam dokunulmazlık, 3,5 birim içindeki düşman mermilerini savurur, bekleme 6 sn (`constants.ts`). Yalnızca TB2.
+  - Tetikleme: çift dokunuş, Space, HUD butonu (`input.ts`, `Hud.tsx`). 360° yatış animasyonu ve efektler `renderer.ts`/`fx.ts`.
+  - Görev sonunda sayaç sıfırlanıyor; Son Filo / Kovan İstilası yazıları kaldırıldı.
+
+- [x] **Yükleme ve mobil performans.** _2026-12-03._
+  - GLB toplamı 36,6 → 9,5 MB (model başına bütçe, `ekle.mjs` → `simplifyError`); JS 9,1 → 3,3 MB (Babylon alt-yol importları, `render/babylonSideEffects.ts`); Inspector üretime girmiyor.
+  - Artımlı arazi pişirme, açılıştaki 700 ms bekleme kaldırıldı, su shader'ı hafifletildi, GlowLayer kaldırıldı.
+  - Planı: `docs/superpowers/plans/2026-12-03-performance-load-optimization.md`.
+
+- [x] **Gökkubbe → Gökpençe.** _2026-12-03._ Paket `@gokpence/shared`, anahtarlar `gokpence.*`; eski `gokkubbe.profile.v1` okunuyor (`platform/index.ts`).
+
+- [x] **Dikey mobil WebView.** _2026-12-03._
+  - Oyun yalnızca dikey 9:16 (aşağıdaki "yalnızca yatay" maddesinin yerine geçti): `FIELD` halfW 10, `VISIBLE_WIDTH` 26, tam ekran / ortada 9:16 çerçeve (`ui/style.css`).
+  - Hangar, Harita, HUD, sonuç dikey düzene alındı; WebView dokunma korumaları, `pagehide` ile duraklatma.
+  - DPR ≤ 2, gölge 2048, MSAA 2×, FXAA/keskinlik/kromatik sapma/grain kapalı.
+  - Tasarım: `docs/superpowers/specs/2026-12-03-mobile-portrait-webview-design.md`.
+
+- [x] **M3: Öz ekonomisi.** Düşmandan oynak miktarda, dağınık, küçük, sarı-turuncu Öz kristali (kısa mıknatıs, epey yaklaşmak gerekir), görev sonu Öz/XP/pilot seviyesi, 5 kategorili geliştirme (Ana Silah, Gövde, Mühimmat, Destek, Yetenek), `npm run balance` denge raporu (`docs/DENGE_RAPORU.md`). Ayarlar `data/economy.json`. _2026-12-04._
+  - [x] Uçak açma Öz bedelleri yeni gelir hızına göre çok yüksekti (TB3 15.000, botla ~100 görev). _2026-12-05:_ TB3 2.000, Akıncı 5.000, Kızılelma 14.000 (aynı gün ganimet kolaylaşınca Akıncı 5.500, Kızılelma 16.000); kural MVP_PLAN §4.7'de. Yeni haritalar eklenince (M5/M6) yeniden ölçülmeli.
+  - Açık: yardımcı/kamikaze dron Destek kategorisine M4'te eklenecek; ikincil yetenek yuvası (EMP, acil kalkan) M6'da.
+
 - [x] **1-1 yeniden tasarlandı:** 2 kat uzun, bölümler (açık deniz, sahil, ada, kasaba, liman), hava/kara evreleri ayrı, alçakta kamera yaklaşıyor. _2026-12-03._
 - [x] **M2: İrtifa ve bölgeler.** İki irtifa, bomba, kara hedefleri ve yapılar, tamir noktası, sivil kurtarma + helikopter, görev havuzu, 4 madalya. _2026-12-03._
+  - _Sonradan (2026-12-05): irtifa sistemi ve sivil kurtarma kaldırıldı; tek irtifa, mermiler her hedefi vurur. Tamir noktası kaldı._
 - [x] **Filo canları artırıldı:** TB2 100, TB3 150, Akıncı 260, Kızılelma 220. _2026-12-03._
 - [x] **Filo dengesi: yeni uçak daha güçlü.** _2026-12-03._
   - Saniyedeki hasar açılış sırasıyla artıyor: TB2 18, TB3 27, Akıncı 31, Kızılelma 43 (mermi hasarı 1 / 1,15 / 1,4 / 1,6).
   - Can: TB2 100, TB3 110, Akıncı 160, Kızılelma 140. Testli (`filo`).
-  - Özgün yetenekler (Hassas Vuruş, Kanat Eri, Halı Bombardımanı, Ses Duvarı) planda M6'da; `aircraft.json`'da yalnızca adları ve açıklamaları var.
+  - Özgün yetenekler (Kanat Eri, Halı Bombardımanı, Ses Duvarı) _2026-12-05'te eklendi_: `docs/superpowers/specs/2026-12-05-ucak-yetenekleri-design.md`. Açık: gerçek hızda his (kanat eri belirme saydamlığı, Akıncı istasyon parlama konumları, Ses Duvarı koni boyutu) ve yetenek sesleri.
 
 - [x] **Yeni modeller; mermiler ekranda düz; dron tek vuruş; hücumbot su üstünde.** _2026-12-03._
   - Modeller: TB3, Akıncı, Kızılelma (oyuncu), avcı jet (`fighter_jet.glb`), hücumbot (`patrol-boat.glb`). Hepsinin burnu +X'e bakıyordu: `rotY` 270°.
@@ -113,6 +154,7 @@ Sonraya bırakılan fikirler ve hatırlatmalar. Bir madde yapılınca `[x]` işa
   - Satır sonları LF'ye çevrildi, `.gitattributes` eklendi.
 
 - [x] **Yalnızca yatay ekran; Hangar, Harita ve duraklatma çalışıyor.** _2026-12-03._
+  - _Sonradan (2026-12-03): oyun bu maddeden sonra yatay yerine dikey 9:16 mobil WebView'a geçti (yukarıdaki "Dikey mobil WebView"); aşağıdaki yatay ekran ayrıntıları tarihsel._
   - Dikey mod kaldırıldı: menüdeki DİKEY/YATAY seçici, `FIELD_PORTRAIT`, dikey kamera dalı ve CSS. Tek oyun alanı `FIELD` (`packages/shared/src/sim/constants.ts`). Eski kayıtlı `gokkubbe.orientation` tercihi artık okunmuyor.
   - Duraklat tuşu çalışmıyordu: oyun alanı her dokunuşu `setPointerCapture` ile kendine kilitlediği için tıklama düğmeye ulaşmıyordu. Düğmelerdeki dokunuşlar artık girdiye alınmıyor (`input.ts`). Aynı sorun duraklatma ekranındaki "Devam et" ve "Görevi bırak" tuşlarını da etkiliyordu.
   - Hangar (`ui/Panels.tsx`): uçak listesi, özellik çubukları, yetenek, seçme, Öz ve pilot seviyesiyle açma (`unlockAircraft` ortak pakette, testli). Geliştirmeler M3'te.

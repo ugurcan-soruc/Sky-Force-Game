@@ -1,0 +1,165 @@
+{
+  "map": "4-10",
+  "briefing": [
+    {
+      "text": "*Şafaktan önce, alacakaranlık. Sundurmada kimse konuşmuyor. Masada Kontrol'ün haritası; Çoruh'un üstündeki dairelerin hepsinin üstü çizilmiş, biri hariç.*"
+    },
+    {
+      "who": "kontrol",
+      "text": "Gökpençe filosunun değerli askerleri. Bu sabah Deriner. Zincirin başı, Öz'ün bu bölgedeki bütün enerjisinin kaynağı. Barajın dört savak kapağını ve gövdenin dibindeki santrali susturacağız. Son şalteri Ece indirecek."
+    },
+    {
+      "who": "ece",
+      "text": "Santral durduğunda bu bölgede Öz'ü besleyecek tek bir türbin kalmayacak. Bu sefer yeniden kalkamazlar."
+    }
+  ],
+  "radio": [
+    {
+      "on": "mapStart",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Baraj yolundayız komutanım. Sensörler önümüzde bölgenin en yoğun savunmasını gösteriyor."
+        },
+        {
+          "who": "koca",
+          "text": "Hazırız komutanım! Son durak!"
+        }
+      ]
+    },
+    {
+      "on": "section:Göl Kuyruğu",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Göl kuyruğundayız komutanım. Gölün yüzünde yeşil bir parıltı var; enerji suyun altından gövdeye akıyor."
+        }
+      ]
+    },
+    {
+      "on": "section:Savak Önü",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Savak önündeyiz komutanım. Dört kapaktan su fışkırıyor; gövdenin önünde ekskavatörler ve tünel topları."
+        }
+      ]
+    },
+    {
+      "on": "section:Santral Sahası",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Santral sahası komutanım. Burası Öz'ün üssü; türbin binaları gövdenin dibinde sıra sıra."
+        }
+      ]
+    },
+    {
+      "on": "section:Gövde",
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Gövde... kocaman komutanım. Kamera sığdıramıyor. Beton duvar gökyüzüne kadar çıkıyor sanki!"
+        }
+      ]
+    },
+    {
+      "on": "bossAppear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Baraj Bekçisi uyandı komutanım! Gövdenin dört savak kapağı su topu gibi ateş ediyor, ortadaki santral binası çekirdek!"
+        },
+        {
+          "who": "ece",
+          "text": "Önce kapaklar. Dördü de susunca santralin önü açılır; ben ancak o zaman inebilirim."
+        }
+      ]
+    },
+    {
+      "on": "bossHalf",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Kapakların ikisi sustu komutanım. Kalan ikisi daha sık atıyor; santral de ışın açtı!"
+        }
+      ]
+    },
+    {
+      "on": "bossDown",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Baraj Bekçisi sustu komutanım! Dört kapak kapalı, santralin önü açık!"
+        },
+        {
+          "who": "kurtarma",
+          "text": "Kurtarma iniyor! Doktor kapıda!"
+        }
+      ]
+    },
+    {
+      "on": "mapClear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Komutanım... Türbinler durdu. Ekranıma bakıyorum: ormanda yeşil gözler sönüyor. Bir... bir daha... Hepsi. *uzun bir sessizlik* Bir dakika oldu, geri gelmediler. İki dakika. Geri gelmiyorlar."
+        }
+      ]
+    },
+    {
+      "on": "lowHp",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Komutanım gövde son demlerinde! Geri çekilin; buraya kadar geldik, burada bırakmayız!"
+        }
+      ]
+    },
+    {
+      "on": "chainHigh",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Zincir baraj gibi büyüdü komutanım! Dolup taşıyor!"
+        }
+      ]
+    },
+    {
+      "on": "abilityFirst",
+      "optional": true,
+      "lines": [
+        {
+          "who": "ece",
+          "text": "Özel yetenek. Kapakların önündeki savunma bir anda dağıldı."
+        }
+      ]
+    }
+  ],
+  "win": [
+    {
+      "who": "ece",
+      "text": "Bundan sonrası daha zor olacak komutanım. Öz artık her şeyini bir yerde topluyor."
+    }
+  ],
+  "lose": [
+    {
+      "who": "kontrol",
+      "text": "Kapaklar hâlâ açık komutanım. Açılan kapaktan uzak durup kapananı vurursak dördü de sırayla susar."
+    },
+    {
+      "who": "usta",
+      "text": "Buraya kadar geldiniz çocuklar. Bir daha."
+    }
+  ],
+  "interlude": {
+    "title": "Bölge 4 kapanışı",
+    "paragraphs": [
+      "O öğleden sonra sundurmada sofra kurulmadı. Kontrol defterinin son sayfasına tek bir satır yazdı: \"Orman-Dağ temiz. Öz şehre çekiliyor.\" Sonra defteri kendi eliyle kapattı, gözlüğünü kapağın üstüne koydu, başını sundurmanın direğine yasladı. Ece sandalyesinde, parça avucunda uyudu; Kurtarma helikopterin açık kapısında, pilot koltuğunda.",
+      "Koca bir süre ayakta kaldı. Kamyondan battaniyeleri indirdi, birini Kontrol'ün omzuna, birini Ece'nin dizine, birini Kurtarma'nın üstüne örttü. Çaylak'ın yanına geldiğinde onun çantasının açık kaldığını gördü: içinde pamuktan küçük bir yatak vardı, boş.",
+      "Koca çantanın fermuarını yavaşça kapattı, son battaniyeyi Çaylak'ın üstüne örttü ve yanındaki sandalyeye oturdu. Uyanık kalan yalnız Usta'ydı. Kendi ceketini çıkarıp Koca'nın omzuna bıraktı, sonra sundurmanın ucuna yürüdü. Batıda, ufkun üstünde, yeşil bir bulut yavaş yavaş toplanıyordu."
+    ]
+  }
+}

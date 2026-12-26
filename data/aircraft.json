@@ -4,35 +4,59 @@
     "name": "Bayraktar TB2",
     "role": "Dengeli",
     "unlock": { "pilotLevel": 1, "cost": 0 },
-    "stats": { "hp": 100, "speed": 10.5, "fireInterval": 0.36, "bulletDamage": 2.2, "barrels": 2, "barrelSpread": 2.1 },
-    "ability": { "id": "fici_tonosu", "name": "Fıçı Tonosu", "desc": "360° kaçınma: kısa süre dokunulmazlık ve yakın mermileri savuşturma" },
+    "upgradeSetCost": 26860,
+    "upgradeCosts": {
+      "fireRate": [450, 680, 1050, 1500, 2100], "damage": [600, 900, 1500, 2300], "hull": [380, 680, 1130],
+      "munition": [1500, 2400], "magnet": [300, 530, 900], "abilityCd": [450, 750, 1130, 1650], "shield": [750, 1280, 1950]
+    },
+    "stats": { "hp": 10, "speed": 10.5, "fireInterval": 0.36, "bulletDamage": 1.3, "barrels": 2, "hardpoints": [0.60, 0.82], "hardpointZ": 0.2,
+      "munitions": ["glide", "glide"], "hit": { "span": 4.4, "length": 2.7, "wingZ": 0.1, "chord": 0.6 } },
+    "ability": { "id": "mam_l_lazer", "name": "Lazer İşaretleme", "desc": "Zırhlı kara araçlarını lazerle işaretler, 2 MAM-L bırakır" },
     "model": "tb2"
   },
   {
     "id": "tb3",
     "name": "Bayraktar TB3",
     "role": "Çevik, hızlı ateş",
-    "unlock": { "pilotLevel": 6, "cost": 15000 },
-    "stats": { "hp": 150, "speed": 16, "fireInterval": 0.11, "bulletDamage": 1.15, "barrels": 2, "barrelSpread": 0.45 },
-    "ability": { "id": "kanat_eri", "name": "Kanat Eri", "desc": "10 sn boyunca iki kopya dron" },
+    "unlock": { "pilotLevel": 8, "cost": 10000 },
+    "upgradeSetCost": 44350,
+    "upgradeCosts": {
+      "fireRate": [750, 1100, 1750, 2500, 3450], "damage": [1000, 1500, 2500, 3800], "hull": [650, 1100, 1850],
+      "munition": [2500, 3950], "magnet": [500, 850, 1500], "abilityCd": [750, 1250, 1850, 2700], "shield": [1250, 2100, 3200]
+    },
+    "stats": { "hp": 17, "speed": 16, "fireInterval": 0.34, "bulletDamage": 6, "barrels": 2, "hardpoints": [0.73, 1.00, 1.31], "hardpointZ": 0.4,
+      "munitions": ["glide", "glide", "glide"], "hit": { "span": 5.1, "length": 3.1, "wingZ": 0.2, "chord": 0.6 } },
+    "ability": { "id": "iha_122", "name": "İHA-122 Süpersonik Vuruş", "desc": "2 süpersonik İHA-122 en kalabalık kara/deniz kümelerini geniş alanda dağıtır" },
     "model": "tb3"
   },
   {
     "id": "akinci",
     "name": "Bayraktar AKINCI",
     "role": "Ağır, çok istasyonlu",
-    "unlock": { "pilotLevel": 14, "cost": 60000 },
-    "stats": { "hp": 260, "speed": 10.5, "fireInterval": 0.18, "bulletDamage": 1.4, "barrels": 3, "barrelSpread": 0.7 },
-    "ability": { "id": "hali_bombardimani", "name": "Halı Bombardımanı", "desc": "Ekran boyu bomba hattı" },
+    "unlock": { "pilotLevel": 18, "cost": 25000 },
+    "upgradeSetCost": 61700,
+    "upgradeCosts": {
+      "fireRate": [1050, 1550, 2400, 3450, 4850], "damage": [1400, 2050, 3450, 5300], "hull": [850, 1550, 2600],
+      "munition": [3450, 5500], "magnet": [700, 1200, 2050], "abilityCd": [1050, 1700, 2600, 3800], "shield": [1700, 2950, 4500]
+    },
+    "stats": { "hp": 27, "speed": 10.5, "fireInterval": 0.34, "bulletDamage": 11, "barrels": 2, "hardpoints": [0.54, 1.38, 1.76, 2.14], "hardpointZ": 0.4,
+      "munitions": ["missile", "missile", "missile", "missile"], "hit": { "span": 6.4, "length": 3.9, "wingZ": 0.2, "chord": 0.7 } },
+    "ability": { "id": "tolun_iha300", "name": "TOLUN-P & İHA-300", "desc": "TOLUN-P'ler bütün sığınakları deler; İHA-300 ekrandaki bütün kara ve deniz birimlerini siler" },
     "model": "akinci"
   },
   {
     "id": "kizilelma",
     "name": "Bayraktar KIZILELMA",
     "role": "Süpersonik, hava üstünlüğü",
-    "unlock": { "pilotLevel": 25, "cost": 150000 },
-    "stats": { "hp": 220, "speed": 18, "fireInterval": 0.1, "bulletDamage": 1.6, "barrels": 2, "barrelSpread": 0.35 },
-    "ability": { "id": "ses_duvari", "name": "Ses Duvarı", "desc": "Hız patlaması ve şok dalgası" },
+    "unlock": { "pilotLevel": 25, "cost": 45000 },
+    "upgradeSetCost": 80650,
+    "upgradeCosts": {
+      "fireRate": [1350, 2050, 3150, 4500, 6300], "damage": [1800, 2700, 4500, 6900], "hull": [1150, 2050, 3400],
+      "munition": [4500, 7200], "magnet": [900, 1600, 2700], "abilityCd": [1350, 2250, 3400, 4950], "shield": [2250, 3850, 5850]
+    },
+    "stats": { "hp": 25, "speed": 18, "fireInterval": 0.32, "bulletDamage": 22, "barrels": 2, "hardpoints": [0.30, 0.64, 0.90, 1.16], "hardpointZ": -0.4,
+      "munitions": ["missile", "missile", "missile", "missile"], "hit": { "span": 2.95, "length": 4.4, "wingZ": -0.8, "chord": 1.6 } },
+    "ability": { "id": "gokdogan_bvr", "name": "GÖKDOĞAN & TEBER", "desc": "MURAD AESA ile kilitlenir; 4 GÖKDOĞAN hava hedeflerini avlar, dahili TEBER-82 bir kara/deniz hedefini vurur" },
     "model": "kizilelma"
   }
 ]

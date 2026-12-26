@@ -1,0 +1,13 @@
+{
+  "missionOz": { "first": 500, "last": 1000, "perChapter": 500, "tierBonus": { "normal": 0, "hard": 1000, "nightmare": 2000 }, "dropMargin": 1.2 },
+  "upgradeSetRatio": 1.13,
+  "maxCrystalsPerKill": 5,
+  "dropSpread": 0.3,
+  "scatterSpeed": 3.5,
+  "collectRadius": 1.2,
+  "medalOz": 40,
+  "xpPerPoint": 0.01168,
+  "medalXp": 55,
+  "xpBase": 7000,
+  "xpGrowth": 1.07
+}

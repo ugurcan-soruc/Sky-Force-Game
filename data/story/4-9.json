@@ -1,0 +1,196 @@
+{
+  "map": "4-9",
+  "briefing": [
+    {
+      "text": "*Fırtına. Sundurmanın brandası rüzgârla şişip iniyor. Kontrol defterinin çok eski bir sayfasını açmış; kenarında 1-4 yazıyor.*"
+    },
+    {
+      "who": "kontrol",
+      "text": "Gökpençe filosunun değerli askerleri. Bu gece Çoruh'un iki küçük santralini kapatıyoruz; yarın gece Deriner. Kurtarma Ece'yi birinden öbürüne taşıyacak. *defteri çeviriyor* Kıyıda, fırtına gecesi Öz'ün sinyalinin zayıfladığını yazmıştım. Bu gece fırtına bizden yana."
+    },
+    {
+      "who": "ece",
+      "text": "Sinyal zayıfladıkça makineler birbirinden kopar. Ateşleri dağınık olur, birbirlerini korumakta gecikirler."
+    }
+  ],
+  "radio": [
+    {
+      "on": "mapStart",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Taşkın vadisindeyiz komutanım. Rüzgâr batıdan, çok sert. Sinyal ölçümü düşük; Öz bu gece kısık sesle konuşuyor."
+        },
+        {
+          "who": "koca",
+          "text": "Hazırız komutanım! Çaylak, sen de?"
+        }
+      ]
+    },
+    {
+      "on": "section:Köprüler",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "İki köprü saat 12 istikametinde komutanım. Kamyonlar köprüden geçip santrale yük götürüyor."
+        },
+        {
+          "who": "koca",
+          "text": "Köprüye dokunmadan kamyonları alıyoruz! Çaylak, sağdakini sen gör!"
+        }
+      ]
+    },
+    {
+      "on": "section:Baraj Zinciri",
+      "lines": [
+        {
+          "who": "kurtarma",
+          "text": "Kurtarma birinci santralin çatısında! Doktor iniyor, rüzgâr helikopteri savuruyor ama Kurtarma sağlam!"
+        },
+        {
+          "who": "ece",
+          "text": "İçerideyim. Bu santralin kapıları açık; fırtınada kilitler tutmamış. Şalter iniyor... indi."
+        }
+      ]
+    },
+    {
+      "on": "section:Kopuk Teleferik",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Kopuk bir teleferik hattının üstündeyiz komutanım. Halatlar rüzgârda savruluyor; birbirlerine çarpıyorlar."
+        }
+      ]
+    },
+    {
+      "on": "section:Son Kavşak",
+      "lines": [
+        {
+          "who": "kurtarma",
+          "text": "İkinci santral! Doktor iniyor! Komutanım, yakıt yarıda, ama dönüşe yeter!"
+        },
+        {
+          "who": "ece",
+          "text": "Şalter indi. İkinci santral de kapandı. Kavşağın üstünde büyük bir şey var, komutanım; teleferiğin istasyonu."
+        }
+      ]
+    },
+    {
+      "on": "bossAppear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Teleferik İstasyonu kavşağın üstünde komutanım! Fırtınada kabin fırlatıyor ama kabinlerin yarısı rüzgârla yolunu şaşırıyor!"
+        },
+        {
+          "who": "caylak",
+          "text": "Kuleler sallanıyor komutanım! Rüzgârla birlikte vurursak çabuk düşer!"
+        }
+      ]
+    },
+    {
+      "on": "bossHalf",
+      "lines": [
+        {
+          "who": "ece",
+          "text": "Kuleler gitti. Makara dönüyor ama sinyal o kadar zayıf ki savuruşu düzensiz."
+        }
+      ]
+    },
+    {
+      "on": "bossDown",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "İstasyon düştü komutanım. *ekrana eğiliyor* Sensörler kavşağın arkasında dört motor sesi alıyor."
+        }
+      ]
+    },
+    {
+      "on": "bossAppear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Su Bombacısı komutanım! Fırtınanın içinden alçaktan geliyor; perdeleri rüzgârla yana kayıyor!"
+        }
+      ]
+    },
+    {
+      "on": "bossHalf",
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "İki motor gitti! Tank açıkta komutanım, rüzgâr onu da sallıyor!"
+        }
+      ]
+    },
+    {
+      "on": "bossDown",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Su Bombacısı düştü komutanım. Kavşak açık. Çoruh'un küçük santrallerinin ikisi de kapalı."
+        },
+        {
+          "who": "koca",
+          "text": "Ha ha ha ha! Fırtına bizden yanaymış komutanım! Kontrol'ün defteri doğru çıktı!"
+        }
+      ]
+    },
+    {
+      "on": "mapClear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Çoruh Kapısı temiz komutanım. Fuu... Geriye yalnız Deriner kaldı."
+        }
+      ]
+    },
+    {
+      "on": "lowHp",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Komutanım gövde rüzgârla birlikte zorlanıyor! Geri çekilin, fırtınada inat edilmez!"
+        }
+      ]
+    },
+    {
+      "on": "chainHigh",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Zincir rüzgâra rağmen uzuyor komutanım! Çaylak, sayıyor musun?"
+        }
+      ]
+    },
+    {
+      "on": "abilityFirst",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Özel yetenek! Rüzgâr ne derse desin, o vuruş yerini buldu komutanım!"
+        }
+      ]
+    }
+  ],
+  "win": [
+    {
+      "who": "ece",
+      "text": "*anahtarları masaya, Pırpır'ın bezinin yanına bırakıyor* Deriner büyük. Gövdesinde dört savak kapağı var, santrali de gövdenin dibinde. Öz orayı her şeyden çok koruyacak."
+    }
+  ],
+  "lose": [
+    {
+      "who": "kontrol",
+      "text": "Kavşak hâlâ tutuluyor komutanım. Önce istasyonun kuleleri; bombacı ancak ondan sonra geliyor."
+    },
+    {
+      "who": "usta",
+      "text": "Fırtına sürüyor çocuklar. Sürdükçe bizden yana. Bir daha."
+    }
+  ]
+}

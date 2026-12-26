@@ -1,0 +1,146 @@
+{
+  "map": "3-3",
+  "briefing": [
+    {
+      "text": "*Öğle güneşi hangarın kapısından bembeyaz vuruyor. Kontrol haritada Tuz Gölü kıyısındaki kare beton üssü işaretliyor.*"
+    },
+    {
+      "who": "kontrol",
+      "text": "Tuz Gölü'nün doğu kıyısında düşman bir topçu üssü kurmuş komutanım. Uzun menzilli obüsler yerden uyarı halkasıyla atış yapıyor; halka belirdiği an o noktadan çıkın."
+    },
+    {
+      "who": "koca",
+      "text": "Beyaz düzlüğün ortasında gölge bile yok komutanım. İyi tarafı, her topçuyu uzaktan seçeriz!"
+    }
+  ],
+  "radio": [
+    {
+      "on": "mapStart",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Tuz Gölü kıyısına girdik komutanım. Zemin bembeyaz, topçu menziline yaklaşana kadar yüksek tempoyla ilerliyoruz."
+        },
+        {
+          "who": "koca",
+          "text": "Gözlükleri taktık komutanım, ışık göz alıyor ama hedef net!"
+        }
+      ]
+    },
+    {
+      "on": "section:Beyaz Düzlük",
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Aşağısı kar gibi beyaz komutanım! Güneş yerden de vuruyor, yön bulmak acayip."
+        }
+      ]
+    },
+    {
+      "on": "section:Topçu Menzili",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Topçu menziline girdik komutanım. Yerde beliren uyarı halkalarına kesinlikle girmeyin, obüs saniyeler içinde düşer."
+        }
+      ]
+    },
+    {
+      "on": "section:Batarya Üssü",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Beton çevre duvarı ve hangarlar göründü komutanım. İlk kara üssü bu; savunmayı kırıp içini temizleyin."
+        }
+      ]
+    },
+    {
+      "on": "section:Göl Yolu",
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Komutanım, saat 10 istikametinde tek bir eski avcı alçaktan geçti... Bize hiç ateş etmedi, güneye döndü!"
+        },
+        {
+          "who": "kontrol",
+          "text": "Kayda aldım. Usta, kuyruk işareti tanıdık geldi mi?"
+        }
+      ]
+    },
+    {
+      "on": "bossAppear",
+      "enemy": "howitzer_base",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Ana topçu bataryası karşıda komutanım. İki yanda obüs çukurları, ortada zırhlı komuta sığınağı var."
+        }
+      ]
+    },
+    {
+      "on": "bossHalf",
+      "enemy": "howitzer_base",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Batarya yarı hasarlı, seri obüs atışına geçti. Uyarı halkalarına dikkat!"
+        }
+      ]
+    },
+    {
+      "on": "bossDown",
+      "enemy": "howitzer_base",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Topçu bataryası sustu komutanım! Tuz düzlüğü sessizliğe döndü."
+        }
+      ]
+    },
+    {
+      "on": "mapClear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Tuz Gölü hattı temizlendi komutanım. Göl yolundaki yalnız avcıyı deftere not ettim; Konya yönüne döndü."
+        }
+      ]
+    },
+    {
+      "on": "firstSight:artillery",
+      "optional": true,
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Topçu aracı tespit edildi. Atış öncesi yerde uyarı halkası açar, kaçması kolay ama ihmal etmeyin."
+        }
+      ]
+    },
+    {
+      "on": "lowHp",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Komutanım, bir halka daha yersek zorlanırız, onarım noktası yakın!"
+        }
+      ]
+    }
+  ],
+  "win": [
+    {
+      "who": "usta",
+      "text": "Bizim eski kuşlardan biriydi çocuklar. Kuyruğunda doksanların filo boyası duruyor. Konya'daki üssün hurdalığından kaldırmışlar."
+    }
+  ],
+  "lose": [
+    {
+      "who": "kontrol",
+      "text": "Topçu bataryası hâlâ ayakta komutanım. Halka aralıklarını kollayıp bir kez daha çıkalım."
+    },
+    {
+      "who": "usta",
+      "text": "Güneşin gözünüzü almasına izin vermeyin çocuklar. Yarın yine."
+    }
+  ]
+}

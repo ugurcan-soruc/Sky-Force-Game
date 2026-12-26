@@ -1,0 +1,164 @@
+{
+  "map": "3-2",
+  "briefing": [
+    {
+      "text": "*Kamyonun kasasında taze köy ekmekleri dizili. Kontrol haritada sarı tarla şeridini işaretliyor.*"
+    },
+    {
+      "who": "kontrol",
+      "text": "Buğday Ovası'nda çiftçiler silolara sığınmış komutanım. Öz, eski ilaçlama uçaklarını ve ağır bir biçerdöveri devreye almış; tarlaların üstünden sarı sis savuruyorlar."
+    },
+    {
+      "who": "koca",
+      "text": "Çiftçilerin ekmeğine göz dikmişler komutanım! Şu tarlaları temizleyip köye rahat nefes aldıralım."
+    }
+  ],
+  "radio": [
+    {
+      "on": "mapStart",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Gökpençe filosu, Buğday Ovası üstündeyiz. Tarla yolları açık, zırhlı kol ilerliyor."
+        },
+        {
+          "who": "koca",
+          "text": "Hazırız komutanım! Tarlalar sararmış, güzel memleket be!"
+        }
+      ]
+    },
+    {
+      "on": "section:Tarla Yolları",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Saat 12 istikametinde eski tarım uçakları alçaktan geliyor. Geniş sis perdesi atıyorlar, aralığından geçin."
+        }
+      ]
+    },
+    {
+      "on": "section:Silo Köyü",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Silo Köyü altımızda komutanım. Çiftçiler beton silonun içinde güvende; çevredeki direk ve zırhlıları temizleyin."
+        }
+      ]
+    },
+    {
+      "on": "section:Zırhlı Kol",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Yolda paletli zırhlı uçaksavar belirdi komutanım. Üstündeki çanak doğrudan bize kilitleniyor."
+        }
+      ]
+    },
+    {
+      "on": "section:Biçilmiş Tarlalar",
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Komutanım, buradaki başaklar biçilmiş değil... Hepsi yanıp kararmış! İleride çok büyük bir toz bulutu kalkıyor."
+        }
+      ]
+    },
+    {
+      "on": "bossAppear",
+      "enemy": "harvester",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Karşıda dev bir biçerdöver komutanım. Önündeki tırpan ızgarası baştan başa zırhlı; yan kuleleri ateş açıyor."
+        },
+        {
+          "who": "koca",
+          "text": "Bu kadar büyük biçerdöver görmedim! Önce ön tırpanı parçalayalım komutanım!"
+        }
+      ]
+    },
+    {
+      "on": "bossHalf",
+      "enemy": "harvester",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Biçer yarı hasarlı komutanım, ileri hamleleri hızlandı."
+        }
+      ]
+    },
+    {
+      "on": "bossDown",
+      "enemy": "harvester",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Biçer durdu komutanım, toz bulutu dağılıyor."
+        }
+      ]
+    },
+    {
+      "on": "mapClear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Buğday Ovası temizlendi komutanım. Silo Köyü yolu açıldı, çiftçiler dışarı çıkabiliyor."
+        }
+      ]
+    },
+    {
+      "on": "firstSight:crop_duster",
+      "optional": true,
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Komutanım, hangardaki eski ilaçlama uçaklarından biri havada! Bunlara da veri bağı takmışlar!"
+        }
+      ]
+    },
+    {
+      "on": "firstSight:spaa",
+      "optional": true,
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Paletli uçaksavar tespit edildi. İkiz namlusu hızlı seri atar."
+        }
+      ]
+    },
+    {
+      "on": "lowHp",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Gövde çok yedi komutanım, onarım noktasına kadar sıkı tutunun!"
+        }
+      ]
+    }
+  ],
+  "win": [
+    {
+      "who": "ece",
+      "text": "Başak örneğini kavanoza aldım komutanım. Bu damar elektrik hattından besleniyor; ana merkezi kesmeden tarlalar tam rahatlamayacak."
+    }
+  ],
+  "lose": [
+    {
+      "who": "kontrol",
+      "text": "Zırhlı kol ve biçer hâlâ ovada komutanım. Gövdeyi toplayıp yeniden çıkalım."
+    },
+    {
+      "who": "usta",
+      "text": "Sabır çocuklar. Ova geniş, yarın yine ineriz."
+    }
+  ],
+  "interlude": {
+    "title": "Tarla sofrası",
+    "paragraphs": [
+      "Akşam ezanına doğru köyün kenarındaki kavakların altına uzun bir yer sofrası kuruldu. Koca kamyonun kasasından çıkardığı tayınları köylülerin yufkalarının yanına koydu; kimin neyi varsa ortaya geldi.",
+      "Ece sofranın kenarında oturup elindeki buğday başağını ışığa tuttu. Çaylak merakla eğilince başağı ona uzattı: sapın içinde saç teli kadar ince, mat sarı bir damar görünüyordu.",
+      "Usta sofrada az konuştu, çayını bitirince güneydeki beyaz ufka baktı. \"Yarın Tuz Gölü,\" dedi. \"Orada gölge bulunmaz.\""
+    ]
+  }
+}

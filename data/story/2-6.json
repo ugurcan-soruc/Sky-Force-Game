@@ -1,0 +1,193 @@
+{
+  "map": "2-6",
+  "briefing": [
+    {
+      "text": "*Takımada hangarında sabah. Tonozun nemli duvarına asılı harita kurşun kalem noktalarıyla dolmuş. Masada soğumuş çaylar, bir köşede Çaylak'ın uykusuz gözleri.*"
+    },
+    {
+      "who": "kontrol",
+      "text": "*gözlerinin altı mor, sesi yine de düz* Komutanım, üç gecedir hava üssü adasının tepesinden torpidobotları izliyorum. Her gece aynı yerlere bir şey bırakıyorlar. Mayın. *kalemin ucuyla noktaları birer birer gösteriyor* Dün gece son noktayı koydum. Noktaları birleştirince... bir halka çıkıyor."
+    },
+    {
+      "who": "koca",
+      "text": "Halka mı? Heyt be! Öz mayın döşemeyi de mi öğrendi şimdi?"
+    }
+  ],
+  "radio": [
+    {
+      "on": "mapStart",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Gökpençe filosunun değerli askerleri. Bugün torpidobotların döşediği mayın halkasını açacağız. Halkanın sonunda onu döşeyen fırkateyn bekliyor. Hattın her iki ucu da sizinle."
+        },
+        {
+          "who": "koca",
+          "text": "Emriniz başımız üstüne komutanım! Halka mı, düğüm mü, hepsini çözeriz evelallah!"
+        },
+        {
+          "who": "caylak",
+          "text": "E-emredersiniz komutanım! Uçağın bütün vidalarını iki kere sıktım, bi de üçüncü kere sıktım!"
+        }
+      ]
+    },
+    {
+      "on": "section:Mayın Hattı",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Komutanım, saat 12 istikametinden torpidobotlar geliyor. Mayınları onlar bırakıyor. Biri bile kaçarsa ertesi gece halka yeniden kapanır; hepsini batırmamız gerekiyor."
+        }
+      ]
+    },
+    {
+      "on": "section:Kayalık Burun",
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Burnun kayalarına mevzi kurmuşlar komutanım. Uçaksavar, sığınak... Kayanın arkasına saklanan da benden kaçamaz!"
+        }
+      ]
+    },
+    {
+      "on": "section:Korvet Perdesi",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Korvetler halkanın önüne perde çekmiş komutanım. Ateşleri yoğun, iki gemiyi aynı anda karşınıza almayın."
+        },
+        {
+          "who": "caylak",
+          "text": "K-korvetler mi?! Bunlar kıyıdakilerden daha büyük gibi duruyor komutanım..."
+        }
+      ]
+    },
+    {
+      "on": "section:Gözcü Adası",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Adadaki radar halkayı gözlüyor komutanım. Onu yıkarsak Öz, halkanın açıldığını geç fark eder."
+        }
+      ]
+    },
+    {
+      "on": "section:Derin Geçit",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Derin geçitte denizaltı izi var. Komutanım, suyun üstüne çıktıkları anı kollayın."
+        },
+        {
+          "who": "ece",
+          "text": "*Yakamoz* bu geçitten girdi. Saat on bir kırk. Rüzgâr kuzeyden kırk knot. Ben köprüdeydim."
+        }
+      ]
+    },
+    {
+      "on": "bossAppear",
+      "enemy": "frigate",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Fırkateyn göründü komutanım. Kıçında mayın rayları var; halkayı döşeyen gemi bu."
+        },
+        {
+          "who": "koca",
+          "text": "Mayın gemisi ağır yürür komutanım, ama sırtı dolu. Önce taretlerini susturalım, sonra raylara!"
+        }
+      ]
+    },
+    {
+      "on": "bossHalf",
+      "enemy": "frigate",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Fırkateyn yarı hasarlı. Raylarından mayın düşmüyor artık komutanım."
+        }
+      ]
+    },
+    {
+      "on": "bossDown",
+      "enemy": "frigate",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Fırkateyn battı komutanım. Halkayı döşeyen gemi kalmadı."
+        }
+      ]
+    },
+    {
+      "on": "mapClear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Görünürde düşman birliği yok. Torpidobotlar battı, fırkateyn battı. Fuu... Görev başarılı. Halkanın içine yol açıldı."
+        }
+      ]
+    },
+    {
+      "on": "firstSight:torpedo_boat",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "İşte mayıncılar komutanım! Arkalarında bıraktıkları izi görüyor musunuz? Biri kalmasın!"
+        }
+      ]
+    },
+    {
+      "on": "ozMilestone",
+      "optional": true,
+      "lines": [
+        {
+          "who": "ece",
+          "text": "Kristaller kıyıdakilerden yoğun. Bu sularda uzun zamandır büyüyor."
+        }
+      ]
+    },
+    {
+      "on": "lowHp",
+      "optional": true,
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Komutanım, uçak ölmek üzere, dikkatli olun!"
+        }
+      ]
+    }
+  ],
+  "win": [
+    {
+      "who": "koca",
+      "text": "Boş değil kontrol. *Ece'ye bakmadan* Orada birini bekleyen bir şey var."
+    }
+  ],
+  "lose": [
+    {
+      "who": "kontrol",
+      "text": "Fırkateyn ayakta komutanım. Bu gece halkayı yeniden örecek."
+    },
+    {
+      "who": "caylak",
+      "text": "Ben uçağı sabaha hazır ederim. Söz komutanım."
+    }
+  ],
+  "preInterlude": {
+    "title": "Tanık",
+    "paragraphs": [
+      "Ablam artık adalarda. Kıyının işi bitince kuşlarla birlikte kuzeye gitti, öyle dedi telsizde.",
+      "Gitmeden önce tezgâhının köşesindeki resmimi katlayıp cebine koymuş. Bunu da Koca amca söyledi. Ablam söylemez.",
+      "Dedem her gece yine feneri yakıyor. \"Kıyı bizim oldu ama deniz hâlâ uzun,\" diyor."
+    ]
+  },
+  "interlude": {
+    "title": "Halkanın ortası",
+    "paragraphs": [
+      "Herkes yattıktan sonra Ece haritanın başında kaldı. Önünde Kontrol'ün kalın çizgisi, çizginin ortasında boş bir daire vardı.",
+      "Usta masanın öbür ucunda, Kurtarma'nın bir kayıktan getirdiği eski bir pusulayı söküyordu. Camı buğulanmış, ibresi takılıyordu.",
+      "\"Kırk yıl kuzeyi göstermiş bu,\" dedi Usta, başını kaldırmadan. \"Sonra bir gün tuz girmiş, takılmış.\""
+    ]
+  }
+}

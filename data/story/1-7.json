@@ -1,0 +1,149 @@
+{
+  "map": "1-7",
+  "briefing": [
+    {
+      "text": "*Güneşli bir sabah. Çaylak tezgâhın başında ıslık çalıyor; tezgâhın köşesinde Deniz'in bıraktığı, çocuk eliyle çizilmiş bir uçak resmi duruyor.*"
+    },
+    {
+      "who": "kontrol",
+      "text": "Komutanım, bugünkü hedef kıyı yolunun sonundaki balıkhane. Fabrikayı ve rıhtımı Öz kendine üs yapmış; körfezin çıkışında da bir fırkateyn nöbet tutuyor."
+    },
+    {
+      "who": "koca",
+      "text": "Balıkhane ha! Ha ha! Akşama balık var demek!"
+    }
+  ],
+  "radio": [
+    {
+      "on": "mapStart",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Gökpençe filosu, hedefimiz balıkhane. Fabrikadaki Öz yapılarını yıkacak, körfezin çıkışındaki fırkateyni batıracağız. Doktor Ece kristalleri yakından görmek istiyor; çekirdekleri patlattığınızda kameralara dikkat edin."
+        },
+        {
+          "who": "koca",
+          "text": "Anlaşıldı kontrol! Kameralar bende, roketler komutanımda!"
+        }
+      ]
+    },
+    {
+      "on": "section:Balıkhane",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Balıkhanenin binaları Öz'ün elinde. Depoları ve sığınakları yıkarsak fabrikayı ondan geri almış oluruz."
+        }
+      ]
+    },
+    {
+      "on": "section:Körfez",
+      "lines": [
+        {
+          "who": "ece",
+          "text": "Komutanım, şu botun çekirdeğine bakın... Bu kadar küçük bir teknede bu kadar büyük bir çekirdek olmamalı."
+        },
+        {
+          "who": "kontrol",
+          "text": "Ne kadar büyük doktor? Defterime yazmam lazım."
+        }
+      ]
+    },
+    {
+      "on": "section:İşçiler",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Rıhtımın vinçleri ve iskeleleri Öz'ün elinde, körfezin çıkışını da onlar tutuyor. Hepsini yıkarsak rıhtım yeniden balıkçıların olur."
+        }
+      ]
+    },
+    {
+      "on": "bossAppear",
+      "enemy": "frigate",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Fırkateyn göründü komutanım. Körfezin çıkışında."
+        },
+        {
+          "who": "ece",
+          "text": "Bacaya nişan alın ama bu sefer daha uzun sürecek. Çekirdek büyüdükçe daha derine gömülüyor."
+        }
+      ]
+    },
+    {
+      "on": "bossHalf",
+      "enemy": "frigate",
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Derin dediniz doktor hanım, biz de kazdık! Az kaldı komutanım!"
+        }
+      ]
+    },
+    {
+      "on": "bossDown",
+      "enemy": "frigate",
+      "lines": [
+        {
+          "who": "ece",
+          "text": "Çekirdeği gördüm komutanım. Şimdiye kadar gördüklerimin en büyüğü. Kameradan çıkarmayın lütfen."
+        }
+      ]
+    },
+    {
+      "on": "mapClear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Fırkateyn battı. Balıkhane ve rıhtım temiz, körfez yeniden açık. Görev başarılı."
+        }
+      ]
+    },
+    {
+      "on": "ozMilestone",
+      "optional": true,
+      "lines": [
+        {
+          "who": "ece",
+          "text": "Bu kristaller... Hepsini ayrı bir kutuya koyacağım komutanım. Tartmam gerekiyor."
+        }
+      ]
+    },
+    {
+      "on": "lowHp",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Komutanım, gövde zorlanıyor. Biraz geri çekilin, ben etrafı temizleyeyim."
+        }
+      ]
+    }
+  ],
+  "win": [
+    {
+      "who": "caylak",
+      "text": "*kediyi sevmeye koşuyor* Bu da çatıdaki kediye benziyor! Yürüyerek mi gelmiş?"
+    }
+  ],
+  "lose": [
+    {
+      "who": "caylak",
+      "text": "*lekeye bakıp kaşlarını çatıyor* Bu ne? Kristal tozu mu? Hemen temizlerim komutanım."
+    },
+    {
+      "who": "ece",
+      "text": "Dokunma kızım! Önce ben bakayım."
+    }
+  ],
+  "interlude": {
+    "title": "Terazi",
+    "paragraphs": [
+      "Ece akşam yemeğinden sonra Koca'dan mutfak terazisini istedi. Koca \"Balığı tartacaksanız ben tarttım zaten,\" dedi ama teraziyi getirdi.",
+      "Ece kristalleri tek tek tarttı. İlk haftanın kristallerini, sonra bugünküleri. Kontrol her sayıyı defterine yazdı.",
+      "İş bitince Kontrol sayıları alt alta topladı, bir süre baktı ve defteri Ece'ye çevirdi."
+    ]
+  }
+}

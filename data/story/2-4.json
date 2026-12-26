@@ -1,0 +1,193 @@
+{
+  "map": "2-4",
+  "briefing": [
+    {
+      "text": "*Hangarın kapısı kapalı ama rüzgâr yine de içeri giriyor. Tonozun ortasındaki lamba sallanıyor. Ece masaya gelmemiş; pencerenin önünde, kollarını kavuşturmuş duruyor.*"
+    },
+    {
+      "who": "kontrol",
+      "text": "Komutanım, okların çoğu güneybatıdaki kanala gidiyor. Kanalda bir korvet hattı var, başında da... *defterine bakıyor* bir muhrip."
+    },
+    {
+      "text": "*Koca'nın elindeki kepçe tencerenin kenarında duruyor. Bir an sonra yeniden karıştırmaya başlıyor.*"
+    }
+  ],
+  "radio": [
+    {
+      "on": "mapStart",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Gökpençe filosunun değerli askerleri. Bugün kasırganın içinden geçip kanaldaki korvet hattını kıracağız. Görüş kötü, rüzgâr sert. Hat açık; herkes birbirini duysun."
+        },
+        {
+          "who": "koca",
+          "text": "Emriniz başımız üstüne komutanım! Kasırga mı? Biz kasırgayı yeriz, ha ha ha!"
+        },
+        {
+          "who": "caylak",
+          "text": "E-e-emredersiniz! Komutanım, uçak sallanırsa ben de sallanıyorum, haberiniz olsun!"
+        }
+      ]
+    },
+    {
+      "on": "section:Kanal Girişi",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Kanal girişinde önleyici jetler ve torpidobotlar komutanım. Rüzgâr jetleri savuruyor; dönüşleri her zamankinden geniş."
+        }
+      ]
+    },
+    {
+      "on": "section:Fener Adası",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Fener Adası saat 3 istikametinde. Fenerin dibinde hava savunması ve radar var."
+        }
+      ]
+    },
+    {
+      "on": "section:Korvet Hattı",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Korvet hattı karşımızda komutanım. Hepsini batırmamız gerekiyor; bu hat kanalın kapısı."
+        }
+      ]
+    },
+    {
+      "on": "section:Batarya Adası",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Batarya Adası saat 9 istikametinde. Sığınakların arasında hava savunması var komutanım; fırtınada bile uzağa atıyorlar."
+        }
+      ]
+    },
+    {
+      "on": "section:Dalgalı Su",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Şimşekler sıklaştı. Gözleri her şimşekte sönüyor komutanım, notum doğru çıkıyor. Doktor, sinyal ölçümünü bana okuyabilir misin?"
+        },
+        {
+          "who": "caylak",
+          "text": "Ece abla? ...Ece abla, duyuyor musun?"
+        }
+      ]
+    },
+    {
+      "on": "section:Yıldırım Hattı",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Yıldırım hattında eğik rotorlular var komutanım. Rüzgâra yaslanıp yerlerinde duruyorlar."
+        }
+      ]
+    },
+    {
+      "on": "bossAppear",
+      "enemy": "destroyer",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Muhrip göründü komutanım. Kanalın sonunda."
+        },
+        {
+          "who": "koca",
+          "text": "Kontrol... gövdedeki adı okuyabiliyor musun?"
+        },
+        {
+          "who": "kontrol",
+          "text": "Kamerayı yaklaştırıyorum... Başka bir ad Koca. Hiç duymadığım bir ad."
+        }
+      ]
+    },
+    {
+      "on": "bossHalf",
+      "enemy": "destroyer",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Muhrip yarı hasarlı komutanım. Şimşekten sonraki saniyeyi kullanın."
+        }
+      ]
+    },
+    {
+      "on": "bossDown",
+      "enemy": "destroyer",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Muhrip battı komutanım. Kanal açık."
+        }
+      ]
+    },
+    {
+      "on": "mapClear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Görünürde düşman birliği yok. Korvet hattı kırıldı, muhrip battı. Fuu... Görev başarılı. Kanal açık."
+        }
+      ]
+    },
+    {
+      "on": "firstSight:corvette",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Korvet komutanım! Fırtınada pruvası kalkıp iniyor; indiği an vurun!"
+        }
+      ]
+    },
+    {
+      "on": "chainHigh",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Heyt be! Kasırganın içinde zincir! Böyle devam komutanım!"
+        }
+      ]
+    },
+    {
+      "on": "lowHp",
+      "optional": true,
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Komutanım, uçak ölmek üzere! Adaya inin, lütfen!"
+        }
+      ]
+    }
+  ],
+  "win": [
+    {
+      "who": "koca",
+      "text": "Başka bir addı. *kimseye bakmadan, kendi kendine* Başka bir ad..."
+    }
+  ],
+  "lose": [
+    {
+      "who": "kontrol",
+      "text": "Muhrip ayakta komutanım. Kanal kapalı."
+    },
+    {
+      "who": "caylak",
+      "text": "Uçağı kuruturum, hazırlarım. Sabaha hazır."
+    }
+  ],
+  "interlude": {
+    "title": "İki pencere",
+    "paragraphs": [
+      "Fırtına gece boyunca dinmedi. Hangarın iki penceresi vardı; Ece birinin önünde, Koca öbürünün önünde oturuyordu.",
+      "Ece fırtınaya bakıyordu. Koca denize. İkisi de ötekinin orada olduğunu biliyordu, ama ikisi de konuşmadı.",
+      "Usta iki bardak çay doldurdu. Birini Ece'nin pencere pervazına bıraktı, ötekini Koca'nınkine. Kendi bardağını alıp ortadaki masaya oturdu, ikisini de görebileceği yere."
+    ]
+  }
+}

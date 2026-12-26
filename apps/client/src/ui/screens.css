@@ -77,9 +77,15 @@
 }
 .result-card {
   position: relative;
+  box-sizing: border-box;
   width: min(92%, 400px);
-  max-height: 90dvh;
+  /* sahne (#stage) yüksekliğine göre: 100dvh pencere yüksekliği, sahne ondan küçük olabilir */
+  max-height: min(90dvh, 94cqh);
+  min-height: 0;
+  /* yalnız dikey kaydırma; yatay taşma (hover parıltısı, animasyon ölçeği) asla çubuk açmaz */
+  overflow-x: hidden;
   overflow-y: auto;
+  overscroll-behavior: contain;
   touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
   padding: 18px 18px 16px;
@@ -87,7 +93,59 @@
   flex-direction: column;
   gap: 10px;
 }
+/* kısa sahne (~600 px ve altı): boşlukları sık (toplam puan boyutu `.result-actions .total-val` ile küçülür) */
+@container (max-height: 640px) {
+  .result-card {
+    gap: 6px;
+    padding: 12px 14px 12px;
+  }
+}
+/* kart kaydırılsa da düğmeler hep görünür: altta yapışık */
+.result-card > * {
+  flex-shrink: 0;
+}
+.result-actions {
+  position: sticky;
+  bottom: -16px;
+  margin: 0 -18px -16px;
+  padding: 10px 18px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: linear-gradient(to bottom, rgba(4, 12, 22, 0), rgb(4, 12, 22) 10px);
+  border-top: 1px solid rgba(95, 242, 255, 0.2);
+  z-index: 2;
+}
+.result-actions .total-val {
+  font-size: clamp(30px, 9cqw, 46px);
+}
+/* yatay telefon: toplam ve düğmeler sağda sabit, döküm solda kayar (altta yapışıkken döküme yer kalmıyordu) */
+@supports selector(:has(*)) {
+  @media (min-aspect-ratio: 16/10) and (max-height: 500px) {
+    .result-card {
+      width: min(92%, 720px);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 300px;
+      column-gap: 18px;
+      align-content: start;
+    }
+    .result-card > * {
+      grid-column: 1;
+    }
+    .result-actions {
+      grid-area: 1 / 2 / span 6;
+      align-self: start;
+      top: 0;
+      bottom: auto;
+      margin: 0;
+      padding: 0;
+      background: none;
+      border-top: 0;
+    }
+  }
+}
 .result-title {
+  overflow-wrap: anywhere;
   font-family: var(--f-head);
   font-weight: 700;
   font-size: clamp(20px, 6.4cqw, 32px);
@@ -111,6 +169,8 @@
 .row {
   display: flex;
   justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
   font-size: clamp(15px, 4.2cqw, 21px);
   font-weight: 600;
 }
@@ -126,17 +186,65 @@
   border-bottom: 1px solid rgba(95, 242, 255, 0.2);
 }
 .stats > div {
+  flex: 1 1 0;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
+  text-align: center;
   gap: 2px;
   font-size: clamp(16px, 4.6cqw, 22px);
+}
+.rewards .oz {
+  color: #ffd56a;
+}
+.stats small.label {
+  align-self: stretch;
+  text-align: center;
+  letter-spacing: 0.12em;
+  line-height: 1.1;
 }
 .stats .ok {
   color: var(--green);
 }
 .stats .no {
   color: rgba(255, 255, 255, 0.4);
+}
+/* ---- görev raporu: madalyalar ve Öz dökümü ---- */
+.oz-sum {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(95, 242, 255, 0.2);
+  font-size: clamp(14px, 3.9cqw, 19px);
+  font-weight: 600;
+}
+.oz-sum > div {
+  display: flex;
+  justify-content: space-between;
+}
+.oz-sum .mono {
+  color: #d8ffd0;
+}
+.oz-sum-total {
+  margin-top: 2px;
+  padding-top: 4px;
+  border-top: 1px dashed rgba(139, 255, 88, 0.35);
+  color: #eaffe9;
+}
+.oz-sum-lbl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.oz-sum-lbl .oz-icon {
+  width: 10px;
+  height: 10px;
+}
+.oz-sum-total .mono {
+  color: #8bff58;
+  text-shadow: 0 0 8px rgba(139, 255, 88, 0.7);
 }
 .total {
   text-align: center;
@@ -147,19 +255,144 @@
   color: #fff;
   text-shadow: 0 0 18px rgba(255, 181, 71, 0.9), 0 0 40px rgba(255, 120, 40, 0.5);
 }
-.stamp {
-  position: absolute;
-  right: 5%;
-  top: 6%;
-  padding: 6px 12px;
-  border: 3px solid var(--amber);
+/* sonuç ekranı madalya bloğu: başlık ayırıcı çizgiye ve listeye yapışmasın */
+.result-medals {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-top: 4px;
+}
+
+/* rekor rozeti: etiketle rakam arasında ortalı; hiçbir metnin üstüne binmez */
+.record-slot {
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 2px 0 0;
+}
+.record-badge {
+  display: inline-block;
+  pointer-events: none;
+  white-space: nowrap;
+  padding: 3px 10px 2px;
+  border: 1.5px solid var(--amber);
+  border-radius: 2px;
   color: var(--amber);
+  background: rgba(255, 181, 71, 0.12);
   font-family: var(--f-head);
   font-weight: 700;
-  letter-spacing: 0.12em;
-  font-size: clamp(14px, 4cqw, 20px);
-  text-shadow: 0 0 10px rgba(255, 181, 71, 0.8);
-  box-shadow: 0 0 14px rgba(255, 181, 71, 0.5), inset 0 0 10px rgba(255, 181, 71, 0.35);
+  font-size: 12px;
+  line-height: 1.2;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-shadow: 0 0 8px rgba(255, 181, 71, 0.7);
+  box-shadow: 0 0 12px rgba(255, 181, 71, 0.35);
+}
+
+/* dikey telefon: raporun bütün satırları kaydırmadan görünsün (ara toplam ve çarpan yapışık bölümün altında kalıyordu).
+   Yalnız aralıklar ve yazı boyları sıkışır; yatay telefon ve masaüstü çerçevesi bu bloğa girmez */
+@media (orientation: portrait) and (max-width: 500px) {
+  @container (max-height: 900px) {
+    .result-card {
+      max-height: 95cqh;
+      gap: 7px;
+      padding: 12px 16px 10px;
+    }
+    .result-card .result-title {
+      line-height: 1.1;
+    }
+    .result-card .rows {
+      gap: 2px;
+      padding-top: 6px;
+    }
+    .result-card .row {
+      line-height: 1.2;
+    }
+    .result-card .stats {
+      padding: 5px 0;
+    }
+    .result-card .stats > div {
+      gap: 0;
+      line-height: 1.2;
+    }
+    .result-card .stats .label {
+      letter-spacing: 0.1em;
+      line-height: 1.3;
+    }
+    .result-card .result-medals {
+      gap: 4px;
+      padding-top: 0;
+    }
+    .result-card .missions {
+      gap: 3px;
+    }
+    .result-card .missions li {
+      padding: 2px 8px;
+      line-height: 1.25;
+    }
+    .result-card .result-actions {
+      bottom: -10px;
+      margin: 0 -16px -10px;
+      padding: 7px 16px 10px;
+      gap: 6px;
+    }
+    .result-card .record-slot {
+      height: 22px;
+      margin-top: 1px;
+    }
+  }
+  @container (max-height: 720px) {
+    .result-card {
+      max-height: 97cqh;
+      gap: 5px;
+      padding: 8px 14px 8px;
+    }
+    .result-card .result-title {
+      font-size: 20px;
+    }
+    .result-card .rows {
+      gap: 0;
+      padding-top: 4px;
+    }
+    .result-card .stats {
+      padding: 3px 0;
+    }
+    .result-card .missions {
+      gap: 2px;
+    }
+    .result-card .missions li {
+      padding: 1px 8px;
+      font-size: 13px;
+      line-height: 1.2;
+    }
+    .result-card .result-actions {
+      bottom: -8px;
+      margin: 0 -14px -8px;
+      padding: 5px 14px 8px;
+      gap: 5px;
+    }
+    .result-card .result-actions .total-val {
+      font-size: 28px;
+      line-height: 1;
+    }
+  }
+}
+
+/* görev başı perdesi: menü, HUD, bant ve başlığın üstünde, açılış ekranının altında */
+.curtain {
+  position: absolute;
+  inset: 0;
+  background: #03070d;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 9;
+  transition: opacity 0.4s ease-out;
+}
+.curtain.on {
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 0.15s ease-in;
 }
 
 .boot {
@@ -170,8 +403,18 @@
   align-items: center;
   justify-content: center;
   gap: 18px;
-  background: #03070d;
+  background: radial-gradient(ellipse at 50% 38%, #0b1d33 0%, #050c16 55%, #03070d 100%);
   z-index: 10;
+  overflow: hidden;
+}
+/* ince taktik ızgara (durağan; ana iş parçacığı meşgulken de maliyetsiz) */
+.boot-grid {
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(rgba(95, 242, 255, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(95, 242, 255, 0.05) 1px, transparent 1px);
+  background-size: 28px 28px;
+  mask-image: radial-gradient(ellipse at 50% 45%, #000 20%, transparent 75%);
+  pointer-events: none;
 }
 .boot-mark {
   width: 64px;
@@ -188,6 +431,85 @@
   height: 22px;
   background: var(--cyan);
   animation: pulse 1s ease-in-out infinite;
+}
+.boot-title {
+  font-family: var(--f-head);
+  font-size: 30px;
+  letter-spacing: 0.32em;
+  margin-right: -0.32em;
+  color: #e9fbff;
+  text-shadow: 0 0 18px rgba(95, 242, 255, 0.55);
+  margin-top: 6px;
+}
+.boot-load {
+  width: min(78%, 340px);
+  margin-top: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+/* kalın çerçeveli çubuk; dolgu transform ile büyür (bileşimci çizer, takılmada da akar) */
+.boot-bar {
+  position: relative;
+  height: 18px;
+  border: 2px solid rgba(95, 242, 255, 0.75);
+  border-radius: 10px;
+  background: rgba(3, 12, 22, 0.85);
+  box-shadow: 0 0 14px rgba(95, 242, 255, 0.25), inset 0 2px 6px rgba(0, 0, 0, 0.6);
+  padding: 2px;
+  overflow: hidden;
+}
+.boot-fill {
+  position: relative;
+  height: 100%;
+  border-radius: 6px;
+  transform-origin: left center;
+  transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.3, 1);
+  background: linear-gradient(180deg, #a8fbff 0%, #5ff2ff 45%, #1fb9d6 100%);
+  box-shadow: 0 0 12px rgba(95, 242, 255, 0.8);
+  overflow: hidden;
+}
+/* kayan çapraz şeritler: genişlik sabit, yalnız transform anime olur */
+.boot-fill::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -40px;
+  width: calc(100% + 80px);
+  background: repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.28) 0 10px, transparent 10px 20px);
+  animation: boot-stripes 0.9s linear infinite;
+}
+@keyframes boot-stripes {
+  to { transform: translateX(22.07px); }
+}
+.boot-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.boot-pct {
+  font-family: var(--f-mono);
+  color: var(--cyan);
+  font-size: 14px;
+  letter-spacing: 0.06em;
+}
+.boot-tip {
+  position: absolute;
+  bottom: max(36px, 7%);
+  left: 10%;
+  right: 10%;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.45;
+  color: rgba(233, 251, 255, 0.72);
+}
+.boot-tip-k {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  color: var(--amber);
+  letter-spacing: 0.14em;
+  margin-right: 6px;
 }
 @keyframes pulse {
   50% { opacity: 0.3; transform: scale(0.6); }

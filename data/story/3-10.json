@@ -1,0 +1,144 @@
+{
+  "map": "3-10",
+  "briefing": [
+    {
+      "text": "*Şafak sökerken ufukta dört dev bacağın kaldırdığı toz bulutu seçiliyor. Bütün ekip masanın başında ayakta.*"
+    },
+    {
+      "who": "kontrol",
+      "text": "Bozkırın son çarpışması komutanım. Öz, bütün enerji hattını sırtlayan dört bacaklı bir Yürüyen Kale çıkarmış. Topçu sırtını ve üs kapısını aşıp kaleyi indireceğiz."
+    },
+    {
+      "who": "ece",
+      "text": "Kalenin üstünde üç silah burcu, önde de iki ağır taşıyıcı bacak var. Önce burçları ve ön bacakları kırarsanız merkezdeki tohum kapsülü açığa çıkar."
+    }
+  ],
+  "radio": [
+    {
+      "on": "mapStart",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Şafakla birlikte son hatta girdik komutanım. Düşman bütün kadrosuyla karşımızda."
+        },
+        {
+          "who": "koca",
+          "text": "Hazırız komutanım! Bozkır bugün temizlenecek!"
+        }
+      ]
+    },
+    {
+      "on": "section:Topçu Sırtı",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Topçu sırtındayız komutanım. Görev gereği bütün topçuları susturun, halkaları gözden kaçırmayın."
+        }
+      ]
+    },
+    {
+      "on": "section:Yanık Ova",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Yanık ovada zırhlı kol ve ilaçlama uçakları bir arada ilerliyor komutanım."
+        }
+      ]
+    },
+    {
+      "on": "section:Kale Yolu",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Son kara üssünün kapısındayız komutanım. Hangarların önündeki uçaksavar ve direkleri temizleyin."
+        }
+      ]
+    },
+    {
+      "on": "section:Kırlangıç'ın İzi",
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Komutanım... Aşağıda dünkü enkaz görünüyor. Kanatları hâlâ düzgün duruyor."
+        }
+      ]
+    },
+    {
+      "on": "bossAppear",
+      "enemy": "walker_fortress",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Yürüyen Kale karşımızda komutanım! Dört bacaklı dev gövde, üç burç ve tepesinde parlayan tohum kapsülü!"
+        },
+        {
+          "who": "koca",
+          "text": "Bu kadar büyüğünü görmemiştim! Önce burçları ve ön bacakları indiriyoruz komutanım!"
+        }
+      ]
+    },
+    {
+      "on": "bossHalf",
+      "enemy": "walker_fortress",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Yürüyen Kale yarı hasarlı, merkez çekirdekten ışın ve yoğun salvo açıyor!"
+        }
+      ]
+    },
+    {
+      "on": "bossDown",
+      "enemy": "walker_fortress",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Yürüyen Kale çöktü komutanım! Dört bacağı birden toprağa gömüldü!"
+        }
+      ]
+    },
+    {
+      "on": "mapClear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Bozkır tamamen temizlendi komutanım! Yürüyen Kale sustu, bütün elektrik hatları kapandı."
+        }
+      ]
+    },
+    {
+      "on": "lowHp",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Komutanım gövde sınırda, onarım noktasına kadar sıkı tutunun!"
+        }
+      ]
+    }
+  ],
+  "win": [
+    {
+      "who": "ece",
+      "text": "Kıyıdan adalara, adalardan bozkıra kadar izi sürdük komutanım. Kuzeye çıkınca kaynağa bir adım daha yaklaşacağız."
+    }
+  ],
+  "lose": [
+    {
+      "who": "kontrol",
+      "text": "Kale hâlâ ayakta komutanım. Burçları ve ön bacakları erken kırarsak ateşi kesilir, yeniden çıkalım."
+    },
+    {
+      "who": "usta",
+      "text": "Bu kadar geldik çocuklar, bırakmak yok. Bir daha."
+    }
+  ],
+  "interlude": {
+    "title": "Bölge 3 kapanışı",
+    "paragraphs": [
+      "Kamyonlar öğlene doğru kuzeye döndü. Bozkırın sarı düzlükleri geride kalırken uzakta çam ormanlarının koyu yeşil sırtları belirdi.",
+      "Kontrol ön koltukta defterini açıp son sayfaya tek bir satır yazdı: \"Kıyı temiz, Takımada temiz, Bozkır temiz. Hedef: Orman-Dağ.\"",
+      "Arkada Koca uyukluyor, Ece kalenin çekirdeğinden söktüğü parçayı inceliyordu. Çaylak ise pencereden son kez ovaya baktı; artık tek bir elektrik direği bile parlamıyordu."
+    ]
+  }
+}

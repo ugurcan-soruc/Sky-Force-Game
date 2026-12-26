@@ -6,11 +6,13 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+  overflow: clip; /* dış katman asla kaymasın; kaydırma yalnız .sp-body içindekilerde */
   padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
   background: linear-gradient(180deg, rgba(3, 10, 20, 0.82), rgba(3, 10, 20, 0.6) 45%, rgba(3, 10, 20, 0.85));
   pointer-events: auto;
 }
 .sp-head {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -35,8 +37,9 @@
   margin-left: auto;
 }
 .sp-body {
-  flex: 1;
+  flex: 1 1 0;
   min-height: 0;
+  overflow: clip;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -52,25 +55,37 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+  overflow-x: hidden;
   overflow-y: auto;
+  overscroll-behavior: contain;
   touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
   padding-bottom: 12px;
 }
+/* uçak listesi: detayın üstünde yatay şerit, kaydırmadan görünür */
 .hg-list {
   flex: 0 0 auto;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   gap: 8px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
+  scrollbar-width: none;
+}
+.hg-list::-webkit-scrollbar {
+  display: none;
 }
 .hg-item {
+  flex: 0 0 auto;
+  min-width: 112px;
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 2px;
   min-height: 52px;
-  padding: 12px 16px;
+  padding: 12px 14px;
   color: var(--ink);
   text-align: left;
   cursor: pointer;
@@ -93,9 +108,8 @@
   opacity: 0.75;
 }
 .hg-lock {
-  position: absolute;
-  right: 12px;
-  top: 12px;
+  position: static;
+  white-space: nowrap;
   color: var(--amber);
   font: 13px var(--f-head);
 }
@@ -105,7 +119,7 @@
   font-size: 18px;
 }
 .hg-detail {
-  order: -1;
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -148,6 +162,11 @@
   flex-direction: column;
   gap: 8px;
   margin-top: 2px;
+}
+.hg-cat {
+  margin-top: 6px;
+  color: rgba(95, 242, 255, 0.75);
+  font-size: 11px;
 }
 .hg-up-row {
   display: flex;
@@ -210,7 +229,9 @@
 .map-grid {
   flex: 1;
   min-height: 0;
+  overflow-x: hidden;
   overflow-y: auto;
+  overscroll-behavior: contain;
   touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
   display: grid;
@@ -269,11 +290,288 @@
   opacity: 0.45;
   background: rgba(255, 255, 255, 0.05);
 }
+.map-node.locked {
+  border-style: dashed;
+}
+.map-node.cleared {
+  border-color: var(--cyan);
+}
 .map-node small {
   font: 13px var(--f-body);
   opacity: 0.85;
 }
+.map-medals {
+  display: flex;
+  gap: 4px;
+  margin-top: 3px;
+}
+.map-medals i {
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: transparent;
+}
+.map-medals i.on {
+  background: var(--green);
+  border-color: var(--green);
+  box-shadow: 0 0 6px rgba(125, 255, 154, 0.8);
+}
 .map-soon {
   font-size: 14px;
   opacity: 0.8;
+}
+
+.tier-pick {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.tier-btn {
+  padding: 6px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(0, 0, 0, 0.3);
+  color: inherit;
+  cursor: pointer;
+}
+.tier-btn.on {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.6);
+}
+
+/* hangar: uçak 3B sahnede; ortada dokunma alanı + yan oklar, altta isim plakası, dokununca alttan sayfa */
+.hg-bay {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.hg-hit {
+  flex: 1;
+  align-self: stretch;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.hg-arrow {
+  flex: 0 0 auto;
+  width: 52px;
+  height: 72px;
+  padding: 0;
+  display: block;
+  color: var(--cyan);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+/* oklar uçağın ekran yüksekliğinde: renderer --hg-plane-y'yi (uçağın sahnedeki dikey oranı, 0-1) yazar.
+   fixed konum pencereye göredir; sahne (#stage, boyut kabı) ortalandığından cq birimleriyle sahnenin kenarına taşınır:
+   masaüstündeki 9:16 sütunun içinde kalır, telefonda sahne = pencere olduğundan aynı sonuç */
+.hg-arrow {
+  position: fixed;
+  top: calc(50vh - 50cqh + var(--hg-plane-y, 0.62) * 100cqh);
+  top: calc(50dvh - 50cqh + var(--hg-plane-y, 0.62) * 100cqh);
+  margin-top: -36px;
+}
+.hg-arrow.left {
+  left: calc(50vw - 50cqw + 14px);
+}
+.hg-arrow.right {
+  right: calc(50vw - 50cqw + 14px);
+}
+.hg-arrow svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.hg-arrow.right svg {
+  transform: scaleX(-1);
+}
+.hg-arrow-plate {
+  fill: rgba(3, 10, 20, 0.55);
+  stroke: rgba(95, 242, 255, 0.35);
+  stroke-width: 1;
+  transition: fill 0.2s;
+}
+.hg-arrow:hover .hg-arrow-plate {
+  fill: rgba(95, 242, 255, 0.18);
+}
+.hg-arrow-chev {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 4px var(--cyan));
+}
+.hg-arrow:active {
+  transform: scale(0.94);
+}
+.hg-plate {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+}
+.hg-hint {
+  color: rgba(95, 242, 255, 0.85);
+}
+.hg-lockline {
+  color: var(--amber);
+  font: 700 15px var(--f-head);
+  letter-spacing: 0.04em;
+}
+.hg-plate.locked .hg-title {
+  opacity: 0.7;
+}
+.hg-dots {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+.hg-dots i {
+  width: 18px;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.25);
+}
+.hg-dots i.lock {
+  background: rgba(255, 181, 71, 0.35);
+}
+.hg-dots i.on {
+  background: var(--cyan);
+  box-shadow: 0 0 8px var(--cyan);
+}
+/* hangar parlak görünsün: ortak koyu perde yerine yalnız üstte ve altta yazıların okunacağı kadar gölge */
+.screen-panel.sp-hangar {
+  background: linear-gradient(180deg, rgba(3, 10, 20, 0.55) 0%, rgba(3, 10, 20, 0) 16%, rgba(3, 10, 20, 0) 74%, rgba(3, 10, 20, 0.65) 100%);
+}
+/* geliştirme ekranı açıkken arka plan kararır; dokununca kapanır */
+.hg-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: rgba(2, 7, 14, 0.72);
+  cursor: pointer;
+}
+.hg-sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: 78%;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px max(16px, env(safe-area-inset-bottom));
+  background: rgba(4, 12, 22, 0.96);
+  border-top: 1px solid rgba(95, 242, 255, 0.35);
+}
+.hg-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.hg-sheet-body {
+  min-height: 0;
+  overflow-y: auto;
+  touch-action: pan-y;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.hg-sheet .btn.primary {
+  min-height: 52px;
+  height: 52px;
+  font-size: 18px;
+}
+/* ---- hangar odak tanıtımı (HangarTour): .coach / .coach-hole / .coach-tip menu.css'te ---- */
+.tour {
+  z-index: 30;
+}
+.tour-dim {
+  position: absolute;
+  inset: 0;
+  background: rgba(2, 7, 14, 0.8);
+}
+.tour-tip {
+  width: min(340px, calc(100% - 16px));
+  max-width: none;
+  pointer-events: auto;
+  border-color: color-mix(in srgb, var(--sp) 60%, transparent);
+  border-top-color: var(--sp);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tour-tip .coach-who {
+  margin-bottom: 0;
+  color: var(--sp);
+}
+.tour-who-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.tour-narr {
+  font-style: italic;
+  color: #cfe2f2;
+}
+.tour-next {
+  align-self: flex-end;
+  padding: 6px 14px;
+  border: 0;
+  background: linear-gradient(90deg, rgba(255, 181, 71, 0.95), rgba(255, 140, 40, 0.85));
+  color: #1b0f00;
+  font-family: var(--f-head);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+.tour-hint {
+  align-self: flex-end;
+  font-family: var(--f-head);
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  color: #ffd56a;
+  text-transform: uppercase;
+  animation: coach-bob 0.9s ease-in-out infinite alternate;
+}
+/* dar sahne: başlık ve Öz yan yana sığsın */
+@container (max-width: 359px) {
+  .sp-head {
+    gap: 8px;
+  }
+  .btn.sp-back {
+    padding: 0 12px;
+  }
+  .sp-title {
+    font-size: 18px;
+    letter-spacing: 0.04em;
+  }
+  .sp-oz {
+    gap: 6px;
+    padding: 6px 8px;
+  }
+  .sp-oz .label {
+    display: none;
+  }
+}
+/* yatay telefon: oklar sahnenin dışında, uçak adının üstüne binmez */
+@supports selector(:has(*)) {
+  @media (min-aspect-ratio: 16/10) and (max-height: 500px) {
+    .hg-arrow.left {
+      left: calc(50vw - 50cqw - 60px);
+    }
+    .hg-arrow.right {
+      right: calc(50vw - 50cqw - 60px);
+    }
+  }
 }

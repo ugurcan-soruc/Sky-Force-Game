@@ -1,0 +1,150 @@
+{
+  "map": "1-2",
+  "briefing": [
+    {
+      "text": "*Sabah ışığı hangarın kapısından içeri uzanıyor. Koca masada değil; tezgâhın başında, sırtı herkese dönük, bir halatı düğümlüyor.*"
+    },
+    {
+      "who": "kontrol",
+      "text": "Günaydın komutanım. Bugünkü hedef Balıkçı Koyu. *defterini açıyor* Köyün yolu üç haftadır kapalı. Balıkçılar bu sabah iskeleye toplanmış; koyda Öz'ün devriye botları dolaşıyor, koyun çıkışında da bir kuşatma tankı mevzilenmiş."
+    },
+    {
+      "who": "kontrol",
+      "text": "*bir an duraksıyor* O botlar balıkçıların kendi tekneleri, komutanım. Batırmamız gerekecek."
+    }
+  ],
+  "radio": [
+    {
+      "on": "mapStart",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Gökpençe filosu, hedefimiz Balıkçı Koyu. Köyün balıkçıları iskelede toplanmış, bizi bekliyor. Koydaki devriye botlarını ve koyun çıkışındaki tankı temizleyip onlara yolu açacağız."
+        },
+        {
+          "who": "koca",
+          "text": "Anlaşıldı kontrol. Hazırız komutanım."
+        }
+      ]
+    },
+    {
+      "on": "firstSight:patrol_boat",
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Mavi Martı... Hacı Ömer... Nazlı Gelin... Adları hâlâ gövdelerinde duruyor. Bunlar bu kıyının tekneleri komutanım."
+        }
+      ]
+    },
+    {
+      "on": "section:İskele",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "İskelenin ucunda balıkçılar toplanmış, bizi izliyorlar. İçlerinden biri koydaki teknesine bakıp duruyor, kıpırdamıyor."
+        }
+      ]
+    },
+    {
+      "on": "firstSight:gunboat",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Koyun içinde hücumbotları tespit edildi. Koydaki silahlı gemiler yalnızca bunlar. Hepsini batırırsak balıkçıların yolu tamamen açılır."
+        }
+      ]
+    },
+    {
+      "on": "section:Koyun içi",
+      "lines": [
+        {
+          "who": "usta",
+          "text": "Koy dar, acele etmeyin çocuklar. Koca, omuzların çok gergin. Biraz gevşe evlat."
+        }
+      ]
+    },
+    {
+      "on": "bossAppear",
+      "enemy": "siege_tank",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Kuşatma tankı göründü komutanım. Koyun çıkışını karadan topa tutuyor. Balıkçıların yolu onun menzilinden geçiyor."
+        }
+      ]
+    },
+    {
+      "on": "bossHalf",
+      "enemy": "siege_tank",
+      "lines": [
+        {
+          "who": "usta",
+          "text": "Yarısı gitti. Tank yavaştır ama ağır vurur. Acele etmeyin çocuklar."
+        }
+      ]
+    },
+    {
+      "on": "bossDown",
+      "enemy": "siege_tank",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Kuşatma tankı sustu komutanım. Koyun çıkışı açıldı."
+        }
+      ]
+    },
+    {
+      "on": "mapClear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Kuşatma tankı sustu, koyda düşman kalmadı. Balıkçıların yolu açık. Görev başarılı."
+        }
+      ]
+    },
+    {
+      "on": "lowHp",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Komutanım, gövde zorlanıyor. Siz uçağı toparlayın, etrafı ben kollarım."
+        }
+      ]
+    },
+    {
+      "on": "abilityFirst",
+      "optional": true,
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Karıştırıcı devrede! Söylemiştim, hiçbiri tetiğe basamıyor şimdi!"
+        }
+      ]
+    }
+  ],
+  "win": [
+    {
+      "who": "caylak",
+      "text": "Koyu aldık! Yolu açtık, komutanım! *sonra sesini alçaltıyor* ...Tekneler hariç."
+    }
+  ],
+  "lose": [
+    {
+      "who": "caylak",
+      "text": "*daha uçak durmadan merdiveni dayıyor* Kanat ucu gitmiş, gövde sağlam. Akşama kadar hallederim komutanım."
+    },
+    {
+      "who": "kontrol",
+      "text": "Kuşatma tankı koyun çıkışında hâlâ duruyor. Balıkçılar iskelede bekliyor."
+    }
+  ],
+  "interlude": {
+    "title": "İskele",
+    "paragraphs": [
+      "Koyun yolu açıldığında iskeleden hangara kadar yalnızca bir adam çıktı. Yaşlı bir balıkçıydı; kapıya gelmeden önce dönüp koyun ağzında teknelerin battığı yere uzun süre baktı. Sonra Koca'yı buldu, elini sıktı ve tek kelime etmeden gitti.",
+      "Koca o akşam sofrayı yine kurdu. Çorbayı herkese o koydu, Usta'ya ilk tabağı o verdi.",
+      "Ama kendisi oturmadı."
+    ]
+  }
+}

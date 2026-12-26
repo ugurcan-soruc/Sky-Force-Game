@@ -1,0 +1,198 @@
+{
+  "map": "2-1",
+  "briefing": [
+    {
+      "text": "*Yeni hangarda ilk sabah. Tonozun kapısından deniz görünüyor; adalar sisin içinden birer birer çıkıyor. Kontrol'ün masasında yeni, bembeyaz bir harita.*"
+    },
+    {
+      "who": "kontrol",
+      "text": "Gökpençe filosunun değerli askerleri, burası Takımada. Kuzey Ege'nin adaları. Kıyıda gördüğümüz makineleri burada görmeyeceğiz: Öz buradaki askerî araçları almış. Ok dronları, önleyici jetler, eğik rotorlular, denizaltılar."
+    },
+    {
+      "who": "caylak",
+      "text": "Hepsi... yeni mi? *tornavidayı cebine sokuyor, sonra çıkarıyor, sonra yine sokuyor* Ben daha kıyıdakilere yeni alışmıştım..."
+    }
+  ],
+  "radio": [
+    {
+      "on": "mapStart",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Gökpençe filosunun değerli askerleri. Kıyıyı geri aldık. Şimdi denizi açıyoruz. Bugün Takımada'daki ilk görevimiz. Yeni makineler, yeni sular; ama hat aynı hat, ekip aynı ekip."
+        },
+        {
+          "who": "koca",
+          "text": "Emriniz başımız üstüne komutanım! Ada da olsa, deniz de olsa, evelallah!"
+        },
+        {
+          "who": "caylak",
+          "text": "E-e-emredersiniz komutanım! Yeni makineler... Neyse, yeni uçak parçaları da var, bakarız!"
+        }
+      ]
+    },
+    {
+      "on": "section:Adalar Geçidi",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Komutanım, geçidin solundaki adaya hava savunma bataryaları kurulmuş. Kıyıdaki uçaksavarlardan daha uzağa atıyorlar. Hepsini yıkmamız gerekiyor."
+        }
+      ]
+    },
+    {
+      "on": "section:Helikopter Hattı",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Saat 12 istikametinde eğik rotorlular. Helikopter gibi durup ateş ediyorlar, uçak gibi hızlanıyorlar."
+        },
+        {
+          "who": "caylak",
+          "text": "OOO! Pervaneleri dönüyor komutanım, bakın! Kalkarken yukarı bakıyor, uçarken öne! Çok akıllıca... Yani Öz'ün elinde olması hiç akıllıca değil ama!"
+        }
+      ]
+    },
+    {
+      "on": "section:Mercan Üssü",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Mercan Üssü saat 3 istikametinde. Üssün radarı adaların arasını gözlüyor komutanım. Onu yıkarsak devriye bizi geç görür."
+        }
+      ]
+    },
+    {
+      "on": "section:Açık Deniz",
+      "lines": [
+        {
+          "who": "ece",
+          "text": "Komutanım, kamerayı bir an denize çevirir misiniz? ...Teşekkür ederim. Üç yıldır bu sulara hiç bu kadar yakın olmamıştım."
+        }
+      ]
+    },
+    {
+      "on": "section:İkinci Ada",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "İkinci adada da batarya var komutanım. Radarı da yanında."
+        }
+      ]
+    },
+    {
+      "on": "section:Nefes",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Görünürde düşman yok komutanım. Ama devriyenin başı henüz gelmedi."
+        }
+      ]
+    },
+    {
+      "on": "bossAppear",
+      "enemy": "gunship",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Ağır taarruz helikopteri saat 12 istikametinde komutanım. Devriyenin başı."
+        },
+        {
+          "who": "koca",
+          "text": "Fener Burnu'ndakinin abisi bu komutanım! Burun topu ve roket kovanları; önce kovanlar!"
+        }
+      ]
+    },
+    {
+      "on": "bossHalf",
+      "enemy": "gunship",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Helikopter yarı hasarlı komutanım."
+        }
+      ]
+    },
+    {
+      "on": "bossDown",
+      "enemy": "gunship",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Ağır taarruz helikopteri düştü komutanım. Devriye dağıldı."
+        }
+      ]
+    },
+    {
+      "on": "mapClear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Görünürde düşman birliği yok. Bataryalar ve radar sustu, devriye dağıldı. Fuu... Görev başarılı. Takımada'daki ilk gün tamam."
+        }
+      ]
+    },
+    {
+      "on": "firstSight:dart_drone",
+      "optional": true,
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Komutanım, bu dronlar kıyıdakilerden ince! Ok gibi! Daha hızlılar ama daha dayanıksız da olabilirler!"
+        }
+      ]
+    },
+    {
+      "on": "firstSight:submarine",
+      "optional": true,
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "SU KABARIYOR!! Komutanım, altından bi şey çıkıyor!"
+        }
+      ]
+    },
+    {
+      "on": "lowHp",
+      "optional": true,
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Komutanım, gövde zorlanıyor. Adaya inip nefeslenelim!"
+        }
+      ]
+    }
+  ],
+  "win": [
+    {
+      "who": "caylak",
+      "text": "*eğik rotorlunun kameradaki görüntüsünü tableti üstünde büyütüyor* Komutanım, bakın, pervanenin dönüş açısı... Neyse, akşam anlatırım! He he..."
+    }
+  ],
+  "lose": [
+    {
+      "who": "kontrol",
+      "text": "Devriye ayakta komutanım. Yarın yeniden deneriz."
+    },
+    {
+      "who": "caylak",
+      "text": "Yeni makinelere alışamadım daha... Ama sabaha uçak hazır, söz!"
+    }
+  ],
+  "preInterlude": {
+    "title": "Yol ayrımı",
+    "paragraphs": [
+      "Demir Kale'den sonraki sabah filo yola çıktı. Önde sandıkları taşıyan kamyon, arkasında uçakların römorkları, en arkada Kurtarma'nın helikopteri.",
+      "Kontrol'ün haritasındaki çizgi kratere gidiyordu. Yol da öyle.",
+      "Öğleye doğru Doktor Ece kamyonun camını tıklattı. \"Durdurun,\" dedi. Koca direksiyonu yol kenarına kırdı."
+    ]
+  },
+  "interlude": {
+    "title": "Ada sofrası",
+    "paragraphs": [
+      "Yeni hangarın ilk akşamında Koca, kıyıdaki gibi uzun bir sofra kurdu. Pencereden adaların ışıksız siluetleri görünüyordu.",
+      "Çaylak eğik rotorluları anlattı, Koca kahkaha attı, Usta herkesin bardağını doldurdu. Sonra Kontrol, yemeğin ortasında kalemini bıraktı ve Ece'ye döndü.",
+      "\"Defterde ne var doktor?\" dedi. \"Bu kadar önemli olan ne?\""
+    ]
+  }
+}

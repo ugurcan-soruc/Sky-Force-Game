@@ -1,0 +1,169 @@
+{
+  "map": "1-6",
+  "briefing": [
+    {
+      "text": "*Sabah. Koca mutfaktan elinde bir tepsiyle çıkıyor; tepside sıcak simitler. Dünkü sessizliğinden eser yok, ya da öyle görünüyor.*"
+    },
+    {
+      "who": "kontrol",
+      "text": "Komutanım, bugünkü hedef Fener Burnu. Burnun ucundaki fener adasında Öz'ün radarları var, köyün üstünde de ağır bir taarruz helikopteri nöbet tutuyor. Burnun girişinden köye kadar bütün hat Öz'ün elinde."
+    },
+    {
+      "text": "*Çaylak'ın elindeki tornavida yere düşüyor. Eğilip almıyor.*"
+    }
+  ],
+  "radio": [
+    {
+      "on": "mapStart",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Gökpençe filosu, hedefimiz Fener Burnu. Savunma hattını kıracak, fener adasındaki radarları yıkacak, köyün üstündeki ağır helikopteri indireceğiz. Çaylak... köyün için elimizden gelen her şeyi yapacağız."
+        },
+        {
+          "who": "koca",
+          "text": "Emriniz başımız üstüne komutanım! Bugün çaylağın köyü için uçuyoruz!"
+        }
+      ]
+    },
+    {
+      "on": "firstSight:radar",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Radarlar fener adasının etrafında. Öz'ün bu kıyıdaki son gözleri bunlar. Hepsini yıkarsak Fener Burnu'nu artık göremez."
+        }
+      ]
+    },
+    {
+      "on": "section:Fener adası",
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Fener! Komutanım, bu dedemin feneri! Işığı yanıyor... dedem hâlâ yakıyor!"
+        }
+      ]
+    },
+    {
+      "on": "section:Fener köyü",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Fener köyünün üstündeyiz komutanım. Fenerin önünde bir dede var, yanında da küçük bir kız. Kız... bize el sallıyor!"
+        },
+        {
+          "who": "caylak",
+          "text": "DENİZ! O DENİZ! Komutanım, kanat sallayın lütfen, görsün! Beni görmese bile uçağı görsün!"
+        }
+      ]
+    },
+    {
+      "on": "section:Çıkış",
+      "lines": [
+        {
+          "who": "koca",
+          "text": "Son gemi komutanım! Bunu da batırırsak çaylağın köyüne açılan yol temiz. Geriye bir tek o helikopter kalır!"
+        }
+      ]
+    },
+    {
+      "on": "bossAppear",
+      "enemy": "gunship",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Ağır taarruz helikopteri göründü komutanım. Köyün üstünde, fenere doğru alçalıyor. Öz son kozunu buraya sürmüş."
+        },
+        {
+          "who": "caylak",
+          "text": "Dedemin feneri... Komutanım, lütfen. Lütfen onu fenere yaklaştırmayın!"
+        }
+      ]
+    },
+    {
+      "on": "bossHalf",
+      "enemy": "gunship",
+      "lines": [
+        {
+          "who": "usta",
+          "text": "Yarısı gitti ama yaralı hayvan en tehlikelisidir. Acele etmeyin çocuklar. Sabreden indirir."
+        }
+      ]
+    },
+    {
+      "on": "bossDown",
+      "enemy": "gunship",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Ağır helikopter düştü komutanım. Fener Burnu'nun üstünde Öz'ün tek bir kanadı kalmadı."
+        },
+        {
+          "who": "caylak",
+          "text": "Fener... fener hâlâ yanıyor komutanım."
+        }
+      ]
+    },
+    {
+      "on": "mapClear",
+      "lines": [
+        {
+          "who": "kontrol",
+          "text": "Fener Burnu temiz. Radarlar sustu, ağır helikopter düştü, köy artık özgür. Fuu... Görev başarılı."
+        }
+      ]
+    },
+    {
+      "on": "lowHp",
+      "optional": true,
+      "lines": [
+        {
+          "who": "caylak",
+          "text": "Komutanım, uçak... lütfen bugün düşmeyin! Bugün olmaz!"
+        }
+      ]
+    },
+    {
+      "on": "ozMilestone",
+      "optional": true,
+      "lines": [
+        {
+          "who": "ece",
+          "text": "Kristaller burada da var. Öz bu kıyının her yerine kök salmış."
+        }
+      ]
+    }
+  ],
+  "win": [
+    {
+      "who": "deniz",
+      "text": "*telsizin cızırtısı arasından, soluk soluğa* Abla? ABLA! Kuşları gördüm abla! Fenerin üstünden geçtiler, ben de el salladım. Gördüler mi?"
+    }
+  ],
+  "lose": [
+    {
+      "who": "caylak",
+      "text": "Gövde... gövde sağlam. Hemen hallederim komutanım. Hemen. Köy bekliyor."
+    },
+    {
+      "who": "kontrol",
+      "text": "Burnun savunma hattı kırıldı ama ağır helikopter hâlâ köyün üstünde. Fener hâlâ yanıyor."
+    }
+  ],
+  "preInterlude": {
+    "title": "Tanık",
+    "paragraphs": [
+      "O gece fener yine yandı, ama ışığına yaklaşan tek bir gemi bile olmadı.",
+      "Dedem pencerenin önüne oturup uzun uzun denize baktı. Hiçbir şey söylemedi.",
+      "Sabaha karşı tepemizden bir uğultu geçti; alçaktan, çok hızlı."
+    ]
+  },
+  "interlude": {
+    "title": "Kardeşler",
+    "paragraphs": [
+      "Ertesi sabah köy yolu açıldı. Öğleye doğru hangarın kapısına eski bir balıkçı arabası yanaştı; direksiyonda Deniz'in dedesi, yanında Deniz.",
+      "Deniz sofrada Koca'nın pişirdiği köfteden üç tane yedi, dördüncüyü elinde tuttu. Çaylak saçlarını okşadı ve uzun süre kimseyle konuşmadı.",
+      "Öz'ün gözleri artık o kıyıya bakmıyordu; fener yine yanabilirdi. Akşam olunca dede fenerin vaktini hatırlattı."
+    ]
+  }
+}

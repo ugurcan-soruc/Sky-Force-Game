@@ -1,0 +1,32 @@
+{
+  "id": "hangar",
+  "lines": [
+    {
+      "who": "ece",
+      "text": "Komutanım, topladığınız kristaller burada. Hepsi susmuş; ağla bağı kopmuş ama onarma huyu yerinde. Artık onları uçağa rastgele sıkıştırmayacağız."
+    },
+    {
+      "who": "caylak",
+      "text": "*tornavidayı ağzından alıyor* He he he... Rastgele değildi ki, şey... biraz rastgeleydi >_<"
+    },
+    {
+      "text": "*Geliştirmeler için uçağa dokunun. Her geliştirme dolaptaki Öz'le ödenir.*",
+      "focus": "aircraft"
+    },
+    {
+      "who": "ece",
+      "text": "Her satır uçağın bir parçası: ateşleme, gövde, mühimmat, mıknatıs, batarya. Neye yaradığı altında yazıyor; Öz'ünüz hangisine yetiyorsa Damla onu takar.",
+      "focus": "sheet"
+    },
+    {
+      "who": "ece",
+      "text": "*tüpü ışığa tutuyor, bir süre gözünü ayırmadan bakıyor* Bir şeyi bilin komutanım. Bir uçağa takılan kristal yalnızca o uçağı güçlendirir; Öz o uçağa ulaşamaz. Kural da değişmedi: kristal ağa bağlı hiçbir parçaya değmeyecek.",
+      "focus": "sheet"
+    },
+    {
+      "who": "caylak",
+      "text": "Kapalı devre, kapalı devre... *eldivenlerini giyiyor* Hazırım komutanım! Hangisinden başlıyoruz?",
+      "focus": "sheet"
+    }
+  ]
+}
