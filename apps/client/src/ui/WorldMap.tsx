@@ -370,7 +370,7 @@ export function WorldMap({ c, tier, canFly }: { c: Controller; tier: Tier; canFl
               </g>
             ))}
             {/* rota */}
-            <g filter="url(#wmGlow)">
+            <g filter="url(#wmGlow)" className="wm-route-layer">
               {doneD && <path d={doneD} className="wm-route done" />}
               <path d={todoD} className="wm-route todo" />
             </g>

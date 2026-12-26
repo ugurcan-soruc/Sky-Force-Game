@@ -117,6 +117,10 @@
 }
 
 /* rota */
+/* akan kesikli çizgi her karede yeniden boyanır; kendi katmanında olmazsa parlayan kıyılarla birlikte bütün haritayı da boyatır */
+.wm-route-layer {
+  will-change: filter;
+}
 .wm-route {
   fill: none;
   stroke-linecap: round;
