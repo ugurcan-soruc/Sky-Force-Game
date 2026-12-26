@@ -13,6 +13,9 @@ import {
   CONSUMABLE_KINDS,
   SHIELD_DURATION,
   type ConsumableKind,
+  BOOST_KINDS,
+  BOOST_MAX,
+  type BoostKind,
 } from '../consumables';
 import {
   ABILITY_COOLDOWN,
@@ -763,10 +766,13 @@ export interface PlayerState {
   abilityTimer: number;
   tempSalvo: number;
   tempRateBoost: number;
+  /** biriken güçlendirme süreleri (sn, en çok BOOST_MAX drop'luk): yalnız `boostOn` açıkken etkili ve azalır */
   overdriveTimer: number;
-  /** süreli güçlendirmelerin kalan süresi (sn; 0 = kapalı): güçlendirilmiş mermi, delici roket, Öz mıknatısı */
   powerTimer: number;
   pierceTimer: number;
+  /** oyuncunun açtığı güçlendirmeler */
+  boostOn: Record<BoostKind, boolean>;
+  /** Öz mıknatısının kalan süresi (sn; alınca kendiliğinden çalışır) */
   magnetTimer: number;
   /** MAM-L güdümlü füze rampasının bir sonraki atışına kalan süre */
   seekerCd: number;
@@ -1176,6 +1182,9 @@ export type WorldEvent =
   /** Ses Duvarı şok dalgası / Elektronik Harp darbesi: r yarıçaplı halka (dünya birimi) */
   | { type: 'shockwave'; x: number; y: number; z: number; r: number };
 
+/** güçlendirmenin oyuncudaki süre alanı */
+const BOOST_TIMER = { overdrive: 'overdriveTimer', power: 'powerTimer', pierce: 'pierceTimer' } as const satisfies Record<BoostKind, string>;
+
 /** Oyuncu girişi: sürükleme (dünya birimi cinsinden yer değiştirme) ve/veya yön tuşları (-1..1). */
 export interface InputFrame {
   dragX: number;
@@ -1185,6 +1194,8 @@ export interface InputFrame {
   /** bu adımda kalkanı aç (tek seferlik; sayaç 0 ise yok sayılır) */
   shield?: boolean;
   ability?: boolean;
+  /** bu adımda açılıp kapatılacak güçlendirmeler (tek seferlik; deposu boş olan yok sayılır) */
+  boosts?: readonly BoostKind[];
   /**
    * Mutlak takip hedefi (dünya koordinatı). İkisi de verilirse oyuncu `dragX/dragZ` yerine hedefe doğru gider
    * (adım başı hız `DRAG_MAX_MUL` sınırıyla aynı), varınca durur. Klavye ekseni ayrıca çalışır.
@@ -1559,6 +1570,7 @@ export class World {
       overdriveTimer: 0,
       powerTimer: 0,
       pierceTimer: 0,
+      boostOn: { overdrive: false, power: false, pierce: false },
       magnetTimer: 0,
       alive: true,
       consumables: { ...this.baseCombat.caps },
@@ -1650,7 +1662,7 @@ export class World {
    * Geliştirici: güçlendirme ver. +roket/güdümlü/onarım oyuncunun üstüne pickup olarak bırakılır (bir sonraki adımda toplanır;
    * ses, efekt ve olay akışı oyundakiyle aynı); kalkan sayaçsız, doğrudan açılır.
    */
-  devPowerup(kind: 'weapon' | 'overdrive' | 'heal' | 'shield'): void {
+  devPowerup(kind: 'weapon' | BoostKind | 'heal' | 'shield'): void {
     const p = this.player;
     if (!p.alive) return;
     if (kind === 'shield') {
@@ -1698,9 +1710,12 @@ export class World {
     p.abilityTimer = Math.max(0, p.abilityTimer - dt);
     // boss giriş animasyonunda güçlendirme süreleri işlemez (oyuncu zaten ateş edemez)
     const bt = this.introOn ? 0 : dt;
-    p.overdriveTimer = Math.max(0, p.overdriveTimer - bt);
-    p.powerTimer = Math.max(0, p.powerTimer - bt);
-    p.pierceTimer = Math.max(0, p.pierceTimer - bt);
+    for (const k of BOOST_KINDS) {
+      if (input.boosts?.includes(k) && p.alive) p.boostOn[k] = !p.boostOn[k];
+      const key = BOOST_TIMER[k];
+      if (p.boostOn[k]) p[key] = Math.max(0, p[key] - bt);
+      if (p[key] <= 0) p.boostOn[k] = false;
+    }
     p.magnetTimer = Math.max(0, p.magnetTimer - bt);
     p.abilityCd = Math.max(0, p.abilityCd - dt);
     if (p.abilityCd <= 0) p.abilityLocked = false;
@@ -2305,12 +2320,12 @@ export class World {
     this.fireSeekers(dt);
     p.fireCd -= dt;
     if (p.fireCd > 0) return;
-    const rateMul = (p.tempRateBoost > 0 ? RATE_BOOST_STEP ** p.tempRateBoost : 1) * (p.overdriveTimer > 0 ? 0.75 : 1);
+    const rateMul = (p.tempRateBoost > 0 ? RATE_BOOST_STEP ** p.tempRateBoost : 1) * (p.boostOn.overdrive ? 0.75 : 1);
     p.fireCd += this.baseCombat.fireInterval * rateMul;
     // ana roket: overdrive'da güdümlü; yoksa seviye 1+ alan hasarlı MAM-T (MAM-L'nin güdümü ayrı rampadadır)
     // Hedef İşaretleme (Akıncı): süre boyunca ana roketler güdümlü ve daha güçlü
     const marking = this.abilityId === 'hedef_isaretleme' && p.abilityTimer > 0;
-    const munition: MunitionKind = p.overdriveTimer > 0 || marking ? 'mam_l' : this.baseCombat.munition === 'mam_c' ? 'mam_c' : 'mam_t';
+    const munition: MunitionKind = p.boostOn.overdrive || marking ? 'mam_l' : this.baseCombat.munition === 'mam_c' ? 'mam_c' : 'mam_t';
     const markMul = marking ? HEDEF_ISARETLEME_DMG_MUL : 1;
 
     // istasyon sırası: [-h0, +h0, -h1, +h1, ...]; her atış en içteki `barrels` istasyondan (sabit, simetrik çift). Eskiden
@@ -2347,14 +2362,14 @@ export class World {
         // ana ve ekstra roketler aynı oranda yakınsar: dizi eşit aralıkla daralır, roketler birbirini geçmez
         vx: -off * ROCKET_CONVERGE + persp(p.x + off, p.y - 0.3, p.z + this.stats.hardpointZ),
         vz: BULLET_SPEED,
-        dmg: this.stats.bulletDamage * this.baseCombat.damageMul * markMul * (p.powerTimer > 0 ? POWER_DMG_MUL : 1),
+        dmg: this.stats.bulletDamage * this.baseCombat.damageMul * markMul * (p.boostOn.power ? POWER_DMG_MUL : 1),
         life: BULLET_RANGE / BULLET_SPEED,
         kind: munition,
         style,
         age: 0,
         bay: !extra && Math.abs(off) <= BAY_MAX_OFF,
-        ...(p.powerTimer > 0 ? { power: true as const } : {}),
-        ...(p.pierceTimer > 0 ? { pierce: [] } : {}),
+        ...(p.boostOn.power ? { power: true as const } : {}),
+        ...(p.boostOn.pierce ? { pierce: [] } : {}),
       });
     }
     this.events.push({ type: 'fire', offs, styles });
@@ -2412,14 +2427,14 @@ export class World {
         z: p.z + this.stats.hardpointZ,
         vx: Math.sign(o) * BULLET_SPEED * 0.35,
         vz: BULLET_SPEED * 0.8,
-        dmg: this.stats.bulletDamage * this.baseCombat.damageMul * SEEKER_DMG * (p.powerTimer > 0 ? POWER_DMG_MUL : 1),
+        dmg: this.stats.bulletDamage * this.baseCombat.damageMul * SEEKER_DMG * (p.boostOn.power ? POWER_DMG_MUL : 1),
         life: (BULLET_RANGE / BULLET_SPEED) * 1.3,
         kind: 'mam_l',
         style: 'missile',
         age: 0,
         seeker: true,
-        ...(p.powerTimer > 0 ? { power: true as const } : {}),
-        ...(p.pierceTimer > 0 ? { pierce: [] } : {}),
+        ...(p.boostOn.power ? { power: true as const } : {}),
+        ...(p.boostOn.pierce ? { pierce: [] } : {}),
       });
     }
     this.events.push({ type: 'fire', offs, styles: ['missile', 'missile'], abil: 'mam_l' });
@@ -2602,7 +2617,7 @@ export class World {
     const born: number[] = [];
     for (let i = 0; i < ev.count; i++) {
       if (only && !only.includes(i)) continue;
-      // Zor'da helikopter ve jet, Normal'de jet sınırı: ekranda yer yoksa hiç gelmez (sonraya birikmez); garantili düşürme taşıyan grubun ilk üyesi hep gelir
+      // Zor ve Kâbus'ta helikopter ve jet, Normal'de jet sınırı: ekranda yer yoksa hiç gelmez (sonraya birikmez); garantili düşürme taşıyan grubun ilk üyesi hep gelir
       if (!(ev.drop && born.length === 0)) {
         if ((this.tier.airLimit && !airRoom(def.behavior, this.aliveOf('hover'), this.aliveOf('pass'))) || (def.behavior === 'pass' && this.aliveOf('pass') >= (this.tier.jetMax ?? Infinity))) {
           this.skippedAir++;
@@ -5893,11 +5908,12 @@ export class World {
     }
     const table = e.def.boss ? DROP_TABLE_BOSS : e.def.score >= 400 ? DROP_TABLE_BIG : DROP_TABLE_SMALL;
     // rastgele düşürme: en az DROP_COOLDOWN sn arayla (bekleme sürerken zar atılmaz); boss bekleme süresine bakmaz
-    if (!e.def.boss && this.time - this.lastRandomDrop < DROP_COOLDOWN) return;
-    if (this.dropRng.next() < dropChance(table)) {
+    const rate = e.def.boss ? 1 : (this.tier.dropRate ?? 1);
+    if (!e.def.boss && this.time - this.lastRandomDrop < DROP_COOLDOWN / rate) return;
+    if (this.dropRng.next() < dropChance(table) * rate) {
       const kind = randomPickupKind(this.dropRng.next(), table);
       // roket üst üste gelmesin: son roketten WEAPON_DROP_COOLDOWN sn geçmeden rastgele zar roket çıkarsa düşürme olmaz
-      if (kind === 'weapon' && this.time - this.lastWeaponDrop < WEAPON_DROP_COOLDOWN) return;
+      if (kind === 'weapon' && this.time - this.lastWeaponDrop < WEAPON_DROP_COOLDOWN / rate) return;
       if (kind === 'weapon') this.lastWeaponDrop = this.time;
       this.lastRandomDrop = this.time;
       this.dropPickup(kind, e);
@@ -6047,14 +6063,14 @@ export class World {
             if (p.tempSalvo < 3) p.tempSalvo++;
             else p.tempRateBoost = Math.min(this.baseCombat.rateBoostMax, p.tempRateBoost + 1);
           } else if (pk.kind === 'overdrive') {
-            p.overdriveTimer = OVERDRIVE_DURATION;
+            this.addBoost('overdrive', OVERDRIVE_DURATION);
           } else if (pk.kind === 'heal') {
             const healAmt = Math.max(HP_SCALE, Math.round(p.maxHp * 0.3));
             p.hp = Math.min(p.maxHp, p.hp + healAmt);
           } else if (pk.kind === 'power') {
-            p.powerTimer = POWER_DURATION;
+            this.addBoost('power', POWER_DURATION);
           } else if (pk.kind === 'pierce') {
-            p.pierceTimer = PIERCE_DURATION;
+            this.addBoost('pierce', PIERCE_DURATION);
           } else if (pk.kind === 'magnet') {
             p.magnetTimer = MAGNET_DURATION;
           } else if (p.consumables[pk.kind] < this.caps[pk.kind]) {
@@ -6076,6 +6092,17 @@ export class World {
       if (pk.z > minZ) kept.push(pk);
     }
     this.pickups = kept;
+  }
+
+  /** Toplanan güçlendirmeyi depoya ekler (en çok BOOST_MAX drop'luk); depo zaten doluysa küçük puan verir */
+  private addBoost(k: BoostKind, dur: number): void {
+    const p = this.player;
+    const key = BOOST_TIMER[k];
+    if (p[key] >= dur * BOOST_MAX) {
+      this.pickupScore += CONSUMABLE_FULL_SCORE;
+      this.score += CONSUMABLE_FULL_SCORE;
+    }
+    p[key] = Math.min(dur * BOOST_MAX, p[key] + dur);
   }
 
   /** `dmg`: ölçeksiz hasar (veri birimi, 1 = 1-1'de bir mermi); HP_SCALE ve ilerleme çarpanıyla can birimine çevrilir */

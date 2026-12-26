@@ -85,7 +85,7 @@ function loadFlags(): DevFlags {
 export const devFlags: DevFlags = loadFlags();
 /** Dinlenen olaylar: 'refresh' (ayar değişti), 'cmd' (detail: DevCommand) */
 export const devBus = new EventTarget();
-export type DevCommand = 'killAll' | 'finish' | 'inspector' | 'pwWeapon' | 'pwOverdrive' | 'pwHeal' | 'pwShield';
+export type DevCommand = 'killAll' | 'finish' | 'inspector' | 'pwWeapon' | 'pwOverdrive' | 'pwPower' | 'pwPierce' | 'pwHeal' | 'pwShield';
 export const gameSpeed = () => (DEV_AVAILABLE ? devFlags.speed : 1);
 export const isUnlockAll = () => INTERNAL_BUILD && devFlags.unlockAll;
 const sendCmd = (c: DevCommand) => devBus.dispatchEvent(new CustomEvent<DevCommand>('cmd', { detail: c }));
@@ -208,6 +208,8 @@ export function mountDevPanel(): void {
       head('Güçlendirme (görevde)'),
       button('+1 roket', () => sendCmd('pwWeapon')),
       button('Güdümlü', () => sendCmd('pwOverdrive')),
+      button('Güçlü', () => sendCmd('pwPower')),
+      button('Delici', () => sendCmd('pwPierce')),
       button('Kalkan', () => sendCmd('pwShield')),
       button('Onarım', () => sendCmd('pwHeal')),
       head('Geliştirmeler (sonraki görev, kayıt değişmez)'),

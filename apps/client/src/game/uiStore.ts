@@ -1,4 +1,4 @@
-import type { ConsumableKind, MissionResult, RunResult, RunRewards, Speaker, Tier } from '@gokpence/shared';
+import type { BoostKind, ConsumableKind, MissionResult, RunResult, RunRewards, Speaker, Tier } from '@gokpence/shared';
 import { loadButtonsLeft } from './buttonSide';
 import type { TutState } from './tutorial';
 import { loadFpsShown } from './fpsMeter';
@@ -54,10 +54,9 @@ export interface HudState {
   abilityActive: boolean;
   /** ekranda gücün vurabileceği hedef yok (basılamaz) */
   abilityNoTarget: boolean;
-  overdriveFrac: number;
-  /** süreli güçlendirmelerin kalan oranı (0 = kapalı): güçlü mermi, delici, mıknatıs */
-  powerFrac: number;
-  pierceFrac: number;
+  /** açılıp kapatılan güçlendirmeler: biriken adet (0..BOOST_MAX, kesirli) ve açık mı */
+  boosts: Record<BoostKind, { stock: number; on: boolean }>;
+  /** Öz mıknatısının kalan oranı (0 = kapalı) */
   magnetFrac: number;
   /** sarf sayaçları (kalkan) */
   consumables: Record<ConsumableKind, ConsumableHud>;
@@ -203,9 +202,7 @@ let state: UiState = {
     abilityLocked: false,
     abilityActive: false,
     abilityNoTarget: false,
-    overdriveFrac: 0,
-    powerFrac: 0,
-    pierceFrac: 0,
+    boosts: { overdrive: { stock: 0, on: false }, power: { stock: 0, on: false }, pierce: { stock: 0, on: false } },
     magnetFrac: 0,
   },
   boss: null,

@@ -1,21 +1,21 @@
 # İlerleme (denge) simülasyonu
 
-Üretim: `node tools/balans/kazanc-olc.mjs` (harita kazançları), sonra `npm run ilerleme` · 2026-12-25
+Üretim: `node tools/balans/kazanc-olc.mjs` (harita kazançları), sonra `npm run ilerleme` · 2026-12-26
 
 5 bölüm Normal kademede sırayla bir kez oynanır; ortalama oyuncu her bölümün son 2 görevini bir kez daha oynar. Kazancın bir payı sıradaki uçağa ayrılır, kalanı eldeki en yeni uçağın en ucuz geliştirmesine gider.
 
 **Tahmin:** 5-1 – 5-10 haritaları henüz yok; kazançları bir önceki bölümün ölçümünden alındı (Öz, görev hedefinden).
 
-Bir uçağın 24 geliştirme kademesi vardır. Geliştirmeler 1-3 bitince açılır. Uçaklar: Bayraktar TB2 Sv 1 + 0 Öz, Bayraktar TB3 Sv 8 + 10.000 Öz, Bayraktar AKINCI Sv 13 + 25.000 Öz, Bayraktar KIZILELMA Sv 18 + 45.000 Öz.
+Bir uçağın 24 geliştirme kademesi vardır. Geliştirmeler 1-3 bitince açılır. Uçaklar: Bayraktar TB2 Sv 1 + 0 Öz, Bayraktar TB3 Sv 8 + 10.000 Öz, Bayraktar AKINCI Sv 18 + 25.000 Öz, Bayraktar KIZILELMA Sv 25 + 45.000 Öz.
 
 ## Uçaklar nerede alınıyor
 
 | Oyuncu | Bayraktar TB3 | Bayraktar AKINCI | Bayraktar KIZILELMA | Bölüm sonunda geliştirme (1 · 2 · 3 · 4 · 5) | Toplam Öz |
 |---|---|---|---|---|---:|
-| İyi oyuncu | 2-8 (Sv 9) | 5-1 (Sv 16) | alınamadı | tb2 8/24 · tb3 3/24 · tb3 11/24 · tb3 17/24 · akinci 10/24 | 91.650 |
-| Ortalama oyuncu | 2-9 (Sv 8) | 4-10 (Sv 15) | alınamadı | tb2 8/24 · tb3 3/24 · tb3 11/24 · akinci 1/24 · akinci 11/24 | 97.340 |
-| Ortalama oyuncu, geliştirmeye daha çok harcıyor | 3-3 (Sv 10) | 5-9 (Sv 16) | alınamadı | tb2 10/24 · tb2 17/24 · tb3 11/24 · tb3 19/24 · akinci 5/24 | 97.340 |
-| Ortalama oyuncu, her bölümü Zor'da da oynuyor, 5 Kâbus görevi | 1-8 (Sv 9) | 2-6 (Sv 16) | 4-8 (Sv 23) | tb3 9/24 · akinci 6/24 · akinci 18/24 · kizilelma 20/24 · kizilelma 24/24 | 288.459 |
+| İyi oyuncu | 2-8 (Sv 9) | 5-9 (Sv 18) | alınamadı | tb2 8/24 · tb3 3/24 · tb3 11/24 · tb3 17/24 · akinci 10/24 | 91.650 |
+| Ortalama oyuncu | 2-9 (Sv 8) | alınamadı | alınamadı | tb2 8/24 · tb3 3/24 · tb3 11/24 · tb3 17/24 · tb3 22/24 | 97.340 |
+| Ortalama oyuncu, geliştirmeye daha çok harcıyor | 3-3 (Sv 10) | alınamadı | alınamadı | tb2 10/24 · tb2 17/24 · tb3 11/24 · tb3 19/24 · tb3 24/24 | 97.340 |
+| Ortalama oyuncu, her bölümü Zor'da da oynuyor, 5 Kâbus görevi | 1-8 (Sv 9) | 3-2 (Sv 18) | 4-9 (Sv 25) | tb3 9/24 · tb3 20/24 · akinci 18/24 · kizilelma 15/24 · kizilelma 24/24 | 288.459 |
 
 ## Uçak ne zaman tam geliştirilmiş oluyor
 
@@ -23,8 +23,8 @@ Bir uçağın 24 geliştirme kademesi vardır. Geliştirmeler 1-3 bitince açıl
 |---|---|---|---|---|
 | İyi oyuncu | - | - | - | - |
 | Ortalama oyuncu | - | - | - | - |
-| Ortalama oyuncu, geliştirmeye daha çok harcıyor | - | - | - | - |
-| Ortalama oyuncu, her bölümü Zor'da da oynuyor, 5 Kâbus görevi | - | - | - | 5-1 Zor |
+| Ortalama oyuncu, geliştirmeye daha çok harcıyor | - | 5-10 | - | - |
+| Ortalama oyuncu, her bölümü Zor'da da oynuyor, 5 Kâbus görevi | - | - | - | 5-7 Zor |
 
 ## İyi oyuncu
 
@@ -70,16 +70,16 @@ Bir uçağın 24 geliştirme kademesi vardır. Geliştirmeler 1-3 bitince açıl
 | 38 | 4-8 | 2.566 | 15 | 20.534 | 57.654 | tb3 | 16/24 | Kalkan 2 |
 | 39 | 4-9 | 2.526 | 15 | 23.060 | 60.180 | tb3 | 16/24 |  |
 | 40 | 4-10 | 2.754 | 16 | 23.314 | 62.934 | tb3 | 17/24 | Atış Hızı 4 |
-| 41 | 5-1 (tahmin) | 2.797 | 16 | 411 | 65.731 | akinci | 1/24 | **Bayraktar AKINCI**, Öz Mıknatısı 1 |
-| 42 | 5-2 (tahmin) | 2.763 | 16 | 2.324 | 68.494 | akinci | 2/24 | Gövde Zırhı 1 |
-| 43 | 5-3 (tahmin) | 2.606 | 16 | 2.830 | 71.100 | akinci | 4/24 | Atış Hızı 1, Yetenek Bekleme 1 |
-| 44 | 5-4 (tahmin) | 2.744 | 17 | 4.374 | 73.844 | akinci | 5/24 | Öz Mıknatısı 2 |
-| 45 | 5-5 (tahmin) | 2.788 | 17 | 5.762 | 76.632 | akinci | 6/24 | Roket Hasarı 1 |
-| 46 | 5-6 (tahmin) | 2.832 | 17 | 7.044 | 79.464 | akinci | 7/24 | Atış Hızı 2 |
-| 47 | 5-7 (tahmin) | 2.808 | 17 | 8.302 | 82.272 | akinci | 8/24 | Gövde Zırhı 2 |
-| 48 | 5-8 (tahmin) | 3.078 | 17 | 11.380 | 85.350 | akinci | 8/24 |  |
-| 49 | 5-9 (tahmin) | 3.019 | 18 | 12.699 | 88.369 | akinci | 9/24 | Yetenek Bekleme 2 |
-| 50 | 5-10 (tahmin) | 3.281 | 18 | 14.280 | 91.650 | akinci | 10/24 | Kalkan 1 |
+| 41 | 5-1 (tahmin) | 2.797 | 16 | 26.111 | 65.731 | tb3 | 17/24 |  |
+| 42 | 5-2 (tahmin) | 2.763 | 16 | 26.374 | 68.494 | tb3 | 18/24 | Roket Hasarı 3 |
+| 43 | 5-3 (tahmin) | 2.606 | 16 | 26.480 | 71.100 | tb3 | 19/24 | Mühimmat Tipi 1 |
+| 44 | 5-4 (tahmin) | 2.744 | 17 | 29.224 | 73.844 | tb3 | 19/24 |  |
+| 45 | 5-5 (tahmin) | 2.788 | 17 | 29.312 | 76.632 | tb3 | 20/24 | Yetenek Bekleme 4 |
+| 46 | 5-6 (tahmin) | 2.832 | 17 | 32.144 | 79.464 | tb3 | 20/24 |  |
+| 47 | 5-7 (tahmin) | 2.808 | 17 | 34.952 | 82.272 | tb3 | 20/24 |  |
+| 48 | 5-8 (tahmin) | 3.078 | 17 | 34.830 | 85.350 | tb3 | 21/24 | Kalkan 3 |
+| 49 | 5-9 (tahmin) | 3.019 | 18 | 99 | 88.369 | akinci | 10/24 | **Bayraktar AKINCI**, Öz Mıknatısı 1, Gövde Zırhı 1, Atış Hızı 1, Yetenek Bekleme 1, Öz Mıknatısı 2, Roket Hasarı 1, Atış Hızı 2, Gövde Zırhı 2, Yetenek Bekleme 2, Kalkan 1 |
+| 50 | 5-10 (tahmin) | 3.281 | 18 | 3.380 | 91.650 | akinci | 10/24 |  |
 
 ## Ortalama oyuncu
 
@@ -132,19 +132,19 @@ Bir uçağın 24 geliştirme kademesi vardır. Geliştirmeler 1-3 bitince açıl
 | 45 | 4-9 | 2.219 | 14 | 21.676 | 59.846 | tb3 | 16/24 |  |
 | 46 | 4-9 | 2.139 | 14 | 21.315 | 61.985 | tb3 | 17/24 | Atış Hızı 4 |
 | 47 | 4-10 | 2.422 | 14 | 23.737 | 64.407 | tb3 | 17/24 |  |
-| 48 | 4-10 | 2.342 | 15 | 379 | 66.749 | akinci | 1/24 | **Bayraktar AKINCI**, Öz Mıknatısı 1 |
-| 49 | 5-1 (tahmin) | 2.460 | 15 | 1.989 | 69.209 | akinci | 2/24 | Gövde Zırhı 1 |
-| 50 | 5-2 (tahmin) | 2.394 | 15 | 3.333 | 71.603 | akinci | 3/24 | Atış Hızı 1 |
-| 51 | 5-3 (tahmin) | 2.285 | 15 | 4.568 | 73.888 | akinci | 4/24 | Yetenek Bekleme 1 |
-| 52 | 5-4 (tahmin) | 2.408 | 15 | 5.776 | 76.296 | akinci | 5/24 | Öz Mıknatısı 2 |
-| 53 | 5-5 (tahmin) | 2.451 | 16 | 6.827 | 78.747 | akinci | 6/24 | Roket Hasarı 1 |
-| 54 | 5-6 (tahmin) | 2.486 | 16 | 7.763 | 81.233 | akinci | 7/24 | Atış Hızı 2 |
-| 55 | 5-7 (tahmin) | 2.465 | 16 | 8.678 | 83.698 | akinci | 8/24 | Gövde Zırhı 2 |
-| 56 | 5-8 (tahmin) | 2.710 | 16 | 11.388 | 86.408 | akinci | 8/24 |  |
-| 57 | 5-9 (tahmin) | 2.656 | 16 | 12.344 | 89.064 | akinci | 9/24 | Yetenek Bekleme 2 |
-| 58 | 5-9 (tahmin) | 2.576 | 16 | 13.220 | 91.640 | akinci | 10/24 | Kalkan 1 |
-| 59 | 5-10 (tahmin) | 2.890 | 17 | 14.060 | 94.530 | akinci | 11/24 | Roket Hasarı 2 |
-| 60 | 5-10 (tahmin) | 2.810 | 17 | 16.870 | 97.340 | akinci | 11/24 |  |
+| 48 | 4-10 | 2.342 | 15 | 26.079 | 66.749 | tb3 | 17/24 |  |
+| 49 | 5-1 (tahmin) | 2.460 | 15 | 26.039 | 69.209 | tb3 | 18/24 | Roket Hasarı 3 |
+| 50 | 5-2 (tahmin) | 2.394 | 15 | 28.433 | 71.603 | tb3 | 18/24 |  |
+| 51 | 5-3 (tahmin) | 2.285 | 15 | 28.218 | 73.888 | tb3 | 19/24 | Mühimmat Tipi 1 |
+| 52 | 5-4 (tahmin) | 2.408 | 15 | 30.626 | 76.296 | tb3 | 19/24 |  |
+| 53 | 5-5 (tahmin) | 2.451 | 16 | 30.377 | 78.747 | tb3 | 20/24 | Yetenek Bekleme 4 |
+| 54 | 5-6 (tahmin) | 2.486 | 16 | 32.863 | 81.233 | tb3 | 20/24 |  |
+| 55 | 5-7 (tahmin) | 2.465 | 16 | 35.328 | 83.698 | tb3 | 20/24 |  |
+| 56 | 5-8 (tahmin) | 2.710 | 16 | 34.838 | 86.408 | tb3 | 21/24 | Kalkan 3 |
+| 57 | 5-9 (tahmin) | 2.656 | 16 | 37.494 | 89.064 | tb3 | 21/24 |  |
+| 58 | 5-9 (tahmin) | 2.576 | 16 | 36.620 | 91.640 | tb3 | 22/24 | Atış Hızı 5 |
+| 59 | 5-10 (tahmin) | 2.890 | 17 | 39.510 | 94.530 | tb3 | 22/24 |  |
+| 60 | 5-10 (tahmin) | 2.810 | 17 | 42.320 | 97.340 | tb3 | 22/24 |  |
 
 ## Ortalama oyuncu, geliştirmeye daha çok harcıyor
 
@@ -207,9 +207,9 @@ Bir uçağın 24 geliştirme kademesi vardır. Geliştirmeler 1-3 bitince açıl
 | 55 | 5-7 (tahmin) | 2.465 | 16 | 22.138 | 83.698 | tb3 | 22/24 |  |
 | 56 | 5-8 (tahmin) | 2.710 | 16 | 21.048 | 86.408 | tb3 | 23/24 | Roket Hasarı 4 |
 | 57 | 5-9 (tahmin) | 2.656 | 16 | 23.704 | 89.064 | tb3 | 23/24 |  |
-| 58 | 5-9 (tahmin) | 2.576 | 16 | 580 | 91.640 | akinci | 1/24 | **Bayraktar AKINCI**, Öz Mıknatısı 1 |
-| 59 | 5-10 (tahmin) | 2.890 | 17 | 1.570 | 94.530 | akinci | 3/24 | Gövde Zırhı 1, Atış Hızı 1 |
-| 60 | 5-10 (tahmin) | 2.810 | 17 | 2.130 | 97.340 | akinci | 5/24 | Yetenek Bekleme 1, Öz Mıknatısı 2 |
+| 58 | 5-9 (tahmin) | 2.576 | 16 | 26.280 | 91.640 | tb3 | 23/24 |  |
+| 59 | 5-10 (tahmin) | 2.890 | 17 | 25.220 | 94.530 | tb3 | 24/24 | Mühimmat Tipi 2 |
+| 60 | 5-10 (tahmin) | 2.810 | 17 | 28.030 | 97.340 | tb3 | 24/24 |  |
 
 ## Ortalama oyuncu, her bölümü Zor'da da oynuyor, 5 Kâbus görevi
 
@@ -260,86 +260,86 @@ Bir uçağın 24 geliştirme kademesi vardır. Geliştirmeler 1-3 bitince açıl
 | 43 | 2-8 Zor | 1.996 | 16 | 22.876 | 61.046 | tb3 | 16/24 |  |
 | 44 | 2-9 Zor | 1.841 | 16 | 22.217 | 62.887 | tb3 | 17/24 | Atış Hızı 4 |
 | 45 | 2-10 Zor | 2.262 | 16 | 24.479 | 65.149 | tb3 | 17/24 |  |
-| 46 | 2-6 Kâbus | 2.350 | 16 | 279 | 67.499 | akinci | 2/24 | **Bayraktar AKINCI**, Öz Mıknatısı 1, Gövde Zırhı 1 |
-| 47 | 2-7 Kâbus | 2.714 | 17 | 1.943 | 70.213 | akinci | 3/24 | Atış Hızı 1 |
-| 48 | 2-8 Kâbus | 2.799 | 17 | 3.692 | 73.012 | akinci | 4/24 | Yetenek Bekleme 1 |
-| 49 | 2-9 Kâbus | 2.562 | 17 | 5.054 | 75.574 | akinci | 5/24 | Öz Mıknatısı 2 |
-| 50 | 2-10 Kâbus | 3.134 | 17 | 6.788 | 78.708 | akinci | 6/24 | Roket Hasarı 1 |
-| 51 | 3-1 | 1.288 | 17 | 6.526 | 79.996 | akinci | 7/24 | Atış Hızı 2 |
-| 52 | 3-2 | 1.446 | 18 | 7.972 | 81.442 | akinci | 7/24 |  |
-| 53 | 3-3 | 1.519 | 18 | 7.941 | 82.961 | akinci | 8/24 | Gövde Zırhı 2 |
-| 54 | 3-4 | 1.441 | 18 | 9.382 | 84.402 | akinci | 8/24 |  |
-| 55 | 3-5 | 1.583 | 18 | 9.265 | 85.985 | akinci | 9/24 | Yetenek Bekleme 2 |
-| 56 | 3-6 | 1.655 | 18 | 10.920 | 87.640 | akinci | 9/24 |  |
-| 57 | 3-7 | 1.716 | 18 | 10.936 | 89.356 | akinci | 10/24 | Kalkan 1 |
-| 58 | 3-8 | 1.643 | 19 | 12.579 | 90.999 | akinci | 10/24 |  |
-| 59 | 3-9 | 1.682 | 19 | 14.261 | 92.681 | akinci | 10/24 |  |
-| 60 | 3-10 | 1.928 | 19 | 14.139 | 94.609 | akinci | 11/24 | Roket Hasarı 2 |
-| 61 | 3-1 Zor | 2.093 | 19 | 16.232 | 96.702 | akinci | 11/24 |  |
-| 62 | 3-2 Zor | 2.324 | 19 | 16.506 | 99.026 | akinci | 12/24 | Öz Mıknatısı 3 |
-| 63 | 3-3 Zor | 2.413 | 19 | 18.919 | 101.439 | akinci | 12/24 |  |
-| 64 | 3-4 Zor | 2.258 | 20 | 18.777 | 103.697 | akinci | 13/24 | Atış Hızı 3 |
-| 65 | 3-5 Zor | 2.479 | 20 | 21.256 | 106.176 | akinci | 13/24 |  |
-| 66 | 3-6 Zor | 2.542 | 20 | 21.198 | 108.718 | akinci | 14/24 | Gövde Zırhı 3 |
-| 67 | 3-7 Zor | 2.630 | 20 | 23.828 | 111.348 | akinci | 14/24 |  |
-| 68 | 3-8 Zor | 2.492 | 20 | 23.720 | 113.840 | akinci | 15/24 | Yetenek Bekleme 3 |
-| 69 | 3-9 Zor | 2.527 | 21 | 26.247 | 116.367 | akinci | 15/24 |  |
-| 70 | 3-10 Zor | 2.852 | 21 | 26.149 | 119.219 | akinci | 16/24 | Kalkan 2 |
-| 71 | 3-6 Kâbus | 3.428 | 21 | 29.577 | 122.647 | akinci | 16/24 |  |
-| 72 | 3-7 Kâbus | 3.545 | 21 | 29.672 | 126.192 | akinci | 17/24 | Atış Hızı 4 |
-| 73 | 3-8 Kâbus | 3.340 | 22 | 33.012 | 129.532 | akinci | 17/24 |  |
-| 74 | 3-9 Kâbus | 3.372 | 22 | 32.934 | 132.904 | akinci | 18/24 | Roket Hasarı 3 |
-| 75 | 3-10 Kâbus | 3.776 | 22 | 36.710 | 136.680 | akinci | 18/24 |  |
-| 76 | 4-1 | 1.984 | 22 | 38.694 | 138.664 | akinci | 18/24 |  |
-| 77 | 4-2 | 1.941 | 22 | 37.185 | 140.605 | akinci | 19/24 | Mühimmat Tipi 1 |
-| 78 | 4-3 | 1.855 | 22 | 39.040 | 142.460 | akinci | 19/24 |  |
-| 79 | 4-4 | 1.964 | 23 | 41.004 | 144.424 | akinci | 19/24 |  |
-| 80 | 4-5 | 2.016 | 23 | 43.020 | 146.440 | akinci | 19/24 |  |
-| 81 | 4-6 | 2.046 | 23 | 41.266 | 148.486 | akinci | 20/24 | Yetenek Bekleme 4 |
-| 82 | 4-7 | 2.037 | 23 | 43.303 | 150.523 | akinci | 20/24 |  |
-| 83 | 4-8 | 2.254 | 23 | 557 | 152.777 | kizilelma | 0/24 | **Bayraktar KIZILELMA** |
-| 84 | 4-9 | 2.219 | 23 | 726 | 154.996 | kizilelma | 2/24 | Öz Mıknatısı 1, Gövde Zırhı 1 |
-| 85 | 4-10 | 2.422 | 23 | 448 | 157.418 | kizilelma | 4/24 | Atış Hızı 1, Yetenek Bekleme 1 |
-| 86 | 4-1 Zor | 2.936 | 23 | 1.784 | 160.354 | kizilelma | 5/24 | Öz Mıknatısı 2 |
-| 87 | 4-2 Zor | 2.847 | 24 | 781 | 163.201 | kizilelma | 7/24 | Roket Hasarı 1, Atış Hızı 2 |
-| 88 | 4-3 Zor | 2.715 | 24 | 1.446 | 165.916 | kizilelma | 8/24 | Gövde Zırhı 2 |
-| 89 | 4-4 Zor | 2.852 | 24 | 2.048 | 168.768 | kizilelma | 9/24 | Yetenek Bekleme 2 |
-| 90 | 4-5 Zor | 2.887 | 24 | 2.685 | 171.655 | kizilelma | 10/24 | Kalkan 1 |
-| 91 | 4-6 Zor | 2.927 | 24 | 212 | 174.582 | kizilelma | 12/24 | Roket Hasarı 2, Öz Mıknatısı 3 |
-| 92 | 4-7 Zor | 2.893 | 24 | 3.105 | 177.475 | kizilelma | 12/24 |  |
-| 93 | 4-8 Zor | 3.165 | 24 | 3.120 | 180.640 | kizilelma | 13/24 | Atış Hızı 3 |
-| 94 | 4-9 Zor | 3.094 | 25 | 2.814 | 183.734 | kizilelma | 14/24 | Gövde Zırhı 3 |
-| 95 | 4-10 Zor | 3.358 | 25 | 2.772 | 187.092 | kizilelma | 15/24 | Yetenek Bekleme 3 |
-| 96 | 4-6 Kâbus | 3.807 | 25 | 2.729 | 190.899 | kizilelma | 16/24 | Kalkan 2 |
-| 97 | 4-7 Kâbus | 3.749 | 25 | 1.978 | 194.648 | kizilelma | 17/24 | Atış Hızı 4 |
-| 98 | 4-8 Kâbus | 4.075 | 25 | 1.553 | 198.723 | kizilelma | 18/24 | Roket Hasarı 3 |
-| 99 | 4-9 Kâbus | 3.969 | 25 | 1.022 | 202.692 | kizilelma | 19/24 | Mühimmat Tipi 1 |
-| 100 | 4-10 Kâbus | 4.295 | 26 | 367 | 206.987 | kizilelma | 20/24 | Yetenek Bekleme 4 |
-| 101 | 5-1 (tahmin) | 2.460 | 26 | 2.827 | 209.447 | kizilelma | 20/24 |  |
-| 102 | 5-2 (tahmin) | 2.394 | 26 | 5.221 | 211.841 | kizilelma | 20/24 |  |
-| 103 | 5-3 (tahmin) | 2.285 | 26 | 1.656 | 214.126 | kizilelma | 21/24 | Kalkan 3 |
-| 104 | 5-4 (tahmin) | 2.408 | 26 | 4.064 | 216.534 | kizilelma | 21/24 |  |
-| 105 | 5-5 (tahmin) | 2.451 | 26 | 215 | 218.985 | kizilelma | 22/24 | Atış Hızı 5 |
-| 106 | 5-6 (tahmin) | 2.486 | 26 | 2.701 | 221.471 | kizilelma | 22/24 |  |
-| 107 | 5-7 (tahmin) | 2.465 | 26 | 5.166 | 223.936 | kizilelma | 22/24 |  |
-| 108 | 5-8 (tahmin) | 2.710 | 26 | 976 | 226.646 | kizilelma | 23/24 | Roket Hasarı 4 |
-| 109 | 5-9 (tahmin) | 2.656 | 26 | 3.632 | 229.302 | kizilelma | 23/24 |  |
-| 110 | 5-10 (tahmin) | 2.890 | 26 | 6.522 | 232.192 | kizilelma | 23/24 |  |
-| 111 | 5-1 Zor (tahmin) | 3.412 | 27 | 2.734 | 235.604 | kizilelma | 24/24 | Mühimmat Tipi 2 |
-| 112 | 5-2 Zor (tahmin) | 3.299 | 27 | 6.033 | 238.903 | kizilelma | 24/24 |  |
-| 113 | 5-3 Zor (tahmin) | 3.145 | 27 | 9.178 | 242.048 | kizilelma | 24/24 |  |
-| 114 | 5-4 Zor (tahmin) | 3.296 | 27 | 12.474 | 245.344 | kizilelma | 24/24 |  |
-| 115 | 5-5 Zor (tahmin) | 3.322 | 27 | 15.796 | 248.666 | kizilelma | 24/24 |  |
-| 116 | 5-6 Zor (tahmin) | 3.367 | 27 | 19.163 | 252.033 | kizilelma | 24/24 |  |
-| 117 | 5-7 Zor (tahmin) | 3.321 | 27 | 22.484 | 255.354 | kizilelma | 24/24 |  |
-| 118 | 5-8 Zor (tahmin) | 3.620 | 27 | 26.104 | 258.974 | kizilelma | 24/24 |  |
-| 119 | 5-9 Zor (tahmin) | 3.532 | 28 | 29.636 | 262.506 | kizilelma | 24/24 |  |
-| 120 | 5-10 Zor (tahmin) | 3.827 | 28 | 33.463 | 266.333 | kizilelma | 24/24 |  |
-| 121 | 5-6 Kâbus (tahmin) | 4.248 | 28 | 37.711 | 270.581 | kizilelma | 24/24 |  |
-| 122 | 5-7 Kâbus (tahmin) | 4.177 | 28 | 41.888 | 274.758 | kizilelma | 24/24 |  |
-| 123 | 5-8 Kâbus (tahmin) | 4.530 | 28 | 46.418 | 279.288 | kizilelma | 24/24 |  |
-| 124 | 5-9 Kâbus (tahmin) | 4.407 | 28 | 50.825 | 283.695 | kizilelma | 24/24 |  |
-| 125 | 5-10 Kâbus (tahmin) | 4.764 | 28 | 55.589 | 288.459 | kizilelma | 24/24 |  |
+| 46 | 2-6 Kâbus | 2.350 | 16 | 24.329 | 67.499 | tb3 | 18/24 | Roket Hasarı 3 |
+| 47 | 2-7 Kâbus | 2.714 | 17 | 27.043 | 70.213 | tb3 | 18/24 |  |
+| 48 | 2-8 Kâbus | 2.799 | 17 | 27.342 | 73.012 | tb3 | 19/24 | Mühimmat Tipi 1 |
+| 49 | 2-9 Kâbus | 2.562 | 17 | 29.904 | 75.574 | tb3 | 19/24 |  |
+| 50 | 2-10 Kâbus | 3.134 | 17 | 30.338 | 78.708 | tb3 | 20/24 | Yetenek Bekleme 4 |
+| 51 | 3-1 | 1.288 | 17 | 31.626 | 79.996 | tb3 | 20/24 |  |
+| 52 | 3-2 | 1.446 | 18 | 272 | 81.442 | akinci | 7/24 | **Bayraktar AKINCI**, Öz Mıknatısı 1, Gövde Zırhı 1, Atış Hızı 1, Yetenek Bekleme 1, Öz Mıknatısı 2, Roket Hasarı 1, Atış Hızı 2 |
+| 53 | 3-3 | 1.519 | 18 | 1.791 | 82.961 | akinci | 7/24 |  |
+| 54 | 3-4 | 1.441 | 18 | 1.682 | 84.402 | akinci | 8/24 | Gövde Zırhı 2 |
+| 55 | 3-5 | 1.583 | 18 | 3.265 | 85.985 | akinci | 8/24 |  |
+| 56 | 3-6 | 1.655 | 18 | 3.220 | 87.640 | akinci | 9/24 | Yetenek Bekleme 2 |
+| 57 | 3-7 | 1.716 | 18 | 4.936 | 89.356 | akinci | 9/24 |  |
+| 58 | 3-8 | 1.643 | 19 | 4.879 | 90.999 | akinci | 10/24 | Kalkan 1 |
+| 59 | 3-9 | 1.682 | 19 | 6.561 | 92.681 | akinci | 10/24 |  |
+| 60 | 3-10 | 1.928 | 19 | 8.489 | 94.609 | akinci | 10/24 |  |
+| 61 | 3-1 Zor | 2.093 | 19 | 8.532 | 96.702 | akinci | 11/24 | Roket Hasarı 2 |
+| 62 | 3-2 Zor | 2.324 | 19 | 8.806 | 99.026 | akinci | 12/24 | Öz Mıknatısı 3 |
+| 63 | 3-3 Zor | 2.413 | 19 | 11.219 | 101.439 | akinci | 12/24 |  |
+| 64 | 3-4 Zor | 2.258 | 20 | 13.477 | 103.697 | akinci | 12/24 |  |
+| 65 | 3-5 Zor | 2.479 | 20 | 13.556 | 106.176 | akinci | 13/24 | Atış Hızı 3 |
+| 66 | 3-6 Zor | 2.542 | 20 | 16.098 | 108.718 | akinci | 13/24 |  |
+| 67 | 3-7 Zor | 2.630 | 20 | 16.128 | 111.348 | akinci | 14/24 | Gövde Zırhı 3 |
+| 68 | 3-8 Zor | 2.492 | 20 | 18.620 | 113.840 | akinci | 14/24 |  |
+| 69 | 3-9 Zor | 2.527 | 21 | 18.547 | 116.367 | akinci | 15/24 | Yetenek Bekleme 3 |
+| 70 | 3-10 Zor | 2.852 | 21 | 21.399 | 119.219 | akinci | 15/24 |  |
+| 71 | 3-6 Kâbus | 3.428 | 21 | 21.877 | 122.647 | akinci | 16/24 | Kalkan 2 |
+| 72 | 3-7 Kâbus | 3.545 | 21 | 25.422 | 126.192 | akinci | 16/24 |  |
+| 73 | 3-8 Kâbus | 3.340 | 22 | 25.312 | 129.532 | akinci | 17/24 | Atış Hızı 4 |
+| 74 | 3-9 Kâbus | 3.372 | 22 | 28.684 | 132.904 | akinci | 17/24 |  |
+| 75 | 3-10 Kâbus | 3.776 | 22 | 29.010 | 136.680 | akinci | 18/24 | Roket Hasarı 3 |
+| 76 | 4-1 | 1.984 | 22 | 30.994 | 138.664 | akinci | 18/24 |  |
+| 77 | 4-2 | 1.941 | 22 | 32.935 | 140.605 | akinci | 18/24 |  |
+| 78 | 4-3 | 1.855 | 22 | 31.340 | 142.460 | akinci | 19/24 | Mühimmat Tipi 1 |
+| 79 | 4-4 | 1.964 | 23 | 33.304 | 144.424 | akinci | 19/24 |  |
+| 80 | 4-5 | 2.016 | 23 | 35.320 | 146.440 | akinci | 19/24 |  |
+| 81 | 4-6 | 2.046 | 23 | 33.566 | 148.486 | akinci | 20/24 | Yetenek Bekleme 4 |
+| 82 | 4-7 | 2.037 | 23 | 35.603 | 150.523 | akinci | 20/24 |  |
+| 83 | 4-8 | 2.254 | 23 | 37.857 | 152.777 | akinci | 20/24 |  |
+| 84 | 4-9 | 2.219 | 23 | 40.076 | 154.996 | akinci | 20/24 |  |
+| 85 | 4-10 | 2.422 | 23 | 37.998 | 157.418 | akinci | 21/24 | Kalkan 3 |
+| 86 | 4-1 Zor | 2.936 | 23 | 40.934 | 160.354 | akinci | 21/24 |  |
+| 87 | 4-2 Zor | 2.847 | 24 | 43.781 | 163.201 | akinci | 21/24 |  |
+| 88 | 4-3 Zor | 2.715 | 24 | 46.496 | 165.916 | akinci | 21/24 |  |
+| 89 | 4-4 Zor | 2.852 | 24 | 44.498 | 168.768 | akinci | 22/24 | Atış Hızı 5 |
+| 90 | 4-5 Zor | 2.887 | 24 | 47.385 | 171.655 | akinci | 22/24 |  |
+| 91 | 4-6 Zor | 2.927 | 24 | 50.312 | 174.582 | akinci | 22/24 |  |
+| 92 | 4-7 Zor | 2.893 | 24 | 53.205 | 177.475 | akinci | 22/24 |  |
+| 93 | 4-8 Zor | 3.165 | 24 | 51.070 | 180.640 | akinci | 23/24 | Roket Hasarı 4 |
+| 94 | 4-9 Zor | 3.094 | 25 | 1.014 | 183.734 | kizilelma | 6/24 | **Bayraktar KIZILELMA**, Öz Mıknatısı 1, Gövde Zırhı 1, Atış Hızı 1, Yetenek Bekleme 1, Öz Mıknatısı 2, Roket Hasarı 1 |
+| 95 | 4-10 Zor | 3.358 | 25 | 272 | 187.092 | kizilelma | 8/24 | Atış Hızı 2, Gövde Zırhı 2 |
+| 96 | 4-6 Kâbus | 3.807 | 25 | 1.829 | 190.899 | kizilelma | 9/24 | Yetenek Bekleme 2 |
+| 97 | 4-7 Kâbus | 3.749 | 25 | 628 | 194.648 | kizilelma | 11/24 | Kalkan 1, Roket Hasarı 2 |
+| 98 | 4-8 Kâbus | 4.075 | 25 | 2.003 | 198.723 | kizilelma | 12/24 | Öz Mıknatısı 3 |
+| 99 | 4-9 Kâbus | 3.969 | 25 | 2.822 | 202.692 | kizilelma | 13/24 | Atış Hızı 3 |
+| 100 | 4-10 Kâbus | 4.295 | 26 | 317 | 206.987 | kizilelma | 15/24 | Gövde Zırhı 3, Yetenek Bekleme 3 |
+| 101 | 5-1 (tahmin) | 2.460 | 26 | 2.777 | 209.447 | kizilelma | 15/24 |  |
+| 102 | 5-2 (tahmin) | 2.394 | 26 | 1.321 | 211.841 | kizilelma | 16/24 | Kalkan 2 |
+| 103 | 5-3 (tahmin) | 2.285 | 26 | 3.606 | 214.126 | kizilelma | 16/24 |  |
+| 104 | 5-4 (tahmin) | 2.408 | 26 | 1.514 | 216.534 | kizilelma | 17/24 | Atış Hızı 4 |
+| 105 | 5-5 (tahmin) | 2.451 | 26 | 3.965 | 218.985 | kizilelma | 17/24 |  |
+| 106 | 5-6 (tahmin) | 2.486 | 26 | 1.951 | 221.471 | kizilelma | 18/24 | Roket Hasarı 3 |
+| 107 | 5-7 (tahmin) | 2.465 | 26 | 4.416 | 223.936 | kizilelma | 18/24 |  |
+| 108 | 5-8 (tahmin) | 2.710 | 26 | 2.626 | 226.646 | kizilelma | 19/24 | Mühimmat Tipi 1 |
+| 109 | 5-9 (tahmin) | 2.656 | 26 | 332 | 229.302 | kizilelma | 20/24 | Yetenek Bekleme 4 |
+| 110 | 5-10 (tahmin) | 2.890 | 26 | 3.222 | 232.192 | kizilelma | 20/24 |  |
+| 111 | 5-1 Zor (tahmin) | 3.412 | 27 | 784 | 235.604 | kizilelma | 21/24 | Kalkan 3 |
+| 112 | 5-2 Zor (tahmin) | 3.299 | 27 | 4.083 | 238.903 | kizilelma | 21/24 |  |
+| 113 | 5-3 Zor (tahmin) | 3.145 | 27 | 928 | 242.048 | kizilelma | 22/24 | Atış Hızı 5 |
+| 114 | 5-4 Zor (tahmin) | 3.296 | 27 | 4.224 | 245.344 | kizilelma | 22/24 |  |
+| 115 | 5-5 Zor (tahmin) | 3.322 | 27 | 646 | 248.666 | kizilelma | 23/24 | Roket Hasarı 4 |
+| 116 | 5-6 Zor (tahmin) | 3.367 | 27 | 4.013 | 252.033 | kizilelma | 23/24 |  |
+| 117 | 5-7 Zor (tahmin) | 3.321 | 27 | 134 | 255.354 | kizilelma | 24/24 | Mühimmat Tipi 2 |
+| 118 | 5-8 Zor (tahmin) | 3.620 | 27 | 3.754 | 258.974 | kizilelma | 24/24 |  |
+| 119 | 5-9 Zor (tahmin) | 3.532 | 28 | 7.286 | 262.506 | kizilelma | 24/24 |  |
+| 120 | 5-10 Zor (tahmin) | 3.827 | 28 | 11.113 | 266.333 | kizilelma | 24/24 |  |
+| 121 | 5-6 Kâbus (tahmin) | 4.248 | 28 | 15.361 | 270.581 | kizilelma | 24/24 |  |
+| 122 | 5-7 Kâbus (tahmin) | 4.177 | 28 | 19.538 | 274.758 | kizilelma | 24/24 |  |
+| 123 | 5-8 Kâbus (tahmin) | 4.530 | 28 | 24.068 | 279.288 | kizilelma | 24/24 |  |
+| 124 | 5-9 Kâbus (tahmin) | 4.407 | 28 | 28.475 | 283.695 | kizilelma | 24/24 |  |
+| 125 | 5-10 Kâbus (tahmin) | 4.764 | 28 | 33.239 | 288.459 | kizilelma | 24/24 |  |
 
 ## Ayarlar (data/economy.json)
 

@@ -33,7 +33,7 @@
     "id": "akinci",
     "name": "Bayraktar AKINCI",
     "role": "Ağır, çok istasyonlu",
-    "unlock": { "pilotLevel": 13, "cost": 25000 },
+    "unlock": { "pilotLevel": 18, "cost": 25000 },
     "upgradeSetCost": 61700,
     "upgradeCosts": {
       "fireRate": [1050, 1550, 2400, 3450, 4850], "damage": [1400, 2050, 3450, 5300], "hull": [850, 1550, 2600],
@@ -48,7 +48,7 @@
     "id": "kizilelma",
     "name": "Bayraktar KIZILELMA",
     "role": "Süpersonik, hava üstünlüğü",
-    "unlock": { "pilotLevel": 18, "cost": 45000 },
+    "unlock": { "pilotLevel": 25, "cost": 45000 },
     "upgradeSetCost": 80650,
     "upgradeCosts": {
       "fireRate": [1350, 2050, 3150, 4500, 6300], "damage": [1800, 2700, 4500, 6900], "hull": [1150, 2050, 3400],

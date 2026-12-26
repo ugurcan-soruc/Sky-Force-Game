@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BOOST_MAX,
   MAGNET_DURATION,
+  OVERDRIVE_DURATION,
+  type BoostKind,
   PIERCE_DURATION,
   PIERCE_MAX_HITS,
   POWER_DMG_MUL,
@@ -27,6 +30,8 @@ const collect = (w: World, kind: PickupKind) => {
   w.pickups.push({ uid: 900_000 + w.frame, kind, x: w.player.x, y: w.player.y, z: w.player.z });
   w.step(idle);
 };
+/** güçlendirmeyi açar ya da kapatır */
+const toggle = (w: World, kind: BoostKind) => w.step({ ...idle, boosts: [kind] });
 const stepFor = (w: World, secs: number) => {
   for (let i = 0; i < Math.round(secs * 60); i++) w.step(idle);
 };
@@ -42,8 +47,6 @@ const nextVolley = (w: World): Bullet[] => {
 
 describe('süreli güçlendirme sayaçları', () => {
   const cases = [
-    ['power', 'powerTimer', POWER_DURATION],
-    ['pierce', 'pierceTimer', PIERCE_DURATION],
     ['magnet', 'magnetTimer', MAGNET_DURATION],
   ] as const;
   it('süreler: güçlü mermi/delici/mıknatıs 8 sn; çarpanlar', () => {
@@ -66,11 +69,61 @@ describe('süreli güçlendirme sayaçları', () => {
   }
 });
 
+describe('açılıp kapatılan güçlendirmeler', () => {
+  const cases = [
+    ['overdrive', 'overdriveTimer', OVERDRIVE_DURATION],
+    ['power', 'powerTimer', POWER_DURATION],
+    ['pierce', 'pierceTimer', PIERCE_DURATION],
+  ] as const;
+  for (const [kind, key, dur] of cases) {
+    it(`${kind}: birikir (en çok ${BOOST_MAX}), yalnız açıkken azalır, durdurulunca kalan durur, bitince kapanır`, () => {
+      const w = new World(mapOf([]), 'tb2', { god: true });
+      collect(w, kind);
+      stepFor(w, 2);
+      expect(w.player[key]).toBeCloseTo(dur, 6);
+      expect(w.player.boostOn[kind]).toBe(false);
+      for (let i = 0; i < BOOST_MAX; i++) collect(w, kind);
+      expect(w.player[key]).toBeCloseTo(dur * BOOST_MAX, 6);
+
+      toggle(w, kind);
+      expect(w.player.boostOn[kind]).toBe(true);
+      stepFor(w, 5);
+      toggle(w, kind);
+      const left = w.player[key];
+      expect(left).toBeCloseTo(dur * BOOST_MAX - 5, 1);
+      stepFor(w, 3);
+      expect(w.player[key]).toBe(left);
+
+      toggle(w, kind);
+      stepFor(w, left + 0.1);
+      expect(w.player[key]).toBe(0);
+      expect(w.player.boostOn[kind]).toBe(false);
+      // boş depo açılmaz; sonra alınan da kendiliğinden başlamaz
+      toggle(w, kind);
+      collect(w, kind);
+      expect(w.player.boostOn[kind]).toBe(false);
+    });
+  }
+
+  it('kapalıyken etkisizdir', () => {
+    const w = new World(mapOf([]), 'tb2', { god: true });
+    for (const [kind] of cases) collect(w, kind);
+    for (const b of nextVolley(w)) {
+      expect(b.power).toBeUndefined();
+      expect(b.pierce).toBeUndefined();
+      expect(b.kind).not.toBe('mam_l');
+    }
+    toggle(w, 'overdrive');
+    for (const b of nextVolley(w)) expect(b.kind).toBe('mam_l');
+  });
+});
+
 describe('güçlendirilmiş mermi', () => {
   it('etkinken atılan roket hasarı x1,5 ve işaretli; süre dolunca normal', () => {
     const base = nextVolley(new World(mapOf([]), 'tb2', { god: true }))[0]!.dmg;
     const w = new World(mapOf([]), 'tb2', { god: true });
     collect(w, 'power');
+    toggle(w, 'power');
     const v = nextVolley(w);
     for (const b of v) {
       expect(b.dmg).toBeCloseTo(base * POWER_DMG_MUL, 9);
@@ -88,6 +141,7 @@ describe('delici roket', () => {
   it('etkinken atılan roket delici; süre dolunca değil', () => {
     const w = new World(mapOf([]), 'tb2', { god: true });
     collect(w, 'pierce');
+    toggle(w, 'pierce');
     for (const b of nextVolley(w)) expect(b.pierce).toEqual([]);
     stepFor(w, PIERCE_DURATION + 0.1);
     for (const b of nextVolley(w)) expect(b.pierce).toBeUndefined();

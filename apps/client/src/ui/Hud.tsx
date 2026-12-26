@@ -1,4 +1,4 @@
-import { CONSUMABLE_KINDS, CONSUMABLE_NAMES, TIER_NAMES, enemyById, type ConsumableKind, type MissionResult } from '@gokpence/shared';
+import { BOOST_KINDS, BOOST_MAX, type BoostKind, CONSUMABLE_KINDS, CONSUMABLE_NAMES, TIER_NAMES, enemyById, type ConsumableKind, type MissionResult } from '@gokpence/shared';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import type { Controller } from '../game/controller';
@@ -228,12 +228,19 @@ export function Hud({ c }: { c: Controller }) {
         }}
       >
         <HullPanel />
-        <div className="hud-right">
-          <AbilityButton c={c} />
-          <div className="hud-actions">
-            {CONSUMABLE_KINDS.map((k) => (
-              <ConsumableButton key={k} kind={k} c={c} />
+        <div className="hud-side">
+          <div className="hud-boosts">
+            {BOOST_KINDS.map((k) => (
+              <BoostButton key={k} kind={k} c={c} />
             ))}
+          </div>
+          <div className="hud-right">
+            <AbilityButton c={c} />
+            <div className="hud-actions">
+              {CONSUMABLE_KINDS.map((k) => (
+                <ConsumableButton key={k} kind={k} c={c} />
+              ))}
+            </div>
           </div>
         </div>
       </motion.div>
@@ -329,14 +336,6 @@ function HullPanel() {
   // sürekli can çubuğu: hasar bölüme ve silaha göre ara değerler alır (eskiden can başına bir dilim vardı)
   const maxHp = useUi((s) => Math.max(1, s.hud.maxHp || 80));
   const hpNow = useUi((s) => Math.max(0, Math.min(Math.max(1, s.hud.maxHp || 80), q(s.hud.hp, 10))));
-  const overdriveOn = useUi((s) => s.hud.overdriveFrac > 0);
-  const odEl = useRef<HTMLSpanElement>(null);
-  useUiDom(
-    (s) => q(s.hud.overdriveFrac),
-    (v) => {
-      if (odEl.current) odEl.current.style.transform = `scaleX(${v})`;
-    },
-  );
   const hpFrac = hpNow / maxHp;
   return (
     <div className="hull panel">
@@ -348,23 +347,13 @@ function HullPanel() {
         <span className="hp-lag" style={{ transform: `scaleX(${hpFrac})` }} />
         <span className="hp-fill" style={{ transform: `scaleX(${hpFrac})` }} />
       </div>
-      {overdriveOn && (
-        <div className="overdrive-bar">
-          <span className="label">GÜDÜMLÜ</span>
-          <span className="overdrive-track">
-            <span ref={odEl} style={{ transform: `scaleX(${q(ui.get().hud.overdriveFrac)})` }} />
-          </span>
-        </div>
-      )}
-      <BuffBar k="powerFrac" label="GÜÇLÜ MERMİ" tone="power" />
-      <BuffBar k="pierceFrac" label="DELİCİ" tone="pierce" />
       <BuffBar k="magnetFrac" label="MIKNATIS" tone="magnet" />
     </div>
   );
 }
 
-/** süreli güçlendirme göstergesi (GÜDÜMLÜ çubuğu gibi): yalnız etkinken görünür, kalan süreyle kısalır */
-function BuffBar({ k, label, tone }: { k: 'powerFrac' | 'pierceFrac' | 'magnetFrac'; label: string; tone: string }) {
+/** süreli güçlendirme göstergesi (mıknatıs): yalnız etkinken görünür, kalan süreyle kısalır */
+function BuffBar({ k, label, tone }: { k: 'magnetFrac'; label: string; tone: string }) {
   const on = useUi((s) => s.hud[k] > 0);
   const el = useRef<HTMLSpanElement>(null);
   useUiDom(
@@ -411,6 +400,37 @@ function AbilityButton({ c }: { c: Controller }) {
       <span className="ability-bar">
         <span ref={barEl} style={{ transform: `scaleX(${1 - q(ui.get().hud.abilityCdFrac)})` }} />
       </span>
+    </button>
+  );
+}
+
+const BOOST_LABEL: Record<BoostKind, string> = { overdrive: "GÜDÜM", power: "GÜÇLÜ", pierce: "DELİCİ" };
+const BOOST_KEY: Record<BoostKind, string> = { overdrive: "1", power: "2", pierce: "3" };
+
+/** Güçlendirme aç/kapa düğmesi: üç bölmeli depo çubuğu açıkken boşalır; depo boşsa yeri durur, düğme görünmez */
+function BoostButton({ kind, c }: { kind: BoostKind; c: Controller }) {
+  const has = useUi((s) => s.hud.boosts[kind].stock > 0);
+  const on = useUi((s) => s.hud.boosts[kind].on);
+  const fill = useRef<HTMLSpanElement>(null);
+  useUiDom(
+    (s) => q(s.hud.boosts[kind].stock / BOOST_MAX, 300),
+    (v) => {
+      if (fill.current) fill.current.style.transform = `scaleX(${v})`;
+    },
+  );
+  return (
+    <button
+      className={`boost-btn boost-${kind} interactive${has ? "" : " none"}${on ? " on" : ""}`}
+      {...pressAction(() => c.toggleBoost(kind))}
+      aria-label={BOOST_LABEL[kind]}
+      aria-pressed={on}
+    >
+      <span className="boost-name">{BOOST_LABEL[kind]}</span>
+      <span className="boost-state">{on ? "DURDUR" : "KULLAN"}</span>
+      <span className="boost-bar">
+        <span ref={fill} style={{ transform: `scaleX(${q(ui.get().hud.boosts[kind].stock / BOOST_MAX, 300)})` }} />
+      </span>
+      <span className="sarf-key kbd-hint">{BOOST_KEY[kind]}</span>
     </button>
   );
 }

@@ -1,4 +1,4 @@
-import { AIRCRAFT, K2_SPLASH_R, CHAPTERS, TIERS, TIER_NAMES, allMedalsWon, CONSUMABLE_KINDS, CONSUMABLE_NAMES, SHIELD_DURATION, MAPS, OVERDRIVE_DURATION, PIERCE_DURATION, POWER_DURATION, MAGNET_DURATION, SIM_DT, World, aircraftById, applyRunRewards, SCORING, botInput, buyUpgrade as purchaseUpgrade, enemyById, enemyScale, isMapUnlocked, isTierCleared, isTierUnlocked, mapById, markCleared, setTerrain, storyFor, unlockAircraft, unlockBlocker, upgradesUnlocked, HANGAR_TUTORIAL, EndlessRun, type MapDef, type ConsumableKind, type PickupKind, type RunResult, type StoryLine, type Tier, type UpgradeKey, type WorldEvent } from '@gokpence/shared';
+import { AIRCRAFT, K2_SPLASH_R, CHAPTERS, TIERS, TIER_NAMES, allMedalsWon, CONSUMABLE_KINDS, CONSUMABLE_NAMES, SHIELD_DURATION, MAPS, OVERDRIVE_DURATION, PIERCE_DURATION, POWER_DURATION, MAGNET_DURATION, SIM_DT, World, aircraftById, applyRunRewards, SCORING, botInput, buyUpgrade as purchaseUpgrade, enemyById, enemyScale, isMapUnlocked, isTierCleared, isTierUnlocked, mapById, markCleared, setTerrain, storyFor, unlockAircraft, unlockBlocker, upgradesUnlocked, HANGAR_TUTORIAL, EndlessRun, type MapDef, type BoostKind, type ConsumableKind, type PickupKind, type RunResult, type StoryLine, type Tier, type UpgradeKey, type WorldEvent } from '@gokpence/shared';
 import { enemySound, sfx, type BoomSize, type Volumes } from '../audio/sfx';
 import { RESULT_MUSIC_DELAY } from '../audio/tuning';
 import { DEV_AVAILABLE, devBus, devFlags, devUpgradeLevels, gameSpeed, isUnlockAll, type DevCommand } from '../dev/dev';
@@ -778,6 +778,11 @@ export class Controller {
     if (this.phase === 'playing' && !ui.get().paused) this.input.useConsumable(kind);
   }
 
+  /** Ekrandaki güçlendirme düğmeleri: açar ya da kapatır */
+  toggleBoost(kind: BoostKind): void {
+    if (this.phase === 'playing' && !ui.get().paused) this.input.toggleBoost(kind);
+  }
+
   private toastQueue: { text: string; tone: 'info' | 'win' | 'lose' }[] = [];
 
   /** Bildirim: öncekini en az TOAST_MIN sn gösterilmeden ezmez, sıraya alır. */
@@ -1191,14 +1196,11 @@ export class Controller {
         w.step(input);
         this.weaponSounds(w);
       } else {
-        // bittikten sonra da sahne akmaya devam eder; yarım kalan fıçı tonosu ve overdrive tamamlanır
+        // bittikten sonra da sahne akmaya devam eder; yarım kalan fıçı tonosu tamamlanır; biriken güçlendirmeler harcanmaz
         w.scroll += 6 * SIM_DT;
         if (w.player.alive) w.player.z += 6 * SIM_DT * (1 + this.phaseT * 3);
         w.player.rollTimer = Math.max(0, w.player.rollTimer - SIM_DT);
-        w.player.overdriveTimer = Math.max(0, w.player.overdriveTimer - SIM_DT);
-        // süreli güçlendirme çubukları da outro'da donmasın
-        w.player.powerTimer = Math.max(0, w.player.powerTimer - SIM_DT);
-        w.player.pierceTimer = Math.max(0, w.player.pierceTimer - SIM_DT);
+        // mıknatıs çubuğu outro'da donmasın
         w.player.magnetTimer = Math.max(0, w.player.magnetTimer - SIM_DT);
         w.events.length = 0;
       }
@@ -1279,9 +1281,11 @@ export class Controller {
       abilityLocked: p.abilityLocked && p.abilityCd > 0,
       abilityActive: p.rollTimer > 0 || p.abilityTimer > 0,
       abilityNoTarget: w.abilityNoTarget,
-      overdriveFrac: Math.max(0, Math.min(1, p.overdriveTimer / OVERDRIVE_DURATION)),
-      powerFrac: Math.max(0, Math.min(1, p.powerTimer / POWER_DURATION)),
-      pierceFrac: Math.max(0, Math.min(1, p.pierceTimer / PIERCE_DURATION)),
+      boosts: {
+        overdrive: { stock: p.overdriveTimer / OVERDRIVE_DURATION, on: p.boostOn.overdrive },
+        power: { stock: p.powerTimer / POWER_DURATION, on: p.boostOn.power },
+        pierce: { stock: p.pierceTimer / PIERCE_DURATION, on: p.boostOn.pierce },
+      },
       magnetFrac: Math.max(0, Math.min(1, p.magnetTimer / MAGNET_DURATION)),
       consumables: {
         shield: { count: p.consumables.shield, cap: w.caps.shield, active: Math.max(0, Math.min(1, p.shieldTimer / SHIELD_DURATION)) },
@@ -1628,7 +1632,7 @@ export class Controller {
       this.handleEvents(this.world);
     }
     if (c === 'finish') this.world.devFinish();
-    const pw = ({ pwWeapon: 'weapon', pwOverdrive: 'overdrive', pwHeal: 'heal', pwShield: 'shield' } as const)[c as 'pwWeapon'];
+    const pw = ({ pwWeapon: 'weapon', pwOverdrive: 'overdrive', pwPower: 'power', pwPierce: 'pierce', pwHeal: 'heal', pwShield: 'shield' } as const)[c as 'pwWeapon'];
     if (pw) {
       this.world.devPowerup(pw);
       this.handleEvents(this.world);

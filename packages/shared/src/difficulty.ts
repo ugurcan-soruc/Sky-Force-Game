@@ -39,24 +39,27 @@ export interface TierScale {
   airLimit?: boolean;
   /** aynı anda ekrandaki jet sayısı en çok (airLimit yokken) */
   jetMax?: number;
+  /** rastgele güçlendirme düşme sıklığı çarpanı: olasılık × bu, bekleme süreleri ÷ bu (boss ve garantili düşürme aynı); yoksa 1 */
+  dropRate?: number;
 }
 
 // bossHp: kullanıcı "boss öldürmek çok uzun sürüyor": Normal ×0,8, Zor ve Kâbus ×0,75 (bütün bölümler)
 const SCALES: Record<Tier, TierScale> = {
   normal: { hp: 1, bossHp: 0.8, fireInterval: 1, bulletSpeed: 1, damage: 1, extraShots: 0, extraBullets: 0, reinforce: 0, density: 1, droneTurn: 0.5, jetExitAt: 14, jetSalvos: 1, chainPerStep: 4, jetMax: 5 },
   hard: { hp: 1.25, bossHp: 1.0125, fireInterval: 0.82, bulletSpeed: 1.16, damage: 1.25, extraShots: 1, extraBullets: 3, reinforce: 0.35, density: 1.2, droneTurn: 0.7, jetExitAt: 10, jetSalvos: 1, chainPerStep: 7, airLimit: true },
-  nightmare: { hp: 1.6, bossHp: 1.425, fireInterval: 0.68, bulletSpeed: 1.3, damage: 2, extraShots: 2, extraBullets: 9, reinforce: 0.5, density: 1.4, droneTurn: 0.95, jetExitAt: 6, jetSalvos: 2, chainPerStep: 8 },
+  nightmare: { hp: 1.6, bossHp: 1.425, fireInterval: 0.68, bulletSpeed: 1.3, damage: 2, extraShots: 2, extraBullets: 9, reinforce: 0.5, density: 1.4, droneTurn: 0.95, jetExitAt: 6, jetSalvos: 2, chainPerStep: 8, airLimit: true, dropRate: 1.35 },
 };
 
 /**
  * Bölüme özel kademe çarpanları (yoksa SCALES). Bölüm 1: kullanıcı "Zor şimdiki Kâbus'tan zor, Kâbus baya daha zor olsun"
  * (geliştirmeleri tam TB2 Kâbus'u zorlanmadan geçiyordu). Deneyince düşman sayısını %70'e, canını %80'e indirtti; boss canı
  * (hp × bossHp) aynı kaldı. Sonra Zor'da "ekranda çok fazla mermi birikiyor, kaçacak yer yok": mermi tavanı, hasar ve sıklık düştü, airLimit geldi.
+ * Aynı şikâyet Kâbus'ta da geldi (1-5, tam TB3): airLimit bütün bölümlerin Kâbus'una, burada mermi tavanı ve salvolar da düştü.
  */
 const CHAPTER_SCALES: Partial<Record<number, Partial<Record<Tier, TierScale>>>> = {
   1: {
     hard: { hp: 1.4, bossHp: 1.2, fireInterval: 0.74, bulletSpeed: 1.34, damage: 1.6, extraShots: 1, extraBullets: 4, reinforce: 0.35, density: 1.2, droneTurn: 1, jetExitAt: 5.5, jetSalvos: 1, chainPerStep: 8, airLimit: true },
-    nightmare: { hp: 1.52, bossHp: 1.875, fireInterval: 0.52, bulletSpeed: 1.48, damage: 2.7, extraShots: 3, extraBullets: 16, reinforce: 0.6, density: 1.4, droneTurn: 1.25, jetExitAt: 4, jetSalvos: 3, chainPerStep: 9 },
+    nightmare: { hp: 1.52, bossHp: 1.875, fireInterval: 0.52, bulletSpeed: 1.48, damage: 2.7, extraShots: 2, extraBullets: 8, reinforce: 0.6, density: 1.4, droneTurn: 1.25, jetExitAt: 4, jetSalvos: 2, chainPerStep: 9, airLimit: true, dropRate: 1.35 },
   },
 };
 
@@ -68,7 +71,7 @@ export function tierScale(tier: Tier, chapter?: number): TierScale {
 }
 
 /**
- * Kullanıcı (Zor): "aynı anda sadece helikopter en fazla 3 tane, savaş uçakları ile en fazla 2 tane olsun". Ekranda `helis` helikopter
+ * Kullanıcı (Zor, sonra Kâbus): "aynı anda sadece helikopter en fazla 3 tane, savaş uçakları ile en fazla 2 tane olsun". Ekranda `helis` helikopter
  * ve `jets` jet varken bir tane daha girebilir mi. Jetler yalnızken en çok 3, helikopterle birlikte en çok 2.
  */
 export function airRoom(behavior: string, helis: number, jets: number): boolean {

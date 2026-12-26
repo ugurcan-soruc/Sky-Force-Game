@@ -88,7 +88,7 @@ export function puffTexture(scene: Scene, name: string, seed: number, size = 256
 export const PICKUP_STYLE: Record<PickupKind, { hex: string; rgb: [number, number, number]; label: string }> = {
   weapon: { hex: '#ffa21f', rgb: [1, 0.64, 0.12], label: 'ROKET +1' },
   overdrive: { hex: '#3cf0ff', rgb: [0.24, 0.94, 1], label: 'GÜDÜM' },
-  heal: { hex: '#4cf06c', rgb: [0.3, 0.94, 0.42], label: 'ONARIM +30' },
+  heal: { hex: '#4cf06c', rgb: [0.3, 0.94, 0.42], label: 'ONARIM' },
   shield: { hex: '#5aa8ff', rgb: [0.35, 0.66, 1], label: 'KALKAN' },
   power: { hex: '#ff3b3b', rgb: [1, 0.23, 0.23], label: 'GÜÇLÜ MERMİ' },
   pierce: { hex: '#b46bff', rgb: [0.71, 0.42, 1], label: 'DELİCİ' },

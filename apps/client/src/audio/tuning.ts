@@ -14,7 +14,7 @@ import type { SampleName } from './bank';
  */
 export const TUNE = {
   // ---- atışlar ve isabet
-  rocket: { sample: 'rocket1', also: ['rocket2', 'rocket3'], vol: 0.85 }, // ana roket: saniyede birkaç kez çalar
+  rocket: { sample: 'rocket1', also: ['rocket2', 'rocket3'], vol: 1.1 }, // ana roket: saniyede birkaç kez çalar
   missile: { sample: 'missile1', also: ['missile2'], vol: 0.7 }, // MAM-L, GÖKDOĞAN, takipçi füze
   heavyMissile: { sample: 'heavyMissile', vol: 0.75 }, // İHA-122, İHA-300
   bombDrop: { sample: 'bombDrop', vol: 0.7 }, // TEBER, TOLUN-P
@@ -47,7 +47,7 @@ export const TUNE = {
   takeoff: { sample: 'takeoff', vol: 0.65 }, // görev başı
 
   // ---- toplananlar
-  oz: { sample: 'oz', vol: 0.6 }, // art arda toplandıkça perde kendiliğinden yükselir
+  oz: { sample: 'oz', vol: 0.35 }, // art arda toplandıkça perde kendiliğinden yükselir
   pickup: { sample: 'pickup', vol: 1 }, // can ve silah
   overdrive: { sample: 'overdrive', vol: 0.95 },
 
@@ -72,6 +72,12 @@ export const TUNE = {
 
 /** Ayarlar penceresindeki kaydırıcıların ilk değerleri (0..1); oyuncu değiştirince kendi tercihi kalır */
 export const DEFAULT_VOLUMES = { master: 0.8, music: 0.55, sfx: 0.8 };
+
+/**
+ * Kaydı kısık (ya da yüksek) müzik dosyalarının düzeyi: dosya adındaki parça → çarpan (2 = +6 dB); listede olmayan 1.
+ * gorev-* ve menu-* ortalama -21 dB, öbür parçalar -10..-15 dB.
+ */
+export const MUSIC_LEVEL: Record<string, number> = { '/gorev-': 2, '/menu-': 2 };
 
 /** Duraklatınca müzik bu orana kısılır */
 export const PAUSE_MUSIC = 0.35;

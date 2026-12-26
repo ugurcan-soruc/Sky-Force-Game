@@ -118,6 +118,7 @@ describe('boss girişi', () => {
     p.overdriveTimer = 5;
     p.powerTimer = 5;
     p.pierceTimer = 5;
+    p.boostOn = { overdrive: true, power: true, pierce: true };
     p.magnetTimer = 5;
     p.shieldTimer = 5;
     let n = 0;

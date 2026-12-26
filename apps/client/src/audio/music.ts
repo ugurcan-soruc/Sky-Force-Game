@@ -1,4 +1,5 @@
 import { MUSIC, type Playlist } from './bank';
+import { MUSIC_LEVEL } from './tuning';
 
 /**
  * Müzik: üç çalma listesi (menü / görev / boss), karışık sırada ve art arda (tek parçalı listede kesintisiz döngü).
@@ -31,9 +32,13 @@ function lockMediaSession(): void {
   for (const a of HIDDEN_ACTIONS) set(a, null);
 }
 
+/** parçanın düzey çarpanı (tuning.ts MUSIC_LEVEL) */
+const levelOf = (url: string): number => Object.entries(MUSIC_LEVEL).find(([frag]) => url.includes(frag))?.[1] ?? 1;
+
 interface Deck {
   el: HTMLAudioElement;
   gain: GainNode;
+  level: number;
   fadeTimer?: ReturnType<typeof setTimeout>;
 }
 
@@ -89,7 +94,7 @@ export class Music {
   setDuck(k: number): void {
     this.duck = k;
     const ctx = this.ctx();
-    if (ctx && this.cur) rampGain(this.cur.deck.gain.gain, ctx.currentTime, k, 0.25);
+    if (ctx && this.cur) rampGain(this.cur.deck.gain.gain, ctx.currentTime, k * this.cur.deck.level, 0.25);
   }
 
   /**
@@ -150,7 +155,8 @@ export class Music {
 
   private start(list: Playlist, url?: string, offset = 0): void {
     const ctx = this.ctx()!;
-    const el = new Audio(url ?? this.nextUrl(list));
+    const src = url ?? this.nextUrl(list);
+    const el = new Audio(src);
     el.preload = 'auto';
     // tek parçalı listeler (ör. boss savaşı müziği) yeniden yükleme boşluğu olmadan kesintisiz döner
     el.loop = MUSIC[list].length === 1;
@@ -159,7 +165,7 @@ export class Music {
     gain.gain.setValueAtTime(0, ctx.currentTime);
     ctx.createMediaElementSource(el).connect(gain);
     gain.connect(this.bus()!);
-    const deck: Deck = { el, gain };
+    const deck: Deck = { el, gain, level: levelOf(src) };
     this.cur = { list, deck };
     el.addEventListener('ended', () => {
       if (this.cur?.deck !== deck) return;
@@ -174,7 +180,7 @@ export class Music {
       () => {
         if (this.cur?.deck !== deck) return;
         lockMediaSession();
-        rampGain(gain.gain, ctx.currentTime, this.duck, FADE);
+        rampGain(gain.gain, ctx.currentTime, this.duck * deck.level, FADE);
       },
       () => {
         // tarayıcı engelledi: bir sonraki jestte yeniden denenir

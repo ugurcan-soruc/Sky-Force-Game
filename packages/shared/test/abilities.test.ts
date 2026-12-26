@@ -279,6 +279,7 @@ describe('TB3 Kanat Eri', () => {
     // overdrive (güdümlü) iken bile kanat eri güdümsüz kalır
     const wC = openWorld(emptyMap(), 'tb3', { ability: 'kanat_eri' });
     wC.player.overdriveTimer = 5;
+    wC.player.boostOn.overdrive = true;
     wC.step(fire);
     expect(wC.bullets.filter((b) => b.wing).every((b) => b.kind === 'mam_c')).toBe(true);
     // her oyuncu atışında kanat eri sayısı kadar roket

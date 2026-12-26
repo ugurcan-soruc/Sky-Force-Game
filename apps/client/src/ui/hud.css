@@ -549,11 +549,87 @@
 }
 
 /* sağ alt: yetenek düğmesi ve sarf sayaçları (kalkan) yan yana, aynı boyda */
-.hud-right {
+.hud-side {
   display: flex;
   flex: none;
+  flex-direction: column;
+  align-items: flex-end;
   gap: 8px;
   margin-right: 3cqw;
+}
+.hud-right {
+  display: flex;
+  gap: 8px;
+}
+/* güçlendirme aç/kapa düğmeleri: yetenek ve kalkanın üstünde tek sıra; renkler rozetlerle aynı (textures.ts PICKUP_STYLE) */
+.hud-boosts {
+  display: flex;
+  gap: 5px;
+}
+.boost-btn {
+  --boost: #3cf0ff;
+  position: relative;
+  pointer-events: auto;
+  box-sizing: border-box;
+  width: 58px;
+  height: 48px;
+  padding: 5px 5px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--f-head);
+  color: #fff;
+  background: var(--panel);
+  border: 1px solid var(--boost);
+  cursor: pointer;
+}
+.boost-power { --boost: #ff3b3b; }
+.boost-pierce { --boost: #b46bff; }
+.boost-btn.none {
+  visibility: hidden;
+  pointer-events: none;
+}
+.boost-btn.on {
+  background: color-mix(in srgb, var(--boost) 32%, rgba(6, 16, 28, 0.8));
+  box-shadow: 0 0 14px var(--boost);
+}
+.boost-btn:active {
+  transform: scale(0.94);
+}
+.boost-name {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.boost-state {
+  font-size: 8px;
+  letter-spacing: 0.06em;
+  opacity: 0.8;
+}
+.boost-bar {
+  position: relative;
+  width: 100%;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.18);
+  overflow: hidden;
+}
+.boost-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--boost);
+  transform-origin: left;
+}
+/* depoyu üç drop'a bölen çizgiler */
+.boost-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent calc(33.33% - 1px), #06101c calc(33.33% - 1px) calc(33.33% + 1px), transparent calc(33.33% + 1px) calc(66.67% - 1px), #06101c calc(66.67% - 1px) calc(66.67% + 1px), transparent calc(66.67% + 1px));
+}
+.boost-btn .sarf-key {
+  top: 2px;
+  right: 3px;
 }
 .hud-actions {
   display: flex;
@@ -563,8 +639,9 @@
 .hud.buttons-left .hud-bottom {
   flex-direction: row-reverse;
 }
-.hud.buttons-left .hud-right {
+.hud.buttons-left .hud-side {
   margin-right: 0;
+  align-items: flex-start;
 }
 /* dar sahne: can çubuğu ve iki düğme tek sıraya sığmaz; can çubuğu düğmelerin üstüne çıkar.
    İki tarafta da solda kalır: sağda ilerleme çizgisine binerdi */
@@ -574,10 +651,10 @@
     flex-direction: column;
     align-items: flex-start;
   }
-  .hud-right {
+  .hud-side {
     align-self: flex-end;
   }
-  .hud.buttons-left .hud-right {
+  .hud.buttons-left .hud-side {
     align-self: flex-start;
   }
   /* telsiz görev listesinin yanına sığmaz: altına iner, ilerleme çizgisine kadar genişler */
@@ -936,8 +1013,6 @@
   transform-origin: left;
 }
 /* süreli güçlendirme çubukları: rozet renkleri (render/textures.ts PICKUP_STYLE) */
-.buff-power .overdrive-track > span { background: #ff3b3b; box-shadow: 0 0 8px #ff3b3b; }
-.buff-pierce .overdrive-track > span { background: #b46bff; box-shadow: 0 0 8px #b46bff; }
 .buff-magnet .overdrive-track > span { background: #ffd23c; box-shadow: 0 0 8px #ffd23c; }
 @keyframes blink {
   50% { opacity: 0.4; }

@@ -1,4 +1,4 @@
-import type { ConsumableKind, InputFrame } from '@gokpence/shared';
+import type { BoostKind, ConsumableKind, InputFrame } from '@gokpence/shared';
 
 /** WebView/sekme arka plana geçtiğinde veya odak kaybında oyunu duraklatır. */
 export function bindWebViewPause(
@@ -38,6 +38,9 @@ export function pressAction(action: () => void) {
   };
 }
 
+/** güçlendirme aç/kapa tuşları (üst sıra ve sayı takımı) */
+const BOOST_KEYS: Record<string, BoostKind> = { Digit1: 'overdrive', Digit2: 'power', Digit3: 'pierce', Numpad1: 'overdrive', Numpad2: 'power', Numpad3: 'pierce' };
+
 const MOVE_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 
 /** Denetleyicinin sağladığı geri çağırımlar (koordinatlar sahne öğesine göre px) */
@@ -53,7 +56,7 @@ export interface InputHooks {
 }
 
 /**
- * Girdi: göreli takip (dokunmatik ve fare) + klavye (WASD/oklar, Boşluk, B = kalkan, Esc).
+ * Girdi: göreli takip (dokunmatik ve fare) + klavye (WASD/oklar, Boşluk, B = kalkan, 1/2/3 = güçlendirme aç/kapa, Esc).
  * - Dokunuş anında parmak-gemi ekran ofseti alınır; hedef = parmak + ofset (dünya koordinatına çevrilmiş). Gemi dokunuşla
  *   yerinden sıçramaz, parmak ne kadar giderse o kadar gider. Parmak gemiye TOUCH_OFFSET_PX'ten yakın ya da önündeyse ofsetin
  *   dikey payı TOUCH_SETTLE_MS içinde yumuşakça TOUCH_OFFSET_PX'e açılır: parmak geminin arkasında kalır.
@@ -73,6 +76,7 @@ export class Input {
   /** tek seferlik komutlar: bir sonraki adımda tüketilir */
   /** sıradaki sarf kullanımları (kalkan) */
   private consumablePending = new Set<ConsumableKind>();
+  private boostPending = new Set<BoostKind>();
   private abilityQueued = false;
   private tapStart = { x: 0, y: 0, t: 0 };
   private tapMaxDist = 0;
@@ -154,6 +158,8 @@ export class Input {
         e.preventDefault();
       }
       if (e.code === 'KeyB') this.consumablePending.add('shield');
+      const boost = BOOST_KEYS[e.code];
+      if (boost) this.boostPending.add(boost);
     });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
     window.addEventListener('blur', () => this.keys.clear());
@@ -189,6 +195,7 @@ export class Input {
       shield: this.consumablePending.has('shield'),
       ability: this.abilityQueued,
     };
+    if (this.boostPending.size) f.boosts = [...this.boostPending];
     if (this.finger) {
       const k = Math.min(1, Math.max(0, (performance.now() - this.touchAt) / TOUCH_SETTLE_MS));
       const ease = k * k * (3 - 2 * k);
@@ -200,6 +207,7 @@ export class Input {
       }
     }
     this.consumablePending.clear();
+    this.boostPending.clear();
     this.abilityQueued = false;
     return f;
   }
@@ -209,9 +217,15 @@ export class Input {
     if (this.enabled) this.consumablePending.add(kind);
   }
 
+  /** Ekrandaki güçlendirme düğmeleri: bir sonraki simülasyon karesinde açar ya da kapatır. */
+  toggleBoost(kind: BoostKind): void {
+    if (this.enabled) this.boostPending.add(kind);
+  }
+
   /** Gemi yerinden oynatıldı (etap geçişi): basılı parmak bırakılmadan sürükleme geminin yeni yerinden sürer, sıradaki komutlar silinir */
   reanchor(): void {
     this.consumablePending.clear();
+    this.boostPending.clear();
     this.abilityQueued = false;
     const ship = this.finger && this.hooks.shipScreen?.();
     if (!this.finger || !ship) return;
@@ -225,6 +239,7 @@ export class Input {
     this.finger = null;
     this.startedTap = false;
     this.consumablePending.clear();
+    this.boostPending.clear();
     this.abilityQueued = false;
     this.lastTapAt = 0;
     this.keys.clear();

@@ -126,7 +126,7 @@ export function endlessStage(mapId: string, stage: number): EndlessStage {
 }
 
 /** etaplar arasında taşınan oyuncu durumu */
-const PLAYER_KEYS = ['hp', 'x', 'tempSalvo', 'tempRateBoost', 'seekerCd', 'overdriveTimer', 'powerTimer', 'pierceTimer', 'magnetTimer', 'abilityCd', 'abilityCdTotal', 'abilityLocked'] as const;
+const PLAYER_KEYS = ['hp', 'x', 'tempSalvo', 'tempRateBoost', 'seekerCd', 'overdriveTimer', 'powerTimer', 'pierceTimer', 'boostOn', 'magnetTimer', 'abilityCd', 'abilityCdTotal', 'abilityLocked'] as const;
 const RUN_KEYS = ['chain', 'multiplier', 'bestMultiplier'] as const;
 
 export interface EndlessCarry {
@@ -144,7 +144,7 @@ export function takeCarry(w: World): EndlessCarry {
 }
 
 export function applyCarry(w: World, c: EndlessCarry): void {
-  Object.assign(w.player, c.player, { z: w.scroll + c.dz });
+  Object.assign(w.player, c.player, { boostOn: { ...c.player.boostOn }, z: w.scroll + c.dz });
   w.player.consumables.shield = c.shield;
   Object.assign(w, c.run);
   // geçişte zincir kopmasın: süre baştan

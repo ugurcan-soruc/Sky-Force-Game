@@ -33,7 +33,10 @@ describe('tek tip roket', () => {
         it(`${ac.id} salvo ${salvo}${overdrive ? ' overdrive' : ''}: bir atıştaki tüm roketler aynı kind/style`, () => {
           const w = new World(emptyMap(), ac.id, { god: true });
           w.player.tempSalvo = salvo;
-          if (overdrive) w.player.overdriveTimer = 1000;
+          if (overdrive) {
+            w.player.overdriveTimer = 1000;
+            w.player.boostOn.overdrive = true;
+          }
           let shots = 0;
           for (let i = 0; i < 60 * 6; i++) {
             w.step(idle);

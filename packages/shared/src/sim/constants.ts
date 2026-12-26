@@ -357,12 +357,12 @@ export const ROCKET_SPLASH_R = 4.5;
 export const ROCKET_SPLASH_DMG = 0.35;
 /** güdümlü dönüş hızı çarpanı (MAM-L) */
 export const ROCKET_HOMING_TURN = 3.4;
-/** overdrive pickup süresi (sn) */
+/** bir overdrive (güdüm) drop'unun depoya eklediği süre (sn) */
 export const OVERDRIVE_DURATION = 8;
-/** Güçlendirilmiş mermi pickup süresi (sn): bu sürede atılan roketlerin hasarı x POWER_DMG_MUL */
+/** bir güçlü mermi drop'unun depoya eklediği süre (sn): açıkken atılan roketlerin hasarı x POWER_DMG_MUL */
 export const POWER_DURATION = 8;
 export const POWER_DMG_MUL = 1.5;
-/** Delici roket pickup süresi (sn): bu sürede atılan roket her düşmana bir kez, en çok PIERCE_MAX_HITS düşmana vurur */
+/** bir delici mermi drop'unun depoya eklediği süre (sn): açıkken atılan roket her düşmana bir kez, en çok PIERCE_MAX_HITS düşmana vurur */
 export const PIERCE_DURATION = 8;
 export const PIERCE_MAX_HITS = 3;
 /** Öz mıknatısı pickup süresi (sn): ekrandaki tüm Öz kristalleri ve drop'lar uçağa çekilir */

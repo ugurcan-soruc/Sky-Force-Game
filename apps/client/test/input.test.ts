@@ -326,6 +326,16 @@ describe('Input (sarf malzemeleri)', () => {
     expect(input.frame().shield).toBe(false);
   });
 
+  it('1/2/3 ve ekran düğmesi güçlendirmeyi bir kare için aç/kapa ister', () => {
+    const { input } = createHarness();
+    expect(input.frame().boosts).toBeUndefined();
+    for (const code of ['Digit1', 'Digit2', 'Numpad3']) press(code);
+    expect(input.frame().boosts).toEqual(['overdrive', 'power', 'pierce']);
+    expect(input.frame().boosts).toBeUndefined();
+    input.toggleBoost('pierce');
+    expect(input.frame().boosts).toEqual(['pierce']);
+  });
+
   it('başlama kapısı açıkken B yok sayılır', () => {
     const { input } = createHarness();
     input.gate = true;

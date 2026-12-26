@@ -232,8 +232,8 @@ Her haritanın görevleri `data/maps/<id>.json` içinde tanımlıdır.
 |---|---|---|---|
 | **TB2** | Başlangıç | Dengeli | **Lazer İşaretleme:** zırhlı kara araçlarını işaretler, 2 MAM-L bırakır |
 | **TB3** | Pilot Sv 8 + 7.500 Öz | Çevik, hızlı ateş | **İHA-122 Süpersonik Vuruş:** 2 İHA-122 en kalabalık kara/deniz kümelerini vurur |
-| **AKINCI** | Pilot Sv 13 + 18.000 Öz | Ağır, çok istasyonlu | **TOLUN-P & İHA-300:** ekrandaki sığınakları, kara ve deniz birimlerini vurur |
-| **KIZILELMA** | Pilot Sv 18 + 28.000 Öz | Süpersonik, hava üstünlüğü | **GÖKDOĞAN & TEBER:** 4 GÖKDOĞAN hava hedeflerine, TEBER-82 bir kara/deniz hedefine gider |
+| **AKINCI** | Operatör Sv 18 + 25.000 Öz | Ağır, çok istasyonlu | **TOLUN-P & İHA-300:** ekrandaki sığınakları, kara ve deniz birimlerini vurur |
+| **KIZILELMA** | Operatör Sv 25 + 45.000 Öz | Süpersonik, hava üstünlüğü | **GÖKDOĞAN & TEBER:** 4 GÖKDOĞAN hava hedeflerine, TEBER-82 bir kara/deniz hedefine gider |
 
 - **Eski yetenekler:** Fıçı Tonosu, Kanat Eri, Halı Bombardımanı ve Ses Duvarı artık hiçbir uçakta seçili değil; kodda duruyorlar.
 - **Geliştirici modu:** "Tüm uçakları aç (görünüm)" anahtarı vardır.

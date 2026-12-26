@@ -1,5 +1,21 @@
 # Değişiklikler
 
+## Kâbus'ta kaçacak yer (2026-12-26)
+
+- Kâbus'ta da (bütün bölümler) aynı anda en çok 3 helikopter; jetle birlikte 2 + 2.
+- Bölüm 1 Kâbus: mermi tavanı 26 > 18 (boss'ta 32 > 24), salvo eki 3 > 2, jet salvosu 3 > 2. Hasar, can ve hız aynı.
+- Kâbus'ta rastgele güçlendirmeler %35 daha sık düşer (`dropRate`).
+
+## Uçak açılma seviyeleri (2026-12-26)
+
+- Akıncı operatör seviyesi 13 > 18, Kızılelma 18 > 25. Fiyatlar aynı.
+
+## Güçlendirmeler oyuncunun elinde (2026-12-26)
+
+- Güdüm, güçlü mermi ve delici mermi alınınca başlamaz, birikir: her biri en çok 3 adet (adet başına yine 8 sn). Ekrandaki düğme ya da 1/2/3 açar ve durdurur; çubuk yalnız açıkken boşalır. Depo doluyken alınan küçük puan verir. Birikenler görev bitince silinir, sonsuz modda etaplar arasında taşınır.
+- Öz mıknatısı eskisi gibi alınınca çalışır.
+- Onarım yazısı "ONARIM +30" > "ONARIM" (gerçekte azami canın %30'u).
+
 ## dev birleşimi: yeni Bölüm 1 ve sonsuz mod (2026-12-25)
 
 - Bölüm 1 dalgaları ve can ayarları dev'den; 1-4 ve 3-7'de zincir ×3 kaldı.

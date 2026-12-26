@@ -81,7 +81,7 @@ describe('sonsuz mod: koşu', () => {
     const run = new EndlessRun(3, 'tb2', { upgrades: { hull: 1, shield: 1 } });
     const w = run.start(500, 2);
     for (let i = 0; i < 90; i++) w.step({ ...idle, axisX: -1, axisZ: 1 });
-    Object.assign(w.player, { hp: 33, tempSalvo: 2, tempRateBoost: 1, overdriveTimer: 5, powerTimer: 4, pierceTimer: 3, magnetTimer: 0, abilityCd: 7, abilityCdTotal: 20, abilityLocked: false, seekerCd: 0.4 });
+    Object.assign(w.player, { hp: 33, tempSalvo: 2, tempRateBoost: 1, overdriveTimer: 5, powerTimer: 4, pierceTimer: 3, boostOn: { overdrive: true, power: false, pierce: false }, magnetTimer: 0, abilityCd: 7, abilityCdTotal: 20, abilityLocked: false, seekerCd: 0.4 });
     w.player.consumables.shield = 0;
     Object.assign(w, { chain: 9, multiplier: 3, bestMultiplier: 4, chainTimer: 0.2 });
     finish(w);
